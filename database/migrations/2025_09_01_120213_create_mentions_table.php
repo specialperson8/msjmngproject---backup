@@ -16,7 +16,11 @@ return new class extends Migration
       $table->foreignId('comment_id')->constrained('comments')->cascadeOnDelete();
       $table->foreignId('mentioned_user_id')->constrained('users')->cascadeOnDelete();
       $table->boolean('notified')->default(false);
-      $table->timestamps();
+      $table->enum('isactive', [0, 1])->default(1); //1=active,0=not active
+      $table->timestamp('created_at')->useCurrent();
+      $table->timestamp('updated_at')->useCurrent()->useCurrentOnUpdate();
+      $table->string('user_create')->nullable();
+      $table->string('user_update')->nullable();
     });
   }
 

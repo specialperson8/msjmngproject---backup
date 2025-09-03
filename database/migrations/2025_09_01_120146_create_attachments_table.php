@@ -17,8 +17,11 @@ return new class extends Migration
       $table->string('filename', 255);
       $table->text('file_path');
       $table->string('type', 100);
-      $table->foreignId('created_by')->constrained('users')->cascadeOnDelete();
-      $table->timestamps();
+      $table->enum('isactive', [0, 1])->default(1); //1=active,0=not active
+      $table->timestamp('created_at')->useCurrent();
+      $table->timestamp('updated_at')->useCurrent()->useCurrentOnUpdate();
+      $table->string('user_create')->nullable();
+      $table->string('user_update')->nullable();
     });
   }
 
