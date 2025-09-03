@@ -557,6 +557,7 @@ class DatabaseSeeder extends Seeder
             menu_rpt_seeder::class,
             tabel_rpt_seeder::class,
             example_call_seed::class,
+            tabel_boards::class,
         ]);
     }
 }

@@ -6,23 +6,23 @@ use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
-    /**
-     * Create a new controller instance.
-     *
-     * @return void
-     */
-    // public function __construct()
-    // {
-    //     $this->middleware('auth');
-    // }
+  /**
+   * Create a new controller instance.
+   *
+   * @return void
+   */
+  // public function __construct()
+  // {
+  //     $this->middleware('auth');
+  // }
 
-    /**
-     * Show the application dashboard.
-     *
-     * @return \Illuminate\View\View
-     */
-    public function index($data)
-    {
-        return view($data['url'], $data);
-    }
+  /**
+   * Show the application dashboard.
+   *
+   * @return \Illuminate\View\View
+   */
+  public function index($data)
+  {
+    return view($data['url'], $data);
+  }
 }

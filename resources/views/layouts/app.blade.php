@@ -185,6 +185,8 @@
   {{-- add js --}}
   @stack('js')
   @stack('addjs')
+  {{-- add css --}}
+  @stack('css')
 </body>
 
 </html>
