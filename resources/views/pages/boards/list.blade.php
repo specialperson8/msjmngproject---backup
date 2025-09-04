@@ -25,9 +25,6 @@
                       </div>
                       <div class="card-body d-flex flex-column">
                         <h6 class="mb-2">{{ $board->title }}</h6>
-                        <div class="mt-auto d-flex justify-content-end align-items-center">
-                          <i class="fas fa-folder-minus"></i>
-                        </div>
                       </div>
                     </div>
                   </div>
@@ -113,7 +110,6 @@
                             <i class="fas fa-share-alt text-info me-2"></i>
                             <small class="text-muted">Shared</small>
                           </div>
-                          <i class="fas fa-folder-minus"></i>
                         </div>
                       </div>
                     </div>

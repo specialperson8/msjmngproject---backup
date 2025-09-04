@@ -1,0 +1,67 @@
+{{-- Create Card Modal --}}
+<div class="modal fade" id="createCardModal" tabindex="-1" aria-labelledby="createCardModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header bg-primary justify-content-center position-relative">
+        <h5 class="modal-title fw-bold text-white" id="createCardModalLabel">
+          Create Card
+        </h5>
+        <button type="button" class="btn-close text-white position-absolute" style="right: 1rem;" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-4">
+          <label class="fw-bold mb-2">Card Title</label>
+          <input type="text" class="form-control" placeholder="Enter card title here...">
+        </div>
+        <div class="mb-4">
+          <label class="fw-bold mb-2">Due Date</label>
+          <div class="input-group">
+            <input type="date" class="form-control">
+          </div>
+        </div>
+        <div class="mb-4">
+          {{-- TODO: ganti pake summernote text editor  --}}
+          <label class="fw-bold mb-2">Description</label>
+          <textarea class="form-control" rows="3" placeholder="Enter card description here..."></textarea>
+        </div>
+        <div class="mb-4">
+          <div class="d-flex justify-content-between align-items-center">
+            <label class="fw-bold mb-0">Team Members</label>
+            <button type="button" class="btn btn-outline-primary btn-sm mt-3" id="addMemberBtn">
+              <i class="fas fa-user-plus me-1"></i> Add
+            </button>
+          </div>
+          <div class="border rounded p-3 bg-light min-height-100">
+            <div id="membersContainer">
+              <div class="text-center text-muted py-3">
+                <p class="mb-0">No members added yet</p>
+                <small>Click "Add" to invite team members</small>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="mb-4">
+          <div class="d-flex justify-content-between align-items-center">
+            <label class="fw-bold mb-0">Attachments</label>
+            <button type="button" class="btn btn-outline-primary btn-sm mt-3" id="addAttachmentBtn">
+              <i class="fas fa-paperclip me-1"></i> Add
+            </button>
+          </div>
+          <div class="border rounded p-3 bg-light min-height-100">
+            <div id="attachmentsContainer">
+              <div class="text-center text-muted py-3">
+                <p class="mb-0">No attachments added yet</p>
+                <small>Click "Add" to attach files</small>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer border-0">
+        <button type="button" class="btn bg-primary text-white w-100 fw-bold">
+          <i class="fas fa-check me-1"></i> Create Card
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
