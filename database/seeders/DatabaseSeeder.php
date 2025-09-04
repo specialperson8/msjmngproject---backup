@@ -21,6 +21,11 @@ class DatabaseSeeder extends Seeder
       'name' => 'Admin',
       'description' => 'Administrator'
     ]);
+    DB::table('sys_roles')->insert([
+      'idroles' => 'usersx',
+      'name' => 'Users',
+      'description' => 'Regular Users'
+    ]);
 
     //insert tabel users
     DB::table('users')->insert([
