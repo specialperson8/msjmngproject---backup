@@ -11,18 +11,18 @@
       <div class="modal-body">
         <div class="mb-4">
           <label class="fw-bold mb-2">Card Title</label>
-          <input type="text" class="form-control" placeholder="Enter card title here...">
+          <input type="text" class="form-control" id="cardTitleInput" placeholder="Enter card title here...">
         </div>
         <div class="mb-4">
           <label class="fw-bold mb-2">Due Date</label>
           <div class="input-group">
-            <input type="date" class="form-control">
+            <input type="date" class="form-control" id="cardDueDateInput">
           </div>
         </div>
         <div class="mb-4">
           {{-- TODO: ganti pake summernote text editor  --}}
           <label class="fw-bold mb-2">Description</label>
-          <textarea class="form-control" rows="3" placeholder="Enter card description here..."></textarea>
+          <textarea class="form-control" rows="3" id="cardDescriptionInput" placeholder="Enter card description here..."></textarea>
         </div>
         <div class="mb-4">
           <div class="d-flex justify-content-between align-items-center">
@@ -58,7 +58,7 @@
         </div>
       </div>
       <div class="modal-footer border-0">
-        <button type="button" class="btn bg-primary text-white w-100 fw-bold">
+        <button type="button" class="btn bg-primary text-white w-100 fw-bold" id="createCardBtn">
           <i class="fas fa-check me-1"></i> Create Card
         </button>
       </div>

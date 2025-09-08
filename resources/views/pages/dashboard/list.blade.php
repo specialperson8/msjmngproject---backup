@@ -256,7 +256,7 @@
 
     function createChart(dataKey = '2025-purchasing') {
       const data = chartData[dataKey];
-      
+
       if (myChart) {
         myChart.destroy();
       }
@@ -344,7 +344,7 @@
         '2025-production': '2025 - Production',
         '2024-operations': '2024 - Operations'
       };
-      
+
       document.getElementById('chartFilterDropdown').textContent = boardNames[boardKey];
       createChart(boardKey);
     }
@@ -357,9 +357,9 @@
         '2025-production': '2025 - Production',
         '2024-operations': '2024 - Operations'
       };
-      
+
       document.getElementById('cardsFilterDropdown').textContent = boardNames[boardKey];
-      
+
       // Here you can add logic to filter the table rows
       // For now, we'll just update the dropdown text
       console.log('Filtering cards by:', boardKey);

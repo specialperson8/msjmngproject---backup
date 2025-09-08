@@ -7,6 +7,7 @@
     {{-- Alert --}}
     @include('components.alert')
 
+    {{-- FIXME: Implementasi masih salah. Kayake perlu ganti database --}}
     {{-- Recently Viewed Section --}}
     @if (isset($recently_viewed) && $recently_viewed->count() > 0)
       <div class="row mb-4">
@@ -20,7 +21,7 @@
                 @foreach ($recently_viewed as $board)
                   <div class="col-xl-3 col-md-6 mb-4">
                     <div class="card board-card h-100" data-project-id="{{ $board->id }}" onclick="openBoard({{ $board->id }})">
-                      <div class="card-header board-header bg-gradient-primary p-4">
+                      <div class="card-header board-header {{ $board->image_path ?? 'bg-gradient-primary' }} p-4">
                         <div class="board-pattern"></div>
                       </div>
                       <div class="card-body d-flex flex-column">
@@ -52,7 +53,7 @@
                 @foreach ($my_boards as $board)
                   <div class="col-xl-3 col-md-6 mb-4">
                     <div class="card board-card h-100" data-project-id="{{ $board->id }}" onclick="openBoard({{ $board->id }})">
-                      <div class="card-header board-header bg-gradient-primary p-4">
+                      <div class="card-header board-header {{ $board->image_path ?? 'bg-gradient-primary' }} p-4">
                         <div class="board-pattern"></div>
                       </div>
                       <div class="card-body d-flex flex-column">
@@ -100,7 +101,7 @@
                 @foreach ($shared_boards as $board)
                   <div class="col-xl-3 col-md-6 mb-4">
                     <div class="card board-card h-100" data-project-id="{{ $board->id }}" onclick="openBoard({{ $board->id }})">
-                      <div class="card-header board-header bg-gradient-primary p-4">
+                      <div class="card-header board-header {{ $board->image_path ?? 'bg-gradient-primary' }} p-4">
                         <div class="board-pattern"></div>
                       </div>
                       <div class="card-body d-flex flex-column">
@@ -135,48 +136,86 @@
           <button type="button" class="btn-close text-white position-absolute" style="right: 1rem;" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
         <div class="modal-body">
-          <div class="mb-4">
-            <label class="fw-bold mb-2">Board Title</label>
-            <input type="text" class="form-control" placeholder="Enter board title here...">
-          </div>
-          <div class="mb-4">
-            <label class="fw-bold mb-2">Background</label>
-            <div class="d-flex flex-wrap gap-2">
-              @foreach (['bg-info', 'bg-secondary', 'bg-warning', 'bg-dark', 'bg-danger', 'bg-success', 'bg-primary', 'bg-gradient-info', 'bg-gradient-success', 'bg-gradient-primary'] as $bg)
-                <button type="button" class="btn {{ $bg }} shadow-none border-0 p-2 rounded-circle" style="width: 36px; height: 36px;" data-bg="{{ $bg }}" title="{{ $bg }}"></button>
-              @endforeach
+          <form id="createBoardForm">
+            <div class="mb-4">
+              <label class="fw-bold mb-2">Board Title</label>
+              <input type="text" id="boardTitle" name="title" class="form-control" placeholder="Enter board title here..." required>
             </div>
-          </div>
-          <div class="mb-4">
-            <div class="d-flex justify-content-between align-items-center">
-              <label class="fw-bold mb-0">Team Members</label>
-              <button type="button" class="btn btn-outline-primary btn-sm mt-3" id="addMemberBtn">
-                <i class="fas fa-user-plus me-1"></i> Add
-              </button>
+            <div class="mb-4">
+              <label class="fw-bold mb-2">Background</label>
+              <div class="d-flex flex-wrap gap-2" id="backgroundSelector">
+                @foreach (['bg-gradient-primary', 'bg-gradient-secondary', 'bg-gradient-warning', 'bg-gradient-danger', 'bg-gradient-success', 'bg-gradient-info'] as $bg)
+                  <button type="button" class="btn {{ $bg }} shadow-none border-0 p-2 background-option {{ $loop->first ? 'selected' : '' }}" style="width: 48px; height: 32px; position: relative;" data-bg="{{ $bg }}" title="{{ $bg }}">
+                    <i class="fas fa-check background-check" style="display: {{ $loop->first ? 'block' : 'none' }};"></i>
+                  </button>
+                @endforeach
+              </div>
+              <input type="hidden" id="selectedBackground" name="background" value="bg-gradient-primary">
             </div>
-            <div class="border rounded p-3 bg-light min-height-100">
-              <div id="membersContainer">
-                <div class="text-center text-muted py-3">
-                  <p class="mb-0">No members added yet</p>
-                  <small>Click "Add" to invite team members</small>
+            <div class="mb-4">
+              <div class="d-flex justify-content-between align-items-center">
+                <label class="fw-bold mb-0">Team Members</label>
+                <div class="dropdown">
+                  <button type="button" class="btn btn-outline-primary btn-sm mt-3 dropdown-toggle" id="membersDropdownBtn" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="fas fa-user-plus me-1"></i> Add
+                  </button>
+                  <div class="dropdown-menu p-3" aria-labelledby="membersDropdownBtn" style="width: 300px;" data-bs-auto-close="outside">
+                    <div class="mb-3">
+                      <input type="text" class="form-control form-control" id="memberSearch" placeholder="Search members">
+                    </div>
+                    <div class="mb-3">
+                      <h6 class="text-dark mb-2">Selected Members</h6>
+                      <div id="boardMembers">
+                        <p class="text-muted mb-0 text-center py-2">No member</p>
+                      </div>
+                    </div>
+                    <div>
+                      <h6 class="text-dark mb-2">Available Users</h6>
+                      <div id="availableUsers" style="max-height: 200px; overflow-y: auto;">
+                        @if (isset($available_users) && count($available_users) > 0)
+                          @foreach ($available_users as $user)
+                            <div class="user-item" data-user-id="{{ $user['id'] }}">
+                              <img src="{{ $user['image'] }}" alt="{{ $user['name'] }}" class="user-avatar">
+                              <div class="user-info flex-grow-1">
+                                <h6>{{ $user['name'] }}</h6>
+                              </div>
+                            </div>
+                          @endforeach
+                        @else
+                          <div class="text-center py-2">
+                            <small class="text-muted">No users available</small>
+                          </div>
+                        @endif
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
+              <div class="border rounded p-3 bg-light min-height-100">
+                <div id="selectedMembersDisplay">
+                  <div class="text-center text-muted py-3">
+                    <p class="mb-0">No members selected</p>
+                    <small>Click "Add" to invite team members</small>
+                  </div>
+                </div>
+              </div>
+              <input type="hidden" id="selectedMemberIds" name="member_ids" value="">
             </div>
-          </div>
+          </form>
         </div>
         <div class="modal-footer border-0">
-          <button type="button" class="btn bg-primary text-white w-100 fw-bold">
+          <button type="button" class="btn bg-primary text-white w-100 fw-bold" id="createBoardSubmit">
             <i class="fas fa-check me-1"></i> Create Board
           </button>
         </div>
       </div>
     </div>
   </div>
+
 @endsection
 
 @push('css')
   <style>
-    /* Board Card Styles */
     .board-card {
       cursor: pointer;
       transition: all 0.2s ease;
@@ -204,7 +243,6 @@
       line-height: 1.4;
     }
 
-    /* Create New Board Card Hover Effects */
     .create-board-card {
       cursor: pointer;
       transition: all 0.2s ease;
@@ -217,28 +255,169 @@
       background-color: #f8f9fa;
       border-color: #6c757d;
     }
+
+    /* Add Members Modal Styles */
+    .background-option {
+      min-height: 80px;
+      min-width: 120px;
+      position: relative;
+      cursor: pointer;
+    }
+
+    .background-check {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      color: white;
+      font-size: 14px;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+      font-weight: bold;
+    }
+
+    /* Remove Selected Member Button Styles */
+    .remove-selected-member,
+    .remove-main-member {
+      cursor: pointer;
+      font-size: 26px;
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      border: none;
+      background: #fff;
+    }
+
+    /* Member Dropdown Styles */
+    .dropdown-menu {
+      border: 1px solid #dee2e6;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+      z-index: 1050;
+    }
+
+    /* Ensure dropdown works within modal */
+    .modal .dropdown-menu {
+      z-index: 1060;
+    }
+
+    .dropdown-toggle::after {
+      margin-left: 0.5em;
+    }
+
+    .user-item {
+      display: flex;
+      align-items: center;
+      padding: 8px 12px;
+      cursor: pointer;
+      border-radius: 6px;
+    }
+
+    .user-item:hover {
+      background-color: #f8f9fa;
+      transition: background-color 0.2s ease;
+    }
+
+    .user-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      object-fit: cover;
+      margin-right: 12px;
+    }
+
+    .user-info h6 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+      color: #333;
+    }
+
+    .user-info small {
+      color: #666;
+      font-size: 12px;
+    }
+
+    .selected-member-item {
+      display: flex;
+      align-items: center;
+      background: white;
+      border: 1px solid #dee2e6;
+      border-radius: 8px;
+      padding: 8px 12px;
+      position: relative;
+      transition: all 0.2s ease;
+    }
+
+    .selected-member-item:hover {
+      background-color: #f8f9fa;
+    }
+
+    .selected-member-item:hover .remove-member-btn {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .selected-member-dropdown-item {
+      display: flex;
+      align-items: center;
+      padding: 8px 12px;
+      border-radius: 6px;
+      transition: background-color 0.2s ease;
+      position: relative;
+    }
+
+    .selected-member-dropdown-item:hover {
+      background-color: #f8f9fa;
+    }
+
+    .selected-member-dropdown-item:hover .remove-member-btn {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .selected-member-avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      object-fit: cover;
+      margin-right: 10px;
+    }
+
+    .remove-member-btn {
+      background: none;
+      border: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      font-size: 30px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
   </style>
 @endpush
 
 @push('js')
   <script>
     // Search functionality
-    document.getElementById('searchInput').addEventListener('input', function(e) {
-      const searchTerm = e.target.value.toLowerCase();
-      const allCards = document.querySelectorAll('.board-card');
+    const searchInput = document.getElementById('searchInput');
+    if (searchInput) {
+      searchInput.addEventListener('input', function(e) {
+        const searchTerm = e.target.value.toLowerCase();
+        const allCards = document.querySelectorAll('.board-card');
 
-      allCards.forEach(card => {
-        const title = card.querySelector('h6');
-        if (title) {
-          const titleText = title.textContent.toLowerCase();
-          if (titleText.includes(searchTerm) || searchTerm === '') {
-            card.classList.remove('hidden');
-          } else {
-            card.classList.add('hidden');
+        allCards.forEach(card => {
+          const title = card.querySelector('h6');
+          if (title) {
+            const titleText = title.textContent.toLowerCase();
+            card.classList.toggle('hidden', !titleText.includes(searchTerm) && searchTerm !== '');
           }
-        }
+        });
       });
-    });
+    }
 
     // Open board function
     function openBoard(projectId) {
@@ -251,392 +430,308 @@
       modal.show();
     }
 
-    // Initialize modal features when DOM is ready and on modal show
+    // Create board functionality
     document.addEventListener('DOMContentLoaded', function() {
-      console.log('DOM Content Loaded - Initializing modal features');
+      const createBoardSubmit = document.getElementById('createBoardSubmit');
 
-      // Also reinitialize when modal is shown
-      const createBoardModal = document.getElementById('createBoardModal');
-      if (createBoardModal) {
-        createBoardModal.addEventListener('shown.bs.modal', function() {
-          console.log('Modal shown - Reinitializing features');
-          setTimeout(initializeModalFeatures, 200);
+      // Get users data from controller (instead of API call)
+      let availableUsers = @json($available_users ?? []);
+      let selectedMembers = [];
+
+      // Load users when dropdown is shown (Bootstrap event)
+      const membersDropdown = document.getElementById('membersDropdownBtn');
+      if (membersDropdown) {
+        membersDropdown.addEventListener('shown.bs.dropdown', function() {
+          renderAvailableUsers();
         });
 
-        createBoardModal.addEventListener('show.bs.modal', function() {
-          console.log('Modal about to show - Preparing features');
-          setTimeout(initializeModalFeatures, 100);
+        // Also render on click as fallback
+        membersDropdown.addEventListener('click', function() {
+          setTimeout(() => {
+            renderAvailableUsers();
+          }, 100);
         });
-      }
 
-      // Initial setup
-      setTimeout(initializeModalFeatures, 500);
-    });
-
-    // Initialize modal features
-    function initializeModalFeatures() {
-      console.log('=== Initializing modal features ===');
-
-      // Background color selection functionality
-      const colorOptions = document.querySelectorAll('.bg-color-option');
-      const selectedColorInput = document.getElementById('selectedColor');
-
-      console.log('Found color options:', colorOptions.length);
-      console.log('Selected color input:', selectedColorInput);
-
-      if (colorOptions.length > 0) {
-        colorOptions.forEach((option, index) => {
-          // Remove existing event listeners by cloning
-          const newOption = option.cloneNode(true);
-          option.parentNode.replaceChild(newOption, option);
-
-          // Add fresh event listener
-          newOption.addEventListener('click', function(e) {
-            e.preventDefault();
+        // Prevent dropdown from closing when clicking inside it
+        const dropdownMenu = document.querySelector('#membersDropdownBtn + .dropdown-menu');
+        if (dropdownMenu) {
+          dropdownMenu.addEventListener('click', function(e) {
             e.stopPropagation();
-
-            console.log('Color clicked:', this.dataset.color);
-
-            // Remove selected class from all options
-            document.querySelectorAll('.bg-color-option').forEach(opt => {
-              opt.classList.remove('selected');
-            });
-
-            // Add selected class to clicked option
-            this.classList.add('selected');
-
-            // Update hidden input
-            if (selectedColorInput) {
-              selectedColorInput.value = this.dataset.color;
-              console.log('Color value updated to:', selectedColorInput.value);
-            }
           });
-
-          // Visual feedback
-          newOption.addEventListener('mouseenter', function() {
-            if (!this.classList.contains('selected')) {
-              this.style.transform = 'scale(1.05)';
-              this.style.boxShadow = '0 4px 8px rgba(0, 0, 0, 0.25)';
-            }
-          });
-
-          newOption.addEventListener('mouseleave', function() {
-            if (!this.classList.contains('selected')) {
-              this.style.transform = 'scale(1)';
-              this.style.boxShadow = 'none';
-            }
-          });
-
-          console.log(`Color option ${index + 1} initialized:`, newOption.dataset.color);
-        });
-
-        console.log('All color options initialized successfully');
-      } else {
-        console.error('No color options found!');
-      }
-
-      // Member management functionality
-      const addMemberBtn = document.getElementById('addMemberBtn');
-      const membersList = document.getElementById('membersList');
-      let memberCount = 0;
-
-      if (addMemberBtn) {
-        // Remove existing event listener
-        const newAddMemberBtn = addMemberBtn.cloneNode(true);
-        addMemberBtn.parentNode.replaceChild(newAddMemberBtn, addMemberBtn);
-
-        newAddMemberBtn.addEventListener('click', function(e) {
-          e.preventDefault();
-          const memberEmail = prompt('Enter member email:');
-          if (memberEmail && memberEmail.trim()) {
-            addMember(memberEmail.trim());
-          }
-        });
-
-        console.log('Add member button initialized');
-      }
-
-      function addMember(email) {
-        memberCount++;
-        const memberItem = document.createElement('div');
-        memberItem.className = 'member-item';
-        memberItem.innerHTML = `
-            ${email}
-            <span class="remove-member" onclick="removeMember(this)">&times;</span>
-            <input type="hidden" name="members[]" value="${email}">
-        `;
-        if (membersList) {
-          membersList.appendChild(memberItem);
         }
+
+        // Add click handlers to HTML-rendered users (fallback for any remaining HTML users)
+        document.addEventListener('click', function(e) {
+          if (e.target.closest('#availableUsers .user-item')) {
+            const userItem = e.target.closest('.user-item');
+            const userId = parseInt(userItem.dataset.userId);
+            const user = availableUsers.find(u => u.id === userId);
+
+            if (user && !selectedMembers.some(member => member.id === userId)) {
+              // Add to selected
+              selectedMembers.push(user);
+              renderAvailableUsers();
+              renderSelectedMembers();
+              updateHiddenInput();
+            }
+          }
+        });
       }
 
-      window.removeMember = function(element) {
-        element.parentElement.remove();
-        memberCount--;
-      };
+      // Render available users list (only show non-selected users)
+      function renderAvailableUsers() {
+        const container = document.getElementById('availableUsers');
 
-      console.log('=== Modal features initialization complete ===');
-    }
+        // Filter out already selected users
+        const unselectedUsers = availableUsers.filter(user =>
+          !selectedMembers.some(member => member.id === user.id)
+        );
 
-    // Create board form submission
-    document.addEventListener('DOMContentLoaded', function() {
-      const createBoardForm = document.getElementById('createBoardForm');
+        if (unselectedUsers.length === 0) {
+          container.innerHTML = '<p class="text-muted text-center py-2">No more users available</p>';
+          return;
+        }
 
-      if (createBoardForm) {
-        createBoardForm.addEventListener('submit', function(e) {
-          e.preventDefault();
+        const userItems = unselectedUsers.map(user => {
+          return `
+            <div class="user-item" data-user-id="${user.id}">
+              <img src="${user.image}" alt="${user.name}" class="user-avatar">
+              <div class="user-info flex-grow-1">
+                <h6>${user.name}</h6>
+              </div>
+            </div>
+          `;
+        }).join('');
 
-          console.log('Form submitted');
+        container.innerHTML = userItems;
 
-          // Get form data
-          const formData = new FormData(this);
+        // Add click handlers
+        container.querySelectorAll('.user-item').forEach(item => {
+          item.addEventListener('click', function() {
+            const userId = parseInt(this.dataset.userId);
+            const user = availableUsers.find(u => u.id === userId);
 
-          // Add selected background color to form data
-          const selectedColorInput = document.getElementById('selectedColor');
-          const selectedColor = selectedColorInput ? selectedColorInput.value : 'emerald';
-          formData.set('background_color', selectedColor);
+            // Add to selected
+            selectedMembers.push(user);
 
-          // Get board name
-          const boardName = document.getElementById('boardName').value;
-          if (!boardName || boardName.trim() === '') {
-            showAlert('Please enter a board title', 'danger');
-            return;
-          }
+            renderAvailableUsers();
+            renderSelectedMembers();
+            updateHiddenInput();
+          });
+        });
+      }
 
-          // Set default values for required fields
-          formData.set('name', boardName.trim());
-          formData.set('description', formData.get('description') || '');
-          formData.set('year', formData.get('year') || '{{ date('Y') }}');
-          formData.set('department', formData.get('department') || 'general');
+      // Render selected members display
+      function renderSelectedMembers() {
+        const container = document.getElementById('selectedMembersDisplay');
+        const boardMembersContainer = document.getElementById('boardMembers');
 
-          // Add members if any
-          const memberInputs = document.querySelectorAll('#membersList input[name="members[]"]');
-          memberInputs.forEach((input, index) => {
-            formData.append(`members[${index}]`, input.value);
+        if (selectedMembers.length === 0) {
+          container.innerHTML = `
+            <div class="text-center text-muted py-3">
+              <p class="mb-0">No members selected</p>
+              <small>Click "Add" to invite team members</small>
+            </div>
+          `;
+          boardMembersContainer.innerHTML = '<p class="text-muted mb-0 text-center py-2">No member</p>';
+          return;
+        }
+
+        // Update selected members display with hover functionality
+        const selectedItems = selectedMembers.map(member => `
+          <div class="selected-member-item" data-user-id="${member.id}" style="cursor: pointer;">
+            <img src="${member.image}" alt="${member.name}" class="selected-member-avatar">
+            <div class="flex-grow-1">
+              <h6 class="mb-0" style="font-size: 13px;">${member.name}</h6>
+            </div>
+            <button type="button" class="remove-member-btn" data-user-id="${member.id}">
+              ×
+            </button>
+          </div>
+        `).join('');
+
+        container.innerHTML = selectedItems;
+
+        // Update board members section in dropdown
+        const boardMemberItems = selectedMembers.map(member => `
+          <div class="selected-member-dropdown-item" data-user-id="${member.id}" style="cursor: pointer;">
+            <img src="${member.image}" alt="${member.name}" class="user-avatar">
+            <div class="user-info flex-grow-1">
+              <h6>${member.name}</h6>
+            </div>
+            <button type="button" class="remove-member-btn" data-user-id="${member.id}">×</button>
+          </div>
+        `).join('');
+
+        boardMembersContainer.innerHTML = boardMemberItems;
+
+        // Add click handlers for entire member item in main display
+        container.querySelectorAll('.selected-member-item').forEach(item => {
+          item.addEventListener('click', function(e) {
+            const userId = parseInt(this.dataset.userId);
+            selectedMembers = selectedMembers.filter(member => member.id !== userId);
+            renderAvailableUsers();
+            renderSelectedMembers();
+            updateHiddenInput();
+          });
+        });
+
+        // Add click handlers for entire member item in dropdown
+        boardMembersContainer.querySelectorAll('.selected-member-dropdown-item').forEach(item => {
+          item.addEventListener('click', function(e) {
+            const userId = parseInt(this.dataset.userId);
+            selectedMembers = selectedMembers.filter(member => member.id !== userId);
+            renderAvailableUsers();
+            renderSelectedMembers();
+            updateHiddenInput();
+          });
+        });
+
+        // Keep the remove button handlers for backwards compatibility (but they're now redundant)
+        container.querySelectorAll('.remove-member-btn').forEach(btn => {
+          btn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            const userId = parseInt(this.dataset.userId);
+            selectedMembers = selectedMembers.filter(member => member.id !== userId);
+            renderAvailableUsers();
+            renderSelectedMembers();
+            updateHiddenInput();
+          });
+        });
+
+        boardMembersContainer.querySelectorAll('.remove-member-btn').forEach(btn => {
+          btn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            const userId = parseInt(this.dataset.userId);
+            selectedMembers = selectedMembers.filter(member => member.id !== userId);
+            renderAvailableUsers();
+            renderSelectedMembers();
+            updateHiddenInput();
+          });
+        });
+      }
+
+      // Update hidden input with selected member IDs
+      function updateHiddenInput() {
+        const memberIds = selectedMembers.map(member => member.id).join(',');
+        document.getElementById('selectedMemberIds').value = memberIds;
+      }
+
+      // Search functionality (only search through available users)
+      document.getElementById('memberSearch').addEventListener('input', function(e) {
+        const searchTerm = e.target.value.toLowerCase();
+        const userItems = document.querySelectorAll('#availableUsers .user-item');
+
+        userItems.forEach(item => {
+          const userName = item.querySelector('.user-info h6').textContent.toLowerCase();
+          const userEmail = item.querySelector('.user-info small');
+          const userEmailText = userEmail ? userEmail.textContent.toLowerCase() : '';
+          const matches = userName.includes(searchTerm) || userEmailText.includes(searchTerm);
+          item.style.display = matches ? 'flex' : 'none';
+        });
+      });
+
+      // Background selection functionality
+      document.addEventListener('click', function(e) {
+        if (e.target.closest('.background-option')) {
+          const backgroundBtn = e.target.closest('.background-option');
+          const selectedBg = backgroundBtn.dataset.bg;
+
+          // Remove selected class from all options and hide checkmarks
+          document.querySelectorAll('.background-option').forEach(btn => {
+            btn.classList.remove('selected');
+            const checkmark = btn.querySelector('.background-check');
+            if (checkmark) {
+              checkmark.style.display = 'none';
+            }
           });
 
-          console.log('Submitting form with data:');
-          console.log('- Board name:', boardName);
-          console.log('- Selected color:', selectedColor);
-          console.log('- Description:', formData.get('description'));
-          console.log('- Year:', formData.get('year'));
-          console.log('- Department:', formData.get('department'));
+          // Add selected class to clicked option and show checkmark
+          backgroundBtn.classList.add('selected');
+          const checkmark = backgroundBtn.querySelector('.background-check');
+          if (checkmark) {
+            checkmark.style.display = 'block';
+          }
+
+          // Update hidden input
+          document.getElementById('selectedBackground').value = selectedBg;
+        }
+      });
+
+      // Create board form submission
+      if (createBoardSubmit) {
+        createBoardSubmit.addEventListener('click', function(e) {
+          e.preventDefault();
+
+          const form = document.getElementById('createBoardForm');
+          const formData = new FormData(form);
 
           // Show loading state
-          const submitBtn = this.querySelector('button[type="submit"]');
-          const originalText = submitBtn.innerHTML;
-          submitBtn.innerHTML = 'Creating...';
-          submitBtn.disabled = true;
+          createBoardSubmit.disabled = true;
+          createBoardSubmit.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Creating...';
 
-          // Get CSRF token
-          const csrfToken = document.querySelector('meta[name="csrf-token"]');
-          if (!csrfToken) {
-            console.error('CSRF token not found');
-            showAlert('Security token missing. Please refresh the page.', 'danger');
-            submitBtn.innerHTML = originalText;
-            submitBtn.disabled = false;
-            return;
-          }
-
-          // Debug: Log all form data
-          console.log('=== Form Data Debug ===');
-          for (let pair of formData.entries()) {
-            console.log(pair[0] + ': ' + pair[1]);
-          }
-          console.log('======================');
-
-          fetch('{{ url('msbrd') }}', {
+          // Submit via AJAX
+          fetch('{{ url('boards') }}', {
               method: 'POST',
               body: formData,
               headers: {
-                'X-CSRF-TOKEN': csrfToken.getAttribute('content'),
-                'Accept': 'application/json',
+                'X-CSRF-TOKEN': '{{ csrf_token() }}',
                 'X-Requested-With': 'XMLHttpRequest'
               }
             })
-            .then(response => {
-              console.log('Response status:', response.status);
-              console.log('Response headers:', response.headers);
-              console.log('Response ok:', response.ok);
-
-              if (!response.ok) {
-                // Try to get error details from response
-                return response.text().then(text => {
-                  console.error('Response text:', text);
-                  throw new Error(`HTTP error! status: ${response.status} - ${text.substring(0, 200)}`);
-                });
-              }
-
-              const contentType = response.headers.get('content-type');
-              if (contentType && contentType.includes('application/json')) {
-                return response.json();
-              } else {
-                return response.text().then(text => {
-                  console.error('Non-JSON response:', text);
-                  throw new Error('Server returned non-JSON response');
-                });
-              }
-            })
+            .then(response => response.json())
             .then(data => {
-              console.log('Response data:', data);
-
               if (data.success) {
-                showAlert('Board created successfully!', 'success');
 
                 // Close modal
-                const modalInstance = bootstrap.Modal.getInstance(document.getElementById('createBoardModal'));
-                if (modalInstance) {
-                  modalInstance.hide();
-                }
+                const modal = bootstrap.Modal.getInstance(document.getElementById('createBoardModal'));
+                modal.hide();
 
-                // Add new board to the grid
-                if (data.board) {
-                  addNewBoardToGrid(data.board);
-                }
-
-                // Reset form
-                createBoardForm.reset();
-                resetModalForm();
+                // Reset form and state
+                resetForm();
 
                 // Reload page to show new board
-                setTimeout(() => {
-                  window.location.reload();
-                }, 1000);
-
+                window.location.reload();
               } else {
-                showAlert(data.message || 'Error creating board', 'danger');
-                console.error('Server error:', data);
+                alert('Error creating board: ' + data.message);
               }
             })
             .catch(error => {
-              console.error('Fetch error:', error);
-              showAlert('Error creating board: ' + error.message, 'danger');
+              console.error('Error:', error);
+              alert('An error occurred while creating the board');
             })
             .finally(() => {
               // Reset button state
-              submitBtn.innerHTML = originalText;
-              submitBtn.disabled = false;
+              createBoardSubmit.disabled = false;
+              createBoardSubmit.innerHTML = '<i class="fas fa-check me-1"></i> Create Board';
             });
         });
       }
+
+      // Reset form function
+      function resetForm() {
+        const form = document.getElementById('createBoardForm');
+        form.reset();
+
+        // Reset background selection
+        document.querySelectorAll('.background-option').forEach((btn, index) => {
+          btn.classList.toggle('selected', index === 0);
+          const checkmark = btn.querySelector('.background-check');
+          if (checkmark) {
+            checkmark.style.display = index === 0 ? 'block' : 'none';
+          }
+        });
+        document.getElementById('selectedBackground').value = 'bg-gradient-primary';
+
+        // Reset members
+        selectedMembers = [];
+        renderSelectedMembers();
+        renderAvailableUsers();
+        updateHiddenInput();
+
+        // Clear search
+        document.getElementById('memberSearch').value = '';
+      }
     });
-
-    // Reset modal form
-    function resetModalForm() {
-      // Reset color selection to default (emerald)
-      document.querySelectorAll('.bg-color-option').forEach(opt => opt.classList.remove('selected'));
-      const emeraldOption = document.querySelector('.bg-color-option[data-color="emerald"]');
-      if (emeraldOption) {
-        emeraldOption.classList.add('selected');
-      }
-      document.getElementById('selectedColor').value = 'emerald';
-
-      // Clear members list
-      document.getElementById('membersList').innerHTML = '';
-
-      // Reinitialize modal features for fresh event listeners
-      setTimeout(initializeModalFeatures, 100);
-    }
-
-    // Add new board to grid
-    function addNewBoardToGrid(board) {
-      console.log('Adding new board to grid:', board);
-
-      const myBoardsGrid = document.getElementById('my-boards');
-      if (!myBoardsGrid) {
-        console.error('My boards grid not found');
-        return;
-      }
-
-      const createCard = myBoardsGrid.querySelector('.create-board-card');
-      if (!createCard) {
-        console.error('Create board card not found');
-        return;
-      }
-
-      const createCardContainer = createCard.closest('.col-xl-3');
-      if (!createCardContainer) {
-        console.error('Create card container not found');
-        return;
-      }
-
-      // Color mapping for gradient classes
-      const colorMapping = {
-        'emerald': 'success',
-        'cyan': 'info',
-        'yellow': 'warning',
-        'gray': 'secondary',
-        'rose': 'danger',
-        'red': 'danger',
-        'purple': 'primary',
-        'sky': 'info',
-        'lime': 'success',
-        'blue': 'primary'
-      };
-
-      const gradientClass = colorMapping[board.background_color] || 'primary';
-
-      const newBoardHtml = `
-        <div class="col-xl-3 col-md-6 mb-4">
-            <div class="card board-card h-100 new-board" data-project-id="${board.id}" onclick="openBoard(${board.id})">
-                <div class="card-header board-header bg-gradient-${gradientClass} p-3">
-                    <div class="board-pattern"></div>
-                </div>
-                <div class="card-body d-flex flex-column">
-                    <h6 class="mb-2">${board.name}</h6>
-                    <p class="text-sm text-muted mb-3 flex-grow-1">${board.description || 'No description'}</p>
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div class="d-flex align-items-center">
-                            <span class="badge badge-sm bg-gradient-success me-2">Active</span>
-                            <small class="text-muted">0 tasks</small>
-                        </div>
-                        <i class="fas fa-arrow-right text-primary"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
-    `;
-
-      createCardContainer.insertAdjacentHTML('beforebegin', newBoardHtml);
-
-      // Update board count
-      const boardCountBadge = document.querySelector('#my-boards').closest('.card').querySelector('.badge');
-      if (boardCountBadge) {
-        const currentCount = parseInt(boardCountBadge.textContent) || 0;
-        boardCountBadge.textContent = `${currentCount + 1} boards`;
-      }
-
-      console.log('New board added to grid successfully');
-    }
-
-    // Show alert function
-    function showAlert(message, type) {
-      console.log('Showing alert:', type, message);
-
-      // Remove existing alerts
-      const existingAlerts = document.querySelectorAll('.alert');
-      existingAlerts.forEach(alert => alert.remove());
-
-      const alertDiv = document.createElement('div');
-      alertDiv.className = `alert alert-${type} alert-dismissible fade show`;
-      alertDiv.style.position = 'fixed';
-      alertDiv.style.top = '20px';
-      alertDiv.style.right = '20px';
-      alertDiv.style.zIndex = '9999';
-      alertDiv.style.minWidth = '300px';
-      alertDiv.innerHTML = `
-        <strong>${type === 'success' ? 'Success!' : 'Error!'}</strong> ${message}
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-    `;
-
-      document.body.appendChild(alertDiv);
-
-      // Auto remove after 5 seconds
-      setTimeout(() => {
-        if (alertDiv.parentNode) {
-          alertDiv.remove();
-        }
-      }, 5000);
-    }
   </script>
 @endpush

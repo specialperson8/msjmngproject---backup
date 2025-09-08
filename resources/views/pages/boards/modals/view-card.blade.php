@@ -13,24 +13,24 @@
           {{-- Left Column - Card Details --}}
           <div class="col-md-7 p-4">
             <div class="mb-4">
-              <h6 class="text-center capitalize rounded" style="background: #FF4D4F; color: #ffc7c9;">URGENT</h6>
+              <h6 class="text-center rounded" id="cardPriority" style="background: #1890FF; color: #ffffff;">NORMAL</h6>
             </div>
             <div class="mb-4">
-              <h5 class="w-bold ms-1 mb-2" id="cardUser">GEMBONG</h5>
-              <textarea class="card-title-input mb-2" rows="2">Produksi bahan bahan sebanyak 20.000 pcs perhari</textarea>
+              <h5 class="w-bold ms-1 mb-2 text-uppercase" id="cardUser">User</h5>
+              <textarea class="card-title-input mb-2" rows="2" id="cardTitle">Description</textarea>
             </div>
             <div class="mb-4">
               <div class="row">
                 <div class="col-md-4">
                   <label class="fw-bold mb-2">Created At</label>
                   <div class="input-group">
-                    <input type="date" class="form-control" disabled>
+                    <input type="date" class="form-control" id="cardCreatedAt" disabled>
                   </div>
                 </div>
                 <div class="col-md-4">
                   <label class="fw-bold mb-2">Due Date</label>
                   <div class="input-group">
-                    <input type="date" class="form-control">
+                    <input type="date" class="form-control" id="cardDueDate">
                   </div>
                 </div>
                 <div class="col-md-4">
@@ -54,7 +54,7 @@
             <div class="mb-4">
               {{-- TODO: ganti pake summernote text editor  --}}
               <label class="fw-bold mb-2">Description</label>
-              <textarea class="form-control" rows="3" placeholder="Enter card description here..."></textarea>
+              <textarea class="form-control" rows="3" id="cardDescription" placeholder="Enter card description here..."></textarea>
             </div>
             <div class="mb-4">
               <div class="d-flex justify-content-between align-items-center">
