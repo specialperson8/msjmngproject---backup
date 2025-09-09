@@ -22,7 +22,7 @@ return new class extends Migration
         if (!$existingArchivesMenu) {
             // Insert Archives menu data
             DB::table('sys_dmenu')->insert([
-                'gmenu' => 'KNB',
+                'gmenu' => 'blankx',
                 'dmenu' => 'archiv',
                 'name' => 'Archives',
                 'url' => 'archives',
@@ -51,7 +51,7 @@ return new class extends Migration
             if (!$existingArchivesAuth) {
                 // Insert Archives authorization for available role
                 DB::table('sys_auth')->insert([
-                    'gmenu' => 'KNB',
+                    'gmenu' => 'blankx',
                     'dmenu' => 'archiv',
                     'idroles' => $roleId,
                     'add' => '1',
@@ -80,7 +80,7 @@ return new class extends Migration
     {
         // Remove Archives authorization
         DB::table('sys_auth')
-            ->where('gmenu', 'KNB')
+            ->where('gmenu', 'blankx')
             ->where('dmenu', 'archiv')
             ->delete();
             

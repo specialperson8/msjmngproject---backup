@@ -16,26 +16,13 @@ return new class extends Migration
         $firstRole = DB::table('sys_roles')->first();
         $roleId = $firstRole ? $firstRole->idroles : null;
         
-        // Insert into sys_gmenu for System group (if not exists)
-        $systemGroup = DB::table('sys_gmenu')->where('gmenu', 'system')->first();
-        if (!$systemGroup) {
-            DB::table('sys_gmenu')->insert([
-                'gmenu' => 'system',
-                'urut' => 1,
-                'name' => 'System',
-                'icon' => 'fas fa-cogs',
-                'isactive' => '1',
-                'user_create' => 'system'
-            ]);
-        }
-
-        // Insert notifications menu item (if not exists)
+        // Insert notifications menu item to same group as boards (if not exists)
         $notificationMenu = DB::table('sys_dmenu')->where('dmenu', 'notifx')->first();
         if (!$notificationMenu) {
             DB::table('sys_dmenu')->insert([
                 'dmenu' => 'notifx',
-                'gmenu' => 'system',
-                'urut' => 10,
+                'gmenu' => 'blankx',
+                'urut' => 4,
                 'name' => 'Notifications',
                 'icon' => 'fas fa-bell',
                 'url' => 'notifications',
@@ -48,8 +35,9 @@ return new class extends Migration
                 'user_create' => 'system'
             ]);
         } else {
-            // Update existing menu item
+            // Update existing menu item to use same group as boards
             DB::table('sys_dmenu')->where('dmenu', 'notifx')->update([
+                'gmenu' => 'blankx',
                 'name' => 'Notifications',
                 'icon' => 'fas fa-bell',
                 'url' => 'notifications',
@@ -66,7 +54,7 @@ return new class extends Migration
                 DB::table('sys_auth')->insert([
                     'idroles' => $roleId,
                     'dmenu' => 'notifx',
-                    'gmenu' => 'system',
+                    'gmenu' => 'blankx',
                     'add' => '1',
                     'edit' => '1',
                     'delete' => '1',
