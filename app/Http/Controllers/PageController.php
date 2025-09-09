@@ -333,4 +333,27 @@ class PageController extends Controller
             return redirect('/changepass');
         };
     }
+
+    /**
+     * Archive a board
+     */
+    public function archive($id)
+    {
+        try {
+            // Create data array for BoardsController
+            $data = ['idencrypt' => $id];
+            
+            // Get BoardsController instance
+            $boardsController = new \App\Http\Controllers\BoardsController();
+            
+            // Call archive method
+            return $boardsController->archive($data);
+            
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Error archiving board: ' . $e->getMessage()
+            ], 500);
+        }
+    }
 }

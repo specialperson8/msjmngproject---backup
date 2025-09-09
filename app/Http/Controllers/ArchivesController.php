@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\Board;
 use App\Models\User;
-use Illuminate\Support\Facades\Auth;
 
 class ArchivesController extends Controller
 {
@@ -52,7 +51,9 @@ class ArchivesController extends Controller
      */
     public function show($data)
     {
-        $user = Auth::user();
+        // Get current user using session (same as PageController)
+        $currentUsername = session('username');
+        $user = User::find($currentUsername);
         $userId = $user->id;
 
         // Get the board ID from the data array
@@ -111,7 +112,9 @@ class ArchivesController extends Controller
      */
     public function restoreBoard(Request $request)
     {
-        $user = Auth::user();
+        // Get current user using session (same as PageController)
+        $currentUsername = session('username');
+        $user = User::find($currentUsername);
         $userId = $user->id;
         $boardId = $request->get('board_id');
 
@@ -131,7 +134,7 @@ class ArchivesController extends Controller
         // Restore the board
         $board->update([
             'isactive' => '1',
-            'user_update' => $user->username
+            'user_update' => $currentUsername
         ]);
 
         return response()->json([
@@ -149,7 +152,9 @@ class ArchivesController extends Controller
      */
     public function deletePermanent(Request $request)
     {
-        $user = Auth::user();
+        // Get current user using session (same as PageController)
+        $currentUsername = session('username');
+        $user = User::find($currentUsername);
         $userId = $user->id;
         $boardId = $request->get('board_id');
 

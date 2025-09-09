@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use App\Models\Board;
 use App\Models\BoardList;
 use App\Models\Card;
@@ -200,6 +201,49 @@ class BoardsController extends Controller
   public function destroy(string $id)
   {
     //
+  }
+
+  /**
+   * Archive a board
+   */
+  public function archive($data)
+  {
+    try {
+      // Get current user using session (same pattern as other methods)
+      $currentUsername = session('username');
+      $user = User::find($currentUsername);
+      $userId = $user->id;
+
+      // Get board ID from the data array
+      $boardId = $data['idencrypt'];
+
+      // Find the board and ensure user has access and is admin
+      $board = Board::whereHas('users', function ($query) use ($userId) {
+        $query->where('user_id', $userId)
+          ->where('board_user.isactive', '1')
+          ->where('board_user.role_in_board', 'admin'); // Only admin can archive
+      })->findOrFail($boardId);
+
+      // Set board as inactive (archived)
+      $board->update([
+        'isactive' => '0',
+        'user_update' => $currentUsername
+      ]);
+
+      // Note: We don't deactivate user-board relationships 
+      // so users can still access archived boards in Archives section
+
+      return response()->json([
+        'success' => true,
+        'message' => 'Board archived successfully'
+      ]);
+
+    } catch (\Exception $e) {
+      return response()->json([
+        'success' => false,
+        'message' => 'Error archiving board: ' . $e->getMessage()
+      ], 500);
+    }
   }
 
   /**

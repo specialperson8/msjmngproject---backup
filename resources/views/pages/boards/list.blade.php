@@ -59,7 +59,13 @@
                       <div class="card-body d-flex flex-column">
                         <h6 class="mb-2">{{ $board->title }}</h6>
                         <div class="mt-auto d-flex justify-content-end align-items-center">
-                          <i class="fas fa-folder-minus"></i>
+                          <button type="button" class="btn btn-sm btn-outline-secondary archive-btn" 
+                                  data-board-id="{{ $board->id }}" 
+                                  data-board-title="{{ $board->title }}"
+                                  onclick="event.stopPropagation(); archiveBoard({{ $board->id }}, '{{ $board->title }}')"
+                                  title="Archive Board">
+                            <i class="fas fa-archive"></i>
+                          </button>
                         </div>
                       </div>
                     </div>
@@ -212,6 +218,33 @@
     </div>
   </div>
 
+  {{-- Archive Board Confirmation Modal --}}
+  <div class="modal fade" id="archiveModal" tabindex="-1" aria-labelledby="archiveModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header bg-danger text-white">
+          <h5 class="modal-title fw-bold" id="archiveModalLabel">
+            <i class="fas fa-archive me-2"></i>Archive Board
+          </h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="mb-3">Are you sure you want to archive <strong id="archiveBoardTitle">this board</strong>?</p>
+          <div class="alert alert-info">
+            <i class="fas fa-info-circle me-2"></i>
+            This board will be moved to Archives and will no longer appear in your active boards. You can restore it later from the Archives section.
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-danger" id="confirmArchive">
+            <i class="fas fa-archive me-1"></i> Archive Board
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
 @endsection
 
 @push('css')
@@ -241,6 +274,29 @@
       font-weight: 600;
       margin-bottom: 1rem;
       line-height: 1.4;
+    }
+
+    .archive-btn {
+      border: none !important;
+      background: transparent !important;
+      color: #6c757d !important;
+      padding: 0.25rem 0.5rem;
+      border-radius: 0.375rem;
+      transition: all 0.2s ease;
+    }
+
+    .archive-btn:hover {
+      background: rgba(108, 117, 125, 0.1) !important;
+      color: #495057 !important;
+      transform: scale(1.1);
+    }
+
+    .archive-btn:active {
+      transform: scale(0.95);
+    }
+
+    .archive-btn i {
+      font-size: 0.875rem;
     }
 
     .create-board-card {
@@ -397,6 +453,37 @@
       align-items: center;
       justify-content: center;
     }
+
+    /* Archive Modal Styling */
+    #archiveModal .modal-header {
+      border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    #archiveModal .modal-body {
+      padding: 2rem 1.5rem;
+    }
+
+    #archiveModal .modal-footer {
+      border-top: 1px solid #dee2e6;
+      padding: 1rem 1.5rem;
+    }
+
+    #archiveModal .btn-warning {
+      background-color: #dc3545;
+      border-color: #dc3545;
+      color: white;
+    }
+
+    #archiveModal .btn-warning:hover {
+      background-color: #c82333;
+      border-color: #bd2130;
+    }
+
+    #archiveModal .alert-info {
+      background-color: #e3f2fd;
+      border-color: #bbdefb;
+      color: #1976d2;
+    }
   </style>
 @endpush
 
@@ -424,6 +511,39 @@
       window.location.href = `{{ url('boards/show') }}/${projectId}`;
     }
 
+    // Archive board function
+    function archiveBoard(boardId, boardTitle) {
+      // Set data for modal
+      document.getElementById('archiveBoardTitle').textContent = boardTitle;
+      document.getElementById('confirmArchive').setAttribute('data-board-id', boardId);
+      document.getElementById('confirmArchive').setAttribute('data-board-title', boardTitle);
+      
+      // Show modal
+      const modal = new bootstrap.Modal(document.getElementById('archiveModal'));
+      modal.show();
+    }
+
+    // Helper function to show alerts
+    function showAlert(type, message) {
+      const alertContainer = document.querySelector('.container-fluid');
+      const alertHtml = `
+        <div class="alert alert-${type === 'success' ? 'success' : 'danger'} alert-dismissible fade show" role="alert">
+          <span class="alert-text">${message}</span>
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+      `;
+      alertContainer.insertAdjacentHTML('afterbegin', alertHtml);
+      
+      // Auto dismiss after 5 seconds
+      setTimeout(() => {
+        const alert = alertContainer.querySelector('.alert');
+        if (alert) {
+          const bsAlert = new bootstrap.Alert(alert);
+          bsAlert.close();
+        }
+      }, 5000);
+    }
+
     // Open create board modal
     function openCreateBoardModal() {
       const modal = new bootstrap.Modal(document.getElementById('createBoardModal'));
@@ -433,6 +553,79 @@
     // Create board functionality
     document.addEventListener('DOMContentLoaded', function() {
       const createBoardSubmit = document.getElementById('createBoardSubmit');
+
+      // Handle confirm archive button click
+      document.getElementById('confirmArchive').addEventListener('click', function() {
+        const boardId = this.getAttribute('data-board-id');
+        const boardTitle = this.getAttribute('data-board-title');
+        
+        if (!boardId) return;
+
+        // Show loading state
+        this.disabled = true;
+        this.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Archiving...';
+
+        // Send AJAX request to archive board
+        fetch(`{{ url('boards') }}/${boardId}/archive`, {
+          method: 'POST',
+          headers: {
+            'X-CSRF-TOKEN': '{{ csrf_token() }}',
+            'X-Requested-With': 'XMLHttpRequest',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            action: 'archive'
+          })
+        })
+        .then(response => response.json())
+        .then(data => {
+          if (data.success) {
+            // Close modal
+            const modal = bootstrap.Modal.getInstance(document.getElementById('archiveModal'));
+            modal.hide();
+
+            // Get the archive button and board card
+            const archiveBtn = document.querySelector(`[data-board-id="${boardId}"]`);
+            const boardCard = archiveBtn.closest('.col-xl-3');
+            
+            // Remove the board card from view with animation
+            boardCard.style.transition = 'all 0.3s ease';
+            boardCard.style.opacity = '0';
+            boardCard.style.transform = 'scale(0.8)';
+            
+            setTimeout(() => {
+              boardCard.remove();
+              
+              // Update board count
+              const myBoardsCount = document.querySelector('.card-header .badge');
+              if (myBoardsCount) {
+                const currentCount = parseInt(myBoardsCount.textContent.split(' ')[0]);
+                myBoardsCount.textContent = `${currentCount - 1} boards`;
+              }
+              
+              // Show success message
+              showAlert('success', `Board "${boardTitle}" has been archived successfully!`);
+            }, 300);
+          } else {
+            // Close modal on error
+            const modal = bootstrap.Modal.getInstance(document.getElementById('archiveModal'));
+            modal.hide();
+            showAlert('error', data.message || 'Failed to archive board');
+          }
+        })
+        .catch(error => {
+          console.error('Error:', error);
+          // Close modal on error
+          const modal = bootstrap.Modal.getInstance(document.getElementById('archiveModal'));
+          modal.hide();
+          showAlert('error', 'An error occurred while archiving the board');
+        })
+        .finally(() => {
+          // Reset button state
+          this.disabled = false;
+          this.innerHTML = '<i class="fas fa-archive me-1"></i> Archive Board';
+        });
+      });
 
       // Get users data from controller (instead of API call)
       let availableUsers = @json($available_users ?? []);

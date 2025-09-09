@@ -83,11 +83,18 @@ class NotificationsController extends Controller
 
         // Get all activities related to user's boards or activities where user is involved
         $notifications = Activity::with(['user', 'board', 'card'])
-            ->whereHas('board.users', function ($query) use ($userId) {
+            ->where(function ($query) use ($userId) {
                 $query->where('user_id', $userId)
-                      ->where('board_user.isactive', '1');
+                      ->orWhereHas('board', function ($boardQuery) use ($userId) {
+                          $boardQuery->whereExists(function ($subQuery) use ($userId) {
+                              $subQuery->select(DB::raw(1))
+                                       ->from('board_user')
+                                       ->whereColumn('board_user.board_id', 'boards.id')
+                                       ->where('board_user.user_id', $userId)
+                                       ->where('board_user.isactive', '1');
+                          });
+                      });
             })
-            ->orWhere('user_id', $userId)
             ->orderBy('created_at', 'desc')
             ->paginate(20);
 
@@ -172,14 +179,29 @@ class NotificationsController extends Controller
 
         $notification = Activity::with(['user', 'board', 'card'])
             ->where('id', $action)
-            ->whereHas('board.users', function ($query) use ($userId) {
-                $query->where('user_id', $userId)
-                      ->where('board_user.isactive', '1');
+            ->where(function ($query) use ($userId) {
+                $query->whereHas('board', function ($boardQuery) use ($userId) {
+                    $boardQuery->whereExists(function ($subQuery) use ($userId) {
+                        $subQuery->select(\DB::raw(1))
+                                ->from('board_user')
+                                ->whereColumn('board_user.board_id', 'boards.id')
+                                ->where('board_user.user_id', $userId)
+                                ->where('board_user.isactive', '1');
+                    });
+                })
+                ->orWhere('user_id', $userId);
             })
-            ->orWhere('user_id', $userId)
             ->firstOrFail();
 
-        return view('pages.notifications.show', $viewData)->with('notification', $notification);
+        $data = [
+            'page_title' => $page_title,
+            'sub_menu_id' => $sub_menu_id,
+            'menu_header' => $menu_header,
+            'sub_menu_header' => $sub_menu_header,
+            'content_header' => $content_header
+        ];
+
+        return view('pages.notifications.show', $data)->with('notification', $notification);
     }
 
     /**
@@ -269,11 +291,18 @@ class NotificationsController extends Controller
         $user = Auth::user();
         $userId = $user->id;
 
-        Activity::whereHas('board.users', function ($query) use ($userId) {
+        Activity::where(function ($query) use ($userId) {
                 $query->where('user_id', $userId)
-                      ->where('board_user.isactive', '1');
+                      ->orWhereHas('board', function ($boardQuery) use ($userId) {
+                          $boardQuery->whereExists(function ($subQuery) use ($userId) {
+                              $subQuery->select(DB::raw(1))
+                                       ->from('board_user')
+                                       ->whereColumn('board_user.board_id', 'boards.id')
+                                       ->where('board_user.user_id', $userId)
+                                       ->where('board_user.isactive', '1');
+                          });
+                      });
             })
-            ->orWhere('user_id', $userId)
             ->update([
                 'is_read' => true,
                 'read_at' => now(),
@@ -299,11 +328,18 @@ class NotificationsController extends Controller
         $userId = $user->id;
 
         $notification = Activity::where('id', $id)
-            ->whereHas('board.users', function ($query) use ($userId) {
+            ->where(function ($query) use ($userId) {
                 $query->where('user_id', $userId)
-                      ->where('board_user.isactive', '1');
+                      ->orWhereHas('board', function ($boardQuery) use ($userId) {
+                          $boardQuery->whereExists(function ($subQuery) use ($userId) {
+                              $subQuery->select(DB::raw(1))
+                                       ->from('board_user')
+                                       ->whereColumn('board_user.board_id', 'boards.id')
+                                       ->where('board_user.user_id', $userId)
+                                       ->where('board_user.isactive', '1');
+                          });
+                      });
             })
-            ->orWhere('user_id', $userId)
             ->firstOrFail();
 
         $notification->delete();
@@ -322,11 +358,18 @@ class NotificationsController extends Controller
         $user = Auth::user();
         $userId = $user->id;
 
-        $count = Activity::whereHas('board.users', function ($query) use ($userId) {
+        $count = Activity::where(function ($query) use ($userId) {
                 $query->where('user_id', $userId)
-                      ->where('board_user.isactive', '1');
+                      ->orWhereHas('board', function ($boardQuery) use ($userId) {
+                          $boardQuery->whereExists(function ($subQuery) use ($userId) {
+                              $subQuery->select(DB::raw(1))
+                                       ->from('board_user')
+                                       ->whereColumn('board_user.board_id', 'boards.id')
+                                       ->where('board_user.user_id', $userId)
+                                       ->where('board_user.isactive', '1');
+                          });
+                      });
             })
-            ->orWhere('user_id', $userId)
             ->where(function ($query) {
                 $query->where('is_read', false)
                       ->orWhereNull('is_read');

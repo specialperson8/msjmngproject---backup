@@ -12,8 +12,13 @@ class Activity extends Model
 
   protected $fillable = [
     'card_id',
+    'board_id',
     'user_id',
     'action',
+    'description',
+    'data',
+    'is_read',
+    'read_at',
     'isactive',
     'user_create',
     'user_update'
@@ -22,6 +27,9 @@ class Activity extends Model
   protected $casts = [
     'created_at' => 'datetime',
     'updated_at' => 'datetime',
+    'read_at' => 'datetime',
+    'data' => 'array',
+    'is_read' => 'boolean'
   ];
 
   /**
@@ -38,6 +46,14 @@ class Activity extends Model
   public function user(): BelongsTo
   {
     return $this->belongsTo(User::class);
+  }
+
+  /**
+   * Get the board related to the activity.
+   */
+  public function board(): BelongsTo
+  {
+    return $this->belongsTo(Board::class);
   }
 
   /**
