@@ -64,4 +64,40 @@ class User extends Authenticatable
   {
     $this->attributes['password'] = bcrypt($value);
   }
+
+  /**
+   * Get the boards that the user is a member of.
+   */
+  public function boards()
+  {
+    return $this->belongsToMany(Board::class, 'board_user', 'user_id', 'board_id', 'id', 'id')
+      ->withPivot('role_in_board', 'isactive', 'user_create', 'user_update')
+      ->withTimestamps();
+  }
+
+  /**
+   * Get active boards for the user.
+   */
+  public function activeBoards()
+  {
+    return $this->boards()->wherePivot('isactive', '1');
+  }
+
+  /**
+   * Get the cards assigned to this user.
+   */
+  public function cards()
+  {
+    return $this->belongsToMany(Card::class, 'card_user', 'user_id', 'card_id', 'id', 'id')
+      ->withPivot('isactive', 'user_create', 'user_update')
+      ->withTimestamps();
+  }
+
+  /**
+   * Get active cards assigned to the user.
+   */
+  public function activeCards()
+  {
+    return $this->cards()->wherePivot('isactive', '1');
+  }
 }

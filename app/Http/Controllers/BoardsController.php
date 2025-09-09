@@ -7,7 +7,6 @@ use App\Models\Board;
 use App\Models\BoardList;
 use App\Models\Card;
 use App\Models\User;
-use Illuminate\Support\Facades\Auth;
 
 class BoardsController extends Controller
 {
@@ -75,6 +74,11 @@ class BoardsController extends Controller
    */
   public function store($data)
   {
+    // Handle AJAX request for creating a new card
+    if (request()->ajax() && request()->has('card_title')) {
+      return $this->createCard(request());
+    }
+
     // Handle AJAX request for creating a new board
     if (request()->ajax() && request()->has('title')) {
       return $this->createBoard(request());
@@ -91,7 +95,9 @@ class BoardsController extends Controller
    */
   public function show($data)
   {
-    $user = Auth::user();
+    // Get current user using session (same pattern as other methods)
+    $currentUsername = session('username');
+    $user = User::find($currentUsername);
     $userId = $user->id;
 
     // Check if this is an AJAX request for card data
@@ -135,6 +141,27 @@ class BoardsController extends Controller
     // Update the board's updated_at timestamp to track "recently viewed"
     $data['board']->touch();
 
+    // Get available board users for card member selection
+    $currentUsername = session('username');
+    $users = User::select('id', 'username', 'firstname', 'lastname', 'email', 'image')
+      ->whereHas('boards', function ($query) use ($id) {
+        $query->where('board_id', $id)
+          ->where('board_user.isactive', '1');
+      })
+      ->where('username', '!=', $currentUsername) // Exclude current user
+      ->orderBy('firstname', 'asc')
+      ->get();
+
+    $data['available_users'] = $users->map(function ($userItem) {
+      return [
+        'id' => $userItem->id,
+        'username' => $userItem->username,
+        'name' => $userItem->firstname . ' ' . $userItem->lastname,
+        'email' => $userItem->email,
+        'image' => $userItem->image ? asset('storage/' . $userItem->image) : asset('assets/img/team-2.jpg'), // Default avatar if no image
+      ];
+    });
+
     return view($data['url'], $data);
   }
 
@@ -160,6 +187,11 @@ class BoardsController extends Controller
     if (request()->ajax() && request()->has('action') && request()->get('action') === 'update_list_title') {
       return $this->updateListTitle(request(), $data);
     }
+
+    // Handle AJAX request for updating card details
+    if (request()->ajax() && request()->has('action') && request()->get('action') === 'update_card') {
+      return $this->updateCard(request(), $data);
+    }
   }
 
   /**
@@ -175,13 +207,18 @@ class BoardsController extends Controller
    */
   public function getCard(Request $request)
   {
-    $user = Auth::user();
+    // Get current user using session (same pattern as other methods)
+    $currentUsername = session('username');
+    $user = User::find($currentUsername);
     $userId = $user->id;
     $cardId = $request->get('card_id');
 
     // Find the card and ensure user has access through board membership
     $card = Card::with([
       'list.board',
+      'users' => function ($query) {
+        $query->wherePivot('isactive', '1');
+      },
       'comments' => function ($query) {
         $query->orderBy('created_at', 'desc');
       },
@@ -226,6 +263,14 @@ class BoardsController extends Controller
         'comments' => $card->comments,
         'attachments' => $card->attachments,
         'activities' => $card->activities,
+        'members' => $card->users->map(function($user) {
+          return [
+            'id' => $user->id,
+            'name' => trim($user->firstname . ' ' . $user->lastname),
+            'email' => $user->email,
+            'image' => $user->image ? asset('storage/' . $user->image) : asset('storage/noimage.png')
+          ];
+        }),
         'list_title' => $card->list->title,
         'board_title' => $card->list->board->title,
         'priority' => $priority,
@@ -241,7 +286,9 @@ class BoardsController extends Controller
    */
   public function createList(Request $request)
   {
-    $user = Auth::user();
+    // Get current user using session (same pattern as other methods)
+    $currentUsername = session('username');
+    $user = User::find($currentUsername);
     $userId = $user->id;
     $boardId = $request->get('board_id');
     $listTitle = $request->get('list_title');
@@ -359,11 +406,104 @@ class BoardsController extends Controller
   }
 
   /**
+   * Create a new card
+   */
+  public function createCard(Request $request)
+  {
+    // Get current user using session (consistent with other methods)
+    $currentUsername = session('username');
+    $user = User::find($currentUsername);
+    $userId = $user->id;
+
+    // Validate input
+    $request->validate([
+      'list_id' => 'required|integer|exists:lists,id',
+      'title' => 'required|string|max:150',
+      'description' => 'nullable|string',
+      'due_date' => 'nullable|date',
+      'member_ids' => 'nullable|string'
+    ]);
+
+    try {
+      $listId = $request->get('list_id');
+      
+      // Verify user has access to this board through the list
+      $list = BoardList::whereHas('board.users', function ($query) use ($userId) {
+        $query->where('user_id', $userId)
+          ->where('board_user.isactive', '1');
+      })->findOrFail($listId);
+
+      // Get the next position for this list
+      $nextPosition = Card::where('list_id', $listId)
+        ->where('isactive', '1')
+        ->max('position') + 1;
+
+      // Create the new card
+      $card = Card::create([
+        'list_id' => $listId,
+        'title' => $request->get('title'),
+        'description' => $request->get('description'),
+        'due_date' => $request->get('due_date'),
+        'position' => $nextPosition,
+        'isactive' => '1',
+        'user_create' => $currentUsername,
+        'user_update' => $currentUsername
+      ]);
+
+      // Add selected members if any
+      $memberIds = $request->get('member_ids');
+      if (!empty($memberIds)) {
+        $memberIdArray = explode(',', $memberIds);
+        $memberIdArray = array_filter($memberIdArray); // Remove empty values
+
+        foreach ($memberIdArray as $memberId) {
+          $memberId = (int) trim($memberId);
+
+          // Verify the user exists, is active, and is a member of this board
+          $memberUser = User::where('id', $memberId)
+            ->where('isactive', '1')
+            ->whereHas('boards', function ($query) use ($list) {
+              $query->where('board_id', $list->board_id)
+                ->where('board_user.isactive', '1');
+            })
+            ->first();
+
+          if ($memberUser) {
+            $card->users()->attach($memberId, [
+              'isactive' => '1',
+              'user_create' => $currentUsername,
+              'user_update' => $currentUsername
+            ]);
+          }
+        }
+      }
+
+      return response()->json([
+        'success' => true,
+        'message' => 'Card created successfully',
+        'card' => [
+          'id' => $card->id,
+          'title' => $card->title,
+          'list_id' => $card->list_id,
+          'position' => $card->position
+        ]
+      ]);
+    } catch (\Exception $e) {
+      return response()->json([
+        'success' => false,
+        'message' => 'Error creating card: ' . $e->getMessage()
+      ], 500);
+    }
+  }
+
+  /**
    * Update list title
    */
   public function updateListTitle(Request $request, $data)
   {
-    $user = Auth::user();
+    // Get current user using session (same pattern as other methods)
+    $currentUsername = session('username');
+    $user = User::find($currentUsername);
     $userId = $user->id;
     $listId = $request->get('list_id'); // Get list ID from request body
     $newTitle = $request->get('title');
@@ -397,11 +537,111 @@ class BoardsController extends Controller
   }
 
   /**
+   * Update card details
+   */
+  public function updateCard(Request $request, $data)
+  {
+    // Get current user using session (same pattern as other methods)
+    $currentUsername = session('username');
+    $user = User::find($currentUsername);
+    $userId = $user->id;
+    $cardId = $request->get('card_id');
+    $field = $request->get('field');
+    $value = $request->get('value');
+
+    // Validate input
+    $request->validate([
+      'card_id' => 'required|integer|exists:cards,id',
+      'field' => 'required|string|in:title,description,due_date,members',
+      'value' => 'nullable'
+    ]);
+
+    try {
+      // Find the card and ensure user has access
+      $card = Card::whereHas('list.board.users', function ($query) use ($userId) {
+        $query->where('user_id', $userId)
+          ->where('board_user.isactive', '1');
+      })->findOrFail($cardId);
+
+      // Update based on field type
+      switch ($field) {
+        case 'title':
+          $request->validate(['value' => 'required|string|max:150']);
+          $card->update([
+            'title' => $value,
+            'user_update' => $user->username
+          ]);
+          break;
+
+        case 'description':
+          $card->update([
+            'description' => $value,
+            'user_update' => $user->username
+          ]);
+          break;
+
+        case 'due_date':
+          $card->update([
+            'due_date' => $value ? $value : null,
+            'user_update' => $user->username
+          ]);
+          break;
+
+        case 'members':
+          // Handle member assignment
+          $card->users()->detach(); // Remove all existing members
+          
+          if (!empty($value)) {
+            $memberIdArray = explode(',', $value);
+            $memberIdArray = array_filter($memberIdArray); // Remove empty values
+
+            foreach ($memberIdArray as $memberId) {
+              $memberId = (int) trim($memberId);
+
+              // Verify the user exists, is active, and is a member of this board
+              $memberUser = User::where('id', $memberId)
+                ->where('isactive', '1')
+                ->whereHas('boards', function ($query) use ($card) {
+                  $query->where('board_id', $card->list->board_id)
+                    ->where('board_user.isactive', '1');
+                })
+                ->first();
+
+              if ($memberUser) {
+                $card->users()->attach($memberId, [
+                  'isactive' => '1',
+                  'user_create' => $user->username,
+                  'user_update' => $user->username
+                ]);
+              }
+            }
+          }
+          break;
+      }
+
+      return response()->json([
+        'success' => true,
+        'message' => 'Card updated successfully',
+        'field' => $field,
+        'value' => $value
+      ]);
+
+    } catch (\Exception $e) {
+      return response()->json([
+        'success' => false,
+        'message' => 'Error updating card: ' . $e->getMessage()
+      ], 500);
+    }
+  }
+
+  /**
    * Move a card to a different list or position
    */
   public function moveCard(Request $request, $data)
   {
-    $user = Auth::user();
+    // Get current user using session (same pattern as other methods)
+    $currentUsername = session('username');
+    $user = User::find($currentUsername);
     $userId = $user->id;
     $cardId = $request->get('card_id'); // Get card ID from request body
     $newListId = $request->get('list_id');
@@ -492,5 +732,57 @@ class BoardsController extends Controller
       'success' => true,
       'users' => $formattedUsers
     ]);
+  }
+
+  /**
+   * Fetch available board members for card member selection
+   */
+  public function getBoardUsers($data)
+  {
+    try {
+      // Get current user using session (same as other methods)
+      $currentUsername = session('username');
+      $user = User::find($currentUsername);
+      $userId = $user->id;
+      
+      // Get board ID from the data array (same pattern as other methods)
+      $boardId = $data['idencrypt'];
+      
+      // Verify user has access to this board
+      $board = Board::whereHas('users', function ($query) use ($userId) {
+        $query->where('user_id', $userId)
+          ->where('board_user.isactive', '1');
+      })->findOrFail($boardId);
+      
+      // Fetch only users who are members of this specific board
+      $users = User::select('id', 'username', 'firstname', 'lastname', 'email', 'image')
+        ->whereHas('boards', function ($query) use ($boardId) {
+          $query->where('board_id', $boardId)
+            ->where('board_user.isactive', '1');
+        })
+        ->where('username', '!=', $currentUsername) // Exclude current user
+        ->orderBy('firstname', 'asc')
+        ->get();
+
+      $formattedUsers = $users->map(function ($user) {
+        return [
+          'id' => $user->id,
+          'username' => $user->username,
+          'name' => $user->firstname . ' ' . $user->lastname,
+          'email' => $user->email,
+          'image' => $user->image ? asset('storage/' . $user->image) : asset('assets/img/team-2.jpg'), // Default avatar if no image
+        ];
+      });
+
+      return response()->json([
+        'success' => true,
+        'users' => $formattedUsers
+      ]);
+    } catch (\Exception $e) {
+      return response()->json([
+        'success' => false,
+        'message' => 'Failed to fetch board members: ' . $e->getMessage()
+      ], 500);
+    }
   }
 }

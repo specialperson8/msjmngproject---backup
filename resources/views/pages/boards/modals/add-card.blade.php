@@ -27,18 +27,40 @@
         <div class="mb-4">
           <div class="d-flex justify-content-between align-items-center">
             <label class="fw-bold mb-0">Team Members</label>
-            <button type="button" class="btn btn-outline-primary btn-sm mt-3" id="addMemberBtn">
-              <i class="fas fa-user-plus me-1"></i> Add
-            </button>
+            <div class="dropdown">
+              <button type="button" class="btn btn-outline-primary btn-sm mt-3 dropdown-toggle" id="cardMembersDropdownBtn" data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="fas fa-user-plus me-1"></i> Add
+              </button>
+              <div class="dropdown-menu p-3" aria-labelledby="cardMembersDropdownBtn" style="width: 300px;" data-bs-auto-close="outside">
+                <div class="mb-3">
+                  <input type="text" class="form-control form-control" id="cardMemberSearch" placeholder="Search members">
+                </div>
+                <div class="mb-3">
+                  <h6 class="text-dark mb-2">Selected Members</h6>
+                  <div id="cardBoardMembers">
+                    <p class="text-muted mb-0 text-center py-2">No member</p>
+                  </div>
+                </div>
+                <div>
+                  <h6 class="text-dark mb-2">Available Board Members</h6>
+                  <div id="cardAvailableUsers" style="max-height: 200px; overflow-y: auto;">
+                    <div class="text-center py-2">
+                      <small class="text-muted">Loading members...</small>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
           <div class="border rounded p-3 bg-light min-height-100">
-            <div id="membersContainer">
+            <div id="cardMembersContainer">
               <div class="text-center text-muted py-3">
                 <p class="mb-0">No members added yet</p>
                 <small>Click "Add" to invite team members</small>
               </div>
             </div>
           </div>
+          <input type="hidden" id="cardSelectedMemberIds" name="card_member_ids" value="">
         </div>
         <div class="mb-4">
           <div class="d-flex justify-content-between align-items-center">

@@ -17,6 +17,7 @@ class Card extends Model
     'title',
     'description',
     'due_date',
+    'position',
     'isactive',
     'user_create',
     'user_update'
@@ -49,7 +50,7 @@ class Card extends Model
    */
   public function users(): BelongsToMany
   {
-    return $this->belongsToMany(User::class, 'card_user')
+    return $this->belongsToMany(User::class, 'card_user', 'card_id', 'user_id', 'id', 'id')
       ->withPivot('isactive', 'user_create', 'user_update')
       ->withTimestamps();
   }
