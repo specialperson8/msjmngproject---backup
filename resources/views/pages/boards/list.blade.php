@@ -21,11 +21,11 @@
                 @foreach ($recently_viewed as $board)
                   <div class="col-xl-3 col-md-6 mb-4">
                     <div class="card board-card h-100" data-project-id="{{ $board->id }}" onclick="openBoard({{ $board->id }})">
-                      <div class="card-header board-header {{ $board->image_path ?? 'bg-gradient-primary' }} p-4">
+                      <div class="card-header board-header {{ $board->image_path ?? 'bg-gradient-primary' }} position-relative">
                         <div class="board-pattern"></div>
                       </div>
                       <div class="card-body d-flex flex-column">
-                        <h6 class="mb-2">{{ $board->title }}</h6>
+                        <h6 class="mb-0 board-title">{{ $board->title }}</h6>
                       </div>
                     </div>
                   </div>
@@ -53,20 +53,30 @@
                 @foreach ($my_boards as $board)
                   <div class="col-xl-3 col-md-6 mb-4">
                     <div class="card board-card h-100" data-project-id="{{ $board->id }}" onclick="openBoard({{ $board->id }})">
-                      <div class="card-header board-header {{ $board->image_path ?? 'bg-gradient-primary' }} p-4">
+                      <div class="card-header board-header {{ $board->image_path ?? 'bg-gradient-primary' }} position-relative">
                         <div class="board-pattern"></div>
+                        <div class="dropdown position-absolute" style="top: 10px; right: 10px;">
+                          <button type="button" class="btn board-options-btn"
+                                  id="boardOptions{{ $board->id }}"
+                                  data-bs-toggle="dropdown"
+                                  aria-expanded="false"
+                                  onclick="event.stopPropagation()"
+                                  title="Board Options">
+                            <i class="fas fa-ellipsis-h"></i>
+                          </button>
+                          <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="boardOptions{{ $board->id }}">
+                            <li>
+                              <a class="dropdown-item"
+                                 onclick="event.stopPropagation(); archiveBoard({{ $board->id }}, '{{ $board->title }}')">
+                                <i class="fas fa-archive me-2"></i>
+                                Archive this board
+                              </a>
+                            </li>
+                          </ul>
+                        </div>
                       </div>
                       <div class="card-body d-flex flex-column">
-                        <h6 class="mb-2">{{ $board->title }}</h6>
-                        <div class="mt-auto d-flex justify-content-end align-items-center">
-                          <button type="button" class="btn btn-sm btn-outline-secondary archive-btn" 
-                                  data-board-id="{{ $board->id }}" 
-                                  data-board-title="{{ $board->title }}"
-                                  onclick="event.stopPropagation(); archiveBoard({{ $board->id }}, '{{ $board->title }}')"
-                                  title="Archive Board">
-                            <i class="fas fa-archive"></i>
-                          </button>
-                        </div>
+                        <h6 class="mb-0 board-title">{{ $board->title }}</h6>
                       </div>
                     </div>
                   </div>
@@ -107,17 +117,17 @@
                 @foreach ($shared_boards as $board)
                   <div class="col-xl-3 col-md-6 mb-4">
                     <div class="card board-card h-100" data-project-id="{{ $board->id }}" onclick="openBoard({{ $board->id }})">
-                      <div class="card-header board-header {{ $board->image_path ?? 'bg-gradient-primary' }} p-4">
+                      <div class="card-header board-header {{ $board->image_path ?? 'bg-gradient-primary' }} position-relative">
                         <div class="board-pattern"></div>
-                      </div>
-                      <div class="card-body d-flex flex-column">
-                        <h6 class="mb-2">{{ $board->title }}</h6>
-                        <div class="mt-auto d-flex justify-content-between align-items-center">
-                          <div class="d-flex align-items-center">
-                            <i class="fas fa-share-alt text-info me-2"></i>
-                            <small class="text-muted">Shared</small>
+                        <div class="position-absolute" style="top: 10px; right: 10px;">
+                          <div class="shared-board-label backdrop-blur">
+                            <i class="fas fa-share-alt"></i>
+                            <span>Shared</span>
                           </div>
                         </div>
+                      </div>
+                      <div class="card-body d-flex flex-column">
+                        <h6 class="mb-0 board-title">{{ $board->title }}</h6>
                       </div>
                     </div>
                   </div>
@@ -197,7 +207,7 @@
                   </div>
                 </div>
               </div>
-              <div class="border rounded p-3 bg-light min-height-100">
+              <div class="border rounded p-3 bg-light" style="min-height: 100px;">
                 <div id="selectedMembersDisplay">
                   <div class="text-center text-muted py-3">
                     <p class="mb-0">No members selected</p>
@@ -223,16 +233,16 @@
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content">
         <div class="modal-header bg-danger text-white">
-          <h5 class="modal-title fw-bold" id="archiveModalLabel">
-            <i class="fas fa-archive me-2"></i>Archive Board
-          </h5>
-          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+          <h5 class="modal-title fw-bold text-white" id="archiveModalLabel">Archive Board</h5>
+          <button type="button" class="btn-close text-white" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
         <div class="modal-body">
           <p class="mb-3">Are you sure you want to archive <strong id="archiveBoardTitle">this board</strong>?</p>
-          <div class="alert alert-info">
-            <i class="fas fa-info-circle me-2"></i>
-            This board will be moved to Archives and will no longer appear in your active boards. You can restore it later from the Archives section.
+          <div class="info-box d-flex align-items-start p-3 rounded" style="background-color: #e3f2fd; border-left: 4px solid #2196f3;">
+            <i class="fas fa-info-circle me-2 mt-1 text-info"></i>
+            <div class="text-info">
+              <small>This board will be moved to Archives and will no longer appear in your active boards. You can restore it later from the Archives section.</small>
+            </div>
           </div>
         </div>
         <div class="modal-footer">
@@ -249,10 +259,15 @@
 
 @push('css')
   <style>
+    /* Board Cards */
     .board-card {
       cursor: pointer;
       transition: all 0.2s ease;
       border: 2px solid transparent;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden; /* Ensure content stays within card bounds */
     }
 
     .board-card:hover {
@@ -262,49 +277,59 @@
     .board-card .board-header {
       min-height: 120px;
       position: relative;
-      border-radius: 0.5rem 0.5rem 0 0;
+      border-radius: 8px 8px 0 0;
+      padding: 16px 20px;
+      margin: 0; /* Remove any default margin */
+      border: none; /* Remove any default border */
+      border-bottom: none; /* Ensure no bottom border */
     }
 
-    .board-card .card-body {
-      padding: 1.5rem;
-      min-height: 100px;
+    /* Override Bootstrap card-header defaults for board headers */
+    .board-card .card-header.board-header {
+      padding: 16px 20px;
+      margin-bottom: 0;
+      background-color: transparent;
+      border-bottom: none;
+      border-radius: 8px 8px 0 0;
+    }
+
+    /* Ensure card container has proper border radius */
+    .board-card.card {
+      border-radius: 8px;
+      border: none;
+      overflow: hidden;
+    }
+
+    .board-card .card-body,
+    .create-board-card .card-body {
+      padding: 16px 20px;
+      flex-grow: 1;
+      display: flex;
+      flex-direction: column;
+      margin: 0; /* Remove any default margin */
+      border-radius: 0 0 8px 8px; /* Ensure bottom corners match card */
     }
 
     .board-card .card-body h6 {
       font-weight: 600;
-      margin-bottom: 1rem;
+      margin-bottom: 16px;
       line-height: 1.4;
+      word-wrap: break-word;
     }
 
-    .archive-btn {
-      border: none !important;
-      background: transparent !important;
-      color: #6c757d !important;
-      padding: 0.25rem 0.5rem;
-      border-radius: 0.375rem;
-      transition: all 0.2s ease;
+    .board-title {
+      flex-grow: 1;
+      display: flex;
+      align-items: center;
     }
 
-    .archive-btn:hover {
-      background: rgba(108, 117, 125, 0.1) !important;
-      color: #495057 !important;
-      transform: scale(1.1);
-    }
-
-    .archive-btn:active {
-      transform: scale(0.95);
-    }
-
-    .archive-btn i {
-      font-size: 0.875rem;
-    }
-
+    /* Create Board Card */
     .create-board-card {
       cursor: pointer;
       transition: all 0.2s ease;
       border: 2px dashed #dee2e6;
       background-color: #ffffff;
-      border-radius: 0.5rem;
+      border-radius: 8px;
     }
 
     .create-board-card:hover {
@@ -312,7 +337,82 @@
       border-color: #6c757d;
     }
 
-    /* Add Members Modal Styles */
+    /* Board Options Button */
+    .board-options-btn {
+      border: none;
+      background: rgba(255, 255, 255, 0.1);
+      color: rgba(255, 255, 255, 0.9);
+      padding: 5px 9px;
+      border-radius: 8px;
+      backdrop-filter: blur(5px);
+      box-shadow: none;
+    }
+
+    .board-options-btn:hover,
+    .board-options-btn:focus {
+      background: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+      box-shadow: none;
+    }
+
+    .board-options-btn i {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    /* Shared Board Label */
+    .shared-board-label {
+      border: none;
+      background: rgba(255, 255, 255, 0.1);
+      color: rgba(255, 255, 255, 0.9);
+      padding: 6px 12px;
+      border-radius: 20px;
+      backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      font-size: 11px;
+      font-weight: bold;
+    }
+
+    .shared-board-label i {
+      font-size: 12px;
+      margin-right: 4px;
+    }
+
+    /* Shared Badge */
+    .backdrop-blur {
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    /* Dropdown Menu */
+    .dropdown-menu {
+      border: 1px solid rgba(0, 0, 0, 0.1);
+      border-radius: 8px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+      padding: 8px 0;
+      min-width: 180px;
+      z-index: 1050;
+    }
+
+    .modal .dropdown-menu {
+      z-index: 1060;
+    }
+
+    .dropdown-item {
+      padding: 8px 16px;
+      font-size: 14px;
+      color: #495057;
+      display: flex;
+      align-items: center;
+    }
+
+    .dropdown-item:hover {
+      background-color: #f8f9fa;
+    }
+
+    /* Modal Styles */
     .background-option {
       min-height: 80px;
       min-width: 120px;
@@ -331,48 +431,18 @@
       font-weight: bold;
     }
 
-    /* Remove Selected Member Button Styles */
-    .remove-selected-member,
-    .remove-main-member {
-      cursor: pointer;
-      font-size: 26px;
-      width: 32px;
-      height: 32px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: 50%;
-      border: none;
-      background: #fff;
-    }
-
-    /* Member Dropdown Styles */
-    .dropdown-menu {
-      border: 1px solid #dee2e6;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
-      z-index: 1050;
-    }
-
-    /* Ensure dropdown works within modal */
-    .modal .dropdown-menu {
-      z-index: 1060;
-    }
-
-    .dropdown-toggle::after {
-      margin-left: 0.5em;
-    }
-
+    /* User Selection */
     .user-item {
       display: flex;
       align-items: center;
       padding: 8px 12px;
       cursor: pointer;
       border-radius: 6px;
+      transition: background-color 0.2s ease;
     }
 
     .user-item:hover {
       background-color: #f8f9fa;
-      transition: background-color 0.2s ease;
     }
 
     .user-avatar {
@@ -383,56 +453,6 @@
       margin-right: 12px;
     }
 
-    .user-info h6 {
-      margin: 0;
-      font-size: 14px;
-      font-weight: 600;
-      color: #333;
-    }
-
-    .user-info small {
-      color: #666;
-      font-size: 12px;
-    }
-
-    .selected-member-item {
-      display: flex;
-      align-items: center;
-      background: white;
-      border: 1px solid #dee2e6;
-      border-radius: 8px;
-      padding: 8px 12px;
-      position: relative;
-      transition: all 0.2s ease;
-    }
-
-    .selected-member-item:hover {
-      background-color: #f8f9fa;
-    }
-
-    .selected-member-item:hover .remove-member-btn {
-      opacity: 1;
-      visibility: visible;
-    }
-
-    .selected-member-dropdown-item {
-      display: flex;
-      align-items: center;
-      padding: 8px 12px;
-      border-radius: 6px;
-      transition: background-color 0.2s ease;
-      position: relative;
-    }
-
-    .selected-member-dropdown-item:hover {
-      background-color: #f8f9fa;
-    }
-
-    .selected-member-dropdown-item:hover .remove-member-btn {
-      opacity: 1;
-      visibility: visible;
-    }
-
     .selected-member-avatar {
       width: 30px;
       height: 30px;
@@ -441,48 +461,54 @@
       margin-right: 10px;
     }
 
+    .user-info h6 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+      color: #333;
+    }
+
+    .selected-member-item,
+    .selected-member-dropdown-item {
+      display: flex;
+      align-items: center;
+      background: white;
+      border: 1px solid #dee2e6;
+      border-radius: 8px;
+      padding: 8px 12px;
+      transition: all 0.2s ease;
+    }
+
+    .selected-member-item:hover,
+    .selected-member-dropdown-item:hover {
+      background-color: #f8f9fa;
+    }
+
     .remove-member-btn {
       background: none;
       border: none;
       width: 32px;
       height: 32px;
       border-radius: 6px;
-      font-size: 30px;
+      font-size: 24px;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
     }
 
-    /* Archive Modal Styling */
+    /* Archive Modal */
     #archiveModal .modal-header {
       border-bottom: 1px solid rgba(255, 255, 255, 0.2);
     }
 
     #archiveModal .modal-body {
-      padding: 2rem 1.5rem;
+      padding: 32px 24px;
     }
 
     #archiveModal .modal-footer {
       border-top: 1px solid #dee2e6;
-      padding: 1rem 1.5rem;
-    }
-
-    #archiveModal .btn-warning {
-      background-color: #dc3545;
-      border-color: #dc3545;
-      color: white;
-    }
-
-    #archiveModal .btn-warning:hover {
-      background-color: #c82333;
-      border-color: #bd2130;
-    }
-
-    #archiveModal .alert-info {
-      background-color: #e3f2fd;
-      border-color: #bbdefb;
-      color: #1976d2;
+      padding: 16px 24px;
     }
   </style>
 @endpush
@@ -500,7 +526,7 @@
           const title = card.querySelector('h6');
           if (title) {
             const titleText = title.textContent.toLowerCase();
-            card.classList.toggle('hidden', !titleText.includes(searchTerm) && searchTerm !== '');
+            card.style.display = titleText.includes(searchTerm) ? '' : 'none';
           }
         });
       });
@@ -513,12 +539,14 @@
 
     // Archive board function
     function archiveBoard(boardId, boardTitle) {
-      // Set data for modal
-      document.getElementById('archiveBoardTitle').textContent = boardTitle;
-      document.getElementById('confirmArchive').setAttribute('data-board-id', boardId);
-      document.getElementById('confirmArchive').setAttribute('data-board-title', boardTitle);
+      const allBoardCards = document.querySelectorAll(`[data-project-id="${boardId}"]`);
       
-      // Show modal
+      document.getElementById('archiveBoardTitle').textContent = boardTitle;
+      const confirmBtn = document.getElementById('confirmArchive');
+      confirmBtn.setAttribute('data-board-id', boardId);
+      confirmBtn.setAttribute('data-board-title', boardTitle);
+      confirmBtn.allBoardCardElements = Array.from(allBoardCards).map(card => card.closest('.col-xl-3'));
+
       const modal = new bootstrap.Modal(document.getElementById('archiveModal'));
       modal.show();
     }
@@ -533,7 +561,7 @@
         </div>
       `;
       alertContainer.insertAdjacentHTML('afterbegin', alertHtml);
-      
+
       // Auto dismiss after 5 seconds
       setTimeout(() => {
         const alert = alertContainer.querySelector('.alert');
@@ -558,73 +586,95 @@
       document.getElementById('confirmArchive').addEventListener('click', function() {
         const boardId = this.getAttribute('data-board-id');
         const boardTitle = this.getAttribute('data-board-title');
-        
+
         if (!boardId) return;
 
-        // Show loading state
         this.disabled = true;
-        this.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Archiving...';
+        this.innerHTML = '<span class="text-white"><i class="fas fa-spinner fa-spin me-1"></i> Archiving...</span>';
 
-        // Send AJAX request to archive board
         fetch(`{{ url('boards') }}/${boardId}/archive`, {
-          method: 'POST',
-          headers: {
-            'X-CSRF-TOKEN': '{{ csrf_token() }}',
-            'X-Requested-With': 'XMLHttpRequest',
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            action: 'archive'
+            method: 'POST',
+            headers: {
+              'X-CSRF-TOKEN': '{{ csrf_token() }}',
+              'X-Requested-With': 'XMLHttpRequest',
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              action: 'archive'
+            })
           })
-        })
-        .then(response => response.json())
-        .then(data => {
-          if (data.success) {
-            // Close modal
-            const modal = bootstrap.Modal.getInstance(document.getElementById('archiveModal'));
-            modal.hide();
+          .then(response => response.json())
+          .then(data => {
+            if (data.success) {
+              const modal = bootstrap.Modal.getInstance(document.getElementById('archiveModal'));
+              modal.hide();
 
-            // Get the archive button and board card
-            const archiveBtn = document.querySelector(`[data-board-id="${boardId}"]`);
-            const boardCard = archiveBtn.closest('.col-xl-3');
-            
-            // Remove the board card from view with animation
-            boardCard.style.transition = 'all 0.3s ease';
-            boardCard.style.opacity = '0';
-            boardCard.style.transform = 'scale(0.8)';
-            
-            setTimeout(() => {
-              boardCard.remove();
+              let boardColumnsToRemove = this.allBoardCardElements || [];
               
-              // Update board count
-              const myBoardsCount = document.querySelector('.card-header .badge');
-              if (myBoardsCount) {
-                const currentCount = parseInt(myBoardsCount.textContent.split(' ')[0]);
-                myBoardsCount.textContent = `${currentCount - 1} boards`;
+              if (boardColumnsToRemove.length === 0) {
+                const allBoardCards = document.querySelectorAll(`[data-project-id="${boardId}"]`);
+                boardColumnsToRemove = Array.from(allBoardCards).map(card => card.closest('.col-xl-3')).filter(col => col !== null);
               }
               
-              // Show success message
-              showAlert('success', `Board "${boardTitle}" has been archived successfully!`);
-            }, 300);
-          } else {
-            // Close modal on error
+              if (boardColumnsToRemove.length > 0) {
+                const sectionsToUpdate = new Set();
+                
+                boardColumnsToRemove.forEach((boardColumn, index) => {
+                  if (boardColumn) {
+                    if (boardColumn.closest('#recently-viewed')) {
+                      sectionsToUpdate.add('recently-viewed');
+                    }
+                    if (boardColumn.closest('#my-boards')) {
+                      sectionsToUpdate.add('my-boards');
+                    }
+                    
+                    setTimeout(() => {
+                      boardColumn.style.transition = 'all 0.3s ease';
+                      boardColumn.style.opacity = '0';
+                      boardColumn.style.transform = 'scale(0.8)';
+                      
+                      setTimeout(() => {
+                        boardColumn.remove();
+                        
+                        if (index === boardColumnsToRemove.length - 1) {
+                          updateSectionCounts(sectionsToUpdate);
+                          showAlert('success', `Board "${boardTitle}" has been archived successfully!`);
+                        }
+                      }, 300);
+                    }, index * 100);
+                  }
+                });
+              } else {
+                showAlert('error', 'Board archived but could not update the display');
+              }
+              
+              function updateSectionCounts(sectionsToUpdate) {
+                sectionsToUpdate.forEach(sectionName => {
+                  if (sectionName === 'my-boards') {
+                    const myBoardsSection = document.querySelector('#my-boards').closest('.card');
+                    const myBoardsCount = myBoardsSection.querySelector('.card-header .badge');
+                    if (myBoardsCount) {
+                      const currentCount = parseInt(myBoardsCount.textContent.split(' ')[0]);
+                      myBoardsCount.textContent = `${currentCount - 1} boards`;
+                    }
+                  }
+                });
+              }
+            } else {
+              const modal = bootstrap.Modal.getInstance(document.getElementById('archiveModal'));
+              modal.hide();
+              showAlert('error', data.message || 'Failed to archive board');
+            }
+          })
+          .catch(error => {
             const modal = bootstrap.Modal.getInstance(document.getElementById('archiveModal'));
             modal.hide();
-            showAlert('error', data.message || 'Failed to archive board');
-          }
-        })
-        .catch(error => {
-          console.error('Error:', error);
-          // Close modal on error
-          const modal = bootstrap.Modal.getInstance(document.getElementById('archiveModal'));
-          modal.hide();
-          showAlert('error', 'An error occurred while archiving the board');
-        })
-        .finally(() => {
-          // Reset button state
-          this.disabled = false;
-          this.innerHTML = '<i class="fas fa-archive me-1"></i> Archive Board';
-        });
+            showAlert('error', 'An error occurred while archiving the board');
+          })
+          .finally(() => {
+            this.disabled = false;
+            this.innerHTML = '<i class="fas fa-archive me-1"></i> Archive Board';
+          });
       });
 
       // Get users data from controller (instead of API call)
@@ -730,16 +780,14 @@
           return;
         }
 
-        // Update selected members display with hover functionality
+        // Update selected members display
         const selectedItems = selectedMembers.map(member => `
-          <div class="selected-member-item" data-user-id="${member.id}" style="cursor: pointer;">
+          <div class="selected-member-item" data-user-id="${member.id}">
             <img src="${member.image}" alt="${member.name}" class="selected-member-avatar">
             <div class="flex-grow-1">
               <h6 class="mb-0" style="font-size: 13px;">${member.name}</h6>
             </div>
-            <button type="button" class="remove-member-btn" data-user-id="${member.id}">
-              ×
-            </button>
+            <button type="button" class="remove-member-btn" data-user-id="${member.id}">×</button>
           </div>
         `).join('');
 
@@ -747,7 +795,7 @@
 
         // Update board members section in dropdown
         const boardMemberItems = selectedMembers.map(member => `
-          <div class="selected-member-dropdown-item" data-user-id="${member.id}" style="cursor: pointer;">
+          <div class="selected-member-dropdown-item" data-user-id="${member.id}">
             <img src="${member.image}" alt="${member.name}" class="user-avatar">
             <div class="user-info flex-grow-1">
               <h6>${member.name}</h6>
@@ -758,9 +806,9 @@
 
         boardMembersContainer.innerHTML = boardMemberItems;
 
-        // Add click handlers for entire member item in main display
+        // Add click handlers for member removal
         container.querySelectorAll('.selected-member-item').forEach(item => {
-          item.addEventListener('click', function(e) {
+          item.addEventListener('click', function() {
             const userId = parseInt(this.dataset.userId);
             selectedMembers = selectedMembers.filter(member => member.id !== userId);
             renderAvailableUsers();
@@ -769,32 +817,8 @@
           });
         });
 
-        // Add click handlers for entire member item in dropdown
         boardMembersContainer.querySelectorAll('.selected-member-dropdown-item').forEach(item => {
-          item.addEventListener('click', function(e) {
-            const userId = parseInt(this.dataset.userId);
-            selectedMembers = selectedMembers.filter(member => member.id !== userId);
-            renderAvailableUsers();
-            renderSelectedMembers();
-            updateHiddenInput();
-          });
-        });
-
-        // Keep the remove button handlers for backwards compatibility (but they're now redundant)
-        container.querySelectorAll('.remove-member-btn').forEach(btn => {
-          btn.addEventListener('click', function(e) {
-            e.stopPropagation();
-            const userId = parseInt(this.dataset.userId);
-            selectedMembers = selectedMembers.filter(member => member.id !== userId);
-            renderAvailableUsers();
-            renderSelectedMembers();
-            updateHiddenInput();
-          });
-        });
-
-        boardMembersContainer.querySelectorAll('.remove-member-btn').forEach(btn => {
-          btn.addEventListener('click', function(e) {
-            e.stopPropagation();
+          item.addEventListener('click', function() {
             const userId = parseInt(this.dataset.userId);
             selectedMembers = selectedMembers.filter(member => member.id !== userId);
             renderAvailableUsers();
@@ -810,17 +834,14 @@
         document.getElementById('selectedMemberIds').value = memberIds;
       }
 
-      // Search functionality (only search through available users)
+      // Search functionality for members
       document.getElementById('memberSearch').addEventListener('input', function(e) {
         const searchTerm = e.target.value.toLowerCase();
         const userItems = document.querySelectorAll('#availableUsers .user-item');
 
         userItems.forEach(item => {
           const userName = item.querySelector('.user-info h6').textContent.toLowerCase();
-          const userEmail = item.querySelector('.user-info small');
-          const userEmailText = userEmail ? userEmail.textContent.toLowerCase() : '';
-          const matches = userName.includes(searchTerm) || userEmailText.includes(searchTerm);
-          item.style.display = matches ? 'flex' : 'none';
+          item.style.display = userName.includes(searchTerm) ? 'flex' : 'none';
         });
       });
 
@@ -883,8 +904,11 @@
                 // Reset form and state
                 resetForm();
 
-                // Reload page to show new board
-                window.location.reload();
+                // Add the new board to the page dynamically
+                addNewBoardToPage(data.board);
+
+                // Show success message
+                showAlert('success', `Board "${data.board.title}" has been created successfully!`);
               } else {
                 alert('Error creating board: ' + data.message);
               }
@@ -899,6 +923,64 @@
               createBoardSubmit.innerHTML = '<i class="fas fa-check me-1"></i> Create Board';
             });
         });
+      }
+
+      // Add new board to page function
+      function addNewBoardToPage(board) {
+        const myBoardsContainer = document.getElementById('my-boards');
+        const createBoardCard = myBoardsContainer.querySelector('.create-board-card').parentElement;
+        
+        // Create new board HTML
+        const newBoardHtml = `
+          <div class="col-xl-3 col-md-6 mb-4" style="opacity: 0; transform: scale(0.8);">
+            <div class="card board-card h-100" data-project-id="${board.id}" onclick="openBoard(${board.id})">
+              <div class="card-header board-header ${board.background || 'bg-gradient-primary'} position-relative">
+                <div class="board-pattern"></div>
+                <div class="dropdown position-absolute" style="top: 10px; right: 10px;">
+                  <button type="button" class="btn board-options-btn"
+                          id="boardOptions${board.id}"
+                          data-bs-toggle="dropdown"
+                          aria-expanded="false"
+                          onclick="event.stopPropagation()"
+                          title="Board Options">
+                    <i class="fas fa-ellipsis-h"></i>
+                  </button>
+                  <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="boardOptions${board.id}">
+                    <li>
+                      <a class="dropdown-item"
+                         onclick="event.stopPropagation(); archiveBoard(${board.id}, '${board.title}')">
+                        <i class="fas fa-archive me-2"></i>
+                        Archive this board
+                      </a>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+              <div class="card-body d-flex flex-column">
+                <h6 class="mb-0 board-title">${board.title}</h6>
+              </div>
+            </div>
+          </div>
+        `;
+        
+        // Insert before the create board card
+        createBoardCard.insertAdjacentHTML('beforebegin', newBoardHtml);
+        
+        // Get the newly added card and animate it in
+        const newBoardCard = createBoardCard.previousElementSibling;
+        setTimeout(() => {
+          newBoardCard.style.transition = 'all 0.3s ease';
+          newBoardCard.style.opacity = '1';
+          newBoardCard.style.transform = 'scale(1)';
+        }, 50);
+        
+        // Update board count
+        const myBoardsSection = myBoardsContainer.closest('.card');
+        const myBoardsCount = myBoardsSection.querySelector('.card-header .badge');
+        if (myBoardsCount) {
+          const currentCount = parseInt(myBoardsCount.textContent.split(' ')[0]);
+          myBoardsCount.textContent = `${currentCount + 1} boards`;
+        }
       }
 
       // Reset form function
