@@ -35,7 +35,7 @@
                   <div class="column-container">
                     <div class="column-header">
                       <input type="text" class="column-title-input" value="{{ $list->title }}" data-list-id="{{ $list->id }}" onblur="updateListTitle(this)" onkeypress="handleListTitleKeypress(event, this)">
-                      <i class="fas fa-bars"></i>
+                      <i class="fas fa-ellipsis-h"></i>
                     </div>
                     <div id="list-{{ $list->id }}-cards" class="cards-container" data-list-id="{{ $list->id }}">
 
