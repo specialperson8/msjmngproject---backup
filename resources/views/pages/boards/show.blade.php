@@ -9,8 +9,8 @@
 
     <div class="row">
       <div class="col-12">
-        <div class="card rounded-lg border-0">
-          <div class="card-header px-4 py-3 border-0">
+        <div class="board rounded-lg border-0">
+          <div class="board-header px-4 py-3 border-0">
             <div class="d-flex justify-content-between align-items-center">
               <h6 class="font-weight-bolder mb-0">{{ $board->title }}</h6>
               <div class="action-buttons">
@@ -26,7 +26,7 @@
               </div>
             </div>
           </div>
-          <div class="card-body p-0 {{ $board->image_path ?? 'bg-gradient-primary' }}">
+          <div class="board-body p-0 {{ $board->image_path ?? 'bg-gradient-primary' }}">
             <div class="kanban-columns">
 
               {{-- Dynamic Lists from Database --}}
@@ -128,27 +128,42 @@
 
 @push('css')
   <style>
-    /* Main Card Styling - Rounded Container */
-    .card.rounded-lg {
+    /* Main Board Styling - Rounded Container */
+    .board.rounded-lg {
       border-radius: 12px !important;
       box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
       border: none;
-      overflow: hidden;
+      overflow: visible;
+      position: relative;
+      z-index: 1;
     }
 
-    /* Card Header Equal Margins */
-    .card-header {
+    /* Board Header Equal Margins */
+    .board-header {
       border-bottom: 1px solid rgba(0, 0, 0, 0.05);
       background: #fff;
+      border-top-left-radius: 15px;
+      border-top-right-radius: 15px;
+      position: relative;
+      z-index: 2;
     }
 
-    .card-header .d-flex {
+    /* Board Body - Handle overflow properly */
+    .board-body {
+      overflow: visible;
+      border-bottom-left-radius: 15px;
+      border-bottom-right-radius: 15px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .board-header .d-flex {
       height: 32px;
       display: flex;
       align-items: center;
     }
 
-    .card-header h6 {
+    .board-header h6 {
       line-height: 1.2;
       margin: 0;
     }
@@ -207,7 +222,7 @@
     /* Ensure body and html don't have unwanted margins */
     body,
     html {
-      overflow-x: hidden;
+      /* Allow horizontal overflow for board content */
     }
 
     /* Kanban Board Styles */
@@ -226,6 +241,8 @@
       height: fit-content;
       display: flex;
       flex-direction: column;
+      position: relative;
+      z-index: 1;
     }
 
     .column-header {
@@ -246,7 +263,7 @@
       letter-spacing: 0.025em;
       outline: none;
       width: 100%;
-      border-radius: 4px;
+      border-radius: 8px;
       box-sizing: border-box;
       resize: none;
       margin: 0 5px;
@@ -272,9 +289,14 @@
       display: flex;
       gap: 16px;
       overflow-x: auto;
+      overflow-y: visible;
       padding: 16px;
       min-height: calc(100vh - 180px);
       width: 100%;
+      border-bottom-left-radius: 12px;
+      border-bottom-right-radius: 12px;
+      position: relative;
+      z-index: 1;
     }
 
     .add-card,
@@ -298,7 +320,7 @@
     /* Task Card Design */
     .task-card {
       background: #ffffff;
-      border-radius: 12px;
+      border-radius: 8px;
       overflow: hidden;
       margin-bottom: 12px;
       cursor: pointer;
@@ -736,12 +758,6 @@
         createCardBtn.addEventListener('click', createCard);
       }
 
-      // Initialize card member selection functionality
-      initializeCardMemberSelection();
-
-      // Initialize view card member selection functionality
-      initializeViewCardMemberSelection();
-
       // Initialize auto-save for view card modal
       initializeViewCardAutoSave();
     });
@@ -763,30 +779,28 @@
     // Function to open the create card modal
     function openCreateCardModal(listId) {
       const modal = new bootstrap.Modal(document.getElementById('createCardModal'));
-      
+
       // Store the list ID for later use when creating the card
       document.getElementById('createCardModal').setAttribute('data-list-id', listId);
-      
+
       // Clear the form
       document.getElementById('cardTitleInput').value = '';
       document.getElementById('cardDueDateInput').value = '';
       document.getElementById('cardDescriptionInput').value = '';
-      
-      // Reset members and attachments containers
-      document.getElementById('cardMembersContainer').innerHTML = `
-        <div class="text-center text-muted py-3">
-          <p class="mb-0">No members added yet</p>
-          <small>Click "Add" to invite team members</small>
-        </div>
-      `;
-      
+
+      // Reset members using the component
+      const cardMembersComponent = document.getElementById('cardMembers');
+      if (cardMembersComponent && cardMembersComponent.reset) {
+        cardMembersComponent.reset();
+      }
+
       document.getElementById('attachmentsContainer').innerHTML = `
         <div class="text-center text-muted py-3">
           <p class="mb-0">No attachments added yet</p>
           <small>Click "Add" to attach files</small>
         </div>
       `;
-      
+
       modal.show();
     }
 
@@ -797,7 +811,10 @@
       const title = document.getElementById('cardTitleInput').value.trim();
       const dueDate = document.getElementById('cardDueDateInput').value;
       const description = document.getElementById('cardDescriptionInput').value.trim();
-      const memberIds = document.getElementById('cardSelectedMemberIds').value;
+      const memberIds = document.getElementById('cardMembersHiddenInput').value;
+
+      // Debug logging
+      console.log('Creating card with member IDs:', memberIds);
 
       // Validation
       if (!title) {
@@ -920,7 +937,6 @@
               <img src="${user.image}" alt="${user.name}" class="user-avatar">
               <div class="user-info flex-grow-1">
                 <h6>${user.name}</h6>
-                <small>${user.email}</small>
               </div>
             </div>
           `;
@@ -1063,254 +1079,38 @@
       });
     }
 
-    // Initialize view card member selection functionality
-    function initializeViewCardMemberSelection() {
-      // Get users data from board (same as card creation)
-      let viewCardAvailableUsers = @json($available_users ?? []);
-      let viewCardSelectedMembers = [];
-
-      // Load users when dropdown is shown (Bootstrap event)
-      const viewCardMembersDropdown = document.getElementById('viewCardMembersDropdownBtn');
-      if (viewCardMembersDropdown) {
-        viewCardMembersDropdown.addEventListener('shown.bs.dropdown', function() {
-          renderViewCardAvailableUsers();
-        });
-
-        // Also render on click as fallback
-        viewCardMembersDropdown.addEventListener('click', function() {
-          setTimeout(() => {
-            renderViewCardAvailableUsers();
-          }, 100);
-        });
-
-        // Prevent dropdown from closing when clicking inside it
-        const dropdownMenu = document.querySelector('#viewCardMembersDropdownBtn + .dropdown-menu');
-        if (dropdownMenu) {
-          dropdownMenu.addEventListener('click', function(e) {
-            e.stopPropagation();
-          });
-        }
-
-        // Add click handlers to HTML-rendered users (fallback for any remaining HTML users)
-        document.addEventListener('click', function(e) {
-          if (e.target.closest('#viewCardAvailableUsers .user-item')) {
-            const userItem = e.target.closest('.user-item');
-            const userId = parseInt(userItem.dataset.userId);
-            const user = viewCardAvailableUsers.find(u => u.id === userId);
-
-            if (user && !viewCardSelectedMembers.some(member => member.id === userId)) {
-              // Add to selected
-              viewCardSelectedMembers.push(user);
-              renderViewCardAvailableUsers();
-              renderViewCardSelectedMembers();
-              updateViewCardMemberHiddenInput();
-            }
-          }
-        });
-      }
-
-      // Render available users list (only show non-selected users)
-      function renderViewCardAvailableUsers() {
-        const container = document.getElementById('viewCardAvailableUsers');
-
-        // Filter out already selected users
-        const unselectedUsers = viewCardAvailableUsers.filter(user =>
-          !viewCardSelectedMembers.some(member => member.id === user.id)
-        );
-
-        if (unselectedUsers.length === 0) {
-          container.innerHTML = '<p class="text-muted text-center py-2">No more users available</p>';
-          return;
-        }
-
-        const userItems = unselectedUsers.map(user => {
-          return `
-            <div class="user-item" data-user-id="${user.id}">
-              <img src="${user.image}" alt="${user.name}" class="user-avatar">
-              <div class="user-info flex-grow-1">
-                <h6>${user.name}</h6>
-                <small>${user.email}</small>
-              </div>
-            </div>
-          `;
-        }).join('');
-
-        container.innerHTML = userItems;
-
-        // Add click handlers
-        container.querySelectorAll('.user-item').forEach(item => {
-          item.addEventListener('click', function() {
-            const userId = parseInt(this.dataset.userId);
-            const user = viewCardAvailableUsers.find(u => u.id === userId);
-
-            // Add to selected
-            viewCardSelectedMembers.push(user);
-
-            renderViewCardAvailableUsers();
-            renderViewCardSelectedMembers();
-            updateViewCardMemberHiddenInput();
-          });
-        });
-      }
-
-      // Render selected members display
-      function renderViewCardSelectedMembers() {
-        const container = document.getElementById('viewCardMembersContainer');
-        const boardMembersContainer = document.getElementById('viewCardBoardMembers');
-
-        if (viewCardSelectedMembers.length === 0) {
-          container.innerHTML = `
-            <div class="text-center text-muted py-3">
-              <p class="mb-0">No members added yet</p>
-              <small>Click "Add" to invite team members</small>
-            </div>
-          `;
-          boardMembersContainer.innerHTML = '<p class="text-muted mb-0 text-center py-2">No member</p>';
-          return;
-        }
-
-        // Update selected members display with hover functionality
-        const selectedItems = viewCardSelectedMembers.map(member => `
-          <div class="selected-member-item" data-user-id="${member.id}" style="cursor: pointer;">
-            <img src="${member.image}" alt="${member.name}" class="selected-member-avatar">
-            <div class="flex-grow-1">
-              <h6 class="mb-0" style="font-size: 13px;">${member.name}</h6>
-            </div>
-            <button type="button" class="remove-member-btn" data-user-id="${member.id}">
-              ×
-            </button>
-          </div>
-        `).join('');
-
-        container.innerHTML = selectedItems;
-
-        // Update board members section in dropdown
-        const boardMemberItems = viewCardSelectedMembers.map(member => `
-          <div class="selected-member-dropdown-item" data-user-id="${member.id}" style="cursor: pointer;">
-            <img src="${member.image}" alt="${member.name}" class="user-avatar">
-            <div class="user-info flex-grow-1">
-              <h6>${member.name}</h6>
-            </div>
-            <button type="button" class="remove-member-btn" data-user-id="${member.id}">×</button>
-          </div>
-        `).join('');
-
-        boardMembersContainer.innerHTML = boardMemberItems;
-
-        // Add click handlers for entire member item in main display
-        container.querySelectorAll('.selected-member-item').forEach(item => {
-          item.addEventListener('click', function(e) {
-            const userId = parseInt(this.dataset.userId);
-            viewCardSelectedMembers = viewCardSelectedMembers.filter(member => member.id !== userId);
-            renderViewCardAvailableUsers();
-            renderViewCardSelectedMembers();
-            updateViewCardMemberHiddenInput();
-          });
-        });
-
-        // Add click handlers for entire member item in dropdown
-        boardMembersContainer.querySelectorAll('.selected-member-dropdown-item').forEach(item => {
-          item.addEventListener('click', function(e) {
-            const userId = parseInt(this.dataset.userId);
-            viewCardSelectedMembers = viewCardSelectedMembers.filter(member => member.id !== userId);
-            renderViewCardAvailableUsers();
-            renderViewCardSelectedMembers();
-            updateViewCardMemberHiddenInput();
-          });
-        });
-
-        // Keep the remove button handlers for backwards compatibility
-        container.querySelectorAll('.remove-member-btn').forEach(btn => {
-          btn.addEventListener('click', function(e) {
-            e.stopPropagation();
-            const userId = parseInt(this.dataset.userId);
-            viewCardSelectedMembers = viewCardSelectedMembers.filter(member => member.id !== userId);
-            renderViewCardAvailableUsers();
-            renderViewCardSelectedMembers();
-            updateViewCardMemberHiddenInput();
-          });
-        });
-
-        boardMembersContainer.querySelectorAll('.remove-member-btn').forEach(btn => {
-          btn.addEventListener('click', function(e) {
-            e.stopPropagation();
-            const userId = parseInt(this.dataset.userId);
-            viewCardSelectedMembers = viewCardSelectedMembers.filter(member => member.id !== userId);
-            renderViewCardAvailableUsers();
-            renderViewCardSelectedMembers();
-            updateViewCardMemberHiddenInput();
-          });
-        });
-      }
-
-      // Update hidden input with selected member IDs
-      function updateViewCardMemberHiddenInput() {
-        const memberIds = viewCardSelectedMembers.map(member => member.id).join(',');
-        document.getElementById('viewCardSelectedMemberIds').value = memberIds;
-        
-        // Trigger auto-save if we have a global auto-save function
-        if (typeof window.autoSaveViewCardMembers === 'function') {
-          window.autoSaveViewCardMembers(memberIds);
-        }
-      }
-
-      // Make the function globally accessible for auto-save
-      window.updateViewCardMemberHiddenInput = updateViewCardMemberHiddenInput;
-      window.viewCardSelectedMembers = viewCardSelectedMembers;
-      window.renderViewCardSelectedMembers = renderViewCardSelectedMembers;
-
-      // Search functionality (only search through available users)
-      document.getElementById('viewCardMemberSearch').addEventListener('input', function(e) {
-        const searchTerm = e.target.value.toLowerCase();
-        const userItems = document.querySelectorAll('#viewCardAvailableUsers .user-item');
-
-        userItems.forEach(item => {
-          const userName = item.querySelector('.user-info h6').textContent.toLowerCase();
-          const userEmail = item.querySelector('.user-info small');
-          const userEmailText = userEmail ? userEmail.textContent.toLowerCase() : '';
-          const matches = userName.includes(searchTerm) || userEmailText.includes(searchTerm);
-          item.style.display = matches ? 'flex' : 'none';
-        });
-      });
-
-      // Clear search when modal is closed
-      document.getElementById('viewCardModal').addEventListener('hidden.bs.modal', function() {
-        document.getElementById('viewCardMemberSearch').value = '';
-      });
-    }
-
     // Function to auto-save card changes
     function autoSaveCardChanges(cardId, field, value, callback = null) {
       const updateUrl = '/boards/update';
 
       fetch(updateUrl, {
-        method: 'PUT',
-        headers: {
-          'X-Requested-With': 'XMLHttpRequest',
-          'Content-Type': 'application/json',
-          'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-        },
-        body: JSON.stringify({
-          action: 'update_card',
-          card_id: cardId,
-          field: field,
-          value: value
+          method: 'PUT',
+          headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+          },
+          body: JSON.stringify({
+            action: 'update_card',
+            card_id: cardId,
+            field: field,
+            value: value
+          })
         })
-      })
-      .then(response => response.json())
-      .then(data => {
-        if (data.success) {
-          console.log(`Card ${field} updated successfully`);
-          if (callback) callback(true);
-        } else {
-          console.error(`Failed to update card ${field}:`, data.message);
+        .then(response => response.json())
+        .then(data => {
+          if (data.success) {
+            console.log(`Card ${field} updated successfully`);
+            if (callback) callback(true);
+          } else {
+            console.error(`Failed to update card ${field}:`, data.message);
+            if (callback) callback(false);
+          }
+        })
+        .catch(error => {
+          console.error(`Error updating card ${field}:`, error);
           if (callback) callback(false);
-        }
-      })
-      .catch(error => {
-        console.error(`Error updating card ${field}:`, error);
-        if (callback) callback(false);
-      });
+        });
     }
 
     // Function to initialize auto-save for view card modal
@@ -1323,7 +1123,7 @@
         const saveTitle = () => {
           const newTitle = cardTitleElement.value.trim();
           const originalTitle = cardTitleElement.getAttribute('data-original-title') || '';
-          
+
           if (newTitle !== originalTitle && newTitle !== '' && currentCardId) {
             autoSaveCardChanges(currentCardId, 'title', newTitle, (success) => {
               if (success) {
@@ -1350,7 +1150,7 @@
         cardDescriptionElement.addEventListener('blur', function() {
           const newDescription = this.value.trim();
           const originalDescription = this.getAttribute('data-original-description') || '';
-          
+
           if (newDescription !== originalDescription && currentCardId) {
             autoSaveCardChanges(currentCardId, 'description', newDescription, (success) => {
               if (success) {
@@ -1416,7 +1216,7 @@
               taskTitleElement.textContent = value;
             }
             break;
-            
+
           case 'due_date':
             // Update the due date display
             const taskDateElement = taskCard.querySelector('.task-date span');
@@ -1432,12 +1232,16 @@
                   taskBottom.insertBefore(taskDateContainer, taskBottom.querySelector('.task-stats'));
                 }
               }
-              
+
               const dateSpan = taskDateContainer.querySelector('span');
               if (dateSpan) {
                 // Format the date like the server does: 'd M y'
                 const date = new Date(value);
-                const options = { day: '2-digit', month: 'short', year: '2-digit' };
+                const options = {
+                  day: '2-digit',
+                  month: 'short',
+                  year: '2-digit'
+                };
                 const formattedDate = date.toLocaleDateString('en-GB', options).replace(/,/g, '');
                 dateSpan.textContent = formattedDate;
               }
@@ -1448,24 +1252,24 @@
                 taskDateContainer.remove();
               }
             }
-            
+
             // Update border color based on due date
             const borderElement = taskCard.querySelector('.task-card-border');
             if (borderElement) {
               // Remove existing border classes
               borderElement.classList.remove('task-card-border-red', 'task-card-border-blue');
-              
+
               let borderColor = 'blue';
               if (value) {
                 const dueDate = new Date(value);
                 const now = new Date();
                 const daysUntilDue = Math.ceil((dueDate - now) / (1000 * 60 * 60 * 24));
-                
+
                 if (daysUntilDue <= 7) {
                   borderColor = 'red';
                 }
               }
-              
+
               borderElement.classList.add(`task-card-border-${borderColor}`);
             }
             break;
@@ -1494,7 +1298,7 @@
       // Reset current card ID when modal closes
       document.getElementById('viewCardModal').addEventListener('hidden.bs.modal', function() {
         currentCardId = null;
-        
+
         // Reset loading state for next time
         document.getElementById('cardModalLoading').classList.add('d-none');
         document.getElementById('cardModalContent').classList.remove('loading');
@@ -1507,7 +1311,7 @@
         if (cardTitleElement && currentCardId) {
           const currentTitle = cardTitleElement.value.trim();
           const originalTitle = cardTitleElement.getAttribute('data-original-title') || '';
-          
+
           if (currentTitle !== originalTitle && currentTitle !== '') {
             autoSaveCardChanges(currentCardId, 'title', currentTitle, (success) => {
               if (success) {
@@ -1522,7 +1326,7 @@
         if (cardDescriptionElement && currentCardId) {
           const currentDescription = cardDescriptionElement.value.trim();
           const originalDescription = cardDescriptionElement.getAttribute('data-original-description') || '';
-          
+
           if (currentDescription !== originalDescription) {
             autoSaveCardChanges(currentCardId, 'description', currentDescription);
           }
@@ -1537,11 +1341,11 @@
       if (taskId) {
         // Show the modal first
         modal.show();
-        
+
         // Show loading state and hide content
         document.getElementById('cardModalLoading').classList.remove('d-none');
         document.getElementById('cardModalContent').classList.add('loading');
-        
+
         // Reset form fields to empty state to prevent showing old data
         document.getElementById('cardUser').textContent = '';
         document.getElementById('cardTitle').value = '';
@@ -1591,43 +1395,41 @@
               // Update modal title to show list title
               document.getElementById('viewCardModalLabel').textContent = card.list_title;
 
-              // Load existing card members (always initialize, even if empty)
-              if (typeof window.viewCardSelectedMembers !== 'undefined') {
-                // Clear current selection
-                window.viewCardSelectedMembers.length = 0;
+              // Set card ID on modal for auto-save functionality
+              document.getElementById('viewCardModal').setAttribute('data-card-id', taskId);
+
+              // Load existing card members using the component
+              const viewCardMembersComponent = document.getElementById('viewCardMembers');
+              if (viewCardMembersComponent && viewCardMembersComponent.setSelectedMembers) {
+                // Clear current selection and set new members
+                const cardMembers = [];
                 
-                // Add existing members if available
                 if (card.members && Array.isArray(card.members)) {
                   console.log('Loading card members from database:', card.members);
                   card.members.forEach(member => {
-                    window.viewCardSelectedMembers.push({
+                    cardMembers.push({
                       id: member.id,
                       name: member.name,
                       email: member.email,
-                      image: member.image
+                      avatar: member.image
                     });
                   });
                 } else {
                   console.log('No members found in card data or members is not an array:', card.members);
                 }
 
-                // Update displays
-                if (typeof window.renderViewCardSelectedMembers === 'function') {
-                  window.renderViewCardSelectedMembers();
-                }
-                if (typeof window.updateViewCardMemberHiddenInput === 'function') {
-                  window.updateViewCardMemberHiddenInput();
-                }
+                // Update the component with selected members
+                viewCardMembersComponent.setSelectedMembers(cardMembers);
               }
 
               console.log('Card data loaded successfully:', card);
-              
+
               // Hide loading and show content with smooth transition
               setTimeout(() => {
                 document.getElementById('cardModalLoading').classList.add('d-none');
                 document.getElementById('cardModalContent').classList.remove('loading');
               }, 300); // Small delay to ensure smooth transition
-              
+
             } else {
               console.error('Failed to load card data');
               // Hide loading and show error state

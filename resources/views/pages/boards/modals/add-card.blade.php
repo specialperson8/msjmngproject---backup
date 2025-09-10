@@ -6,7 +6,7 @@
         <h5 class="modal-title fw-bold text-white" id="createCardModalLabel">
           Create Card
         </h5>
-        <button type="button" class="btn-close text-white position-absolute" style="right: 1rem;" data-bs-dismiss="modal" aria-label="Close"></button>
+        <button type="button" class="btn-close text-white position-absolute" style="right: 16px;" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
         <div class="mb-4">
@@ -15,53 +15,19 @@
         </div>
         <div class="mb-4">
           <label class="fw-bold mb-2">Due Date</label>
-          <div class="input-group">
-            <input type="date" class="form-control" id="cardDueDateInput">
-          </div>
+          <input type="date" class="form-control" id="cardDueDateInput">
         </div>
         <div class="mb-4">
-          {{-- TODO: ganti pake summernote text editor  --}}
           <label class="fw-bold mb-2">Description</label>
           <textarea class="form-control" rows="3" id="cardDescriptionInput" placeholder="Enter card description here..."></textarea>
         </div>
-        <div class="mb-4">
-          <div class="d-flex justify-content-between align-items-center">
-            <label class="fw-bold mb-0">Team Members</label>
-            <div class="dropdown">
-              <button type="button" class="btn btn-outline-primary btn-sm mt-3 dropdown-toggle" id="cardMembersDropdownBtn" data-bs-toggle="dropdown" aria-expanded="false">
-                <i class="fas fa-user-plus me-1"></i> Add
-              </button>
-              <div class="dropdown-menu p-3" aria-labelledby="cardMembersDropdownBtn" style="width: 300px;" data-bs-auto-close="outside">
-                <div class="mb-3">
-                  <input type="text" class="form-control form-control" id="cardMemberSearch" placeholder="Search members">
-                </div>
-                <div class="mb-3">
-                  <h6 class="text-dark mb-2">Selected Members</h6>
-                  <div id="cardBoardMembers">
-                    <p class="text-muted mb-0 text-center py-2">No member</p>
-                  </div>
-                </div>
-                <div>
-                  <h6 class="text-dark mb-2">Available Board Members</h6>
-                  <div id="cardAvailableUsers" style="max-height: 200px; overflow-y: auto;">
-                    <div class="text-center py-2">
-                      <small class="text-muted">Loading members...</small>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="border rounded p-3 bg-light min-height-100">
-            <div id="cardMembersContainer">
-              <div class="text-center text-muted py-3">
-                <p class="mb-0">No members added yet</p>
-                <small>Click "Add" to invite team members</small>
-              </div>
-            </div>
-          </div>
-          <input type="hidden" id="cardSelectedMemberIds" name="card_member_ids" value="">
-        </div>
+
+        @include('components.member-selection', [
+            'id' => 'cardMembers',
+            'availableUsers' => $available_users ?? [],
+            'hiddenInputName' => 'card_member_ids',
+        ])
+
         <div class="mb-4">
           <div class="d-flex justify-content-between align-items-center">
             <label class="fw-bold mb-0">Attachments</label>
@@ -69,7 +35,7 @@
               <i class="fas fa-paperclip me-1"></i> Add
             </button>
           </div>
-          <div class="border rounded p-3 bg-light min-height-100">
+          <div class="border p-3 bg-light" style="border-radius: 8px;">
             <div id="attachmentsContainer">
               <div class="text-center text-muted py-3">
                 <p class="mb-0">No attachments added yet</p>
@@ -87,3 +53,14 @@
     </div>
   </div>
 </div>
+
+<style>
+  /* Standardized styling for Create Card Modal */
+  #createCardModal .form-control {
+    border-radius: 6px;
+  }
+
+  #createCardModal .btn {
+    border-radius: 6px;
+  }
+</style>
