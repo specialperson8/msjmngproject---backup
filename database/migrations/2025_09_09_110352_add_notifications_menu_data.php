@@ -7,77 +7,77 @@ use Illuminate\Support\Facades\DB;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
-    public function up(): void
-    {
-        // Get first available role for authorization
-        $firstRole = DB::table('sys_roles')->first();
-        $roleId = $firstRole ? $firstRole->idroles : null;
-        
-        // Insert notifications menu item to same group as boards (if not exists)
-        $notificationMenu = DB::table('sys_dmenu')->where('dmenu', 'notifx')->first();
-        if (!$notificationMenu) {
-            DB::table('sys_dmenu')->insert([
-                'dmenu' => 'notifx',
-                'gmenu' => 'blankx',
-                'urut' => 4,
-                'name' => 'Notifications',
-                'icon' => 'fas fa-bell',
-                'url' => 'notifications',
-                'tabel' => 'activities',
-                'layout' => 'manual',
-                'sub' => null,
-                'show' => '1',
-                'js' => '1',
-                'isactive' => '1',
-                'user_create' => 'system'
-            ]);
-        } else {
-            // Update existing menu item to use same group as boards
-            DB::table('sys_dmenu')->where('dmenu', 'notifx')->update([
-                'gmenu' => 'blankx',
-                'name' => 'Notifications',
-                'icon' => 'fas fa-bell',
-                'url' => 'notifications',
-                'tabel' => 'activities',
-                'layout' => 'manual',
-                'isactive' => '1'
-            ]);
-        }
+  /**
+   * Run the migrations.
+   */
+  // public function up(): void
+  // {
+  //     // Get first available role for authorization
+  //     $firstRole = DB::table('sys_roles')->first();
+  //     $roleId = $firstRole ? $firstRole->idroles : null;
 
-        // Insert authorization for available role (if role exists and auth doesn't exist)
-        if ($roleId) {
-            $authExists = DB::table('sys_auth')->where('dmenu', 'notifx')->where('idroles', $roleId)->first();
-            if (!$authExists) {
-                DB::table('sys_auth')->insert([
-                    'idroles' => $roleId,
-                    'dmenu' => 'notifx',
-                    'gmenu' => 'blankx',
-                    'add' => '1',
-                    'edit' => '1',
-                    'delete' => '1',
-                    'approval' => '1',
-                    'value' => '1',
-                    'print' => '1',
-                    'excel' => '1',
-                    'pdf' => '1',
-                    'rules' => '1',
-                    'isactive' => '1',
-                    'user_create' => 'system'
-                ]);
-            }
-        }
-    }
+  //     // Insert notifications menu item to same group as boards (if not exists)
+  //     $notificationMenu = DB::table('sys_dmenu')->where('dmenu', 'notifx')->first();
+  //     if (!$notificationMenu) {
+  //         DB::table('sys_dmenu')->insert([
+  //             'dmenu' => 'notifx',
+  //             'gmenu' => 'blankx',
+  //             'urut' => 4,
+  //             'name' => 'Notifications',
+  //             'icon' => 'fas fa-bell',
+  //             'url' => 'notifications',
+  //             'tabel' => 'activities',
+  //             'layout' => 'manual',
+  //             'sub' => null,
+  //             'show' => '1',
+  //             'js' => '1',
+  //             'isactive' => '1',
+  //             'user_create' => 'system'
+  //         ]);
+  //     } else {
+  //         // Update existing menu item to use same group as boards
+  //         DB::table('sys_dmenu')->where('dmenu', 'notifx')->update([
+  //             'gmenu' => 'blankx',
+  //             'name' => 'Notifications',
+  //             'icon' => 'fas fa-bell',
+  //             'url' => 'notifications',
+  //             'tabel' => 'activities',
+  //             'layout' => 'manual',
+  //             'isactive' => '1'
+  //         ]);
+  //     }
 
-    /**
-     * Reverse the migrations.
-     */
-    public function down(): void
-    {
-        // Remove notifications menu and authorization
-        DB::table('sys_auth')->where('dmenu', 'notifx')->delete();
-        DB::table('sys_dmenu')->where('dmenu', 'notifx')->delete();
-    }
+  //     // Insert authorization for available role (if role exists and auth doesn't exist)
+  //     if ($roleId) {
+  //         $authExists = DB::table('sys_auth')->where('dmenu', 'notifx')->where('idroles', $roleId)->first();
+  //         if (!$authExists) {
+  //             DB::table('sys_auth')->insert([
+  //                 'idroles' => $roleId,
+  //                 'dmenu' => 'notifx',
+  //                 'gmenu' => 'blankx',
+  //                 'add' => '1',
+  //                 'edit' => '1',
+  //                 'delete' => '1',
+  //                 'approval' => '1',
+  //                 'value' => '1',
+  //                 'print' => '1',
+  //                 'excel' => '1',
+  //                 'pdf' => '1',
+  //                 'rules' => '1',
+  //                 'isactive' => '1',
+  //                 'user_create' => 'system'
+  //             ]);
+  //         }
+  //     }
+  // }
+
+  // /**
+  //  * Reverse the migrations.
+  //  */
+  // public function down(): void
+  // {
+  //     // Remove notifications menu and authorization
+  //     DB::table('sys_auth')->where('dmenu', 'notifx')->delete();
+  //     DB::table('sys_dmenu')->where('dmenu', 'notifx')->delete();
+  // }
 };
