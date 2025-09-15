@@ -534,23 +534,12 @@
     }
 
     .selected-member-item {
-      display: flex;
+      display: inline-flex;
       align-items: center;
       background: white;
-      border: 1px solid #dee2e6;
       border-radius: 8px;
-      padding: 8px 12px;
-      position: relative;
       transition: all 0.2s ease;
-    }
-
-    .selected-member-item:hover {
-      background-color: #f8f9fa;
-    }
-
-    .selected-member-item:hover .remove-member-btn {
-      opacity: 1;
-      visibility: visible;
+      position: relative;
     }
 
     .selected-member-dropdown-item {
@@ -572,8 +561,8 @@
     }
 
     .selected-member-avatar {
-      width: 30px;
-      height: 30px;
+      width: 40px;
+      height: 40px;
       border-radius: 50%;
       object-fit: cover;
       margin-right: 10px;
@@ -758,6 +747,12 @@
         createCardBtn.addEventListener('click', createCard);
       }
 
+      // Initialize card member selection functionality
+      initializeCardMemberSelection();
+
+      // Initialize view card member selection functionality
+      initializeViewCardMemberSelection();
+
       // Initialize auto-save for view card modal
       initializeViewCardAutoSave();
     });
@@ -788,11 +783,13 @@
       document.getElementById('cardDueDateInput').value = '';
       document.getElementById('cardDescriptionInput').value = '';
 
-      // Reset members using the component
-      const cardMembersComponent = document.getElementById('cardMembers');
-      if (cardMembersComponent && cardMembersComponent.reset) {
-        cardMembersComponent.reset();
-      }
+      // Reset members and attachments containers
+      document.getElementById('cardMembersContainer').innerHTML = `
+        <div class="text-center text-muted py-3">
+          <p class="mb-0">No members added yet</p>
+          <small>Click "Add" to invite team members</small>
+        </div>
+      `;
 
       document.getElementById('attachmentsContainer').innerHTML = `
         <div class="text-center text-muted py-3">
@@ -811,10 +808,7 @@
       const title = document.getElementById('cardTitleInput').value.trim();
       const dueDate = document.getElementById('cardDueDateInput').value;
       const description = document.getElementById('cardDescriptionInput').value.trim();
-      const memberIds = document.getElementById('cardMembersHiddenInput').value;
-
-      // Debug logging
-      console.log('Creating card with member IDs:', memberIds);
+      const memberIds = document.getElementById('cardSelectedMemberIds').value;
 
       // Validation
       if (!title) {
@@ -937,6 +931,7 @@
               <img src="${user.image}" alt="${user.name}" class="user-avatar">
               <div class="user-info flex-grow-1">
                 <h6>${user.name}</h6>
+                <small>${user.email}</small>
               </div>
             </div>
           `;
@@ -972,20 +967,14 @@
               <small>Click "Add" to invite team members</small>
             </div>
           `;
-          boardMembersContainer.innerHTML = '<p class="text-muted mb-0 text-center py-2">No member</p>';
+          boardMembersContainer.innerHTML = '<p class="text-muted mb-0 text-center py-2">No members</p>';
           return;
         }
 
         // Update selected members display with hover functionality
         const selectedItems = cardSelectedMembers.map(member => `
-          <div class="selected-member-item" data-user-id="${member.id}" style="cursor: pointer;">
+          <div class="selected-member-item" data-user-id="${member.id}">
             <img src="${member.image}" alt="${member.name}" class="selected-member-avatar">
-            <div class="flex-grow-1">
-              <h6 class="mb-0" style="font-size: 13px;">${member.name}</h6>
-            </div>
-            <button type="button" class="remove-member-btn" data-user-id="${member.id}">
-              ×
-            </button>
           </div>
         `).join('');
 
@@ -993,7 +982,7 @@
 
         // Update board members section in dropdown
         const boardMemberItems = cardSelectedMembers.map(member => `
-          <div class="selected-member-dropdown-item" data-user-id="${member.id}" style="cursor: pointer;">
+          <div class="selected-member-dropdown-item" data-user-id="${member.id}">
             <img src="${member.image}" alt="${member.name}" class="user-avatar">
             <div class="user-info flex-grow-1">
               <h6>${member.name}</h6>
@@ -1003,17 +992,6 @@
         `).join('');
 
         boardMembersContainer.innerHTML = boardMemberItems;
-
-        // Add click handlers for entire member item in main display
-        container.querySelectorAll('.selected-member-item').forEach(item => {
-          item.addEventListener('click', function(e) {
-            const userId = parseInt(this.dataset.userId);
-            cardSelectedMembers = cardSelectedMembers.filter(member => member.id !== userId);
-            renderCardAvailableUsers();
-            renderCardSelectedMembers();
-            updateCardMemberHiddenInput();
-          });
-        });
 
         // Add click handlers for entire member item in dropdown
         boardMembersContainer.querySelectorAll('.selected-member-dropdown-item').forEach(item => {
@@ -1076,6 +1054,205 @@
         renderCardSelectedMembers();
         updateCardMemberHiddenInput();
         document.getElementById('cardMemberSearch').value = '';
+      });
+    }
+
+    // Initialize view card member selection functionality
+    function initializeViewCardMemberSelection() {
+      // Get users data from board (same as card creation)
+      let viewCardAvailableUsers = @json($available_users ?? []);
+      let viewCardSelectedMembers = [];
+
+      // Load users when dropdown is shown (Bootstrap event)
+      const viewCardMembersDropdown = document.getElementById('viewCardMembersDropdownBtn');
+      if (viewCardMembersDropdown) {
+        viewCardMembersDropdown.addEventListener('shown.bs.dropdown', function() {
+          renderViewCardAvailableUsers();
+        });
+
+        // Also render on click as fallback
+        viewCardMembersDropdown.addEventListener('click', function() {
+          setTimeout(() => {
+            renderViewCardAvailableUsers();
+          }, 100);
+        });
+
+        // Prevent dropdown from closing when clicking inside it
+        const dropdownMenu = document.querySelector('#viewCardMembersDropdownBtn + .dropdown-menu');
+        if (dropdownMenu) {
+          dropdownMenu.addEventListener('click', function(e) {
+            e.stopPropagation();
+          });
+        }
+
+        // Add click handlers to HTML-rendered users (fallback for any remaining HTML users)
+        document.addEventListener('click', function(e) {
+          if (e.target.closest('#viewCardAvailableUsers .user-item')) {
+            const userItem = e.target.closest('.user-item');
+            const userId = parseInt(userItem.dataset.userId);
+            const user = viewCardAvailableUsers.find(u => u.id === userId);
+
+            if (user && !viewCardSelectedMembers.some(member => member.id === userId)) {
+              // Add to selected
+              viewCardSelectedMembers.push(user);
+              renderViewCardAvailableUsers();
+              renderViewCardSelectedMembers();
+              updateViewCardMemberHiddenInput();
+            }
+          }
+        });
+      }
+
+      // Render available users list (only show non-selected users)
+      function renderViewCardAvailableUsers() {
+        const container = document.getElementById('viewCardAvailableUsers');
+
+        // Filter out already selected users
+        const unselectedUsers = viewCardAvailableUsers.filter(user =>
+          !viewCardSelectedMembers.some(member => member.id === user.id)
+        );
+
+        if (unselectedUsers.length === 0) {
+          container.innerHTML = '<p class="text-muted text-center py-2">No more users available</p>';
+          return;
+        }
+
+        const userItems = unselectedUsers.map(user => {
+          return `
+            <div class="user-item" data-user-id="${user.id}">
+              <img src="${user.image}" alt="${user.name}" class="user-avatar">
+              <div class="user-info flex-grow-1">
+                <h6>${user.name}</h6>
+                <small>${user.email}</small>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        container.innerHTML = userItems;
+
+        // Add click handlers
+        container.querySelectorAll('.user-item').forEach(item => {
+          item.addEventListener('click', function() {
+            const userId = parseInt(this.dataset.userId);
+            const user = viewCardAvailableUsers.find(u => u.id === userId);
+
+            // Add to selected
+            viewCardSelectedMembers.push(user);
+
+            renderViewCardAvailableUsers();
+            renderViewCardSelectedMembers();
+            updateViewCardMemberHiddenInput();
+          });
+        });
+      }
+
+      // Render selected members display
+      function renderViewCardSelectedMembers() {
+        const container = document.getElementById('viewCardMembersContainer');
+        const boardMembersContainer = document.getElementById('viewCardBoardMembers');
+
+        if (viewCardSelectedMembers.length === 0) {
+          container.innerHTML = `
+            <div class="text-center text-muted py-3">
+              <p class="mb-0">No members added yet</p>
+              <small>Click "Add" to invite team members</small>
+            </div>
+          `;
+          boardMembersContainer.innerHTML = '<p class="text-muted mb-0 text-center py-2">No members</p>';
+          return;
+        }
+
+        // Update selected members display with hover functionality
+        const selectedItems = viewCardSelectedMembers.map(member => `
+          <div class="selected-member-item" data-user-id="${member.id}">
+            <img src="${member.image}" alt="${member.name}" class="selected-member-avatar">
+          </div>
+        `).join('');
+
+        container.innerHTML = selectedItems;
+
+        // Update board members section in dropdown
+        const boardMemberItems = viewCardSelectedMembers.map(member => `
+          <div class="selected-member-dropdown-item" data-user-id="${member.id}">
+            <img src="${member.image}" alt="${member.name}" class="user-avatar">
+            <div class="user-info flex-grow-1">
+              <h6>${member.name}</h6>
+            </div>
+            <button type="button" class="remove-member-btn" data-user-id="${member.id}">×</button>
+          </div>
+        `).join('');
+
+        boardMembersContainer.innerHTML = boardMemberItems;
+
+        // Add click handlers for entire member item in dropdown
+        boardMembersContainer.querySelectorAll('.selected-member-dropdown-item').forEach(item => {
+          item.addEventListener('click', function(e) {
+            const userId = parseInt(this.dataset.userId);
+            viewCardSelectedMembers = viewCardSelectedMembers.filter(member => member.id !== userId);
+            renderViewCardAvailableUsers();
+            renderViewCardSelectedMembers();
+            updateViewCardMemberHiddenInput();
+          });
+        });
+
+        // Keep the remove button handlers for backwards compatibility
+        container.querySelectorAll('.remove-member-btn').forEach(btn => {
+          btn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            const userId = parseInt(this.dataset.userId);
+            viewCardSelectedMembers = viewCardSelectedMembers.filter(member => member.id !== userId);
+            renderViewCardAvailableUsers();
+            renderViewCardSelectedMembers();
+            updateViewCardMemberHiddenInput();
+          });
+        });
+
+        boardMembersContainer.querySelectorAll('.remove-member-btn').forEach(btn => {
+          btn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            const userId = parseInt(this.dataset.userId);
+            viewCardSelectedMembers = viewCardSelectedMembers.filter(member => member.id !== userId);
+            renderViewCardAvailableUsers();
+            renderViewCardSelectedMembers();
+            updateViewCardMemberHiddenInput();
+          });
+        });
+      }
+
+      // Update hidden input with selected member IDs
+      function updateViewCardMemberHiddenInput() {
+        const memberIds = viewCardSelectedMembers.map(member => member.id).join(',');
+        document.getElementById('viewCardSelectedMemberIds').value = memberIds;
+
+        // Trigger auto-save if we have a global auto-save function
+        if (typeof window.autoSaveViewCardMembers === 'function') {
+          window.autoSaveViewCardMembers(memberIds);
+        }
+      }
+
+      // Make the function globally accessible for auto-save
+      window.updateViewCardMemberHiddenInput = updateViewCardMemberHiddenInput;
+      window.viewCardSelectedMembers = viewCardSelectedMembers;
+      window.renderViewCardSelectedMembers = renderViewCardSelectedMembers;
+
+      // Search functionality (only search through available users)
+      document.getElementById('viewCardMemberSearch').addEventListener('input', function(e) {
+        const searchTerm = e.target.value.toLowerCase();
+        const userItems = document.querySelectorAll('#viewCardAvailableUsers .user-item');
+
+        userItems.forEach(item => {
+          const userName = item.querySelector('.user-info h6').textContent.toLowerCase();
+          const userEmail = item.querySelector('.user-info small');
+          const userEmailText = userEmail ? userEmail.textContent.toLowerCase() : '';
+          const matches = userName.includes(searchTerm) || userEmailText.includes(searchTerm);
+          item.style.display = matches ? 'flex' : 'none';
+        });
+      });
+
+      // Clear search when modal is closed
+      document.getElementById('viewCardModal').addEventListener('hidden.bs.modal', function() {
+        document.getElementById('viewCardMemberSearch').value = '';
       });
     }
 
@@ -1395,31 +1572,33 @@
               // Update modal title to show list title
               document.getElementById('viewCardModalLabel').textContent = card.list_title;
 
-              // Set card ID on modal for auto-save functionality
-              document.getElementById('viewCardModal').setAttribute('data-card-id', taskId);
+              // Load existing card members (always initialize, even if empty)
+              if (typeof window.viewCardSelectedMembers !== 'undefined') {
+                // Clear current selection
+                window.viewCardSelectedMembers.length = 0;
 
-              // Load existing card members using the component
-              const viewCardMembersComponent = document.getElementById('viewCardMembers');
-              if (viewCardMembersComponent && viewCardMembersComponent.setSelectedMembers) {
-                // Clear current selection and set new members
-                const cardMembers = [];
-                
+                // Add existing members if available
                 if (card.members && Array.isArray(card.members)) {
                   console.log('Loading card members from database:', card.members);
                   card.members.forEach(member => {
-                    cardMembers.push({
+                    window.viewCardSelectedMembers.push({
                       id: member.id,
                       name: member.name,
                       email: member.email,
-                      avatar: member.image
+                      image: member.image
                     });
                   });
                 } else {
                   console.log('No members found in card data or members is not an array:', card.members);
                 }
 
-                // Update the component with selected members
-                viewCardMembersComponent.setSelectedMembers(cardMembers);
+                // Update displays
+                if (typeof window.renderViewCardSelectedMembers === 'function') {
+                  window.renderViewCardSelectedMembers();
+                }
+                if (typeof window.updateViewCardMemberHiddenInput === 'function') {
+                  window.updateViewCardMemberHiddenInput();
+                }
               }
 
               console.log('Card data loaded successfully:', card);

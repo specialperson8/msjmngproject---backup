@@ -21,21 +21,52 @@
           <label class="fw-bold mb-2">Description</label>
           <textarea class="form-control" rows="3" id="cardDescriptionInput" placeholder="Enter card description here..."></textarea>
         </div>
-
-        @include('components.member-selection', [
-            'id' => 'cardMembers',
-            'availableUsers' => $available_users ?? [],
-            'hiddenInputName' => 'card_member_ids',
-        ])
-
+        <div class="mb-4">
+          <div class="d-flex justify-content-between align-items-center">
+            <label class="fw-bold mb-0">Team Members</label>
+            <div class="dropdown">
+              <button type="button" class="btn btn-outline-primary btn-sm mt-3 dropdown-toggle" id="cardMembersDropdownBtn" data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="fas fa-user-plus me-1"></i> Add
+              </button>
+              <div class="dropdown-menu p-3" aria-labelledby="cardMembersDropdownBtn" style="width: 300px;" data-bs-auto-close="outside">
+                <div class="mb-3">
+                  <input type="text" class="form-control form-control" id="cardMemberSearch" placeholder="Search members">
+                </div>
+                <div class="mb-3">
+                  <h6 class="text-dark mb-2">Selected Members</h6>
+                  <div id="cardBoardMembers">
+                    <p class="text-muted mb-0 text-center py-2">No members</p>
+                  </div>
+                </div>
+                <div>
+                  <h6 class="text-dark mb-2">Available Board Members</h6>
+                  <div id="cardAvailableUsers">
+                    <div class="text-center py-2">
+                      <small class="text-muted">Loading members...</small>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="view-card-content-container">
+            <div id="cardMembersContainer">
+              <div class="text-center text-muted py-3">
+                <p class="mb-0">No members added yet</p>
+                <small>Click "Add" to invite team members</small>
+              </div>
+            </div>
+          </div>
+          <input type="hidden" id="cardSelectedMemberIds" name="view_card_member_ids" value="">
+        </div>
         <div class="mb-4">
           <div class="d-flex justify-content-between align-items-center">
             <label class="fw-bold mb-0">Attachments</label>
-            <button type="button" class="btn btn-outline-primary btn-sm mt-3" id="addAttachmentBtn">
+            <button type="button" class="btn btn-outline-primary btn-sm mt-3 view-card-action-btn" id="addAttachmentBtn">
               <i class="fas fa-paperclip me-1"></i> Add
             </button>
           </div>
-          <div class="border p-3 bg-light" style="border-radius: 8px;">
+          <div class="view-card-content-container">
             <div id="attachmentsContainer">
               <div class="text-center text-muted py-3">
                 <p class="mb-0">No attachments added yet</p>
