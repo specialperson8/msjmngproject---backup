@@ -31,10 +31,11 @@
 
               {{-- Dynamic Lists from Database --}}
               @forelse($lists as $list)
-                <div class="kanban-column">
+                <div class="kanban-column" data-list-id="{{ $list->id }}" data-board-id="{{ $board->id }}">
                   <div class="column-container">
                     <div class="column-header">
-                      <input type="text" class="column-title-input" value="{{ $list->title }}" data-list-id="{{ $list->id }}" onblur="updateListTitle(this)" onkeypress="handleListTitleKeypress(event, this)">
+                      <p class="column-title-display">{{ $list->title }}</p>
+                      <input type="text" class="d-none column-title-input column-title-edit" value="{{ $list->title }}" data-list-id="{{ $list->id }}" onblur="updateListTitle(this)" onkeydown="handleListTitleKeydown(event, this)">
                       <i class="fas fa-ellipsis-h"></i>
                     </div>
                     <div id="list-{{ $list->id }}-cards" class="cards-container" data-list-id="{{ $list->id }}">
@@ -254,6 +255,20 @@
       flex-shrink: 0;
     }
 
+    .column-title-display {
+      cursor: pointer;
+      border: 1px solid transparent;
+      background: transparent;
+      font-size: 14px;
+      font-weight: 600;
+      color: #344767;
+      letter-spacing: 0.025em;
+      outline: none;
+      width: 100%;
+      border-radius: 6px;
+      margin: 1px 7px;
+    }
+
     .column-title-input {
       border: 1px solid transparent;
       background: transparent;
@@ -263,7 +278,7 @@
       letter-spacing: 0.025em;
       outline: none;
       width: 100%;
-      border-radius: 8px;
+      border-radius: 6px;
       box-sizing: border-box;
       resize: none;
       margin: 0 5px;
@@ -585,25 +600,25 @@
     .sortable-ghost {
       opacity: 0.4;
       background: #f8f9fa;
-      transform: rotate(-2deg);
+      border-radius: 8px;
     }
 
     .sortable-chosen {
-      transform: scale(1.02);
-      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
       z-index: 999;
     }
 
     .sortable-drag {
-      transform: rotate(5deg);
+      /*  */
     }
 
-    /* Prevent text selection during drag */
-    .cards-container.sortable-drag * {
-      user-select: none;
-      -webkit-user-select: none;
-      -moz-user-select: none;
-      -ms-user-select: none;
+    .kanban-column.sortable-ghost {
+      height: fit-content;
+      min-height: unset;
+    }
+
+    .kanban-column.sortable-chosen {
+      height: fit-content;
+      min-height: unset;
     }
   </style>
 @endpush
@@ -669,11 +684,12 @@
           if (data.success) {
             // Create new column HTML
             const newColumnHTML = `
-            <div class="kanban-column">
+            <div class="kanban-column" data-list-id="${data.list.id}" data-board-id="${data.list.board_id}">
               <div class="column-container">
                 <div class="column-header">
-                  <input type="text" class="column-title-input" value="${title}" data-list-id="${data.list.id}" onblur="updateListTitle(this)" onkeypress="handleListTitleKeypress(event, this)">
-                  <i class="fas fa-bars"></i>
+                  <p class="column-title-display">${data.list.title}</p>
+                  <input type="text" class="d-none column-title-input column-title-edit" value="${data.list.title}" data-list-id="${data.list.id}" onblur="updateListTitle(this)" onkeydown="handleListTitleKeydown(event, this)">
+                  <i class="fas fa-ellipsis-h"></i>
                 </div>
                 <div id="list-${data.list.id}-cards" class="cards-container" data-list-id="${data.list.id}">
                   <div class="add-card" onclick="openCreateCardModal(${data.list.id})">
@@ -725,6 +741,49 @@
       addListForm.style.display = 'none';
       addListBtn.style.display = 'block';
     }
+
+    // Handle click vs drag on column title input
+    document.addEventListener('DOMContentLoaded', function() {
+      document.querySelectorAll('.column-title-input').forEach(function(input) {
+        let isDragging = false;
+        let dragThreshold = 5; // px
+        let startX, startY, timer;
+
+        input.addEventListener('mousedown', function(e) {
+          isDragging = false;
+          startX = e.clientX;
+          startY = e.clientY;
+
+          // Only focus after mouseup if not dragging
+          timer = setTimeout(() => {}, 200); // Optional: can use for long-press if needed
+        });
+
+        input.addEventListener('mousemove', function(e) {
+          if (typeof startX === 'number' && typeof startY === 'number') {
+            if (Math.abs(e.clientX - startX) > dragThreshold || Math.abs(e.clientY - startY) > dragThreshold) {
+              isDragging = true;
+            }
+          }
+        });
+
+        input.addEventListener('mouseup', function(e) {
+          clearTimeout(timer);
+          if (!isDragging) {
+            // Only focus if it was a click, not a drag
+            input.focus();
+          }
+          isDragging = false;
+          startX = startY = undefined;
+        });
+
+        // Prevent focusing on click if it was a drag
+        input.addEventListener('click', function(e) {
+          if (isDragging) {
+            e.preventDefault();
+          }
+        });
+      });
+    });
 
     // Handle Enter key in the input field
     document.addEventListener('DOMContentLoaded', function() {
@@ -1649,17 +1708,13 @@
 
       cardContainers.forEach(container => {
         new Sortable(container, {
-          group: 'cards', // Allow dragging between different lists
-          ghostClass: 'sortable-ghost', // Class for the ghost element
-          chosenClass: 'sortable-chosen', // Class for the chosen element
-          dragClass: 'sortable-drag', // Class for the dragging element
-
-          // Filter out the add-card button from being draggable
+          group: 'cards',
+          draggable: '.task-card',
+          ghostClass: 'sortable-ghost',
+          chosenClass: 'sortable-chosen',
+          dragClass: 'sortable-drag',
           filter: '.add-card',
           preventOnFilter: false,
-
-          // Only allow dragging task cards
-          draggable: '.task-card',
 
           // Keep add-card button at bottom during drag operations
           onMove: function(evt, originalEvent) {
@@ -1696,6 +1751,65 @@
           }
         });
       });
+
+      const columnsContainer = document.querySelector('.kanban-columns');
+      if (columnsContainer) {
+        new Sortable(columnsContainer, {
+          group: 'lists',
+          draggable: '.kanban-column',
+          handle: '.column-header',
+          ghostClass: 'sortable-ghost',
+          chosenClass: 'sortable-chosen',
+          dragClass: 'sortable-drag',
+          filter: '.add-list-form, .add-list',
+          preventOnFilter: false,
+
+          // Prevent dropping after the add-list button
+          onMove: function(evt, originalEvent) {
+            const addListBtn = evt.to.querySelector('.add-list');
+
+            if (addListBtn) {
+              const addListColumn = addListBtn.closest('.kanban-column');
+              if (evt.related === addListColumn && evt.willInsertAfter) {
+                return false;
+              }
+              if (!evt.related) {
+                return false;
+              }
+            }
+
+            return true;
+          },
+
+          // Handle the drop event
+          onEnd: function(evt) {
+            const movedColumn = evt.item;
+            const listId = movedColumn.getAttribute('data-list-id');
+            const newBoardId = movedColumn.closest('.kanban-columns').getAttribute('data-board-id') || movedColumn.getAttribute('data-board-id');
+
+            const allColumns = Array.from(evt.to.querySelectorAll('.kanban-column'));
+            // Find the add-list column (the one containing .add-list)
+            const addListColumn = allColumns.find(col => col.querySelector('.add-list'));
+            // Exclude the add-list column from position calculation
+            const columnsWithoutAdd = allColumns.filter(col => col !== addListColumn);
+            const newPosition = columnsWithoutAdd.indexOf(movedColumn);
+
+            // Always move the add-list column to the end if it was displaced
+            if (addListColumn && addListColumn.parentNode) {
+              addListColumn.parentNode.appendChild(addListColumn);
+            }
+
+            console.log('List moved:', {
+              listId: listId,
+              toBoard: newBoardId,
+              newPosition: newPosition
+            });
+
+            // Update list position
+            updateListPosition(listId, newBoardId, newPosition);
+          }
+        });
+      }
     }
 
     // Function to update card position via AJAX
@@ -1742,10 +1856,106 @@
         });
     }
 
+    function updateListPosition(listId, boardId, newPosition) {
+      const updateUrl = '/boards/update';
+
+      fetch(updateUrl, {
+          method: 'PUT',
+          headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+          },
+          body: JSON.stringify({
+            action: 'move_list',
+            list_id: listId,
+            board_id: boardId,
+            position: newPosition
+          })
+        })
+        .then(response => response.json())
+        .then(data => {
+          if (data.success) {
+            console.log('List position updated successfully');
+          } else {
+            console.error('Failed to update list position:', data.message);
+            // Optionally revert UI or show error
+          }
+        })
+        .catch(error => {
+          console.error('Error updating list position:', error);
+          // Optionally revert UI or show error
+        });
+    }
+
     // Initialize sortable when page loads and after DOM changes
     document.addEventListener('DOMContentLoaded', function() {
       initializeSortable();
     });
+
+    // Inline edit for list title: toggle between <p> and <input>
+    document.addEventListener('DOMContentLoaded', function() {
+      document.querySelectorAll('.kanban-column').forEach(function(column) {
+        const p = column.querySelector('.column-title-display');
+        const input = column.querySelector('.column-title-edit');
+        if (!p || !input) return;
+
+        // Show input, hide p
+        function activateEdit() {
+          p.classList.add('d-none');
+          input.classList.remove('d-none');
+          input.value = p.textContent;
+          input.focus();
+          input.select();
+        }
+
+        // Show p, hide input
+        function deactivateEdit(save) {
+          input.classList.add('d-none');
+          p.classList.remove('d-none');
+          if (save) {
+            const newTitle = input.value.trim();
+            if (newTitle && newTitle !== p.textContent) {
+              p.textContent = newTitle;
+              updateListTitle(input); // Save via AJAX
+            } else {
+              input.value = p.textContent;
+            }
+          } else {
+            input.value = p.textContent;
+          }
+        }
+
+        // Click on <p> to edit
+        p.addEventListener('click', function(e) {
+          activateEdit();
+        });
+
+        // Blur on input: save and revert
+        input.addEventListener('blur', function(e) {
+          deactivateEdit(true);
+        });
+
+        // Prevent click bubbling on input
+        input.addEventListener('click', function(e) {
+          e.stopPropagation();
+        });
+      });
+    });
+
+    // Handle Enter/Escape for list title input
+    function handleListTitleKeydown(event, inputElement) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        inputElement.blur(); // triggers save
+      } else if (event.key === 'Escape') {
+        // Cancel edit, revert value
+        const column = inputElement.closest('.kanban-column');
+        const p = column.querySelector('.column-title-display');
+        inputElement.value = p.textContent;
+        inputElement.blur();
+      }
+    }
 
     // Function to update list title
     function updateListTitle(inputElement) {
@@ -1798,16 +2008,6 @@
         .finally(() => {
           inputElement.disabled = false;
         });
-    }
-
-    // Function to handle keypress events on list title input
-    function handleListTitleKeypress(event, inputElement) {
-      if (event.key === 'Enter') {
-        inputElement.blur(); // This will trigger the onblur event
-      } else if (event.key === 'Escape') {
-        inputElement.value = inputElement.defaultValue; // Revert to original
-        inputElement.blur();
-      }
     }
 
     // Re-initialize sortable after adding new lists

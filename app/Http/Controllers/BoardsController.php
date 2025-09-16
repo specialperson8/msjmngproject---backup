@@ -51,7 +51,8 @@ class BoardsController extends Controller
       ->where('isactive', '1') // Only active users
       ->where('username', '!=', $currentUsername) // Exclude current user
       ->orderBy('firstname', 'asc')
-      ->get();    $data['available_users'] = $users->map(function ($userItem) {
+      ->get();
+    $data['available_users'] = $users->map(function ($userItem) {
       return [
         'id' => $userItem->id,
         'username' => $userItem->username,
@@ -91,17 +92,17 @@ class BoardsController extends Controller
     if (request()->ajax() && request()->has('list_title')) {
       return $this->createList(request());
     }
-    
+
     // Handle AJAX request for creating a new comment
     if (request()->ajax() && request()->has('comment_content')) {
       return $this->createComment(request());
     }
-    
+
     // Handle AJAX request for creating a new comment
     if (request()->ajax() && request()->has('comment_content')) {
       return $this->createComment(request());
     }
-    
+
     // Handle AJAX request for creating a new comment
     if (request()->ajax() && request()->has('comment_content')) {
       return $this->createComment(request());
@@ -201,6 +202,11 @@ class BoardsController extends Controller
       return $this->moveCard(request(), $data);
     }
 
+    // Handle AJAX request for moving cards
+    if (request()->ajax() && request()->has('action') && request()->get('action') === 'move_list') {
+      return $this->moveList(request(), $data);
+    }
+
     // Handle AJAX request for updating list title
     if (request()->ajax() && request()->has('action') && request()->get('action') === 'update_list_title') {
       return $this->updateListTitle(request(), $data);
@@ -254,7 +260,6 @@ class BoardsController extends Controller
         'success' => true,
         'message' => 'Board archived successfully'
       ]);
-
     } catch (\Exception $e) {
       return response()->json([
         'success' => false,
@@ -324,7 +329,7 @@ class BoardsController extends Controller
         'comments' => $card->comments,
         'attachments' => $card->attachments,
         'activities' => $card->activities,
-        'members' => $card->users->map(function($user) {
+        'members' => $card->users->map(function ($user) {
           return [
             'id' => $user->id,
             'name' => trim($user->firstname . ' ' . $user->lastname),
@@ -468,7 +473,7 @@ class BoardsController extends Controller
               'user_create' => $currentUsername,
               'user_update' => $currentUsername
             ]);
-            
+
             // Create notification for added user
             NotificationsController::createNotification(
               $memberId,
@@ -526,7 +531,7 @@ class BoardsController extends Controller
 
     try {
       $listId = $request->get('list_id');
-      
+
       // Verify user has access to this board through the list
       $list = BoardList::whereHas('board.users', function ($query) use ($userId) {
         $query->where('user_id', $userId)
@@ -715,7 +720,7 @@ class BoardsController extends Controller
         case 'members':
           // Handle member assignment
           $card->users()->detach(); // Remove all existing members
-          
+
           if (!empty($value)) {
             $memberIdArray = explode(',', $value);
             $memberIdArray = array_filter($memberIdArray); // Remove empty values
@@ -750,7 +755,6 @@ class BoardsController extends Controller
         'field' => $field,
         'value' => $value
       ]);
-
     } catch (\Exception $e) {
       return response()->json([
         'success' => false,
@@ -803,10 +807,10 @@ class BoardsController extends Controller
 
     // Get all cards in the target list except the moved card, ordered by position
     $cards = Card::where('list_id', $newListId)
-        ->where('isactive', '1')
-        ->where('id', '!=', $card->id)
-        ->orderBy('position', 'asc')
-        ->get();
+      ->where('isactive', '1')
+      ->where('id', '!=', $card->id)
+      ->orderBy('position', 'asc')
+      ->get();
 
     // Convert to array and insert the moved card at the new position
     $cardsArr = $cards->all();
@@ -814,7 +818,7 @@ class BoardsController extends Controller
 
     // Update positions for all cards
     foreach ($cardsArr as $index => $c) {
-        $c->update(['position' => $index + 1]);
+      $c->update(['position' => $index + 1]);
     }
 
     // Create notification for card move
@@ -857,6 +861,74 @@ class BoardsController extends Controller
   }
 
   /**
+   * Move a list to a different position
+   */
+  public function moveList(Request $request, $data)
+  {
+    $currentUsername = session('username');
+    $user = User::find($currentUsername);
+    $userId = $user->id;
+    $listId = $request->get('list_id');
+    $newBoardId = $request->get('board_id'); // Optional, if moving between boards
+    $newPosition = $request->get('position');
+
+    $request->validate([
+      'list_id' => 'required|integer|exists:lists,id',
+      'board_id' => 'required|integer|exists:boards,id',
+      'position' => 'required|integer|min:0'
+    ]);
+
+    // Find the list and ensure user has access
+    $list = BoardList::whereHas('board.users', function ($query) use ($userId) {
+      $query->where('user_id', $userId)
+        ->where('board_user.isactive', '1');
+    })->findOrFail($listId);
+
+    // Verify the target board exists and user has access
+    $targetBoard = Board::whereHas('users', function ($query) use ($userId) {
+      $query->where('user_id', $userId)
+        ->where('board_user.isactive', '1');
+    })->findOrFail($newBoardId);
+
+    $oldBoardId = $list->board_id;
+    $oldBoard = $list->board;
+
+    // Remove the list from its old board (if moving between boards)
+    $list->board_id = $newBoardId;
+    $list->user_update = $user->username;
+    $list->position = -1;
+    $list->save();
+
+    // Get all lists in the target board except the moved list, ordered by position
+    $lists = BoardList::where('board_id', $newBoardId)
+      ->where('isactive', '1')
+      ->where('id', '!=', $list->id)
+      ->orderBy('position', 'asc')
+      ->get();
+
+    $listsArr = $lists->all();
+    array_splice($listsArr, $newPosition, 0, [$list]);
+
+    // Update positions for all lists
+    foreach ($listsArr as $index => $l) {
+      $l->update(['position' => $index + 1]);
+    }
+
+    // Optionally, create notifications here
+
+    return response()->json([
+      'success' => true,
+      'message' => 'List moved successfully',
+      'list' => [
+        'id' => $list->id,
+        'old_board_id' => $oldBoardId,
+        'new_board_id' => $newBoardId,
+        'new_position' => $newPosition
+      ]
+    ]);
+  }
+
+  /**
    * Fetch available users for member selection
    */
   public function getUsers($data)
@@ -892,16 +964,16 @@ class BoardsController extends Controller
       $currentUsername = session('username');
       $user = User::find($currentUsername);
       $userId = $user->id;
-      
+
       // Get board ID from the data array (same pattern as other methods)
       $boardId = $data['idencrypt'];
-      
+
       // Verify user has access to this board
       $board = Board::whereHas('users', function ($query) use ($userId) {
         $query->where('user_id', $userId)
           ->where('board_user.isactive', '1');
       })->findOrFail($boardId);
-      
+
       // Fetch only users who are members of this specific board
       $users = User::select('id', 'username', 'firstname', 'lastname', 'email', 'image')
         ->whereHas('boards', function ($query) use ($boardId) {
@@ -953,7 +1025,7 @@ class BoardsController extends Controller
     try {
       $cardId = $request->get('card_id');
       $content = $request->get('comment_content');
-      
+
       // Verify user has access to this card through the board
       $card = Card::whereHas('list.board.users', function ($query) use ($userId) {
         $query->where('user_id', $userId)
