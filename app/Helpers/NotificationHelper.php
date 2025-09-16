@@ -117,4 +117,27 @@ class NotificationHelper
         
         return $colors[$action] ?? 'secondary';
     }
+
+    /**
+     * Get display name for user
+     */
+    public static function getDisplayName($user)
+    {
+        if (!$user) {
+            return 'Admin MIS';
+        }
+        
+        if ($user->username === 'msjit') {
+            return 'Admin MIS';
+        }
+        
+        $firstName = $user->firstname ?? '';
+        $lastName = $user->lastname ?? '';
+        
+        if (empty($firstName) && empty($lastName)) {
+            return 'Admin MIS';
+        }
+        
+        return trim($firstName . ' ' . $lastName);
+    }
 }

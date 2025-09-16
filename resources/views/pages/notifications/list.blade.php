@@ -36,7 +36,11 @@
                   <div class="notification-item {{ $notification->is_read ? 'read' : 'unread' }}" 
                        data-id="{{ $notification->id }}" 
                        data-type="{{ $notification->action }}"
-                       data-read="{{ $notification->is_read ? 'true' : 'false' }}">
+                       data-read="{{ $notification->is_read ? 'true' : 'false' }}"
+                       data-created="{{ $notification->created_at->format('Y-m-d H:i:s') }}"
+                       data-user="{{ \App\Helpers\NotificationHelper::getDisplayName($notification->user) }}"
+                       data-target="{{ $notification->card ? $notification->card->title : ($notification->board ? $notification->board->title : 'N/A') }}"
+                       data-board="{{ $notification->board ? $notification->board->title : 'N/A' }}">
                     <div class="d-flex align-items-start px-4 py-3 position-relative">
                       {{-- User Avatar --}}
                       <div class="notification-avatar me-3">
@@ -44,7 +48,7 @@
                           <img src="{{ asset('/storage/' . $notification->user->image) }}" alt="{{ $notification->user->firstname ?? 'User' }}" class="rounded-circle" width="40" height="40">
                         @else
                           <div class="avatar-circle bg-{{ \App\Helpers\NotificationHelper::getAvatarColor($notification->action) }}">
-                            {{ $notification->user ? strtoupper(substr($notification->user->firstname ?? 'U', 0, 1)) : 'S' }}
+                            {{ $notification->user && $notification->user->username === 'msjit' ? 'A' : strtoupper(substr(\App\Helpers\NotificationHelper::getDisplayName($notification->user), 0, 1)) }}
                           </div>
                         @endif
                       </div>
@@ -52,7 +56,7 @@
                       {{-- Notification Content --}}
                       <div class="flex-grow-1 notification-content">
                         <div class="notification-header">
-                          <span class="fw-bold text-dark">{{ $notification->user->firstname ?? 'System' }} {{ $notification->user->lastname ?? '' }}</span>
+                          <span class="fw-bold text-dark">{{ \App\Helpers\NotificationHelper::getDisplayName($notification->user) }}</span>
                         </div>
                         <div class="notification-text text-muted mt-1">
                           {{ \App\Helpers\NotificationHelper::getActionText($notification->action) }}
@@ -61,6 +65,11 @@
                           @elseif($notification->board)
                             <strong>{{ $notification->board->title }}</strong>
                           @endif
+                          <div class="mt-1">
+                            <small class="text-muted">
+                              {{ $notification->created_at->diffForHumans() }}
+                            </small>
+                          </div>
                         </div>
                       </div>
 
@@ -98,41 +107,91 @@
 
   </div>
 
-  {{-- Delete Confirmation Modal --}}
-  <div class="modal fade" id="deleteNotificationModal" tabindex="-1" aria-labelledby="deleteNotificationModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
+  {{-- Notification Detail Modal --}}
+  <div class="modal fade" id="notificationDetailModal" tabindex="-1" aria-labelledby="notificationDetailModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-md">
       <div class="modal-content">
-        <div class="modal-header border-0 pb-0">
-          <h5 class="modal-title" id="deleteNotificationModalLabel">
-            <i class="fas fa-exclamation-triangle text-warning me-2"></i>
-            Delete Notification
-          </h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        <div class="modal-header border-0 pb-2">
+          <h6 class="modal-title" id="notificationDetailModalLabel">
+            <i class="fas fa-bell text-primary me-2"></i>
+            Notification Details
+          </h6>
+          <button type="button" class="btn-close btn-close-sm" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
-        <div class="modal-body pt-2">
-          <p class="text-muted mb-4">Are you sure you want to delete this notification? This action cannot be undone.</p>
-          <div class="notification-preview p-3 bg-light rounded">
-            <div class="d-flex align-items-start">
-              <div class="notification-avatar me-3">
-                <div class="avatar-circle bg-secondary" id="previewAvatar">
-                  <i class="fas fa-bell"></i>
+        <div class="modal-body py-3">
+          <div class="notification-detail">
+            {{-- User Info --}}
+            <div class="d-flex align-items-start mb-4">
+              <div class="notification-avatar me-3" id="modalAvatar">
+                <div class="avatar-circle bg-primary">
+                  <i class="fas fa-user"></i>
                 </div>
               </div>
               <div class="flex-grow-1">
-                <div class="fw-bold text-dark" id="previewUser">User Name</div>
-                <div class="text-muted mt-1" id="previewText">Notification text will appear here</div>
+                <div class="d-flex justify-content-between align-items-start">
+                  <div class="flex-grow-1">
+                    <h6 class="mb-2 text-dark fs-6" id="modalUserName">User Name</h6>
+                    <div id="modalDateTime">Date and time</div>
+                  </div>
+                  <span class="badge bg-gradient-primary badge-sm ms-3" id="modalStatus">Unread</span>
+                </div>
+              </div>
+            </div>
+
+            {{-- Activity Details --}}
+            <div class="activity-details">
+              <div class="card bg-light border-0 mb-3">
+                <div class="card-body p-3">
+                  <div class="row mb-3">
+                    <div class="col-12">
+                      <small class="text-muted d-block mb-1">Activity Type</small>
+                      <div class="d-flex align-items-center">
+                        <span class="fw-bolder text-primary" id="modalActivityType">Activity</span>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div class="row mb-3">
+                    <div class="col-12">
+                      <small class="text-muted d-block mb-1">Related Item</small>
+                      <div class="d-flex align-items-center">
+                        <span class="fw-bold text-dark" id="modalTarget">Target Item</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="row">
+                    <div class="col-12">
+                      <small class="text-muted d-block mb-1">Description</small>
+                      <div class="description-box p-2 bg-white rounded">
+                        <p class="mb-0 small text-muted" id="modalDescription">Activity description will appear here</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {{-- Additional Info --}}
+            <div class="additional-info" id="modalAdditionalInfo" style="display: none;">
+              <div class="card border-0" style="background: linear-gradient(135deg, rgba(45, 206, 137, 0.1) 0%, rgba(45, 206, 204, 0.1) 100%);">
+                <div class="card-body p-2">
+                  <div class="d-flex align-items-center">
+                    <i class="fas fa-info-circle text-info me-2"></i>
+                    <div>
+                      <small class="text-muted d-block">Board / Project</small>
+                      <span class="fw-bold small" id="modalBoardName">Board Name</span>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
         </div>
-        <div class="modal-footer border-0 pt-2">
-          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+        <div class="modal-footer border-0 py-2">
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">
             <i class="fas fa-times me-1"></i>
-            Cancel
-          </button>
-          <button type="button" class="btn btn-danger" id="confirmDeleteBtn">
-            <i class="fas fa-trash me-1"></i>
-            Delete
+            Close
           </button>
         </div>
       </div>
@@ -149,22 +208,34 @@
 
     .notification-item {
       border-bottom: 1px solid #e9ecef;
-      transition: all 0.2s ease;
+      transition: all 0.3s ease;
       position: relative;
-    }
-
-    .notification-item:hover {
-      background-color: #f8f9fa;
+      cursor: pointer;
     }
 
     /* Unread notifications - White background */
     .notification-item.unread {
       background-color: #ffffff;
+      transition: background-color 0.3s ease;
     }
 
-    /* Read notifications - Light gray background */
-    .notification-item.read {
-      background-color: #f1f3f4;
+    .notification-item.unread:hover {
+      background-color: #f8f9fa;
+      transform: translateX(2px);
+    }
+
+    /* Read notifications - Darker gray background for better visibility */
+    .notification-item.read,
+    .notification-item[data-read="true"] {
+      background-color: #e9ecef !important;
+      opacity: 0.85 !important;
+      transition: background-color 0.3s ease, opacity 0.3s ease;
+    }
+
+    .notification-item.read:hover,
+    .notification-item[data-read="true"]:hover {
+      background-color: #dee2e6 !important;
+      transform: translateX(2px);
     }
 
     .notification-avatar {
@@ -214,13 +285,18 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      transition: background-color 0.2s ease;
+      transition: all 0.2s ease;
       opacity: 0.7;
     }
 
     .btn-close-notification:hover {
-      background-color: rgba(0,0,0,0.1);
+      background-color: rgba(239, 68, 68, 0.1);
       opacity: 1;
+      transform: scale(1.1);
+    }
+
+    .btn-close-notification:hover i {
+      color: #ef4444 !important;
     }
 
     .unread-dot {
@@ -233,6 +309,7 @@
       background-color: #3b82f6;
       border-radius: 50%;
       margin-right: 45px;
+      transition: opacity 0.3s ease, transform 0.3s ease;
     }
 
     /* Filter dropdown styling */
@@ -281,33 +358,177 @@
       font-size: 14px;
     }
 
-    /* Delete Modal Styling */
-    .notification-preview {
-      border: 1px solid #e9ecef;
+    /* Modal Styling */
+    #notificationDetailModal .modal-content {
+      border: none;
+      box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+      border-radius: 12px;
+      max-width: 450px;
+      margin: 0 auto;
     }
 
-    .notification-preview .avatar-circle {
-      width: 35px;
-      height: 35px;
+    #notificationDetailModal .modal-header {
+      background: linear-gradient(135deg, rgba(45, 206, 137, 0.08) 0%, rgba(45, 206, 204, 0.08) 100%);
+      border-radius: 12px 12px 0 0;
+      padding: 1rem 1.25rem 0.75rem 1.25rem;
+    }
+
+    #notificationDetailModal .modal-title {
+      font-weight: 600;
+      color: #344767;
+      font-size: 1rem;
+    }
+
+    #notificationDetailModal .modal-body {
+      padding: 1rem 1.25rem;
+    }
+
+    #notificationDetailModal .modal-footer {
+      padding: 0.75rem 1.25rem 1rem 1.25rem;
+    }
+
+    /* Time display styling */
+    #modalDateTime {
+      font-family: 'Courier New', monospace;
+      font-weight: 600;
+      color: #6c757d !important;
+      font-size: 12px;
+      background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+      padding: 4px 8px;
+      border-radius: 4px;
+      border: 1px solid #dee2e6;
+      display: inline-block;
+      margin-top: 2px;
+    }
+
+    /* Enhanced modal styling */
+    .description-box {
+      border: 1px solid #e9ecef;
+      transition: all 0.2s ease;
+      background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+    }
+
+    .description-box:hover {
+      border-color: #dee2e6;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+      transform: translateY(-1px);
+    }
+
+    .description-box p {
+      color: #495057 !important;
+      font-weight: 500;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    /* Activity section icons */
+    .activity-details .fas {
       font-size: 14px;
     }
 
-    .notification-preview .fw-bold {
-      font-size: 13px;
+    /* Improved spacing and typography */
+    .activity-details .card-body .row {
+      align-items: flex-start;
     }
 
-    .notification-preview .text-muted {
-      font-size: 12px;
+    .activity-details small {
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      font-size: 11px;
     }
 
-    .modal-content {
-      border: none;
-      box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+    .activity-details .fw-bold {
+      font-size: 14px;
+      line-height: 1.4;
     }
 
-    .modal-header .modal-title {
+    /* User info styling */
+    #modalUserName {
+      color: #2c3e50 !important;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    /* Modal spacing improvements */
+    .modal-body .mb-4 {
+      padding-bottom: 1rem;
+      border-bottom: 1px solid #f1f3f4;
+    }
+
+    /* Activity Type styling */
+    #modalActivityType {
+      font-size: 15px;
+      font-weight: 800 !important;
+      color: #2c3e50 !important;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.1);
+    }
+
+    .notification-detail .avatar-circle {
+      width: 45px;
+      height: 45px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       font-weight: 600;
-      color: #344767;
+      color: white;
+      font-size: 16px;
+    }
+
+    .activity-details .card {
+      transition: all 0.2s ease;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+
+    .activity-details .card:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+
+    .additional-info .card {
+      border-left: 3px solid #2dce89;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+
+    #modalStatus.badge {
+      font-size: 10px;
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .badge-sm {
+      font-size: 10px;
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .modal-footer .btn {
+      border-radius: 6px;
+      padding: 6px 16px;
+      font-size: 12px;
+      font-weight: 500;
+      transition: all 0.2s ease;
+    }
+
+    .modal-footer .btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 3px 8px rgba(0,0,0,0.12);
+    }
+
+    .btn-close-sm {
+      font-size: 0.75rem;
+      padding: 0.25rem;
+    }
+
+    .fs-6 {
+      font-size: 0.95rem !important;
     }
   </style>
 @endpush
@@ -316,8 +537,6 @@
   <script>
     document.addEventListener('DOMContentLoaded', function() {
       let currentFilter = 'all';
-      let notificationToDelete = null;
-      let itemToDelete = null;
 
       // Click handlers
       document.addEventListener('click', function(e) {
@@ -344,57 +563,38 @@
           const notificationId = button.dataset.id;
           const item = button.closest('.notification-item');
           
-          // Store the notification data for deletion
-          notificationToDelete = notificationId;
-          itemToDelete = item;
+          // Delete notification directly without confirmation
+          deleteNotification(notificationId, item);
+        }
+
+        // Handle notification item click (show detail modal)
+        if (e.target.closest('.notification-item') && !e.target.closest('.btn-close-notification')) {
+          e.preventDefault();
+          const notificationItem = e.target.closest('.notification-item');
+          const notificationId = notificationItem.dataset.id;
+          const isRead = notificationItem.dataset.read === 'true';
           
-          // Fill modal with notification preview
-          fillDeleteModal(item);
+          console.log('Notification clicked:', {
+            id: notificationId,
+            isRead: isRead,
+            currentClass: notificationItem.className
+          });
           
-          // Show the modal
-          const modal = new bootstrap.Modal(document.getElementById('deleteNotificationModal'));
-          modal.show();
+          // Mark as read when clicked if it's unread - DO THIS FIRST!
+          if (!isRead) {
+            console.log('Marking notification as read BEFORE showing modal...');
+            markAsReadOnClick(notificationId, notificationItem);
+            
+            // Wait for the API call to complete before showing modal
+            setTimeout(() => {
+              showNotificationDetail(notificationItem);
+            }, 500); // Increased timeout for API completion
+          } else {
+            console.log('Notification already read, showing modal immediately');
+            showNotificationDetail(notificationItem);
+          }
         }
       });
-
-      // Handle confirm delete button in modal
-      document.getElementById('confirmDeleteBtn').addEventListener('click', function() {
-        if (notificationToDelete && itemToDelete) {
-          deleteNotification(notificationToDelete, itemToDelete);
-          
-          // Hide the modal
-          const modal = bootstrap.Modal.getInstance(document.getElementById('deleteNotificationModal'));
-          modal.hide();
-          
-          // Reset variables
-          notificationToDelete = null;
-          itemToDelete = null;
-        }
-      });
-
-      function fillDeleteModal(item) {
-        // Get notification data
-        const userElement = item.querySelector('.notification-header .fw-bold');
-        const textElement = item.querySelector('.notification-text');
-        const avatarElement = item.querySelector('.avatar-circle');
-        const imgElement = item.querySelector('.notification-avatar img');
-        
-        // Fill preview data
-        document.getElementById('previewUser').textContent = userElement ? userElement.textContent : 'System';
-        document.getElementById('previewText').textContent = textElement ? textElement.textContent : 'Notification';
-        
-        // Handle avatar
-        const previewAvatar = document.getElementById('previewAvatar');
-        if (imgElement) {
-          previewAvatar.innerHTML = `<img src="${imgElement.src}" alt="User" class="rounded-circle" width="35" height="35">`;
-        } else if (avatarElement) {
-          previewAvatar.className = avatarElement.className.replace(/width|height/g, '');
-          previewAvatar.textContent = avatarElement.textContent;
-        } else {
-          previewAvatar.className = 'avatar-circle bg-secondary';
-          previewAvatar.innerHTML = '<i class="fas fa-bell"></i>';
-        }
-      }
 
       function deleteNotification(notificationId, item) {
         // Remove from UI immediately for better UX
@@ -427,7 +627,7 @@
             
             setTimeout(() => {
               item.remove();
-              showAlert('Notification deleted successfully', 'success');
+              showGlobalAlert('Notification deleted successfully', 'success');
               
               // Check if no notifications left
               const remainingNotifications = document.querySelectorAll('.notification-item');
@@ -444,14 +644,14 @@
           } else {
             // Revert UI changes if server request failed
             item.style.opacity = '1';
-            showAlert('Error: ' + (data.message || 'Failed to delete notification'), 'danger');
+            showGlobalAlert('Failed to delete notification', 'danger');
           }
         })
         .catch(error => {
           console.error('Error deleting notification:', error);
           // Revert UI changes on error
           item.style.opacity = '1';
-          showAlert('Error deleting notification', 'danger');
+          showGlobalAlert('Error deleting notification', 'danger');
         });
       }
 
@@ -486,24 +686,216 @@
         });
       }
 
-      function showAlert(message, type = 'info') {
-        const alertContainer = document.querySelector('.container-fluid');
-        const alertHtml = `
-          <div class="alert alert-${type} alert-dismissible fade show" role="alert">
-            ${message}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-          </div>
-        `;
-        alertContainer.insertAdjacentHTML('afterbegin', alertHtml);
-        
-        // Auto dismiss after 3 seconds
-        setTimeout(() => {
-          const alert = alertContainer.querySelector('.alert');
-          if (alert) {
-            alert.remove();
-          }
-        }, 3000);
+      function showNotificationDetail(notificationItem) {
+        const data = {
+          id: notificationItem.dataset.id,
+          type: notificationItem.dataset.type,
+          isRead: notificationItem.dataset.read === 'true',
+          createdAt: notificationItem.dataset.created,
+          userName: notificationItem.dataset.user,
+          target: notificationItem.dataset.target,
+          boardName: notificationItem.dataset.board
+        };
+
+        // Get elements from the notification item
+        const avatarElement = notificationItem.querySelector('.avatar-circle, .notification-avatar img');
+        const descriptionElement = notificationItem.querySelector('.notification-text');
+
+        // Update modal content
+        updateModalContent(data, avatarElement, descriptionElement.textContent);
+
+        // Show modal
+        const modal = new bootstrap.Modal(document.getElementById('notificationDetailModal'));
+        modal.show();
       }
+
+      function updateModalContent(data, avatarElement, description) {
+        // Process user name - if msjit show as Admin MIS
+        let displayUserName = data.userName;
+        if (data.userName.includes('msjit') || data.userName === 'System' || data.userName.trim() === '') {
+          displayUserName = 'Admin MIS';
+        }
+
+        // Update user info
+        document.getElementById('modalUserName').textContent = displayUserName;
+        document.getElementById('modalDateTime').textContent = formatDateTime(data.createdAt);
+        
+        // Update status badge
+        const statusBadge = document.getElementById('modalStatus');
+        statusBadge.textContent = data.isRead ? 'Read' : 'Unread';
+        statusBadge.className = `badge bg-gradient-${data.isRead ? 'secondary' : 'primary'} badge-sm`;
+
+        // Update activity details
+        document.getElementById('modalActivityType').textContent = getActivityTypeText(data.type);
+        document.getElementById('modalTarget').textContent = data.target;
+        
+        // Create enhanced description based on activity type
+        const enhancedDescription = createEnhancedDescription(data.type, data.target, data.createdAt);
+        document.getElementById('modalDescription').textContent = enhancedDescription;
+
+        // Update avatar
+        const modalAvatar = document.getElementById('modalAvatar');
+        if (avatarElement && avatarElement.tagName === 'IMG') {
+          modalAvatar.innerHTML = `<img src="${avatarElement.src}" alt="User" class="rounded-circle" width="45" height="45">`;
+        } else if (avatarElement) {
+          let avatarLetter = 'S';
+          if (displayUserName === 'Admin MIS') {
+            avatarLetter = 'A';
+          } else if (displayUserName && displayUserName !== 'System') {
+            avatarLetter = displayUserName.charAt(0).toUpperCase();
+          }
+          modalAvatar.innerHTML = `<div class="avatar-circle ${avatarElement.className.replace(/bg-\w+/, 'bg-primary')}">${avatarLetter}</div>`;
+        } else {
+          modalAvatar.innerHTML = '<div class="avatar-circle bg-secondary">S</div>';
+        }
+
+        // Update additional info
+        const additionalInfo = document.getElementById('modalAdditionalInfo');
+        if (data.boardName !== 'N/A') {
+          document.getElementById('modalBoardName').textContent = data.boardName;
+          additionalInfo.style.display = 'block';
+        } else {
+          additionalInfo.style.display = 'none';
+        }
+      }
+
+      function formatDateTime(dateTimeString) {
+        const date = new Date(dateTimeString);
+        
+        // Array nama bulan dalam bahasa Indonesia
+        const months = [
+          'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+          'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+        ];
+        
+        const day = date.getDate();
+        const month = months[date.getMonth()];
+        const year = date.getFullYear();
+        const hours = String(date.getHours()).padStart(2, '0');
+        const minutes = String(date.getMinutes()).padStart(2, '0');
+        const seconds = String(date.getSeconds()).padStart(2, '0');
+        
+        return `${day} ${month} ${year}, ${hours}:${minutes}:${seconds}`;
+      }
+
+      function createEnhancedDescription(activityType, target, createdAt) {
+        const formattedTime = formatDateTime(createdAt);
+        
+        const descriptions = {
+          'card_created': `Card Created at ${formattedTime}`,
+          'card_updated': `Card Updated at ${formattedTime}`,
+          'card_moved': `Card Moved at ${formattedTime}`,
+          'card_deleted': `Card Deleted at ${formattedTime}`,
+          'board_created': `Board Created at ${formattedTime}`,
+          'board_updated': `Board Updated at ${formattedTime}`,
+          'list_created': `List Created at ${formattedTime}`,
+          'list_updated': `List Updated at ${formattedTime}`,
+          'list_deleted': `List Deleted at ${formattedTime}`,
+          'comment_added': `Comment Added at ${formattedTime}`,
+          'comment_updated': `Comment Updated at ${formattedTime}`,
+          'comment_deleted': `Comment Deleted at ${formattedTime}`,
+          'attachment_added': `Attachment Added at ${formattedTime}`,
+          'user_added': `User Added at ${formattedTime}`,
+          'user_removed': `User Removed at ${formattedTime}`
+        };
+        
+        return descriptions[activityType] || `Activity Performed at ${formattedTime}`;
+      }
+
+      function getActivityTypeText(type) {
+        const typeMap = {
+          'card_created': 'Card Created',
+          'card_updated': 'Card Updated',
+          'card_moved': 'Card Moved',
+          'card_deleted': 'Card Deleted',
+          'board_created': 'Board Created',
+          'board_updated': 'Board Updated',
+          'list_created': 'List Created',
+          'list_updated': 'List Updated',
+          'list_deleted': 'List Deleted',
+          'comment_added': 'Comment Added',
+          'comment_updated': 'Comment Updated',
+          'comment_deleted': 'Comment Deleted',
+          'attachment_added': 'Attachment Added',
+          'user_added': 'User Added',
+          'user_removed': 'User Removed'
+        };
+        return typeMap[type] || type.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+      }
+
+      function markAsReadOnClick(notificationId, notificationItem) {
+        console.log('markAsReadOnClick called:', {
+          id: notificationId,
+          element: notificationItem,
+          currentClasses: notificationItem.className,
+          currentRead: notificationItem.dataset.read
+        });
+        
+        // Make API call FIRST to ensure database is updated
+        fetch(`{{ url('api/notifications') }}/${notificationId}/read`, {
+          method: 'POST',
+          headers: {
+            'X-CSRF-TOKEN': '{{ csrf_token() }}',
+            'Content-Type': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest'
+          }
+        })
+        .then(response => {
+          console.log('API response status:', response.status);
+          return response.json();
+        })
+        .then(data => {
+          console.log('API response data:', data);
+          if (data.success) {
+            console.log('API confirmed - applying visual changes...');
+            
+            // Apply visual changes AFTER API success
+            notificationItem.classList.remove('unread');
+            notificationItem.classList.add('read');
+            notificationItem.dataset.read = 'true';
+            
+            // Force inline styles for immediate visibility
+            notificationItem.style.setProperty('background-color', '#e9ecef', 'important');
+            notificationItem.style.setProperty('opacity', '0.85', 'important');
+            notificationItem.style.transition = 'all 0.3s ease';
+            
+            console.log('Visual changes applied. New class:', notificationItem.className);
+            console.log('New styles applied:', {
+              backgroundColor: notificationItem.style.backgroundColor,
+              opacity: notificationItem.style.opacity
+            });
+            
+            // Remove unread dot
+            const unreadDot = notificationItem.querySelector('.unread-dot');
+            if (unreadDot) {
+              console.log('Removing unread dot');
+              unreadDot.style.display = 'none';
+            }
+            
+            // Update counter in sidebar if exists
+            if (typeof updateNotificationCounterGlobal === 'function') {
+              updateNotificationCounterGlobal();
+            }
+            
+            console.log('Notification successfully marked as read and updated visually');
+            
+            // Optional: Refresh page after 2 seconds to ensure database state is reflected
+            setTimeout(() => {
+              console.log('Auto-refreshing page to ensure data consistency...');
+              window.location.reload();
+            }, 2000);
+            
+          } else {
+            console.error('API failed to mark notification as read:', data.message);
+            alert('Failed to mark notification as read: ' + data.message);
+          }
+        })
+        .catch(error => {
+          console.error('Error calling API:', error);
+          alert('Error marking notification as read. Please try again.');
+        });
+      }
+
     });
   </script>
 @endpush

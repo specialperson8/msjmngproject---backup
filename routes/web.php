@@ -32,8 +32,15 @@ Route::group(['middleware' => 'auth'], function () {
 	// Special route for board archive
 	Route::post('/boards/{id}/archive', [PageController::class, 'archive'])->name('boards.archive');
 	
+	// Special routes for card operations
+	Route::post('/cards/{id}/archive', [PageController::class, 'archiveCard'])->name('cards.archive');
+	Route::delete('/cards/{id}', [PageController::class, 'deleteCard'])->name('cards.delete');
+	
 	// Special route for notification delete
 	Route::delete('/notifications/{id}', [\App\Http\Controllers\NotificationsController::class, 'deleteNotification'])->name('notifications.delete');
+	
+	// Special route for notification mark as read
+	Route::post('/api/notifications/{id}/read', [\App\Http\Controllers\NotificationsController::class, 'markAsReadAPI'])->name('notifications.markAsRead');
 	
 	Route::get('/{page}', [PageController::class, 'index'])->name(''); //route list
 	Route::post('/{page}', [PageController::class, 'index'])->name(''); //route store

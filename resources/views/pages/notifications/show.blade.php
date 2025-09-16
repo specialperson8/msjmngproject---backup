@@ -179,19 +179,7 @@
       }
 
       function showAlert(message, type = 'info') {
-        const alertContainer = document.querySelector('.container-fluid');
-        const alertHtml = `
-          <div class="alert alert-${type} alert-dismissible fade show" role="alert">
-            ${message}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-          </div>
-        `;
-        alertContainer.insertAdjacentHTML('afterbegin', alertHtml);
-        
-        setTimeout(() => {
-          const alert = alertContainer.querySelector('.alert');
-          if (alert) alert.remove();
-        }, 3000);
+        showGlobalAlert(message, type, 4000);
       }
     });
   </script>

@@ -354,27 +354,7 @@
 
     // Helper function to show alerts
     function showAlert(message, type) {
-      // Create alert element
-      const alertHTML = `
-        <div class="alert alert-${type} alert-dismissible fade show" role="alert">
-          ${message}
-          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-      `;
-
-      // Insert at the top of the container
-      const container = document.querySelector('.container-fluid');
-      const alertContainer = document.createElement('div');
-      alertContainer.innerHTML = alertHTML;
-      container.insertBefore(alertContainer.firstElementChild, container.firstElementChild);
-
-      // Auto close after 3 seconds
-      setTimeout(() => {
-        const alert = document.querySelector('.alert');
-        if (alert) {
-          alert.remove();
-        }
-      }, 3000);
+      showGlobalAlert(message, type, 4000);
     }
 
     // Update board counter
