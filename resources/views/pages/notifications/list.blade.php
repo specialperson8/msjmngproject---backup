@@ -40,7 +40,8 @@
                        data-created="{{ $notification->created_at->format('Y-m-d H:i:s') }}"
                        data-user="{{ \App\Helpers\NotificationHelper::getDisplayName($notification->user) }}"
                        data-target="{{ $notification->card ? $notification->card->title : ($notification->board ? $notification->board->title : 'N/A') }}"
-                       data-board="{{ $notification->board ? $notification->board->title : 'N/A' }}">
+                       data-board="{{ $notification->board ? $notification->board->title : 'N/A' }}"
+                       data-board-id="{{ $notification->board ? $notification->board->id : '' }}">
                     <div class="d-flex align-items-start px-4 py-3 position-relative">
                       {{-- User Avatar --}}
                       <div class="notification-avatar me-3">
@@ -174,14 +175,15 @@
 
             {{-- Additional Info --}}
             <div class="additional-info" id="modalAdditionalInfo" style="display: none;">
-              <div class="card border-0" style="background: linear-gradient(135deg, rgba(45, 206, 137, 0.1) 0%, rgba(45, 206, 204, 0.1) 100%);">
+              <div class="card border-0 board-card-clickable" data-board-id="{{ $notification->board_id }}" style="background: linear-gradient(135deg, rgba(45, 206, 137, 0.1) 0%, rgba(45, 206, 204, 0.1) 100%); cursor: pointer;">
                 <div class="card-body p-2">
                   <div class="d-flex align-items-center">
                     <i class="fas fa-info-circle text-info me-2"></i>
-                    <div>
+                    <div class="flex-grow-1">
                       <small class="text-muted d-block">Board / Project</small>
-                      <span class="fw-bold small" id="modalBoardName">Board Name</span>
+                      <span class="fw-bold small" id="modalBoardName" style="color: #2dce89;">Board Name</span>
                     </div>
+                    <i class="fas fa-external-link-alt text-muted ms-2" style="font-size: 12px;"></i>
                   </div>
                 </div>
               </div>
@@ -491,6 +493,58 @@
       box-shadow: 0 2px 8px rgba(0,0,0,0.04);
     }
 
+    /* Board card clickable styling */
+    .board-card-clickable {
+      transition: all 0.3s ease;
+      position: relative;
+      user-select: none;
+    }
+
+    .board-card-clickable:hover {
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 6px 20px rgba(45, 206, 137, 0.2);
+      border-left-color: #1a9963;
+      background: linear-gradient(135deg, rgba(45, 206, 137, 0.15) 0%, rgba(45, 206, 204, 0.15) 100%) !important;
+    }
+
+    .board-card-clickable:hover .fw-bold {
+      color: #1a9963 !important;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.1);
+    }
+
+    .board-card-clickable:hover .fas.fa-external-link-alt {
+      transform: translate(2px, -2px) scale(1.2);
+      color: #1a9963 !important;
+    }
+
+    .board-card-clickable:active {
+      transform: translateY(-1px) scale(1.01);
+      box-shadow: 0 4px 12px rgba(45, 206, 137, 0.25);
+    }
+
+    .additional-info .fas.fa-external-link-alt {
+      transition: all 0.3s ease;
+    }
+
+    /* Add a subtle click indicator */
+    .board-card-clickable::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: linear-gradient(135deg, rgba(45, 206, 137, 0.05) 0%, rgba(45, 206, 204, 0.05) 100%);
+      border-radius: inherit;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      pointer-events: none;
+    }
+
+    .board-card-clickable:hover::after {
+      opacity: 1;
+    }
+
     #modalStatus.badge {
       font-size: 10px;
       padding: 4px 10px;
@@ -594,6 +648,54 @@
             showNotificationDetail(notificationItem);
           }
         }
+
+        // Handle board name click in modal
+        if (e.target.classList.contains('board-link')) {
+          e.preventDefault();
+          e.stopPropagation();
+          const boardId = e.target.dataset.boardId;
+          if (boardId) {
+            // Close the modal first
+            const modal = bootstrap.Modal.getInstance(document.getElementById('notificationDetailModal'));
+            if (modal) {
+              modal.hide();
+            }
+            
+            // Navigate to board after modal closes
+            setTimeout(() => {
+              window.location.href = `{{ url('boards/show') }}/${boardId}`;
+            }, 300);
+          }
+        }
+
+        // Handle board card click in modal (entire card clickable)
+        if (e.target.closest('.board-card-clickable')) {
+          e.preventDefault();
+          e.stopPropagation();
+          const boardCard = e.target.closest('.board-card-clickable');
+          const boardId = boardCard.dataset.boardId;
+          console.log('Board card element:', boardCard);
+          console.log('Board card dataset:', boardCard.dataset);
+          console.log('Board card clicked, ID:', boardId);
+          
+          if (boardId && boardId !== '' && boardId !== 'undefined') {
+            console.log('Board ID is valid, proceeding with navigation...');
+            // Close the modal first
+            const modal = bootstrap.Modal.getInstance(document.getElementById('notificationDetailModal'));
+            if (modal) {
+              modal.hide();
+            }
+            
+            // Navigate to board after modal closes
+            setTimeout(() => {
+              const targetUrl = `{{ url('boards/show') }}/${boardId}`;
+              console.log('Navigating to board:', targetUrl);
+              window.location.href = targetUrl;
+            }, 300);
+          } else {
+            console.error('Board ID is invalid or empty:', boardId);
+          }
+        }
       });
 
       function deleteNotification(notificationId, item) {
@@ -694,8 +796,12 @@
           createdAt: notificationItem.dataset.created,
           userName: notificationItem.dataset.user,
           target: notificationItem.dataset.target,
-          boardName: notificationItem.dataset.board
+          boardName: notificationItem.dataset.board,
+          boardId: notificationItem.dataset.boardId
         };
+
+        console.log('Notification data for modal:', data);
+        console.log('Board ID from dataset:', notificationItem.dataset.boardId);
 
         // Get elements from the notification item
         const avatarElement = notificationItem.querySelector('.avatar-circle, .notification-avatar img');
@@ -751,10 +857,21 @@
 
         // Update additional info
         const additionalInfo = document.getElementById('modalAdditionalInfo');
-        if (data.boardName !== 'N/A') {
-          document.getElementById('modalBoardName').textContent = data.boardName;
+        if (data.boardName !== 'N/A' && data.boardId && data.boardId !== '' && data.boardId !== 'undefined') {
+          const boardNameElement = document.getElementById('modalBoardName');
+          boardNameElement.textContent = data.boardName;
+          boardNameElement.dataset.boardId = data.boardId;
+          
+          // Also update the board card clickable div with board ID
+          const boardCardClickable = document.querySelector('.board-card-clickable');
+          if (boardCardClickable) {
+            boardCardClickable.dataset.boardId = data.boardId;
+            console.log('Updated board card with ID:', data.boardId);
+          }
+          
           additionalInfo.style.display = 'block';
         } else {
+          console.log('Board info not available:', { boardName: data.boardName, boardId: data.boardId });
           additionalInfo.style.display = 'none';
         }
       }
