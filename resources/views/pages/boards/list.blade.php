@@ -182,7 +182,7 @@
                     <div class="mb-3">
                       <h6 class="text-dark mb-2">Selected Members</h6>
                       <div id="boardMembers">
-                        <p class="text-muted mb-0 text-center py-2">No member</p>
+                        <p class="text-muted mb-0 text-center py-2">No members</p>
                       </div>
                     </div>
                     <div>
@@ -199,7 +199,7 @@
                           @endforeach
                         @else
                           <div class="text-center py-2">
-                            <small class="text-muted">No users available</small>
+                            <small class="text-muted">No more users available</small>
                           </div>
                         @endif
                       </div>
@@ -207,7 +207,7 @@
                   </div>
                 </div>
               </div>
-              <div class="border rounded p-3 bg-light" style="min-height: 100px;">
+              <div class="content-container">
                 <div id="selectedMembersDisplay">
                   <div class="text-center text-muted py-3">
                     <p class="mb-0">No members selected</p>
@@ -267,7 +267,8 @@
       display: flex;
       flex-direction: column;
       height: 100%;
-      overflow: hidden; /* Ensure content stays within card bounds */
+      overflow: hidden;
+      /* Ensure content stays within card bounds */
     }
 
     .board-card:hover {
@@ -279,9 +280,12 @@
       position: relative;
       border-radius: 8px 8px 0 0;
       padding: 16px 20px;
-      margin: 0; /* Remove any default margin */
-      border: none; /* Remove any default border */
-      border-bottom: none; /* Ensure no bottom border */
+      margin: 0;
+      /* Remove any default margin */
+      border: none;
+      /* Remove any default border */
+      border-bottom: none;
+      /* Ensure no bottom border */
     }
 
     /* Override Bootstrap card-header defaults for board headers */
@@ -306,8 +310,10 @@
       flex-grow: 1;
       display: flex;
       flex-direction: column;
-      margin: 0; /* Remove any default margin */
-      border-radius: 0 0 8px 8px; /* Ensure bottom corners match card */
+      margin: 0;
+      /* Remove any default margin */
+      border-radius: 0 0 8px 8px;
+      /* Ensure bottom corners match card */
     }
 
     .board-card .card-body h6 {
@@ -454,8 +460,8 @@
     }
 
     .selected-member-avatar {
-      width: 30px;
-      height: 30px;
+      width: 40px;
+      height: 40px;
       border-radius: 50%;
       object-fit: cover;
       margin-right: 10px;
@@ -467,19 +473,24 @@
       font-weight: 600;
       color: #333;
     }
+    .selected-member-item {
+      display: inline-flex;
+      align-items: center;
+      background: white;
+      border-radius: 8px;
+      transition: all 0.2s ease;
+      position: relative;
+    }
 
-    .selected-member-item,
     .selected-member-dropdown-item {
       display: flex;
       align-items: center;
-      background: white;
-      border: 1px solid #dee2e6;
-      border-radius: 8px;
       padding: 8px 12px;
-      transition: all 0.2s ease;
+      border-radius: 6px;
+      transition: background-color 0.2s ease;
+      position: relative;
     }
 
-    .selected-member-item:hover,
     .selected-member-dropdown-item:hover {
       background-color: #f8f9fa;
     }
@@ -490,7 +501,7 @@
       width: 32px;
       height: 32px;
       border-radius: 6px;
-      font-size: 24px;
+      font-size: 30px;
       cursor: pointer;
       display: flex;
       align-items: center;
@@ -540,7 +551,7 @@
     // Archive board function
     function archiveBoard(boardId, boardTitle) {
       const allBoardCards = document.querySelectorAll(`[data-project-id="${boardId}"]`);
-      
+
       document.getElementById('archiveBoardTitle').textContent = boardTitle;
       const confirmBtn = document.getElementById('confirmArchive');
       confirmBtn.setAttribute('data-board-id', boardId);
@@ -594,15 +605,15 @@
               modal.hide();
 
               let boardColumnsToRemove = this.allBoardCardElements || [];
-              
+
               if (boardColumnsToRemove.length === 0) {
                 const allBoardCards = document.querySelectorAll(`[data-project-id="${boardId}"]`);
                 boardColumnsToRemove = Array.from(allBoardCards).map(card => card.closest('.col-xl-3')).filter(col => col !== null);
               }
-              
+
               if (boardColumnsToRemove.length > 0) {
                 const sectionsToUpdate = new Set();
-                
+
                 boardColumnsToRemove.forEach((boardColumn, index) => {
                   if (boardColumn) {
                     if (boardColumn.closest('#recently-viewed')) {
@@ -611,15 +622,15 @@
                     if (boardColumn.closest('#my-boards')) {
                       sectionsToUpdate.add('my-boards');
                     }
-                    
+
                     setTimeout(() => {
                       boardColumn.style.transition = 'all 0.3s ease';
                       boardColumn.style.opacity = '0';
                       boardColumn.style.transform = 'scale(0.8)';
-                      
+
                       setTimeout(() => {
                         boardColumn.remove();
-                        
+
                         if (index === boardColumnsToRemove.length - 1) {
                           updateSectionCounts(sectionsToUpdate);
                           showAlert('success', `Board "${boardTitle}" has been archived successfully!`);
@@ -631,7 +642,7 @@
               } else {
                 showAlert('error', 'Board archived but could not update the display');
               }
-              
+
               function updateSectionCounts(sectionsToUpdate) {
                 sectionsToUpdate.forEach(sectionName => {
                   if (sectionName === 'my-boards') {
@@ -725,6 +736,7 @@
               <img src="${user.image}" alt="${user.name}" class="user-avatar">
               <div class="user-info flex-grow-1">
                 <h6>${user.name}</h6>
+                <small>${user.email}</small>
               </div>
             </div>
           `;
@@ -768,10 +780,6 @@
         const selectedItems = selectedMembers.map(member => `
           <div class="selected-member-item" data-user-id="${member.id}">
             <img src="${member.image}" alt="${member.name}" class="selected-member-avatar">
-            <div class="flex-grow-1">
-              <h6 class="mb-0" style="font-size: 13px;">${member.name}</h6>
-            </div>
-            <button type="button" class="remove-member-btn" data-user-id="${member.id}">×</button>
           </div>
         `).join('');
 
@@ -913,7 +921,7 @@
       function addNewBoardToPage(board) {
         const myBoardsContainer = document.getElementById('my-boards');
         const createBoardCard = myBoardsContainer.querySelector('.create-board-card').parentElement;
-        
+
         // Create new board HTML
         const newBoardHtml = `
           <div class="col-xl-3 col-md-6 mb-4" style="opacity: 0; transform: scale(0.8);">
@@ -946,10 +954,10 @@
             </div>
           </div>
         `;
-        
+
         // Insert before the create board card
         createBoardCard.insertAdjacentHTML('beforebegin', newBoardHtml);
-        
+
         // Get the newly added card and animate it in
         const newBoardCard = createBoardCard.previousElementSibling;
         setTimeout(() => {
@@ -957,7 +965,7 @@
           newBoardCard.style.opacity = '1';
           newBoardCard.style.transform = 'scale(1)';
         }, 50);
-        
+
         // Update board count
         const myBoardsSection = myBoardsContainer.closest('.card');
         const myBoardsCount = myBoardsSection.querySelector('.card-header .badge');
