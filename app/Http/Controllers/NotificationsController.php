@@ -10,101 +10,34 @@ use App\Models\User;
 
 class NotificationsController extends Controller
 {
-    /**
-     * Display a listing of the notifications.
-     */
-    public function index($data = null)
-    {
-        $user = Auth::user();
-        $userId = $user->id;
+  /**
+   * Display a listing of the resource.
+   */
+  public function index($data)
+  {
+    // Get current user using session (same as PageController)
+    $currentUsername = session('username');
+    $user = User::find($currentUsername);
+    $userId = $user->id;
 
-        // Initialize data array and get required layout variables
-        $data = [];
-        
-        // Get user login information (required for layout)
-        $data['user_login'] = User::find(session('username'));
-        
-        // Get multiple rules
-        $users_rules = array_map('trim', explode(',', $data['user_login']->idroles));
-        $data['users_rules'] = $users_rules;
-        
-        // Get data table sys_app (required for layout)
-        $data['setup_app'] = DB::table('sys_app')->where('isactive', '1')->first();
-        
-        // Query gmenu (required for layout)
-        $data['gmenu'] = DB::table('sys_gmenu')
-            ->join('sys_auth', 'sys_gmenu.gmenu', '=', 'sys_auth.gmenu')
-            ->whereIn('sys_auth.idroles', $users_rules)
-            ->where('sys_gmenu.isactive', '1')
-            ->select('sys_gmenu.*')
-            ->distinct()
-            ->orderBy('urut')
-            ->get();
-        
-        // Get menu data for title_group
-        $menu = DB::table('sys_dmenu')
-            ->join('sys_gmenu', 'sys_gmenu.gmenu', '=', 'sys_dmenu.gmenu')
-            ->where('sys_dmenu.url', 'notifications')
-            ->where('sys_dmenu.isactive', '1')
-            ->select('sys_gmenu.name as gname', 'sys_dmenu.name as dname', 'sys_dmenu.dmenu', 'sys_gmenu.gmenu')
-            ->first();
+    // Mark all unread notifications as read when visiting notifications page
+    Activity::where('user_id', $userId)
+        ->where('is_read', false)
+        ->where('isactive', '1')
+        ->update([
+            'is_read' => true,
+            'read_at' => now()
+        ]);
 
-        if ($menu) {
-            $data['title_group'] = $menu->gname;
-            $data['title_menu'] = $menu->dname;
-            $data['dmenu'] = $menu->dmenu;
-            $data['gmenuid'] = $menu->gmenu;
-        } else {
-            $data['title_group'] = 'System';
-            $data['title_menu'] = 'Notifications';
-            $data['dmenu'] = 'notifx';
-            $data['gmenuid'] = 'blankx';
-        }
-        
-        // Set additional required variables
-        $data['url_menu'] = 'notifications';
-        $data['title'] = '';
+    // Get paginated notifications for this user
+    $data['notifications'] = Activity::with(['user', 'card', 'board'])
+      ->where('user_id', $userId)
+      ->where('isactive', '1')
+      ->orderBy('created_at', 'desc')
+      ->paginate(15);
 
-        // Handle AJAX request for mark as read
-        if (request()->ajax() && request()->has('mark_read_id')) {
-            return $this->markAsRead(request(), request()->get('mark_read_id'));
-        }
-
-        // Handle AJAX request for mark all as read
-        if (request()->ajax() && request()->isMethod('post') && request()->has('action') && request()->get('action') === 'mark_all_read') {
-            return $this->markAllAsRead(request());
-        }
-
-        // Handle AJAX request for delete
-        if (request()->ajax() && request()->isMethod('delete')) {
-            $id = request()->route()->parameter('action');
-            return $this->destroy($id);
-        }
-
-        // Get all activities related to user's boards or activities where user is involved
-        $notifications = Activity::with(['user', 'board', 'card'])
-            ->where(function ($query) use ($userId) {
-                $query->where('user_id', $userId)
-                      ->orWhereHas('board', function ($boardQuery) use ($userId) {
-                          $boardQuery->whereExists(function ($subQuery) use ($userId) {
-                              $subQuery->select(DB::raw(1))
-                                       ->from('board_user')
-                                       ->whereColumn('board_user.board_id', 'boards.id')
-                                       ->where('board_user.user_id', $userId)
-                                       ->where('board_user.isactive', '1');
-                          });
-                      });
-            })
-            ->orderBy('created_at', 'desc')
-            ->paginate(20);
-
-        // Mark notifications as read for current user
-        $this->markNotificationsAsRead($userId);
-
-        return view('pages.notifications.list', $data)->with('notifications', $notifications);
-    }
-
-    /**
+    return view($data['url'], $data);
+  }    /**
      * Handle show method for detail view or specific actions
      */
     public function show($data)
@@ -322,32 +255,118 @@ class NotificationsController extends Controller
     {
         return $this->destroy($data);
     }
-    public function destroy($id)
+    public function destroy($data)
     {
-        $user = Auth::user();
-        $userId = $user->id;
+        try {
+            // Get notification ID from data array (MSJ Framework pattern)
+            $id = $data['idencrypt'];
+            
+            // Get current user using session (same as MSJ Framework pattern)
+            $currentUsername = session('username');
+            if (!$currentUsername) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'User not authenticated'
+                ], 401);
+            }
 
-        $notification = Activity::where('id', $id)
-            ->where(function ($query) use ($userId) {
-                $query->where('user_id', $userId)
-                      ->orWhereHas('board', function ($boardQuery) use ($userId) {
-                          $boardQuery->whereExists(function ($subQuery) use ($userId) {
-                              $subQuery->select(DB::raw(1))
-                                       ->from('board_user')
-                                       ->whereColumn('board_user.board_id', 'boards.id')
-                                       ->where('board_user.user_id', $userId)
-                                       ->where('board_user.isactive', '1');
-                          });
-                      });
-            })
-            ->firstOrFail();
+            $user = User::find($currentUsername);
+            if (!$user) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'User not found'
+                ], 404);
+            }
 
-        $notification->delete();
+            $userId = $user->id;
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Notification deleted successfully'
-        ]);
+            // Find notification that belongs to current user
+            $notification = Activity::where('id', $id)
+                ->where('user_id', $userId)
+                ->where('isactive', '1')
+                ->first();
+
+            if (!$notification) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Notification not found or not authorized'
+                ], 404);
+            }
+
+            // Soft delete by setting isactive to '0'
+            $notification->update([
+                'isactive' => '0',
+                'user_update' => $currentUsername
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Notification deleted successfully'
+            ]);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Error deleting notification: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Delete notification via direct route (for AJAX calls)
+     */
+    public function deleteNotification($id)
+    {
+        try {
+            // Get current user using session (same as MSJ Framework pattern)
+            $currentUsername = session('username');
+            if (!$currentUsername) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'User not authenticated'
+                ], 401);
+            }
+
+            $user = User::find($currentUsername);
+            if (!$user) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'User not found'
+                ], 404);
+            }
+
+            $userId = $user->id;
+
+            // Find notification that belongs to current user
+            $notification = Activity::where('id', $id)
+                ->where('user_id', $userId)
+                ->where('isactive', '1')
+                ->first();
+
+            if (!$notification) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Notification not found or not authorized'
+                ], 404);
+            }
+
+            // Soft delete by setting isactive to '0'
+            $notification->update([
+                'isactive' => '0',
+                'user_update' => $currentUsername
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Notification deleted successfully'
+            ]);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Error deleting notification: ' . $e->getMessage()
+            ], 500);
+        }
     }
 
     /**
@@ -355,32 +374,51 @@ class NotificationsController extends Controller
      */
     public function getUnreadCount()
     {
-        $user = Auth::user();
-        $userId = $user->id;
+        try {
+            // Get current user using session (same as other MSJ methods)
+            $currentUsername = session('username');
+            if (!$currentUsername) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'User not authenticated',
+                    'count' => 0
+                ]);
+            }
 
-        $count = Activity::where(function ($query) use ($userId) {
-                $query->where('user_id', $userId)
-                      ->orWhereHas('board', function ($boardQuery) use ($userId) {
-                          $boardQuery->whereExists(function ($subQuery) use ($userId) {
-                              $subQuery->select(DB::raw(1))
-                                       ->from('board_user')
-                                       ->whereColumn('board_user.board_id', 'boards.id')
-                                       ->where('board_user.user_id', $userId)
-                                       ->where('board_user.isactive', '1');
-                          });
-                      });
-            })
-            ->where(function ($query) {
-                $query->where('is_read', false)
-                      ->orWhereNull('is_read');
-            })
-            ->count();
+            $user = User::find($currentUsername);
+            if (!$user) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'User not found',
+                    'count' => 0
+                ]);
+            }
 
-        return response()->json([
-            'success' => true,
-            'count' => $count
-        ]);
+            $userId = $user->id;
+
+            // Count unread notifications
+            $count = Activity::where('user_id', $userId)
+                ->where('is_read', false)
+                ->where('isactive', '1')
+                ->count();
+
+            return response()->json([
+                'success' => true,
+                'count' => $count
+            ]);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Error getting unread count: ' . $e->getMessage(),
+                'count' => 0
+            ]);
+        }
     }
+
+    /**
+     * Get unread notifications count for API
+     */
 
     /**
      * Helper method to mark notifications as read

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AccessController;
+use App\Http\Controllers\NotificationsController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\App;
@@ -29,6 +30,9 @@ Route::get('/laravel-version', function (Request $request) {
 
 // Panggil controller untuk ringkasan akses hari ini
 Route::get('/today-access-summary', [AccessController::class, 'todayAccessSummary']);
+
+// API endpoint untuk mendapatkan jumlah unread notifications
+Route::get('/unread-notifications-count', [NotificationsController::class, 'getUnreadCount']);
 
 Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
     return $request->user();

@@ -38,8 +38,26 @@
                                     <i class="ni {{ $d->icon }} text-primary text-sm opacity-10"></i>
                                 </div>
                                 <span class="nav-link-text ms-1 py-1">{{ $d->name }}</span>
-                                {{-- check query notif --}}
-                                @if ($d->notif != '')
+                                {{-- Special handling for notifications --}}
+                                @if ($d->url == 'notifications')
+                                    @php
+                                        // Get current user
+                                        $currentUser = \App\Models\User::find(session('username'));
+                                        if ($currentUser) {
+                                            // Count unread notifications
+                                            $unreadCount = \App\Models\Activity::where('user_id', $currentUser->id)
+                                                ->where('is_read', false)
+                                                ->where('isactive', '1')
+                                                ->count();
+                                        } else {
+                                            $unreadCount = 0;
+                                        }
+                                    @endphp
+                                    @if($unreadCount > 0)
+                                        <span style="background-color: #ef4444; position: absolute; right: 20px; min-width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px;"
+                                            class="badge text-white ms-1" id="notification-badge">{{ $unreadCount }}</span>
+                                    @endif
+                                @elseif ($d->notif != '')
                                     @php
                                         // get notif
                                         $data_notif = DB::select($d->notif);
@@ -91,8 +109,26 @@
                                                 <i class="ni {{ $d->icon }} text-primary text-sm opacity-10"></i>
                                             </div>
                                             <span class="nav-link-text ms-1 py-1">{{ $d->name }}</span>
-                                            {{-- check query notif --}}
-                                            @if ($d->notif != '')
+                                            {{-- Special handling for notifications --}}
+                                            @if ($d->url == 'notifications')
+                                                @php
+                                                    // Get current user
+                                                    $currentUser = \App\Models\User::find(session('username'));
+                                                    if ($currentUser) {
+                                                        // Count unread notifications
+                                                        $unreadCount = \App\Models\Activity::where('user_id', $currentUser->id)
+                                                            ->where('is_read', false)
+                                                            ->where('isactive', '1')
+                                                            ->count();
+                                                    } else {
+                                                        $unreadCount = 0;
+                                                    }
+                                                @endphp
+                                                @if($unreadCount > 0)
+                                                    <span style="background-color: #ef4444; position: absolute; right: 20px; min-width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px;"
+                                                        class="badge text-white ms-1" id="notification-badge-sub">{{ $unreadCount }}</span>
+                                                @endif
+                                            @elseif ($d->notif != '')
                                                 @php
                                                     // get notif
                                                     $data_notif = DB::select($d->notif);

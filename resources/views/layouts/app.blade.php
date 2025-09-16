@@ -187,6 +187,58 @@
   @stack('addjs')
   {{-- add css --}}
   @stack('css')
+
+  {{-- Notification Badge Real-time Update --}}
+  <script>
+    // Function to update notification badge
+    function updateNotificationBadge() {
+      // Only update if not on notifications page (to avoid conflicts)
+      if (!window.location.pathname.includes('notifications')) {
+        fetch('{{ url("api/unread-notifications-count") }}', {
+          method: 'GET',
+          headers: {
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+            'Content-Type': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest'
+          }
+        })
+        .then(response => response.json())
+        .then(data => {
+          if (data.success) {
+            const badges = document.querySelectorAll('#notification-badge, #notification-badge-sub');
+            badges.forEach(badge => {
+              if (data.count > 0) {
+                badge.textContent = data.count;
+                badge.style.display = 'flex';
+              } else {
+                badge.style.display = 'none';
+              }
+            });
+          }
+        })
+        .catch(error => {
+          console.error('Error updating notification badge:', error);
+        });
+      }
+    }
+
+    // Update badge every 30 seconds
+    setInterval(updateNotificationBadge, 30000);
+
+    // Hide badge when clicking on notifications link
+    document.addEventListener('DOMContentLoaded', function() {
+      const notificationLinks = document.querySelectorAll('a[href*="notifications"]');
+      notificationLinks.forEach(link => {
+        link.addEventListener('click', function() {
+          // Hide badges immediately when clicking
+          const badges = document.querySelectorAll('#notification-badge, #notification-badge-sub');
+          badges.forEach(badge => {
+            badge.style.display = 'none';
+          });
+        });
+      });
+    });
+  </script>
 </body>
 
 </html>
