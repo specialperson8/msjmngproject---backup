@@ -8,6 +8,8 @@ use App\Models\Board;
 use App\Models\BoardList;
 use App\Models\Card;
 use App\Models\User;
+use App\Models\Comment;
+use App\Http\Controllers\NotificationsController;
 
 class BoardsController extends Controller
 {
@@ -88,6 +90,21 @@ class BoardsController extends Controller
     // Handle AJAX request for creating a new list
     if (request()->ajax() && request()->has('list_title')) {
       return $this->createList(request());
+    }
+    
+    // Handle AJAX request for creating a new comment
+    if (request()->ajax() && request()->has('comment_content')) {
+      return $this->createComment(request());
+    }
+    
+    // Handle AJAX request for creating a new comment
+    if (request()->ajax() && request()->has('comment_content')) {
+      return $this->createComment(request());
+    }
+    
+    // Handle AJAX request for creating a new comment
+    if (request()->ajax() && request()->has('comment_content')) {
+      return $this->createComment(request());
     }
   }
 
@@ -364,6 +381,29 @@ class BoardsController extends Controller
       'user_update' => $user->username
     ]);
 
+    // Create notification for list creation
+    NotificationsController::createNotification(
+      $userId,
+      'list_created',
+      'You created list "' . $list->title . '"',
+      $boardId
+    );
+
+    // Notify other board members about new list
+    $boardMembers = User::whereHas('boards', function ($query) use ($boardId) {
+      $query->where('board_id', $boardId)
+        ->where('board_user.isactive', '1');
+    })->where('id', '!=', $userId)->get();
+
+    foreach ($boardMembers as $member) {
+      NotificationsController::createNotification(
+        $member->id,
+        'list_created',
+        $user->firstname . ' ' . $user->lastname . ' created list "' . $list->title . '"',
+        $boardId
+      );
+    }
+
     return response()->json([
       'success' => true,
       'message' => 'List created successfully',
@@ -428,9 +468,25 @@ class BoardsController extends Controller
               'user_create' => $currentUsername,
               'user_update' => $currentUsername
             ]);
+            
+            // Create notification for added user
+            NotificationsController::createNotification(
+              $memberId,
+              'user_added',
+              $user->firstname . ' ' . $user->lastname . ' added you to board "' . $board->title . '"',
+              $board->id
+            );
           }
         }
       }
+
+      // Create notification for board creation
+      NotificationsController::createNotification(
+        $userId,
+        'board_created',
+        'You created board "' . $board->title . '"',
+        $board->id
+      );
 
       return response()->json([
         'success' => true,
@@ -520,6 +576,31 @@ class BoardsController extends Controller
             ]);
           }
         }
+      }
+
+      // Create notification for card creation
+      NotificationsController::createNotification(
+        $userId,
+        'card_created',
+        'You created card "' . $card->title . '"',
+        $list->board_id,
+        $card->id
+      );
+
+      // Notify board members about new card
+      $boardMembers = User::whereHas('boards', function ($query) use ($list) {
+        $query->where('board_id', $list->board_id)
+          ->where('board_user.isactive', '1');
+      })->where('id', '!=', $userId)->get();
+
+      foreach ($boardMembers as $member) {
+        NotificationsController::createNotification(
+          $member->id,
+          'card_created',
+          $user->firstname . ' ' . $user->lastname . ' created card "' . $card->title . '"',
+          $list->board_id,
+          $card->id
+        );
       }
 
       return response()->json([
@@ -711,6 +792,7 @@ class BoardsController extends Controller
     })->findOrFail($newListId);
 
     $oldListId = $card->list_id;
+    $oldList = $card->list;
 
     // Remove the card from its old list
     $card->list_id = $newListId;
@@ -733,6 +815,33 @@ class BoardsController extends Controller
     // Update positions for all cards
     foreach ($cardsArr as $index => $c) {
         $c->update(['position' => $index + 1]);
+    }
+
+    // Create notification for card move
+    if ($oldListId !== $newListId) {
+      NotificationsController::createNotification(
+        $userId,
+        'card_moved',
+        'You moved card "' . $card->title . '" from "' . $oldList->title . '" to "' . $targetList->title . '"',
+        $targetList->board_id,
+        $card->id
+      );
+
+      // Notify other board members about card move
+      $boardMembers = User::whereHas('boards', function ($query) use ($targetList) {
+        $query->where('board_id', $targetList->board_id)
+          ->where('board_user.isactive', '1');
+      })->where('id', '!=', $userId)->get();
+
+      foreach ($boardMembers as $member) {
+        NotificationsController::createNotification(
+          $member->id,
+          'card_moved',
+          $user->firstname . ' ' . $user->lastname . ' moved card "' . $card->title . '" from "' . $oldList->title . '" to "' . $targetList->title . '"',
+          $targetList->board_id,
+          $card->id
+        );
+      }
     }
 
     return response()->json([
@@ -821,6 +930,96 @@ class BoardsController extends Controller
       return response()->json([
         'success' => false,
         'message' => 'Failed to fetch board members: ' . $e->getMessage()
+      ], 500);
+    }
+  }
+
+  /**
+   * Create a new comment for a card
+   */
+  public function createComment(Request $request)
+  {
+    // Get current user using session (consistent with other methods)
+    $currentUsername = session('username');
+    $user = User::find($currentUsername);
+    $userId = $user->id;
+
+    // Validate input
+    $request->validate([
+      'card_id' => 'required|integer|exists:cards,id',
+      'comment_content' => 'required|string|max:1000'
+    ]);
+
+    try {
+      $cardId = $request->get('card_id');
+      $content = $request->get('comment_content');
+      
+      // Verify user has access to this card through the board
+      $card = Card::whereHas('list.board.users', function ($query) use ($userId) {
+        $query->where('user_id', $userId)
+          ->where('board_user.isactive', '1');
+      })->findOrFail($cardId);
+
+      // Create the new comment
+      $comment = Comment::create([
+        'card_id' => $cardId,
+        'user_id' => $userId,
+        'content' => $content,
+        'isactive' => '1',
+        'user_create' => $currentUsername,
+        'user_update' => $currentUsername
+      ]);
+
+      // Load user relationship
+      $comment->load('user');
+
+      // Create notification for comment creation
+      NotificationsController::createNotification(
+        $userId,
+        'comment_added',
+        'You added a comment to card "' . $card->title . '"',
+        $card->list->board_id,
+        $card->id
+      );
+
+      // Notify other board members and card members about new comment
+      $cardMembers = $card->users()->where('user_id', '!=', $userId)->pluck('user_id');
+      $boardMembers = User::whereHas('boards', function ($query) use ($card) {
+        $query->where('board_id', $card->list->board_id)
+          ->where('board_user.isactive', '1');
+      })->where('id', '!=', $userId)->pluck('id');
+
+      // Combine and get unique user IDs to notify
+      $usersToNotify = $cardMembers->merge($boardMembers)->unique();
+
+      foreach ($usersToNotify as $memberId) {
+        NotificationsController::createNotification(
+          $memberId,
+          'comment_added',
+          $user->firstname . ' ' . $user->lastname . ' commented on card "' . $card->title . '"',
+          $card->list->board_id,
+          $card->id
+        );
+      }
+
+      return response()->json([
+        'success' => true,
+        'message' => 'Comment added successfully',
+        'comment' => [
+          'id' => $comment->id,
+          'content' => $comment->content,
+          'user' => [
+            'id' => $comment->user->id,
+            'name' => $comment->user->firstname . ' ' . $comment->user->lastname,
+            'image' => $comment->user->image ? asset('storage/' . $comment->user->image) : asset('assets/img/team-2.jpg')
+          ],
+          'created_at' => $comment->created_at->format('d M Y, H:i')
+        ]
+      ]);
+    } catch (\Exception $e) {
+      return response()->json([
+        'success' => false,
+        'message' => 'Error creating comment: ' . $e->getMessage()
       ], 500);
     }
   }
