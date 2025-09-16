@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use App\Models\Activity;
 use App\Models\User;
 
@@ -20,21 +21,23 @@ class NotificationsController extends Controller
     $user = User::find($currentUsername);
     $userId = $user->id;
 
-    // Mark all unread notifications as read when visiting notifications page
-    Activity::where('user_id', $userId)
-        ->where('is_read', false)
-        ->where('isactive', '1')
-        ->update([
-            'is_read' => true,
-            'read_at' => now()
-        ]);
+    // Do NOT mark notifications as read when visiting the page
+    // Users need to click on individual notifications to mark them as read
 
+    // Debug logging
+    Log::info("Getting notifications for user ID: $userId");
+    
     // Get paginated notifications for this user
-    $data['notifications'] = Activity::with(['user', 'card', 'board'])
+    $notificationsQuery = Activity::with(['user', 'card', 'board'])
       ->where('user_id', $userId)
       ->where('isactive', '1')
-      ->orderBy('created_at', 'desc')
-      ->paginate(15);
+      ->orderBy('created_at', 'desc');
+
+    // Debug: Log the query
+    Log::info("Query: " . $notificationsQuery->toSql());
+    Log::info("Total activities for user: " . $notificationsQuery->count());
+    
+    $data['notifications'] = $notificationsQuery->paginate(15);
 
     return view($data['url'], $data);
   }    /**
@@ -214,6 +217,86 @@ class NotificationsController extends Controller
             'success' => true,
             'message' => 'Notification marked as read'
         ]);
+    }
+
+    /**
+     * Mark notification as read via API
+     */
+    public function markAsReadAPI($id)
+    {
+        try {
+            // Debug session information
+            $allSessionData = session()->all();
+            $currentUsername = session('username');
+            
+            \Log::info('markAsReadAPI Debug:', [
+                'notification_id' => $id,
+                'session_username' => $currentUsername,
+                'all_session_keys' => array_keys($allSessionData),
+                'session_id' => session()->getId()
+            ]);
+            
+            if (!$currentUsername) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'User not authenticated - session username not found',
+                    'debug' => [
+                        'session_keys' => array_keys($allSessionData),
+                        'session_id' => session()->getId()
+                    ]
+                ], 401);
+            }
+
+            // Find notification first to see what we're working with
+            $notification = Activity::where('id', $id)
+                ->where('isactive', '1')
+                ->first();
+
+            if (!$notification) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Notification not found'
+                ], 404);
+            }
+
+            // Check if already read
+            if ($notification->is_read) {
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Notification already marked as read',
+                    'notification_id' => $id,
+                    'already_read' => true
+                ]);
+            }
+
+            // Update notification as read with proper field names
+            $updateData = [
+                'is_read' => 1, // Use 1 instead of true for better database compatibility
+                'read_at' => now(),
+                'user_update' => $currentUsername
+            ];
+
+            $updated = $notification->update($updateData);
+
+            // Verify the update worked
+            $verifyNotification = Activity::find($id);
+            
+            return response()->json([
+                'success' => true,
+                'message' => 'Notification marked as read successfully',
+                'notification_id' => $id,
+                'updated' => $updated,
+                'is_read_after_update' => $verifyNotification->is_read,
+                'read_at' => $verifyNotification->read_at
+            ]);
+
+        } catch (\Exception $e) {
+            \Log::error('Error in markAsReadAPI: ' . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Error marking notification as read: ' . $e->getMessage()
+            ], 500);
+        }
     }
 
     /**
@@ -434,16 +517,88 @@ class NotificationsController extends Controller
      */
     public static function createNotification($userId, $action, $description, $boardId = null, $cardId = null, $data = null)
     {
-        return Activity::create([
-            'user_id' => $userId,
-            'board_id' => $boardId,
-            'card_id' => $cardId,
-            'action' => $action,
-            'description' => $description,
-            'data' => $data ? json_encode($data) : null,
-            'is_read' => false,
-            'user_create' => Auth::user()->username ?? 'system',
-            'user_update' => ''
-        ]);
+        try {
+            // Log the notification creation attempt
+            Log::info("Creating notification - UserID: $userId, Action: $action, Description: $description, BoardID: $boardId, CardID: $cardId");
+            
+            // Use session username for MSJ Framework compatibility
+            $currentUsername = session('username') ?? 'system';
+            
+            $notification = Activity::create([
+                'user_id' => $userId,
+                'board_id' => $boardId,
+                'card_id' => $cardId,
+                'action' => $action,
+                'description' => $description,
+                'data' => $data ? json_encode($data) : null,
+                'is_read' => false,
+                'isactive' => '1',
+                'user_create' => $currentUsername,
+                'user_update' => ''
+            ]);
+            
+            Log::info("Notification created successfully with ID: " . $notification->id);
+            return $notification;
+        } catch (\Exception $e) {
+            Log::error('Error creating notification: ' . $e->getMessage());
+            Log::error('Stack trace: ' . $e->getTraceAsString());
+            return null;
+        }
+    }
+
+    /**
+     * Create notification for board activities
+     */
+    public static function createBoardNotification($userId, $boardId, $action, $description = null)
+    {
+        try {
+            $currentUsername = session('username') ?? 'system';
+            
+            $notification = Activity::create([
+                'user_id' => $userId,
+                'board_id' => $boardId,
+                'card_id' => null,
+                'action' => $action,
+                'description' => $description ?? "Board activity: $action",
+                'data' => null,
+                'is_read' => false,
+                'isactive' => '1',
+                'user_create' => $currentUsername,
+                'user_update' => ''
+            ]);
+
+            return $notification;
+        } catch (\Exception $e) {
+            Log::error('Error creating board notification: ' . $e->getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * Create notification for card activities
+     */
+    public static function createCardNotification($userId, $cardId, $boardId = null, $action, $description = null)
+    {
+        try {
+            $currentUsername = session('username') ?? 'system';
+            
+            $notification = Activity::create([
+                'user_id' => $userId,
+                'board_id' => $boardId,
+                'card_id' => $cardId,
+                'action' => $action,
+                'description' => $description ?? "Card activity: $action",
+                'data' => null,
+                'is_read' => false,
+                'isactive' => '1',
+                'user_create' => $currentUsername,
+                'user_update' => ''
+            ]);
+
+            return $notification;
+        } catch (\Exception $e) {
+            Log::error('Error creating card notification: ' . $e->getMessage());
+            return null;
+        }
     }
 }

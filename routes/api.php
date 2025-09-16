@@ -33,6 +33,7 @@ Route::get('/today-access-summary', [AccessController::class, 'todayAccessSummar
 
 // API endpoint untuk mendapatkan jumlah unread notifications
 Route::get('/unread-notifications-count', [NotificationsController::class, 'getUnreadCount']);
+Route::get('/notifications/unread-count', [NotificationsController::class, 'getUnreadCount']);
 
 Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
     return $request->user();

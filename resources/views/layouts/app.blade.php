@@ -35,9 +35,109 @@
   {{-- Select2 --}}
   <link rel="stylesheet" href="{{ asset('/') }}assets/css/select2.min.css">
   <script src="{{ asset('/') }}assets/js/select2.min.js" crossorigin="anonymous"></script>
+
+  {{-- Global Alert Styles --}}
+  <style>
+    /* Global Alert Container */
+    #global-alert-container {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 9999;
+      pointer-events: none;
+      width: 100%;
+      max-width: 500px;
+    }
+
+    /* Alert Animation */
+    .global-alert {
+      pointer-events: auto;
+      margin-bottom: 10px;
+      border: none;
+      border-radius: 10px;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+      backdrop-filter: blur(10px);
+      transform: translateY(-100px);
+      opacity: 0;
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .global-alert.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    .global-alert.hide {
+      transform: translateY(-100px);
+      opacity: 0;
+    }
+
+    /* Alert Types */
+    .global-alert.alert-success {
+      background: linear-gradient(135deg, rgba(45, 206, 137, 0.9) 0%, rgba(45, 206, 204, 0.9) 100%);
+      color: white;
+      border-left: 4px solid #2dce89;
+    }
+
+    .global-alert.alert-danger {
+      background: linear-gradient(135deg, rgba(245, 54, 92, 0.9) 0%, rgba(245, 96, 54, 0.9) 100%);
+      color: white;
+      border-left: 4px solid #f5365c;
+    }
+
+    .global-alert.alert-warning {
+      background: linear-gradient(135deg, rgba(251, 99, 64, 0.9) 0%, rgba(251, 177, 64, 0.9) 100%);
+      color: white;
+      border-left: 4px solid #fb6340;
+    }
+
+    .global-alert.alert-info {
+      background: linear-gradient(135deg, rgba(17, 205, 239, 0.9) 0%, rgba(17, 113, 239, 0.9) 100%);
+      color: white;
+      border-left: 4px solid #11cdef;
+    }
+
+    .global-alert .alert-icon {
+      font-size: 1.2rem;
+      margin-right: 10px;
+    }
+
+    .global-alert .btn-close {
+      color: rgba(255, 255, 255, 0.8);
+      opacity: 0.8;
+    }
+
+    .global-alert .btn-close:hover {
+      color: white;
+      opacity: 1;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      #global-alert-container {
+        left: 10px;
+        right: 10px;
+        transform: none;
+        max-width: none;
+        top: 10px;
+      }
+      
+      .global-alert {
+        font-size: 14px;
+      }
+      
+      .global-alert .alert-icon {
+        font-size: 1rem;
+      }
+    }
+  </style>
 </head>
 
 <body class="{{ $class ?? '' }}">
+  {{-- Global Alert Container --}}
+  <div id="global-alert-container"></div>
+
   @guest
     @yield('content')
     @include('layouts.footers.auth.footer')
@@ -46,7 +146,7 @@
   @auth
     <div class="position-absolute w-100 min-height-300 top-0"
          style="background-image: url('{{ asset('/storage' . '/' . @$setup_app->cover_in) }}'); background-size: cover;">
-      <span class="mask bg-primary opacity-4"></span>
+      <span class="mask bg-gradient-success opacity-4"></span>
     </div>
     @include('layouts.navbars.auth.sidenav')
     <main class="main-content border-radius-lg">
@@ -71,10 +171,129 @@
     }
   </script>
   <script type="text/javascript">
+    // Global Alert Function
+    window.showGlobalAlert = function(message, type = 'info', duration = 4000) {
+      const container = document.getElementById('global-alert-container');
+      
+      // Create alert element
+      const alertId = 'alert-' + Date.now() + '-' + Math.random().toString(36).substr(2, 9);
+      const iconClass = getAlertIcon(type);
+      
+      const alertHtml = `
+        <div class="alert global-alert alert-${type}" id="${alertId}" role="alert">
+          <div class="d-flex align-items-center">
+            <span class="alert-icon">
+              <i class="${iconClass}"></i>
+            </span>
+            <div class="flex-grow-1">
+              <span class="alert-text">
+                <strong>${getAlertTitle(type)}</strong> ${message}
+              </span>
+            </div>
+            <button type="button" class="btn-close" onclick="dismissGlobalAlert('${alertId}')" aria-label="Close">
+              <span aria-hidden="true">&times;</span>
+            </button>
+          </div>
+        </div>
+      `;
+      
+      // Add to container
+      container.insertAdjacentHTML('beforeend', alertHtml);
+      const alertElement = document.getElementById(alertId);
+      
+      // Trigger animation
+      setTimeout(() => {
+        alertElement.classList.add('show');
+      }, 100);
+      
+      // Auto dismiss
+      setTimeout(() => {
+        dismissGlobalAlert(alertId);
+      }, duration);
+      
+      return alertId;
+    };
+
+    window.dismissGlobalAlert = function(alertId) {
+      const alertElement = document.getElementById(alertId);
+      if (alertElement) {
+        alertElement.classList.remove('show');
+        alertElement.classList.add('hide');
+        setTimeout(() => {
+          alertElement.remove();
+        }, 400);
+      }
+    };
+
+    function getAlertIcon(type) {
+      switch(type) {
+        case 'success': return 'fas fa-check-circle';
+        case 'danger': return 'fas fa-exclamation-circle';
+        case 'warning': return 'fas fa-exclamation-triangle';
+        case 'info': return 'fas fa-info-circle';
+        default: return 'fas fa-bell';
+      }
+    }
+
+    function getAlertTitle(type) {
+      switch(type) {
+        case 'success': return 'Success!';
+        case 'danger': return 'Error!';
+        case 'warning': return 'Warning!';
+        case 'info': return 'Info!';
+        default: return 'Notice!';
+      }
+    }
+
+    // Global function to update notification counter
+    function updateNotificationCounterGlobal() {
+      fetch('{{ url("api/notifications/unread-count") }}', {
+        method: 'GET',
+        headers: {
+          'X-CSRF-TOKEN': '{{ csrf_token() }}',
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest'
+        }
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          const badge = document.getElementById('notification-badge');
+          const badgeSub = document.getElementById('notification-badge-sub');
+          
+          if (data.count > 0) {
+            // Show badges with count
+            if (badge) {
+              badge.textContent = data.count;
+              badge.style.display = 'flex';
+            }
+            if (badgeSub) {
+              badgeSub.textContent = data.count;
+              badgeSub.style.display = 'flex';
+            }
+          } else {
+            // Hide badges when no unread notifications
+            if (badge) badge.style.display = 'none';
+            if (badgeSub) badgeSub.style.display = 'none';
+          }
+        }
+      })
+      .catch(error => {
+        console.error('Error updating notification counter:', error);
+      });
+    }
+
     $(document).ready(function() {
       //class readonly
       $('.readonly').attr('readonly', '');
       $('.not').css('background-color', '#ffe9ed');
+      
+      // Initialize notification counter check
+      updateNotificationCounterGlobal();
+      
+      // Check for notifications every 30 seconds
+      setInterval(updateNotificationCounterGlobal, 30000);
+      
       //class notspace
       $('.notspace').focusout(function() {
         var currentValue = $(this).val();

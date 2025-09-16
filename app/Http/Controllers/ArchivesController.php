@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\Board;
 use App\Models\User;
+use App\Http\Controllers\NotificationsController;
 
 class ArchivesController extends Controller
 {
@@ -137,6 +138,14 @@ class ArchivesController extends Controller
             'user_update' => $currentUsername
         ]);
 
+        // Create notification for board restore
+        NotificationsController::createNotification(
+            $userId,
+            'board_restored',
+            'You restored board "' . $board->title . '"',
+            $board->id
+        );
+
         return response()->json([
             'success' => true,
             'message' => 'Board restored successfully',
@@ -187,6 +196,14 @@ class ArchivesController extends Controller
 
         // Store board title for response
         $boardTitle = $board->title;
+
+        // Create notification for permanent delete before deleting the board
+        NotificationsController::createNotification(
+            $userId,
+            'board_deleted',
+            'You permanently deleted board "' . $boardTitle . '"',
+            null // Board ID will be null since board is being deleted
+        );
 
         // Permanently delete the board (this will cascade delete lists and cards)
         $board->delete();

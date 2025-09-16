@@ -564,23 +564,7 @@
 
     // Helper function to show alerts
     function showAlert(type, message) {
-      const alertContainer = document.querySelector('.container-fluid');
-      const alertHtml = `
-        <div class="alert alert-${type === 'success' ? 'success' : 'danger'} alert-dismissible fade show" role="alert">
-          <span class="alert-text">${message}</span>
-          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-      `;
-      alertContainer.insertAdjacentHTML('afterbegin', alertHtml);
-
-      // Auto dismiss after 5 seconds
-      setTimeout(() => {
-        const alert = alertContainer.querySelector('.alert');
-        if (alert) {
-          const bsAlert = new bootstrap.Alert(alert);
-          bsAlert.close();
-        }
-      }, 5000);
+      showGlobalAlert(message, type === 'success' ? 'success' : 'danger', 5000);
     }
 
     // Open create board modal

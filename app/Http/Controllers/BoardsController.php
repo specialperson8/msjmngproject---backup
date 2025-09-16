@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use App\Models\Board;
 use App\Models\BoardList;
 use App\Models\Card;
@@ -253,6 +254,16 @@ class BoardsController extends Controller
         'user_update' => $currentUsername
       ]);
 
+      // Create notification for board archive
+      Log::info("About to create archive notification for user: $userId, board: " . $board->title);
+      $archiveNotificationResult = NotificationsController::createNotification(
+        $userId,
+        'board_archived',
+        'You archived board "' . $board->title . '"',
+        $board->id
+      );
+      Log::info("Archive notification result: " . ($archiveNotificationResult ? "Success (ID: {$archiveNotificationResult->id})" : "Failed"));
+
       // Note: We don't deactivate user-board relationships 
       // so users can still access archived boards in Archives section
 
@@ -486,12 +497,14 @@ class BoardsController extends Controller
       }
 
       // Create notification for board creation
-      NotificationsController::createNotification(
+      Log::info("About to create board notification for user: $userId, board: " . $board->title);
+      $notificationResult = NotificationsController::createNotification(
         $userId,
         'board_created',
         'You created board "' . $board->title . '"',
         $board->id
       );
+      Log::info("Board notification result: " . ($notificationResult ? "Success (ID: {$notificationResult->id})" : "Failed"));
 
       return response()->json([
         'success' => true,
@@ -584,13 +597,15 @@ class BoardsController extends Controller
       }
 
       // Create notification for card creation
-      NotificationsController::createNotification(
+      Log::info("About to create card notification for user: $userId, card: " . $card->title);
+      $cardNotificationResult = NotificationsController::createNotification(
         $userId,
         'card_created',
         'You created card "' . $card->title . '"',
         $list->board_id,
         $card->id
       );
+      Log::info("Card notification result: " . ($cardNotificationResult ? "Success (ID: {$cardNotificationResult->id})" : "Failed"));
 
       // Notify board members about new card
       $boardMembers = User::whereHas('boards', function ($query) use ($list) {
@@ -748,6 +763,17 @@ class BoardsController extends Controller
           }
           break;
       }
+
+      // Create notification for card update
+      Log::info("About to create card update notification for user: $userId, card: " . $card->title . ", field: $field");
+      $updateNotificationResult = NotificationsController::createNotification(
+        $userId,
+        'card_updated',
+        'You updated card "' . $card->title . '" (' . $field . ')',
+        $card->list->board_id,
+        $card->id
+      );
+      Log::info("Card update notification result: " . ($updateNotificationResult ? "Success (ID: {$updateNotificationResult->id})" : "Failed"));
 
       return response()->json([
         'success' => true,
@@ -1046,13 +1072,15 @@ class BoardsController extends Controller
       $comment->load('user');
 
       // Create notification for comment creation
-      NotificationsController::createNotification(
+      Log::info("About to create comment notification for user: $userId, card: " . $card->title);
+      $commentNotificationResult = NotificationsController::createNotification(
         $userId,
         'comment_added',
         'You added a comment to card "' . $card->title . '"',
         $card->list->board_id,
         $card->id
       );
+      Log::info("Comment notification result: " . ($commentNotificationResult ? "Success (ID: {$commentNotificationResult->id})" : "Failed"));
 
       // Notify other board members and card members about new comment
       $cardMembers = $card->users()->where('user_id', '!=', $userId)->pluck('user_id');
@@ -1092,6 +1120,117 @@ class BoardsController extends Controller
       return response()->json([
         'success' => false,
         'message' => 'Error creating comment: ' . $e->getMessage()
+      ], 500);
+    }
+  }
+
+  /**
+   * Archive a card (soft delete)
+   */
+  public function archiveCard(Request $request)
+  {
+    // Get current user using session (same pattern as other methods)
+    $currentUsername = session('username');
+    $user = User::find($currentUsername);
+    $userId = $user->id;
+    $cardId = $request->get('card_id');
+
+    // Validate input
+    $request->validate([
+      'card_id' => 'required|integer|exists:cards,id'
+    ]);
+
+    try {
+      // Find the card and ensure user has access
+      $card = Card::whereHas('list.board.users', function ($query) use ($userId) {
+        $query->where('user_id', $userId)
+          ->where('board_user.isactive', '1');
+      })->findOrFail($cardId);
+
+      // Store card title for notification
+      $cardTitle = $card->title;
+      $boardId = $card->list->board_id;
+
+      // Set card as inactive (archived)
+      $card->update([
+        'isactive' => '0',
+        'user_update' => $currentUsername
+      ]);
+
+      // Create notification for card archive
+      Log::info("About to create card archive notification for user: $userId, card: " . $cardTitle);
+      $archiveNotificationResult = NotificationsController::createNotification(
+        $userId,
+        'card_archived',
+        'You archived card "' . $cardTitle . '"',
+        $boardId,
+        $card->id
+      );
+      Log::info("Card archive notification result: " . ($archiveNotificationResult ? "Success (ID: {$archiveNotificationResult->id})" : "Failed"));
+
+      return response()->json([
+        'success' => true,
+        'message' => 'Card archived successfully'
+      ]);
+
+    } catch (\Exception $e) {
+      return response()->json([
+        'success' => false,
+        'message' => 'Error archiving card: ' . $e->getMessage()
+      ], 500);
+    }
+  }
+
+  /**
+   * Delete a card permanently  
+   */
+  public function deleteCard(Request $request)
+  {
+    // Get current user using session (same pattern as other methods)
+    $currentUsername = session('username');
+    $user = User::find($currentUsername);
+    $userId = $user->id;
+    $cardId = $request->get('card_id');
+
+    // Validate input
+    $request->validate([
+      'card_id' => 'required|integer|exists:cards,id'
+    ]);
+
+    try {
+      // Find the card and ensure user has access (only for admin or card creator)
+      $card = Card::whereHas('list.board.users', function ($query) use ($userId) {
+        $query->where('user_id', $userId)
+          ->where('board_user.isactive', '1');
+      })->findOrFail($cardId);
+
+      // Store card title for notification before deleting
+      $cardTitle = $card->title;
+      $boardId = $card->list->board_id;
+
+      // Create notification for card deletion
+      Log::info("About to create card delete notification for user: $userId, card: " . $cardTitle);
+      $deleteNotificationResult = NotificationsController::createNotification(
+        $userId,
+        'card_deleted',
+        'You deleted card "' . $cardTitle . '"',
+        $boardId,
+        null // Card ID will be null since card is being deleted
+      );
+      Log::info("Card delete notification result: " . ($deleteNotificationResult ? "Success (ID: {$deleteNotificationResult->id})" : "Failed"));
+
+      // Permanently delete the card
+      $card->delete();
+
+      return response()->json([
+        'success' => true,
+        'message' => 'Card deleted successfully'
+      ]);
+
+    } catch (\Exception $e) {
+      return response()->json([
+        'success' => false,
+        'message' => 'Error deleting card: ' . $e->getMessage()
       ], 500);
     }
   }
