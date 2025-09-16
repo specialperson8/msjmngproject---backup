@@ -940,7 +940,54 @@ class BoardsController extends Controller
       $l->update(['position' => $index + 1]);
     }
 
-    // Optionally, create notifications here
+    // Create notification for list move
+    if ($oldBoardId !== $newBoardId) {
+      // Moving between different boards
+      NotificationsController::createNotification(
+        $userId,
+        'list_moved',
+        'You moved list "' . $list->title . '" from board "' . $oldBoard->title . '" to board "' . $targetBoard->title . '"',
+        $newBoardId
+      );
+
+      // Notify other board members about list move
+      $targetBoardMembers = User::whereHas('boards', function ($query) use ($newBoardId) {
+        $query->where('board_id', $newBoardId)
+          ->where('board_user.isactive', '1');
+      })->where('id', '!=', $userId)->get();
+
+      foreach ($targetBoardMembers as $member) {
+        NotificationsController::createNotification(
+          $member->id,
+          'list_moved',
+          $user->firstname . ' ' . $user->lastname . ' moved list "' . $list->title . '" from board "' . $oldBoard->title . '" to this board',
+          $newBoardId
+        );
+      }
+    } else {
+      // Moving within the same board (position change)
+      NotificationsController::createNotification(
+        $userId,
+        'list_reordered',
+        'You reordered list "' . $list->title . '" in board "' . $targetBoard->title . '"',
+        $newBoardId
+      );
+
+      // Notify other board members about list reordering
+      $boardMembers = User::whereHas('boards', function ($query) use ($newBoardId) {
+        $query->where('board_id', $newBoardId)
+          ->where('board_user.isactive', '1');
+      })->where('id', '!=', $userId)->get();
+
+      foreach ($boardMembers as $member) {
+        NotificationsController::createNotification(
+          $member->id,
+          'list_reordered',
+          $user->firstname . ' ' . $user->lastname . ' reordered list "' . $list->title . '" in board "' . $targetBoard->title . '"',
+          $newBoardId
+        );
+      }
+    }
 
     return response()->json([
       'success' => true,
