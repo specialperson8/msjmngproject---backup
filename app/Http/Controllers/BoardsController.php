@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use App\Models\Board;
 use App\Models\BoardList;
@@ -203,9 +202,14 @@ class BoardsController extends Controller
       return $this->moveCard(request(), $data);
     }
 
-    // Handle AJAX request for moving cards
+    // Handle AJAX request for moving lists
     if (request()->ajax() && request()->has('action') && request()->get('action') === 'move_list') {
       return $this->moveList(request(), $data);
+    }
+
+    // Handle AJAX request for updating board title
+    if (request()->ajax() && request()->has('action') && request()->get('action') === 'update_board_title') {
+      return $this->updateBoardTitle(request(), $data);
     }
 
     // Handle AJAX request for updating list title
@@ -393,8 +397,8 @@ class BoardsController extends Controller
       'title' => $listTitle,
       'position' => $nextPosition,
       'isactive' => '1',
-      'user_create' => $user->username,
-      'user_update' => $user->username
+      'user_create' => $currentUsername,
+      'user_update' => $currentUsername
     ]);
 
     // Create notification for list creation
@@ -642,6 +646,49 @@ class BoardsController extends Controller
   }
 
   /**
+   * Update card title
+   */
+  /**
+   * Update board title
+   */
+  public function updateBoardTitle(Request $request, $data)
+  {
+    // Get current user using session (same pattern as other methods)
+    $currentUsername = session('username');
+    $user = User::find($currentUsername);
+    $userId = $user->id;
+    $boardId = $request->get('board_id'); // Get board ID from request body
+    $newTitle = $request->get('title');
+
+    // Validate input
+    $request->validate([
+      'board_id' => 'required|integer|exists:boards,id',
+      'title' => 'required|string|max:150'
+    ]);
+
+    // Find the board and ensure user has access
+    $board = Board::whereHas('users', function ($query) use ($userId) {
+      $query->where('user_id', $userId)
+        ->where('board_user.isactive', '1');
+    })->findOrFail($boardId);
+
+    // Update the board title
+    $board->update([
+      'title' => $newTitle,
+      'user_update' => $currentUsername
+    ]);
+
+    return response()->json([
+      'success' => true,
+      'message' => 'Board title updated successfully',
+      'board' => [
+        'id' => $board->id,
+        'title' => $board->title
+      ]
+    ]);
+  }
+
+  /**
    * Update list title
    */
   public function updateListTitle(Request $request, $data)
@@ -668,7 +715,7 @@ class BoardsController extends Controller
     // Update the list title
     $list->update([
       'title' => $newTitle,
-      'user_update' => $user->username
+      'user_update' => $currentUsername
     ]);
 
     return response()->json([
@@ -714,21 +761,21 @@ class BoardsController extends Controller
           $request->validate(['value' => 'required|string|max:150']);
           $card->update([
             'title' => $value,
-            'user_update' => $user->username
+            'user_update' => $currentUsername
           ]);
           break;
 
         case 'description':
           $card->update([
             'description' => $value,
-            'user_update' => $user->username
+            'user_update' => $currentUsername
           ]);
           break;
 
         case 'due_date':
           $card->update([
             'due_date' => $value ? $value : null,
-            'user_update' => $user->username
+            'user_update' => $currentUsername
           ]);
           break;
 
@@ -755,8 +802,8 @@ class BoardsController extends Controller
               if ($memberUser) {
                 $card->users()->attach($memberId, [
                   'isactive' => '1',
-                  'user_create' => $user->username,
-                  'user_update' => $user->username
+                  'user_create' => $currentUsername,
+                  'user_update' => $currentUsername
                 ]);
               }
             }
@@ -826,7 +873,7 @@ class BoardsController extends Controller
 
     // Remove the card from its old list
     $card->list_id = $newListId;
-    $card->user_update = $user->username;
+    $card->user_update = $currentUsername;
     // Temporarily set position to -1 to avoid conflicts
     $card->position = -1;
     $card->save();
@@ -921,7 +968,7 @@ class BoardsController extends Controller
 
     // Remove the list from its old board (if moving between boards)
     $list->board_id = $newBoardId;
-    $list->user_update = $user->username;
+    $list->user_update = $currentUsername;
     $list->position = -1;
     $list->save();
 
@@ -1172,7 +1219,6 @@ class BoardsController extends Controller
         'success' => true,
         'message' => 'Card archived successfully'
       ]);
-
     } catch (\Exception $e) {
       return response()->json([
         'success' => false,
@@ -1226,7 +1272,6 @@ class BoardsController extends Controller
         'success' => true,
         'message' => 'Card deleted successfully'
       ]);
-
     } catch (\Exception $e) {
       return response()->json([
         'success' => false,

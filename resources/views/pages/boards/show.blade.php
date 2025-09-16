@@ -4,15 +4,13 @@
   @include('layouts.navbars.auth.topnav', ['title' => ''])
   @include('components.search')
   <div class="container-fluid py-4">
-    {{-- Alert --}}
-    @include('components.alert')
-
     <div class="row">
       <div class="col-12">
         <div class="board rounded-lg border-0">
           <div class="board-header px-4 py-3 border-0">
             <div class="d-flex justify-content-between align-items-center">
-              <h6 class="font-weight-bolder mb-0">{{ $board->title }}</h6>
+              <h6 class="board-title-display">{{ $board->title }}</h6>
+              <input type="text" class="d-none board-title-input" value="{{ $board->title }}" data-board-id="{{ $board->id }}" onblur="updateBoardTitle(this)" onkeydown="handleBoardTitleKeydown(event, this)">
               <div class="action-buttons">
                 <button class="action-btn" title="Archive">
                   <i class="fas fa-archive"></i>
@@ -247,6 +245,7 @@
     }
 
     .column-header {
+      cursor: pointer;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -256,7 +255,6 @@
     }
 
     .column-title-display {
-      cursor: pointer;
       border: 1px solid transparent;
       background: transparent;
       font-size: 14px;
@@ -289,15 +287,42 @@
       background: #fff;
     }
 
-    .column-title-input:hover {
-      background: rgba(255, 255, 255, 0.5);
-      transition: background 0.2s ease;
-    }
-
     /* Cards container grows with content */
     .cards-container {
       display: flex;
       flex-direction: column;
+    }
+
+    .board-title-display {
+      cursor: pointer;
+      border: 1px solid transparent;
+      background: transparent;
+      font-size: 16px;
+      font-weight: bolder;
+      color: #344767;
+      letter-spacing: 0.025em;
+      outline: none;
+      width: auto;
+      border-radius: 6px;
+    }
+
+    .board-title-input {
+      border: 1px solid transparent;
+      background: transparent;
+      font-size: 16px;
+      font-weight: bolder;
+      color: #344767;
+      letter-spacing: 0.025em;
+      outline: none;
+      width: auto;
+      border-radius: 6px;
+      box-sizing: border-box;
+      resize: none;
+    }
+
+    .board-title-input:focus {
+      border: 1px solid #1e8c94;
+      background: #fff;
     }
 
     .kanban-columns {
@@ -454,7 +479,7 @@
     }
 
     .list-title-input:focus {
-      border-color: #007bff;
+      border-color: #1e8c94;
       box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.1);
       transition: border-color 0.2s ease;
     }
@@ -1703,6 +1728,9 @@
     });
 
     // Initialize SortableJS for drag and drop
+    // Store Sortable instance for kanban columns globally
+    let kanbanColumnsSortable = null;
+
     function initializeSortable() {
       const cardContainers = document.querySelectorAll('.cards-container');
 
@@ -1718,7 +1746,6 @@
 
           // Keep add-card button at bottom during drag operations
           onMove: function(evt, originalEvent) {
-            // Ensure add-card button stays at the bottom
             const addCard = evt.to.querySelector('.add-card');
             if (addCard && evt.related !== addCard) {
               evt.to.appendChild(addCard);
@@ -1726,9 +1753,7 @@
             return true;
           },
 
-          // Handle the drop event
           onEnd: function(evt) {
-            // Ensure add-card button is always last after dropping
             const addCard = evt.to.querySelector('.add-card');
             if (addCard) {
               evt.to.appendChild(addCard);
@@ -1746,7 +1771,6 @@
               newPosition: newPosition
             });
 
-            // Update card position
             updateCardPosition(cardId, newListId, newPosition);
           }
         });
@@ -1754,7 +1778,7 @@
 
       const columnsContainer = document.querySelector('.kanban-columns');
       if (columnsContainer) {
-        new Sortable(columnsContainer, {
+        kanbanColumnsSortable = new Sortable(columnsContainer, {
           group: 'lists',
           draggable: '.kanban-column',
           handle: '.column-header',
@@ -1764,7 +1788,6 @@
           filter: '.add-list-form, .add-list',
           preventOnFilter: false,
 
-          // Prevent dropping after the add-list button
           onMove: function(evt, originalEvent) {
             const addListBtn = evt.to.querySelector('.add-list');
 
@@ -1781,20 +1804,16 @@
             return true;
           },
 
-          // Handle the drop event
           onEnd: function(evt) {
             const movedColumn = evt.item;
             const listId = movedColumn.getAttribute('data-list-id');
             const newBoardId = movedColumn.closest('.kanban-columns').getAttribute('data-board-id') || movedColumn.getAttribute('data-board-id');
 
             const allColumns = Array.from(evt.to.querySelectorAll('.kanban-column'));
-            // Find the add-list column (the one containing .add-list)
             const addListColumn = allColumns.find(col => col.querySelector('.add-list'));
-            // Exclude the add-list column from position calculation
             const columnsWithoutAdd = allColumns.filter(col => col !== addListColumn);
             const newPosition = columnsWithoutAdd.indexOf(movedColumn);
 
-            // Always move the add-list column to the end if it was displaced
             if (addListColumn && addListColumn.parentNode) {
               addListColumn.parentNode.appendChild(addListColumn);
             }
@@ -1805,7 +1824,6 @@
               newPosition: newPosition
             });
 
-            // Update list position
             updateListPosition(listId, newBoardId, newPosition);
           }
         });
@@ -1900,19 +1918,21 @@
         const input = column.querySelector('.column-title-edit');
         if (!p || !input) return;
 
-        // Show input, hide p
+        // Show input, hide p, and disable drag
         function activateEdit() {
           p.classList.add('d-none');
           input.classList.remove('d-none');
           input.value = p.textContent;
           input.focus();
           input.select();
+          if (kanbanColumnsSortable) kanbanColumnsSortable.option('disabled', true);
         }
 
-        // Show p, hide input
+        // Show p, hide input, and re-enable drag
         function deactivateEdit(save) {
           input.classList.add('d-none');
           p.classList.remove('d-none');
+          if (kanbanColumnsSortable) kanbanColumnsSortable.option('disabled', false);
           if (save) {
             const newTitle = input.value.trim();
             if (newTitle && newTitle !== p.textContent) {
@@ -1926,17 +1946,14 @@
           }
         }
 
-        // Click on <p> to edit
         p.addEventListener('click', function(e) {
           activateEdit();
         });
 
-        // Blur on input: save and revert
         input.addEventListener('blur', function(e) {
           deactivateEdit(true);
         });
 
-        // Prevent click bubbling on input
         input.addEventListener('click', function(e) {
           e.stopPropagation();
         });
@@ -2004,6 +2021,109 @@
           console.error('Error updating list title:', error);
           inputElement.value = originalTitle; // Revert on error
           alert('Error updating list title. Please try again.');
+        })
+        .finally(() => {
+          inputElement.disabled = false;
+        });
+    }
+
+    // Inline edit for board title: toggle between <h6> and <input>
+    document.addEventListener('DOMContentLoaded', function() {
+      const boardTitleDisplay = document.querySelector('.board-title-display');
+      const boardTitleInput = document.querySelector('.board-title-input');
+      if (!boardTitleDisplay || !boardTitleInput) return;
+
+      function activateBoardEdit() {
+        boardTitleDisplay.classList.add('d-none');
+        boardTitleInput.classList.remove('d-none');
+        boardTitleInput.value = boardTitleDisplay.textContent;
+        boardTitleInput.focus();
+        boardTitleInput.select();
+      }
+
+      function deactivateBoardEdit(save) {
+        boardTitleInput.classList.add('d-none');
+        boardTitleDisplay.classList.remove('d-none');
+        if (save) {
+          const newTitle = boardTitleInput.value.trim();
+          if (newTitle && newTitle !== boardTitleDisplay.textContent) {
+            boardTitleDisplay.textContent = newTitle;
+            updateBoardTitle(boardTitleInput); // Save via AJAX
+          } else {
+            boardTitleInput.value = boardTitleDisplay.textContent;
+          }
+        } else {
+          boardTitleInput.value = boardTitleDisplay.textContent;
+        }
+      }
+
+      boardTitleDisplay.addEventListener('click', function() {
+        activateBoardEdit();
+      });
+
+      boardTitleInput.addEventListener('blur', function() {
+        deactivateBoardEdit(true);
+      });
+
+      boardTitleInput.addEventListener('click', function(e) {
+        e.stopPropagation();
+      });
+    });
+
+    // Handle Enter/Escape for board title input
+    function handleBoardTitleKeydown(event, inputElement) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        inputElement.blur(); // triggers save
+      } else if (event.key === 'Escape') {
+        // Cancel edit, revert value
+        const display = document.querySelector('.board-title-display');
+        inputElement.value = display.textContent;
+        inputElement.blur();
+      }
+    }
+
+    // Function to update board title
+    function updateBoardTitle(inputElement) {
+      const boardId = inputElement.dataset.boardId;
+      const newTitle = inputElement.value.trim();
+      const originalTitle = inputElement.defaultValue;
+
+      if (newTitle === '' || newTitle === originalTitle) {
+        inputElement.value = originalTitle;
+        return;
+      }
+
+      inputElement.disabled = true;
+
+      fetch('/boards/update', {
+          method: 'PUT',
+          headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+          },
+          body: JSON.stringify({
+            board_id: boardId,
+            title: newTitle,
+            action: 'update_board_title'
+          })
+        })
+        .then(response => response.json())
+        .then(data => {
+          if (data.success) {
+            console.log('Board title updated successfully');
+            inputElement.defaultValue = newTitle;
+          } else {
+            console.error('Failed to update board title:', data.message);
+            inputElement.value = originalTitle;
+            alert('Failed to update board title: ' + (data.message || 'Unknown error'));
+          }
+        })
+        .catch(error => {
+          console.error('Error updating board title:', error);
+          inputElement.value = originalTitle;
+          alert('Error updating board title. Please try again.');
         })
         .finally(() => {
           inputElement.disabled = false;

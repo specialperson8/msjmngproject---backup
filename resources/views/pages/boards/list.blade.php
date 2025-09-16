@@ -4,9 +4,7 @@
   @include('layouts.navbars.auth.topnav', ['title' => ''])
   @include('components.search')
   <div class="container-fluid py-4">
-    {{-- Alert --}}
-    @include('components.alert')
-
+    
     {{-- FIXME: Implementasi masih salah. Kayake perlu ganti database --}}
     {{-- Recently Viewed Section --}}
     @if (isset($recently_viewed) && $recently_viewed->count() > 0)
