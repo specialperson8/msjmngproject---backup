@@ -67,23 +67,44 @@
               <label class="fw-bold mb-2">Description</label>
               <textarea class="form-control view-card-form-input" rows="3" id="cardDescription" placeholder="Enter card description here..."></textarea>
             </div>
-
-            @include('components.member-selection', [
-                'id' => 'viewCardMembers',
-                'label' => 'Team Members',
-                'buttonText' => 'Add',
-                'searchPlaceholder' => 'Search members',
-                'noMembersText' => 'No members added yet',
-                'noMembersSubtext' => 'Click "Add" to invite team members',
-                'loadingText' => 'Loading members...',
-                'availableUsers' => $available_users ?? [],
-                'selectedMembers' => [],
-                'hiddenInputName' => 'view_card_member_ids',
-                'autoSave' => true,
-                'autoSaveCallback' => 'autoSaveViewCardMembers',
-                'containerClass' => 'mb-4',
-            ])
-
+            <div class="mb-4">
+              <div class="d-flex justify-content-between align-items-center">
+                <label class="fw-bold mb-0">Team Members</label>
+                <div class="dropdown">
+                  <button type="button" class="btn btn-outline-primary btn-sm mt-3 dropdown-toggle" id="viewCardMembersDropdownBtn" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="fas fa-user-plus me-1"></i> Add
+                  </button>
+                  <div class="dropdown-menu p-3" aria-labelledby="viewCardMembersDropdownBtn" style="width: 300px;" data-bs-auto-close="outside">
+                    <div class="mb-3">
+                      <input type="text" class="form-control form-control" id="viewCardMemberSearch" placeholder="Search members">
+                    </div>
+                    <div class="mb-3">
+                      <h6 class="text-dark mb-2">Selected Members</h6>
+                      <div id="viewCardBoardMembers">
+                        <p class="text-muted mb-0 text-center py-2">No members</p>
+                      </div>
+                    </div>
+                    <div>
+                      <h6 class="text-dark mb-2">Available Board Members</h6>
+                      <div id="viewCardAvailableUsers">
+                        <div class="text-center py-2">
+                          <small class="text-muted">Loading members...</small>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="view-card-content-container">
+                <div id="viewCardMembersContainer">
+                  <div class="text-center text-muted py-3">
+                    <p class="mb-0">No members added yet</p>
+                    <small>Click "Add" to invite team members</small>
+                  </div>
+                </div>
+              </div>
+              <input type="hidden" id="viewCardSelectedMemberIds" name="view_card_member_ids" value="">
+            </div>
             <div class="mb-4">
               <div class="d-flex justify-content-between align-items-center">
                 <label class="fw-bold mb-0">Attachments</label>
@@ -91,7 +112,7 @@
                   <i class="fas fa-paperclip me-1"></i> Add
                 </button>
               </div>
-              <div class="border view-card-content-container p-3 bg-light min-height-100">
+              <div class="view-card-content-container">
                 <div id="attachmentsContainer">
                   <div class="text-center text-muted py-3">
                     <p class="mb-0">No attachments added yet</p>
@@ -216,7 +237,12 @@
     border-radius: 6px !important;
     box-sizing: border-box;
     resize: none;
-    min-height: 60px;
+    min-height: 40px;
+    max-height: 400px;
+    overflow-y: hidden !important;
+    overflow-x: hidden !important;
+    padding: 6px 2px;
+    line-height: 1.2;
     word-wrap: break-word;
     overflow-wrap: break-word;
     white-space: pre-wrap;
@@ -348,6 +374,39 @@
 </style>
 
 <script>
+  // Auto-resize card title textarea (ensures no scrollbars, always fits content)
+  function autoResizeCardTitle() {
+    const cardTitle = document.getElementById('cardTitle');
+    if (!cardTitle) return;
+    cardTitle.style.height = 'auto';
+    // Only grow if text wraps to a new line
+    const minHeight = 40;
+    // Calculate required height based on scrollHeight
+    let newHeight = Math.max(cardTitle.scrollHeight, minHeight);
+    cardTitle.style.height = newHeight + 'px';
+  }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    const cardTitle = document.getElementById('cardTitle');
+    if (cardTitle) {
+      cardTitle.setAttribute('rows', '1');
+      cardTitle.style.overflow = 'hidden';
+      // Set initial height to match content so there is no jump
+      cardTitle.style.height = 'auto';
+      cardTitle.style.height = Math.max(cardTitle.scrollHeight, 40) + 'px';
+      cardTitle.addEventListener('input', autoResizeCardTitle);
+    }
+  });
+
+  document.addEventListener('DOMContentLoaded', function() {
+    const cardTitle = document.getElementById('cardTitle');
+    if (cardTitle) {
+      cardTitle.addEventListener('input', autoResizeCardTitle);
+      // Initial resize in case of pre-filled value
+      autoResizeCardTitle();
+    }
+  });
+
   function setReminder(reminderText) {
     // Update the dropdown button text
     const dropdownButton = document.getElementById('reminderDropdown');

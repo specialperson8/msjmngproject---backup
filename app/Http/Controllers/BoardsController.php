@@ -794,17 +794,27 @@ class BoardsController extends Controller
     $oldListId = $card->list_id;
     $oldList = $card->list;
 
-    // Update the card's list and position
-    $card->update([
-      'list_id' => $newListId,
-      'position' => $newPosition,
-      'user_update' => $user->username
-    ]);
+    // Remove the card from its old list
+    $card->list_id = $newListId;
+    $card->user_update = $user->username;
+    // Temporarily set position to -1 to avoid conflicts
+    $card->position = -1;
+    $card->save();
 
-    // Reorder other cards in both old and new lists
-    $this->reorderCards($oldListId);
-    if ($oldListId !== $newListId) {
-      $this->reorderCards($newListId);
+    // Get all cards in the target list except the moved card, ordered by position
+    $cards = Card::where('list_id', $newListId)
+        ->where('isactive', '1')
+        ->where('id', '!=', $card->id)
+        ->orderBy('position', 'asc')
+        ->get();
+
+    // Convert to array and insert the moved card at the new position
+    $cardsArr = $cards->all();
+    array_splice($cardsArr, $newPosition, 0, [$card]);
+
+    // Update positions for all cards
+    foreach ($cardsArr as $index => $c) {
+        $c->update(['position' => $index + 1]);
     }
 
     // Create notification for card move
@@ -844,21 +854,6 @@ class BoardsController extends Controller
         'new_position' => $newPosition
       ]
     ]);
-  }
-
-  /**
-   * Reorder cards in a list to maintain sequential positions
-   */
-  private function reorderCards($listId)
-  {
-    $cards = Card::where('list_id', $listId)
-      ->where('isactive', '1')
-      ->orderBy('position', 'asc')
-      ->get();
-
-    foreach ($cards as $index => $card) {
-      $card->update(['position' => $index + 1]);
-    }
   }
 
   /**
