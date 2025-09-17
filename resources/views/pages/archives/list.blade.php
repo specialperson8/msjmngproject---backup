@@ -22,37 +22,35 @@
               <div class="row" id="archived-boards">
                 @foreach ($archived_boards as $board)
                   <div class="col-xl-4 col-md-6 mb-4" id="board-{{ $board->id }}">
-                    <div class="card archived-board-card h-100" data-board-id="{{ $board->id }}">
-                      <div class="card-header board-header {{ $board->image_path ?? 'bg-gradient-secondary' }} p-4 position-relative">
+                    <div class="card archived-board-card flex-row h-100" data-board-id="{{ $board->id }}">
+                      <!-- Gambar di kiri -->
+                      <div class="card-header board-header {{ $board->image_path ?? 'bg-gradient-secondary' }} position-relative d-flex align-items-center justify-content-center" style="min-width:110px; max-width:110px; border-radius:0.5rem 0 0 0.5rem; padding:0;">
                         <div class="board-pattern"></div>
-                        <!-- Archive indicator -->
                         <div class="position-absolute top-0 end-0 p-2">
                           <i class="fas fa-archive text-white opacity-8"></i>
                         </div>
                       </div>
-                      <div class="card-body d-flex flex-column">
-                        <h6 class="mb-2 text-muted">{{ $board->title }}</h6>
-                        <small class="text-muted mb-3">
-                          Archived {{ $board->updated_at->diffForHumans() }}
-                        </small>
-                        
-                        <div class="mt-auto">
-                          <div class="d-flex gap-2">
-                            <!-- View Button -->
-                            <button type="button" class="btn btn-outline-info btn-sm flex-fill" onclick="viewBoard({{ $board->id }})">
-                              <i class="fas fa-eye me-1"></i> View
-                            </button>
-                            
-                            <!-- Restore Button -->
-                            <button type="button" class="btn btn-outline-success btn-sm flex-fill" onclick="restoreBoard({{ $board->id }})">
-                              <i class="fas fa-undo me-1"></i> Restore
-                            </button>
-                            
-                            <!-- Delete Button -->
-                            <button type="button" class="btn btn-outline-danger btn-sm" onclick="deleteBoard({{ $board->id }})" title="Delete Permanently">
-                              <i class="fas fa-trash"></i>
-                            </button>
-                          </div>
+                      <!-- Detail di kanan -->
+                      <div class="card-body d-flex flex-column justify-content-between">
+                        <div>
+                          <h6 class="mb-2 text-muted">{{ $board->title }}</h6>
+                          <small class="text-muted mb-3 d-block">
+                            Archived {{ $board->updated_at->diffForHumans() }}
+                          </small>
+                          <!-- Tombol View -->
+                          <button type="button" class="btn btn-outline-info btn-sm w-100 mb-2" onclick="viewBoard({{ $board->id }})">
+                            <i class="fas fa-eye me-1"></i> View
+                          </button>
+                        </div>
+                        <div class="d-flex gap-2">
+                          <!-- Tombol Restore -->
+                          <button type="button" class="btn btn-outline-success btn-sm flex-fill" onclick="restoreBoard({{ $board->id }})">
+                            <i class="fas fa-undo me-1"></i> Restore
+                          </button>
+                          <!-- Tombol Delete -->
+                          <button type="button" class="btn btn-outline-danger btn-sm flex-fill" onclick="deleteBoard({{ $board->id }})" title="Delete Permanently">
+                            <i class="fas fa-trash"></i>
+                          </button>
                         </div>
                       </div>
                     </div>
@@ -138,39 +136,47 @@
 @push('css')
   <style>
     .archived-board-card {
-      cursor: pointer;
-      transition: all 0.2s ease;
-      border: 2px solid transparent;
-      opacity: 0.8;
-    }
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: 2px solid transparent;
+  opacity: 0.8;
+  min-height: 140px;
+}
 
-    .archived-board-card:hover {
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
-      opacity: 1;
-    }
+.archived-board-card .board-header {
+  min-height: 100%;
+  min-width: 110px;
+  max-width: 110px;
+  border-radius: 0.5rem 0 0 0.5rem;
+  filter: saturate(0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
 
-    .archived-board-card .board-header {
-      min-height: 120px;
-      position: relative;
-      border-radius: 0.5rem 0.5rem 0 0;
-      filter: saturate(0.7);
-    }
+.archived-board-card .card-body {
+  padding: 1.25rem 1rem;
+  min-width: 0;
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
 
-    .archived-board-card .card-body {
-      padding: 1.5rem;
-      min-height: 140px;
-    }
+.archived-board-card .card-body h6 {
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+  line-height: 1.4;
+}
 
-    .archived-board-card .card-body h6 {
-      font-weight: 600;
-      margin-bottom: 0.5rem;
-      line-height: 1.4;
-    }
-
-    .archived-board-card .btn-sm {
-      font-size: 0.75rem;
-      padding: 0.375rem 0.75rem;
-    }
+.archived-board-card .btn-sm {
+  font-size: 0.75rem;
+  padding: 0.375rem 0.75rem;
+}
 
     /* Empty state styling */
     .empty-state {
