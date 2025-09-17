@@ -38,7 +38,7 @@
                   <input type="text" class="form-control" id="cardLinkInput" placeholder="Paste a new link">
                 </div>
                 <div class="mb-3">
-                  <h6 class="text-dark mb-2">Display text</h6>
+                  <h6 class="text-dark mb-2">Display text <small>(optional)</small></h6>
                   <input type="text" class="form-control" id="displayInput" placeholder="Text to display">
                 </div>
                 <div class="d-flex justify-content-end mt-3">
@@ -111,4 +111,400 @@
   #createCardModal .btn {
     border-radius: 6px;
   }
+
+  /* Member Dropdown Styles */
+  .dropdown-menu {
+    border: 1px solid #dee2e6;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+    z-index: 1050;
+  }
+
+  /* Ensure dropdown works within modal */
+  .modal .dropdown-menu {
+    z-index: 1060;
+  }
+
+  .dropdown-toggle::after {
+    margin-left: 0.5em;
+  }
+
+  .user-item {
+    display: flex;
+    align-items: center;
+    padding: 8px 12px;
+    cursor: pointer;
+    border-radius: 6px;
+  }
+
+  .user-item:hover {
+    background-color: #f8f9fa;
+    transition: background-color 0.2s ease;
+  }
+
+  .user-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    object-fit: cover;
+    margin-right: 12px;
+  }
+
+  .user-info h6 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: #333;
+  }
+
+  .user-info small {
+    color: #666;
+    font-size: 12px;
+  }
+
+  .selected-member-item {
+    display: inline-flex;
+    align-items: center;
+    background: white;
+    border-radius: 8px;
+    transition: all 0.2s ease;
+    position: relative;
+  }
+
+  .selected-member-dropdown-item {
+    display: flex;
+    align-items: center;
+    padding: 8px 12px;
+    border-radius: 6px;
+    transition: background-color 0.2s ease;
+    position: relative;
+  }
+
+  .selected-member-dropdown-item:hover {
+    background-color: #f8f9fa;
+  }
+
+  .selected-member-dropdown-item:hover .remove-member-btn {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .selected-member-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+    margin-right: 5px;
+  }
+
+  .remove-member-btn {
+    background: none;
+    border: none;
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    font-size: 30px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
 </style>
+
+<script>
+  // Opens the Create Card modal and resets its state
+  function openCreateCardModal(listId) {
+    const modal = new bootstrap.Modal(document.getElementById('createCardModal'));
+    document.getElementById('createCardModal').setAttribute('data-list-id', listId);
+
+    // Clear the form
+    document.getElementById('cardTitleInput').value = '';
+    document.getElementById('cardDueDateInput').value = '';
+    document.getElementById('cardDescriptionInput').value = '';
+
+    // Reset members and attachments containers
+    document.getElementById('cardMembersContainer').innerHTML = `
+      <div class="text-center text-muted py-3">
+        <p class="mb-0">No members added yet</p>
+        <small>Click "Add" to invite team members</small>
+      </div>
+    `;
+
+    document.getElementById('attachmentsContainer').innerHTML = `
+      <div class="text-center text-muted py-3">
+        <p class="mb-0">No attachments added yet</p>
+        <small>Click "Add" to attach files</small>
+      </div>
+    `;
+
+    modal.show();
+  }
+
+  // Handles card member selection logic
+  function initializeMemberSelection() {
+    let cardAvailableUsers = @json($available_users ?? []);
+    let cardSelectedMembers = [];
+
+    // Render users when dropdown is shown
+    const cardMembersDropdown = document.getElementById('cardMembersDropdownBtn');
+    if (cardMembersDropdown) {
+      cardMembersDropdown.addEventListener('shown.bs.dropdown', function() {
+        renderCardAvailableUsers();
+      });
+
+      // Fallback: render on click
+      cardMembersDropdown.addEventListener('click', function() {
+        setTimeout(() => {
+          renderCardAvailableUsers();
+        }, 100);
+      });
+
+      // Prevent dropdown from closing on inner click
+      const dropdownMenu = document.querySelector('#cardMembersDropdownBtn + .dropdown-menu');
+      if (dropdownMenu) {
+        dropdownMenu.addEventListener('click', function(e) {
+          e.stopPropagation();
+        });
+      }
+
+      // Handle user selection from available users
+      document.addEventListener('click', function(e) {
+        if (e.target.closest('#cardAvailableUsers .user-item')) {
+          const userItem = e.target.closest('.user-item');
+          const userId = parseInt(userItem.dataset.userId);
+          const user = cardAvailableUsers.find(u => u.id === userId);
+
+          if (user && !cardSelectedMembers.some(member => member.id === userId)) {
+            cardSelectedMembers.push(user);
+            renderCardAvailableUsers();
+            renderCardSelectedMembers();
+            updateCardMemberHiddenInput();
+          }
+        }
+      });
+    }
+
+    // Render available users
+    function renderCardAvailableUsers() {
+      const container = document.getElementById('cardAvailableUsers');
+
+      // Exclude already selected users
+      const unselectedUsers = cardAvailableUsers.filter(user =>
+        !cardSelectedMembers.some(member => member.id === user.id)
+      );
+
+      if (unselectedUsers.length === 0) {
+        container.innerHTML = '<p class="text-muted text-center py-2">No more users available</p>';
+        return;
+      }
+
+      const userItems = unselectedUsers.map(user => {
+        return `
+          <div class="user-item" data-user-id="${user.id}">
+            <img src="${user.image}" alt="${user.name}" class="user-avatar">
+            <div class="user-info flex-grow-1">
+              <h6>${user.name}</h6>
+              <small>${user.email}</small>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.innerHTML = userItems;
+
+      // Handle click to select user
+      container.querySelectorAll('.user-item').forEach(item => {
+        item.addEventListener('click', function() {
+          const userId = parseInt(this.dataset.userId);
+          const user = cardAvailableUsers.find(u => u.id === userId);
+
+          cardSelectedMembers.push(user);
+
+          renderCardAvailableUsers();
+          renderCardSelectedMembers();
+          updateCardMemberHiddenInput();
+        });
+      });
+    }
+
+    // Render selected members
+    function renderCardSelectedMembers() {
+      const container = document.getElementById('cardMembersContainer');
+      const boardMembersContainer = document.getElementById('cardBoardMembers');
+
+      if (cardSelectedMembers.length === 0) {
+        container.innerHTML = `
+          <div class="text-center text-muted py-3">
+            <p class="mb-0">No members added yet</p>
+            <small>Click "Add" to invite team members</small>
+          </div>
+        `;
+        boardMembersContainer.innerHTML = '<p class="text-muted mb-0 text-center py-2">No members</p>';
+        return;
+      }
+
+      // Show selected members
+      const selectedItems = cardSelectedMembers.map(member => `
+        <div class="selected-member-item" data-user-id="${member.id}">
+          <img src="${member.image}" alt="${member.name}" class="selected-member-avatar">
+        </div>
+      `).join('');
+
+      container.innerHTML = selectedItems;
+
+      // Show selected members in dropdown
+      const boardMemberItems = cardSelectedMembers.map(member => `
+        <div class="selected-member-dropdown-item" data-user-id="${member.id}">
+          <img src="${member.image}" alt="${member.name}" class="user-avatar">
+          <div class="user-info flex-grow-1">
+            <h6>${member.name}</h6>
+          </div>
+          <button type="button" class="remove-member-btn" data-user-id="${member.id}">×</button>
+        </div>
+      `).join('');
+
+      boardMembersContainer.innerHTML = boardMemberItems;
+
+      // Allow removing members from dropdown
+      boardMembersContainer.querySelectorAll('.selected-member-dropdown-item').forEach(item => {
+        item.addEventListener('click', function(e) {
+          const userId = parseInt(this.dataset.userId);
+          cardSelectedMembers = cardSelectedMembers.filter(member => member.id !== userId);
+          renderCardAvailableUsers();
+          renderCardSelectedMembers();
+          updateCardMemberHiddenInput();
+        });
+      });
+
+      // Remove member from main container (legacy)
+      container.querySelectorAll('.remove-member-btn').forEach(btn => {
+        btn.addEventListener('click', function(e) {
+          e.stopPropagation();
+          const userId = parseInt(this.dataset.userId);
+          cardSelectedMembers = cardSelectedMembers.filter(member => member.id !== userId);
+          renderCardAvailableUsers();
+          renderCardSelectedMembers();
+          updateCardMemberHiddenInput();
+        });
+      });
+
+      // Remove member from dropdown
+      boardMembersContainer.querySelectorAll('.remove-member-btn').forEach(btn => {
+        btn.addEventListener('click', function(e) {
+          e.stopPropagation();
+          const userId = parseInt(this.dataset.userId);
+          cardSelectedMembers = cardSelectedMembers.filter(member => member.id !== userId);
+          renderCardAvailableUsers();
+          renderCardSelectedMembers();
+          updateCardMemberHiddenInput();
+        });
+      });
+    }
+
+    // Update hidden input with selected member IDs
+    function updateCardMemberHiddenInput() {
+      const memberIds = cardSelectedMembers.map(member => member.id).join(',');
+      document.getElementById('cardSelectedMemberIds').value = memberIds;
+    }
+
+    // Search available users
+    document.getElementById('cardMemberSearch').addEventListener('input', function(e) {
+      const searchTerm = e.target.value.toLowerCase();
+      const userItems = document.querySelectorAll('#cardAvailableUsers .user-item');
+
+      userItems.forEach(item => {
+        const userName = item.querySelector('.user-info h6').textContent.toLowerCase();
+        const userEmail = item.querySelector('.user-info small');
+        const userEmailText = userEmail ? userEmail.textContent.toLowerCase() : '';
+        const matches = userName.includes(searchTerm) || userEmailText.includes(searchTerm);
+        item.style.display = matches ? 'flex' : 'none';
+      });
+    });
+
+    // Reset members when modal closes
+    document.getElementById('createCardModal').addEventListener('hidden.bs.modal', function() {
+      cardSelectedMembers = [];
+      renderCardSelectedMembers();
+      updateCardMemberHiddenInput();
+      document.getElementById('cardMemberSearch').value = '';
+    });
+  }
+
+  // Handles attachment logic
+  function initializeAttachment() {
+    // Prevent dropdown from closing on inner click
+    const dropdownMenu = document.querySelector('#cardAttachmentsDropdownBtn + .dropdown-menu');
+    if (dropdownMenu) {
+      dropdownMenu.addEventListener('click', function(e) {
+        e.stopPropagation();
+      });
+    }
+  }
+
+  // Function to create a new card
+  function createCard() {
+    const modal = document.getElementById('createCardModal');
+    const listId = modal.getAttribute('data-list-id');
+    const title = document.getElementById('cardTitleInput').value.trim();
+    const dueDate = document.getElementById('cardDueDateInput').value;
+    const description = document.getElementById('cardDescriptionInput').value.trim();
+    const memberIds = document.getElementById('cardSelectedMemberIds').value;
+
+    // Validation
+    if (!title) {
+      alert('Card title is required!');
+      return;
+    }
+
+    // Disable the create button to prevent double submission
+    const createBtn = document.getElementById('createCardBtn');
+    const originalText = createBtn.innerHTML;
+    createBtn.disabled = true;
+    createBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Creating...';
+
+    const createUrl = '/boards';
+
+    fetch(createUrl, {
+        method: 'POST',
+        headers: {
+          'X-Requested-With': 'XMLHttpRequest',
+          'Content-Type': 'application/json',
+          'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+        },
+        body: JSON.stringify({
+          card_title: title,
+          list_id: listId,
+          title: title,
+          due_date: dueDate || null,
+          description: description || null,
+          member_ids: memberIds || null
+        })
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          // Close modal
+          const modalInstance = bootstrap.Modal.getInstance(modal);
+          modalInstance.hide();
+
+          // Reload the page to show the new card
+          window.location.reload();
+        } else {
+          alert('Failed to create card: ' + (data.message || 'Unknown error'));
+        }
+      })
+      .catch(error => {
+        console.error('Error creating card:', error);
+        alert('Error creating card. Please try again.');
+      })
+      .finally(() => {
+        // Re-enable the create button
+        createBtn.disabled = false;
+        createBtn.innerHTML = originalText;
+      });
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    initializeMemberSelection();
+    initializeAttachment();
+  });
+</script>
