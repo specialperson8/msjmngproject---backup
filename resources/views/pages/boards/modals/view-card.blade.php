@@ -69,6 +69,39 @@
             </div>
             <div class="mb-4">
               <div class="d-flex justify-content-between align-items-center">
+                <label class="fw-bold mb-0">Attachments</label>
+                <div class="dropdown">
+                  <button type="button" class="btn btn-outline-primary btn-sm mt-3 dropdown-toggle" id="cardAttachmentsDropdownBtn" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="fas fa-paperclip me-1"></i> Add
+                  </button>
+                  <div class="dropdown-menu p-3 pb-0" aria-labelledby="cardAttachmentsDropdownBtn" style="width: 300px;" data-bs-auto-close="outside">
+                    <div class="mb-3">
+                      <h6 class="text-dark mb-2">Attach a file from your computer</h6>
+                      <input type="file" class="form-control" id="cardAttachmentInput">
+                    </div>
+                    <div class="mb-3">
+                      <h6 class="text-dark mb-2">Paste a link</h6>
+                      <input type="text" class="form-control" id="cardLinkInput" placeholder="Paste a new link">
+                    </div>
+                    <div class="mb-3">
+                      <h6 class="text-dark mb-2">Display text</h6>
+                      <input type="text" class="form-control" id="displayInput" placeholder="Text to display">
+                    </div>
+                    <div class="d-flex justify-content-end mt-3">
+                      <button type="button" class="btn btn-primary btn-sm">Insert</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div id="viewCardAttachmentsContainer">
+                <div class="text-center text-muted py-3">
+                  <p class="mb-0">No attachments added yet</p>
+                  <small>Click "Add" to attach files</small>
+                </div>
+              </div>
+            </div>
+            <div class="mb-4">
+              <div class="d-flex justify-content-between align-items-center">
                 <label class="fw-bold mb-0">Team Members</label>
                 <div class="dropdown">
                   <button type="button" class="btn btn-outline-primary btn-sm mt-3 dropdown-toggle" id="viewCardMembersDropdownBtn" data-bs-toggle="dropdown" aria-expanded="false">
@@ -79,13 +112,13 @@
                       <input type="text" class="form-control form-control" id="viewCardMemberSearch" placeholder="Search members">
                     </div>
                     <div class="mb-3">
-                      <h6 class="text-dark mb-2">Selected Members</h6>
+                      <h6 class="text-dark mb-2">Selected members</h6>
                       <div id="viewCardBoardMembers">
                         <p class="text-muted mb-0 text-center py-2">No members</p>
                       </div>
                     </div>
                     <div>
-                      <h6 class="text-dark mb-2">Available Board Members</h6>
+                      <h6 class="text-dark mb-2">Available board members</h6>
                       <div id="viewCardAvailableUsers">
                         <div class="text-center py-2">
                           <small class="text-muted">Loading members...</small>
@@ -95,31 +128,13 @@
                   </div>
                 </div>
               </div>
-              <div class="view-card-content-container">
-                <div id="viewCardMembersContainer">
-                  <div class="text-center text-muted py-3">
-                    <p class="mb-0">No members added yet</p>
-                    <small>Click "Add" to invite team members</small>
-                  </div>
+              <div id="viewCardMembersContainer">
+                <div class="text-center text-muted py-3">
+                  <p class="mb-0">No members added yet</p>
+                  <small>Click "Add" to invite team members</small>
                 </div>
               </div>
               <input type="hidden" id="viewCardSelectedMemberIds" name="view_card_member_ids" value="">
-            </div>
-            <div class="mb-4">
-              <div class="d-flex justify-content-between align-items-center">
-                <label class="fw-bold mb-0">Attachments</label>
-                <button type="button" class="btn btn-outline-primary btn-sm mt-3 view-card-action-btn" id="addAttachmentBtn">
-                  <i class="fas fa-paperclip me-1"></i> Add
-                </button>
-              </div>
-              <div class="view-card-content-container">
-                <div id="attachmentsContainer">
-                  <div class="text-center text-muted py-3">
-                    <p class="mb-0">No attachments added yet</p>
-                    <small>Click "Add" to attach files</small>
-                  </div>
-                </div>
-              </div>
             </div>
           </div>
 
@@ -313,16 +328,6 @@
     transition: all 0.3s ease-in-out;
   }
 
-  /* Modal dialog responsive height */
-  #viewCardModalDialog .modal-content {
-    max-height: 90vh;
-    overflow-y: auto;
-  }
-
-  #viewCardModalDialog .modal-body {
-    overflow-y: auto;
-  }
-
   /* Loading Overlay Styles - Covers entire modal */
   .loading-overlay {
     position: absolute;
@@ -369,7 +374,6 @@
   /* Ensure modal content is positioned for overlay */
   #viewCardModalContent {
     position: relative;
-    overflow: hidden;
   }
 </style>
 
