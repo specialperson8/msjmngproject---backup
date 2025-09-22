@@ -35,7 +35,7 @@
                   </h5>
                 </div>
                 <div class="dropdown-content pb-0 p-3">
-                  <div class="mb-3">
+                  <div class="attach-file-section mb-3">
                     <h6 class="dropdown-label text-dark mb-2">Attach a file from your computer</h6>
                     <input type="file" class="form-control" id="cardAttachmentInput">
                   </div>
@@ -153,7 +153,7 @@
   .dropdown-header .dropdown-title {
     font-size: 16px;
   }
-  
+
   .dropdown-label {
     font-size: 14px;
   }
@@ -234,15 +234,64 @@
 
   .remove-member-btn {
     background: none;
-    border: none;
     width: 32px;
     height: 32px;
+    border: none;
     border-radius: 6px;
     font-size: 30px;
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
+  }
+
+  .attachment-action-btn {
+    background: #f8f9fa;
+    width: 40px !important;
+    height: 32px !important;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .attachment-action-btn:hover {
+    background-color: #e2e6ea;
+  }
+
+  .attachment-header {
+    font-size: 14px;
+  }
+
+  .attachment-text {
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .attachment-text a {
+    max-width: 350px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    display: inline-block;
+    vertical-align: middle;
+  }
+
+  .attachment-link {
+    color: #0065d1;
+  }
+
+  .attachment-link:hover {
+    text-decoration: underline;
+  }
+
+  .attach-file-section {
+    border-bottom: 1px solid #dee2e6;
+    padding-bottom: 25px;
   }
 </style>
 
@@ -451,6 +500,119 @@
         e.stopPropagation();
       });
     }
+
+    // Store attachments in an array (scoped to modal)
+    let cardAttachments = [];
+
+    // Render attachments in the container
+    function renderCardAttachments() {
+      const attachmentsContainer = document.getElementById('attachmentsContainer');
+      if (!cardAttachments.length) {
+        attachmentsContainer.innerHTML = `
+          <div class="text-center text-muted py-3">
+            <p class="mb-0">No attachments added yet</p>
+            <small>Click \"Add\" to attach files or links</small>
+          </div>
+        `;
+        return;
+      }
+
+      // Split attachments into files and links
+      const fileAttachments = cardAttachments.filter(att => att.file);
+      const linkAttachments = cardAttachments.filter(att => att.link && !att.file);
+
+      let html = '';
+      if (fileAttachments.length) {
+        html += `<div class="mx-1"><h6 class="attachment-header">Files</h6></div>`;
+        html += fileAttachments.map((att, idx) => {
+          // Find the index in the main array for removal
+          const mainIdx = cardAttachments.indexOf(att);
+          return `
+            <div class="attachment-text d-flex align-items-center mb-1 p-2 rounded">
+              <span class="me-2"><i class="fas fa-file"></i></span> ${att.displayText || att.file.name}
+              <div class="attachment-dropdown ms-auto">
+                <button class="attachment-action-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                  <i class="fas fa-ellipsis-h"></i>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                  <li><a class="dropdown-item edit-attachment" href="#" data-idx="${mainIdx}">Edit</a></li>
+                  <li><a class="dropdown-item text-danger remove-attachment" href="#" data-idx="${mainIdx}">Remove</a></li>
+                </ul>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+      if (linkAttachments.length) {
+        html += `<div class="mb-2 mt-3"><h6 class="attachment-header">Links</h6></div>`;
+        html += linkAttachments.map((att, idx) => {
+          const mainIdx = cardAttachments.indexOf(att);
+          return `
+            <div class="attachment-text d-flex align-items-center mb-1 p-2 bg-light rounded">
+              <span class="me-2"><i class="fas fa-link"></i></span> <a class="attachment-link" href="${att.link}" target="_blank">${att.displayText || att.link}</a>
+              <div class="attachment-dropdown ms-auto">
+                <button class="attachment-action-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                  <i class="fas fa-ellipsis-h"></i>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                  <li><a class="dropdown-item edit-attachment" href="#" data-idx="${mainIdx}">Edit</a></li>
+                  <li><a class="dropdown-item text-danger remove-attachment" href="#" data-idx="${mainIdx}">Remove</a></li>
+                </ul>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+      attachmentsContainer.innerHTML = html;
+
+      // Add remove event listeners
+      attachmentsContainer.querySelectorAll('.remove-attachment').forEach(link => {
+        link.addEventListener('click', function(e) {
+          e.preventDefault();
+          const idx = parseInt(this.getAttribute('data-idx'));
+          cardAttachments.splice(idx, 1);
+          renderCardAttachments();
+        });
+      });
+    }
+
+    // Handle Insert button click
+    const insertBtn = dropdownMenu.querySelector('.btn-primary');
+    insertBtn.addEventListener('click', function() {
+      const fileInput = document.getElementById('cardAttachmentInput');
+      const linkInput = document.getElementById('cardLinkInput');
+      const displayInput = document.getElementById('displayInput');
+
+      const file = fileInput.files[0];
+      const link = linkInput.value.trim();
+      const displayText = displayInput.value.trim();
+
+      if (!file && !link) {
+        alert('Please select a file or enter a link.');
+        return;
+      }
+
+      cardAttachments.push({
+        file: file || null,
+        link: link || null,
+        displayText: displayText || null
+      });
+      renderCardAttachments();
+
+      // Reset fields
+      fileInput.value = '';
+      linkInput.value = '';
+      displayInput.value = '';
+    });
+
+    // Reset attachments when modal closes
+    document.getElementById('createCardModal').addEventListener('hidden.bs.modal', function() {
+      cardAttachments = [];
+      renderCardAttachments();
+    });
+
+    // Initial render
+    renderCardAttachments();
   }
 
   // Function to create a new card

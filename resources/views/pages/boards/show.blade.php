@@ -141,9 +141,9 @@
                                     Member
                                   </button>
                                   <ul class="dropdown-menu" aria-labelledby="roleDropdown" style="width: 320px;">
-                                    <li><a class="dropdown-item px-3 py-2" href="#" onclick="setReminder('15 minutes before')">Admin</a></li>
-                                    <li><a class="dropdown-item px-3 py-2" href="#" onclick="setReminder('None')">Member</a></li>
-                                    <li><a class="dropdown-item px-3 py-2 text-danger" href="#" onclick="setReminder('30 minutes before')">Remove from this board</a></li>
+                                    <li><a class="dropdown-item px-3 py-2" href="#" onclick="setRole('Admin')">Admin</a></li>
+                                    <li><a class="dropdown-item px-3 py-2" href="#" onclick="setRole('Member')">Member</a></li>
+                                    <li><a class="dropdown-item px-3 py-2 text-danger" href="#" onclick="removeFromBoard({{ $user['id'] }})">Remove from this board</a></li>
                                   </ul>
                                 </div>
                               </div>
