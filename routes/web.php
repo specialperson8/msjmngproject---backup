@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Route;
 
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\LoginController;
+use App\Http\Controllers\ArchivesController;
 
 Route::get('/', function () {
 	return redirect('/dashboard');
@@ -41,6 +42,11 @@ Route::group(['middleware' => 'auth'], function () {
 	
 	// Special route for notification mark as read
 	Route::post('/api/notifications/{id}/read', [\App\Http\Controllers\NotificationsController::class, 'markAsReadAPI'])->name('notifications.markAsRead');
+	Route::post('/notifications/mark-all-read', [App\Http\Controllers\NotificationsController::class, 'markAllAsRead'])
+    ->name('notifications.markAllRead');
+
+
+	Route::get('/archives/card/{id}', [ArchivesController::class, 'cardDetail']); //route view archived card
 	
 	Route::get('/{page}', [PageController::class, 'index'])->name(''); //route list
 	Route::post('/{page}', [PageController::class, 'index'])->name(''); //route store

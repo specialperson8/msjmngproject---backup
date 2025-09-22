@@ -68,7 +68,8 @@
                                                                 }
                                                             }
                                                         @endphp
-                                                        <div class="task-card" data-task-id="{{ $card->id }}">
+                                                        <div class="task-card" data-task-id="{{ $card->id }}"
+                                                            onclick="viewCard({{ $card->id }})">
                                                             <div
                                                                 class="task-card-border task-card-border-{{ $borderColor }}">
                                                             </div>
@@ -411,11 +412,83 @@
 
         // View card function (read-only)
         function viewCard(cardId) {
-            // You can implement card details modal here if needed
-            console.log('Viewing card:', cardId);
-            // For now, just show a simple modal or redirect
-            // This would be similar to the board view but read-only
-        }
+    document.getElementById('cardModalBody').innerHTML =
+        '<div class="text-center py-4"><i class="fas fa-spinner fa-spin fa-2x"></i></div>';
+    const modal = new bootstrap.Modal(document.getElementById('cardModal'));
+    modal.show();
+
+    fetch(`/archives/card/${cardId}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const card = data.card;
+
+                // Render comments
+                let commentsHtml = '';
+                if (card.comments && card.comments.length > 0) {
+                    commentsHtml = card.comments.map(c => `
+                        <div class="border rounded p-2 mb-2 bg-light">
+                            <div class="fw-bold">${c.user}</div>
+                            <div class="text-muted" style="font-size:12px;">${c.created_at}</div>
+                            <div>${c.content}</div>
+                        </div>
+                    `).join('');
+                } else {
+                    commentsHtml = `<em class="text-muted">No comments and activities</em>`;
+                }
+
+                // Render attachments
+                let attachmentsHtml = '';
+                if (card.attachments && card.attachments.length > 0) {
+                    attachmentsHtml = card.attachments.map(a => `
+                        <div class="d-flex align-items-center mb-2">
+                            <i class="fas fa-paperclip me-2"></i>
+                            <a href="${a.url}" target="_blank">${a.filename}</a>
+                            <small class="text-muted ms-2">(${a.created_at})</small>
+                        </div>
+                    `).join('');
+                } else {
+                    attachmentsHtml = `<em class="text-muted">No attachments</em>`;
+                }
+
+                // Render modal body
+                document.getElementById('cardModalBody').innerHTML = `
+                    <div class="row">
+                        <!-- Left: Card info -->
+                        <div class="col-md-8">
+                            <div class="mb-2">
+                                <span class="badge bg-secondary">${card.list_title ?? ''}</span>
+                            </div>
+                            <h5 class="mb-2">${card.title}</h5>
+                            <div class="mb-2 text-muted" style="font-size:13px;">
+                                <i class="fas fa-user me-1"></i> ${card.user_create}
+                            </div>
+                            ${card.due_date ? `<div class="mb-2"><i class="far fa-clock me-1"></i> ${card.due_date}</div>` : ''}
+                            <div class="mb-3">${card.description ?? '<em class="text-muted">No description</em>'}</div>
+                        </div>
+
+                        <!-- Right: Comments & Attachments -->
+                        <div class="col-md-4">
+                            <h6 class="fw-bold">Comments & Activities</h6>
+                            <div class="mb-3" style="max-height:200px; overflow-y:auto;">${commentsHtml}</div>
+                            
+                            <h6 class="fw-bold">Attachments</h6>
+                            <div>${attachmentsHtml}</div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                document.getElementById('cardModalBody').innerHTML =
+                    '<div class="text-danger">Failed to load card details.</div>';
+            }
+        })
+        .catch(() => {
+            document.getElementById('cardModalBody').innerHTML =
+                '<div class="text-danger">Error loading card details.</div>';
+        });
+}
+
+
 
         // Restore board function
         function restoreBoard(boardId) {

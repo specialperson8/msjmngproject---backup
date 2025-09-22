@@ -2,10 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
 use App\Models\Board;
 use App\Models\User;
-use App\Http\Controllers\NotificationsController;
+use Illuminate\Http\Request;
 
 class ArchivesController extends Controller
 {
@@ -68,7 +67,7 @@ class ArchivesController extends Controller
                 },
                 'lists.cards' => function ($query) {
                     $query->where('isactive', '1')->orderBy('position', 'asc');
-                }
+                },
             ])
             ->whereHas('users', function ($query) use ($userId) {
                 $query->where('user_id', $userId)
@@ -121,7 +120,7 @@ class ArchivesController extends Controller
 
         // Validate input
         $request->validate([
-            'board_id' => 'required|integer|exists:boards,id'
+            'board_id' => 'required|integer|exists:boards,id',
         ]);
 
         // Find the archived board and ensure user has access
@@ -135,14 +134,14 @@ class ArchivesController extends Controller
         // Restore the board
         $board->update([
             'isactive' => '1',
-            'user_update' => $currentUsername
+            'user_update' => $currentUsername,
         ]);
 
         // Create notification for board restore
         NotificationsController::createNotification(
             $userId,
             'board_restored',
-            'You restored board "' . $board->title . '"',
+            'You restored board "'.$board->title.'"',
             $board->id
         );
 
@@ -151,10 +150,51 @@ class ArchivesController extends Controller
             'message' => 'Board restored successfully',
             'board' => [
                 'id' => $board->id,
-                'title' => $board->title
-            ]
+                'title' => $board->title,
+            ],
         ]);
     }
+
+    public function cardDetail($id)
+{
+    $card = \App\Models\Card::with(['list', 'comments.user', 'attachments'])->find($id);
+
+    if (! $card) {
+        return response()->json(['success' => false, 'message' => 'Card not found']);
+    }
+
+    return response()->json([
+        'success' => true,
+        'card' => [
+            'id' => $card->id,
+            'title' => $card->title,
+            'description' => $card->description,
+            'user_create' => $card->user_create,
+            'due_date' => $card->due_date ? \Carbon\Carbon::parse($card->due_date)->format('d M Y') : null,
+            'list_title' => $card->list->title ?? null,
+            'comments' => $card->comments->map(function ($c) {
+                return [
+                    'id' => $c->id,
+                    'user' => $c->user->fullname ?? $c->user->username,
+                    'content' => $c->content,
+                    'created_at' => $c->created_at->diffForHumans(),
+                ];
+            }),
+            'attachments' => $card->attachments->map(function ($a) {
+                return [
+                    'id' => $a->id,
+                    'filename' => $a->filename,
+                    'url' => asset('storage/' . $a->path),
+                    'created_at' => $a->created_at->diffForHumans(),
+                ];
+            }),
+            'comments_count' => $card->comments->count(),
+            'attachments_count' => $card->attachments->count(),
+        ],
+    ]);
+}
+
+
 
     /**
      * Permanently delete an archived board
@@ -169,7 +209,7 @@ class ArchivesController extends Controller
 
         // Validate input
         $request->validate([
-            'board_id' => 'required|integer|exists:boards,id'
+            'board_id' => 'required|integer|exists:boards,id',
         ]);
 
         // Find the archived board and ensure user has access
@@ -187,10 +227,10 @@ class ArchivesController extends Controller
             ->wherePivot('isactive', '1')
             ->exists();
 
-        if (!$isAdmin) {
+        if (! $isAdmin) {
             return response()->json([
                 'success' => false,
-                'message' => 'Only board admins can permanently delete boards'
+                'message' => 'Only board admins can permanently delete boards',
             ], 403);
         }
 
@@ -201,7 +241,7 @@ class ArchivesController extends Controller
         NotificationsController::createNotification(
             $userId,
             'board_deleted',
-            'You permanently deleted board "' . $boardTitle . '"',
+            'You permanently deleted board "'.$boardTitle.'"',
             null // Board ID will be null since board is being deleted
         );
 
@@ -210,8 +250,8 @@ class ArchivesController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Board "' . $boardTitle . '" permanently deleted',
-            'board_id' => $boardId
+            'message' => 'Board "'.$boardTitle.'" permanently deleted',
+            'board_id' => $boardId,
         ]);
     }
 }
