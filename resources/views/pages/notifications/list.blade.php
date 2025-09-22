@@ -14,26 +14,33 @@
                     <div class="card-header pb-0">
                         <div class="d-flex justify-content-between align-items-center">
                             <h6>Notifications</h6>
-                            <div class="dropdown">
-                                <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button"
-                                    id="filterDropdown" data-bs-toggle="dropdown" aria-expanded="false">
-                                    <i class="fas fa-filter"></i>
+                            <div class="d-flex align-items-center gap-2">
+                                {{-- Tombol Mark All as Read --}}
+                                <button id="markAllReadBtn" class="btn btn-sm btn-outline-primary">
+                                    <i class="fas fa-check-double me-1"></i> Mark All as Read
                                 </button>
-                                <ul class="dropdown-menu" aria-labelledby="filterDropdown">
-                                    <li><a class="dropdown-item filter-option" href="#" data-filter="all">All
-                                            Notifications</a></li>
-                                    <li><a class="dropdown-item filter-option" href="#" data-filter="unread">Unread
-                                            Only</a></li>
-                                    <li><a class="dropdown-item filter-option" href="#" data-filter="read">Read
-                                            Only</a></li>
-                                    <li>
-                                        <hr class="dropdown-divider">
-                                    </li>
-                                    <li><a class="dropdown-item filter-option" href="#" data-filter="card">Card
-                                            Activities</a></li>
-                                    <li><a class="dropdown-item filter-option" href="#" data-filter="board">Board
-                                            Activities</a></li>
-                                </ul>
+                                <div class="dropdown">
+                                    <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button"
+                                        id="filterDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                                        <i class="fas fa-filter"></i>
+                                    </button>
+                                    <ul class="dropdown-menu" aria-labelledby="filterDropdown">
+                                        <li><a class="dropdown-item filter-option" href="#" data-filter="all">All
+                                                Notifications</a></li>
+                                        <li><a class="dropdown-item filter-option" href="#"
+                                                data-filter="unread">Unread
+                                                Only</a></li>
+                                        <li><a class="dropdown-item filter-option" href="#" data-filter="read">Read
+                                                Only</a></li>
+                                        <li>
+                                            <hr class="dropdown-divider">
+                                        </li>
+                                        <li><a class="dropdown-item filter-option" href="#" data-filter="card">Card
+                                                Activities</a></li>
+                                        <li><a class="dropdown-item filter-option" href="#" data-filter="board">Board
+                                                Activities</a></li>
+                                    </ul>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -655,6 +662,38 @@
 
 @push('js')
     <script>
+        document.getElementById('markAllReadBtn').addEventListener('click', function() {
+            fetch("{{ route('notifications.markAllRead') }}", {
+                    method: "POST",
+                    headers: {
+                        "X-CSRF-TOKEN": "{{ csrf_token() }}",
+                        "Accept": "application/json"
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        // Semua notifikasi ditandai sebagai read di UI
+                        document.querySelectorAll('.notification-item').forEach(el => {
+                            el.classList.remove('bg-light'); // hapus highlight unread
+                            el.classList.add('bg-white'); // tampilkan sebagai read
+                        });
+
+                        // Reset badge counter
+                        const badge = document.getElementById('notifBadge');
+                        if (badge) badge.textContent = "0";
+
+                        // Tampilkan alert sukses
+                        showGlobalAlert('Semua notifikasi sudah dibaca', 'success');
+                    }
+                })
+                .catch(() => {
+                    // Tampilkan alert error
+                    showGlobalAlert('Terjadi error saat mark all as read', 'danger');
+                });
+        });
+
+
         document.addEventListener('DOMContentLoaded', function() {
             let currentFilter = 'all';
 
