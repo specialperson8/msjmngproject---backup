@@ -24,11 +24,11 @@
         <div class="mb-4">
           <div class="d-flex justify-content-between align-items-center">
             <label class="fw-bold mb-0">Attachments</label>
-            <div class="dropdown">
+            <div class="attachment-dropdown">
               <button type="button" class="btn btn-outline-primary btn-sm mt-3 dropdown-toggle" id="cardAttachmentsDropdownBtn" data-bs-toggle="dropdown" aria-expanded="false">
                 <i class="fas fa-paperclip me-1"></i> Add
               </button>
-              <div class="dropdown-menu p-3 pb-0" aria-labelledby="cardAttachmentsDropdownBtn" style="width: 300px;" data-bs-auto-close="outside">
+              <div class="dropdown-menu p-3 pb-0" aria-labelledby="cardAttachmentsDropdownBtn" style="width: 350px;" data-bs-auto-close="outside">
                 <div class="mb-3">
                   <h6 class="text-dark mb-2">Attach a file from your computer</h6>
                   <input type="file" class="form-control" id="cardAttachmentInput">
@@ -57,11 +57,11 @@
         <div class="mb-4">
           <div class="d-flex justify-content-between align-items-center">
             <label class="fw-bold mb-0">Team Members</label>
-            <div class="dropdown">
+            <div class="member-dropdown">
               <button type="button" class="btn btn-outline-primary btn-sm mt-3 dropdown-toggle" id="cardMembersDropdownBtn" data-bs-toggle="dropdown" aria-expanded="false">
                 <i class="fas fa-user-plus me-1"></i> Add
               </button>
-              <div class="dropdown-menu p-3" aria-labelledby="cardMembersDropdownBtn" style="width: 300px;" data-bs-auto-close="outside">
+              <div class="dropdown-menu p-3" aria-labelledby="cardMembersDropdownBtn" style="width: 350px;" data-bs-auto-close="outside">
                 <div class="mb-3">
                   <input type="text" class="form-control form-control" id="cardMemberSearch" placeholder="Search members">
                 </div>
@@ -112,7 +112,15 @@
     border-radius: 6px;
   }
 
-  /* Member Dropdown Styles */
+  /* Dropdown Styles */
+  #createCardModal .dropdown-toggle {
+    width: 112px;
+  }
+
+  #createCardModal .dropdown-toggle::after {
+    display: none !important;
+  }
+
   .dropdown-menu {
     border: 1px solid #dee2e6;
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
@@ -122,10 +130,6 @@
   /* Ensure dropdown works within modal */
   .modal .dropdown-menu {
     z-index: 1060;
-  }
-
-  .dropdown-toggle::after {
-    margin-left: 0.5em;
   }
 
   .user-item {

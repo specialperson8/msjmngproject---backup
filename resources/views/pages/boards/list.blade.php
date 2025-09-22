@@ -4,7 +4,7 @@
   @include('layouts.navbars.auth.topnav', ['title' => ''])
   @include('components.search')
   <div class="container-fluid py-4">
-    
+
     {{-- FIXME: Implementasi masih salah. Kayake perlu ganti database --}}
     {{-- Recently Viewed Section --}}
     @if (isset($recently_viewed) && $recently_viewed->count() > 0)
@@ -169,11 +169,11 @@
             <div class="mb-4">
               <div class="d-flex justify-content-between align-items-center">
                 <label class="fw-bold mb-0">Team Members</label>
-                <div class="dropdown">
+                <div class="member-dropdown">
                   <button type="button" class="btn btn-outline-primary btn-sm mt-3 dropdown-toggle" id="membersDropdownBtn" data-bs-toggle="dropdown" aria-expanded="false">
                     <i class="fas fa-user-plus me-1"></i> Add
                   </button>
-                  <div class="dropdown-menu p-3" aria-labelledby="membersDropdownBtn" style="width: 300px;" data-bs-auto-close="outside">
+                  <div class="dropdown-menu p-3" aria-labelledby="membersDropdownBtn" style="width: 350px;" data-bs-auto-close="outside">
                     <div class="mb-3">
                       <input type="text" class="form-control form-control" id="memberSearch" placeholder="Search members">
                     </div>
@@ -391,6 +391,14 @@
     }
 
     /* Dropdown Menu */
+    #createBoardModal .dropdown-toggle {
+      width: 112px;
+    }
+
+    #createBoardModal .dropdown-toggle::after {
+      display: none !important;
+    }
+
     .dropdown-menu {
       border: 1px solid rgba(0, 0, 0, 0.1);
       border-radius: 8px;
@@ -471,6 +479,7 @@
       font-weight: 600;
       color: #333;
     }
+
     .selected-member-item {
       display: inline-flex;
       align-items: center;

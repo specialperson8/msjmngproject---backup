@@ -70,11 +70,11 @@
             <div class="mb-4">
               <div class="d-flex justify-content-between align-items-center">
                 <label class="fw-bold mb-0">Attachments</label>
-                <div class="dropdown">
+                <div class="attachment-dropdown">
                   <button type="button" class="btn btn-outline-primary btn-sm mt-3 dropdown-toggle" id="cardAttachmentsDropdownBtn" data-bs-toggle="dropdown" aria-expanded="false">
                     <i class="fas fa-paperclip me-1"></i> Add
                   </button>
-                  <div class="dropdown-menu p-3 pb-0" aria-labelledby="cardAttachmentsDropdownBtn" style="width: 300px;" data-bs-auto-close="outside">
+                  <div class="dropdown-menu p-3 pb-0" aria-labelledby="cardAttachmentsDropdownBtn" style="width: 350px;" data-bs-auto-close="outside">
                     <div class="mb-3">
                       <h6 class="text-dark mb-2">Attach a file from your computer</h6>
                       <input type="file" class="form-control" id="cardAttachmentInput">
@@ -103,11 +103,11 @@
             <div class="mb-4">
               <div class="d-flex justify-content-between align-items-center">
                 <label class="fw-bold mb-0">Team Members</label>
-                <div class="dropdown">
+                <div class="member-dropdown">
                   <button type="button" class="btn btn-outline-primary btn-sm mt-3 dropdown-toggle" id="viewCardMembersDropdownBtn" data-bs-toggle="dropdown" aria-expanded="false">
                     <i class="fas fa-user-plus me-1"></i> Add
                   </button>
-                  <div class="dropdown-menu p-3" aria-labelledby="viewCardMembersDropdownBtn" style="width: 300px;" data-bs-auto-close="outside">
+                  <div class="dropdown-menu p-3" aria-labelledby="viewCardMembersDropdownBtn" style="width: 350px;" data-bs-auto-close="outside">
                     <div class="mb-3">
                       <input type="text" class="form-control form-control" id="viewCardMemberSearch" placeholder="Search members">
                     </div>
@@ -342,7 +342,7 @@
     transition: opacity 0.3s ease;
   }
 
-  #cardModalContent.content-loading {
+  #cardModalContent .content-loading {
     opacity: 01;
     pointer-events: none;
   }
@@ -350,6 +350,14 @@
   /* Ensure modal content is positioned for overlay */
   #viewCardModalContent {
     position: relative;
+  }
+
+  #viewCardModal .dropdown-toggle {
+    width: 112px;
+  }
+
+  #viewCardModal .dropdown-toggle::after {
+    display: none !important;
   }
 </style>
 

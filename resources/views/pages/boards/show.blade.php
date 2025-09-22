@@ -12,15 +12,141 @@
               <h6 class="board-title-display">{{ $board->title }}</h6>
               <input type="text" class="d-none board-title-input" value="{{ $board->title }}" data-board-id="{{ $board->id }}" onblur="updateBoardTitle(this)" onkeydown="handleBoardTitleKeydown(event, this)">
               <div class="action-buttons">
-                <button class="action-btn" title="Archive">
-                  <i class="fas fa-archive"></i>
-                </button>
-                <button class="action-btn" title="Filter">
-                  <i class="fas fa-filter"></i>
-                </button>
-                <button class="action-btn" title="Members">
-                  <i class="fas fa-users"></i>
-                </button>
+                <div class="archive-dropdown">
+                  <button type="button" class="action-btn dropdown-toggle" title="Archive" id="archiveDropdownBtn" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="fas fa-archive"></i>
+                  </button>
+                  <div class="dropdown-menu p-3 pb-0" aria-labelledby="archiveDropdownBtn" style="width: 350px;" data-bs-auto-close="outside">
+                    <div class="archived-card-menu">
+                      <div class="d-flex mb-3">
+                        <input type="text" class="form-control form-control" id="archiveSearch" placeholder="Search archive..">
+                        <button type="button" class="btn btn-primary btn-sm ms-2 mt-3 px-3 py-2 flex-shrink-0">Switch to lists</button>
+                      </div>
+                      <div class="mb-3">
+                        <div class="archived-card" data-task-id="" data-list-id="">
+                          <div class="archived-card-content">
+                            <div class="task-user">GEMBONG</div>
+                            <div class="task-title">Membuat PO untuk produksi</div>
+                            <div class="archived-icon">
+                              <i class="fas fa-archive"></i><small class="ms-2">Archived</small>
+                            </div>
+                          </div>
+                        </div>
+                        <div class="d-flex">
+                          <button class="archived-action-link me-2">Restore</button>
+                          <button class="archived-action-link">Delete</button>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="archived-list-menu d-none">
+                      <div class="d-flex mb-3">
+                        <input type="text" class="form-control form-control" id="archiveSearch" placeholder="Search archive..">
+                        <button type="button" class="btn btn-primary btn-sm ms-2 mt-3 px-3 py-2 flex-shrink-0">Switch to cards</button>
+                      </div>
+                      <div class="mb-3">
+                        <div class="archived-list" data-task-id="" data-list-id="">
+                          <div class="archived-list-content d-flex justify-content-between">
+                            <div class="list-title">To Do</div>
+                            <div class="d-flex">
+                              <button class="btn btn-outline-primary btn-sm ms-2 mt-3 px-3 py-2 flex-shrink-0"><i class="fas fa-redo me-2"></i>Restore</button>
+                              <button class="btn btn-outline-danger btn-sm ms-2 mt-3 px-3 py-2 flex-shrink-0"><i class="fas fa-trash"></i></button>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="filter-dropdown">
+                  <button type="button" class="action-btn dropdown-toggle" title="Filter" id="filterDropdownBtn" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="fas fa-filter"></i>
+                  </button>
+                  <div class="dropdown-menu p-3 pb-0" aria-labelledby="filterDropdownBtn" style="width: 400px;" data-bs-auto-close="outside">
+                    <div class="mb-3">
+                      <h6 class="text-dark mb-2">Keyword</h6>
+                      <input type="text" class="form-control form-control" id="filterSearch" placeholder="Enter a keyword..">
+                    </div>
+                    <div class="mb-3">
+                      <h6 class="text-dark mb-2">Due Date</h6>
+                      <div class="custom-control custom-checkbox">
+                        <input class="custom-control-input" id="dueNextDay" type="checkbox">
+                        <label class="custom-control-label" for="dueNextDay"><i class="far fa-clock me-2"></i>Due in next day</label>
+                      </div>
+                      <div class="custom-control custom-checkbox">
+                        <input class="custom-control-input" id="dueNextWeek" type="checkbox">
+                        <label class="custom-control-label" for="dueNextWeek"><i class="far fa-clock me-2"></i>Due in next week</label>
+                      </div>
+                      <div class="custom-control custom-checkbox">
+                        <input class="custom-control-input" id="dueNextMonth" type="checkbox">
+                        <label class="custom-control-label" for="dueNextMonth"><i class="far fa-clock me-2"></i>Due in next month</label>
+                      </div>
+                    </div>
+                    <div class="mb-3">
+                      <h6 class="text-dark mb-2">Label</h6>
+                      <div class="custom-control custom-checkbox">
+                        <input class="custom-control-input" id="labelUrgent" type="checkbox">
+                        <label class="custom-control-label" for="labelUrgent">
+                          <i class="far fa-clock me-2"></i>
+                          <span class="label-chip label-chip-urgent text-center">Urgent</span>
+                        </label>
+                      </div>
+                      <div class="custom-control custom-checkbox">
+                        <input class="custom-control-input" id="labelImportant" type="checkbox">
+                        <label class="custom-control-label" for="labelImportant">
+                          <i class="far fa-clock me-2"></i>
+                          <span class="label-chip label-chip-normal text-center">Normal</span>
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="member-dropdown">
+                  <button type="button" class="action-btn dropdown-toggle" title="Members" id="membersDropdownBtn" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="fas fa-users"></i>
+                  </button>
+                  <div class="dropdown-menu p-3" aria-labelledby="membersDropdownBtn" style="width: 400px;" data-bs-auto-close="outside">
+                    <div class="mb-3">
+                      <input type="text" class="form-control form-control" id="memberSearch" placeholder="Search members">
+                    </div>
+                    <div class="mb-3">
+                      <h6 class="text-dark mb-2">Selected Members</h6>
+                      <div class="mb-2" id="boardMembers">
+                        @if (isset($board_users) && count($board_users) > 0)
+                          @foreach ($board_users as $user)
+                            <div class="user-item" data-user-id="{{ $user['id'] }}">
+                              <img src="{{ $user['image'] }}" alt="{{ $user['name'] }}" class="user-avatar">
+                              <div class="user-info flex-grow-1">
+                                <h6>{{ $user['name'] }}</h6>
+                              </div>
+                              <div class="role-dropdown">
+                                <button class="btn btn-outline-primary btn-sm m-0 px-3 py-2 dropdown-toggle" type="button" id="roleDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                                  Member
+                                </button>
+                                <ul class="dropdown-menu" aria-labelledby="roleDropdown" style="width: 320px;">
+                                  <li><a class="dropdown-item px-3 py-2" href="#" onclick="setReminder('15 minutes before')">Admin</a></li>
+                                  <li><a class="dropdown-item px-3 py-2" href="#" onclick="setReminder('None')">Member</a></li>
+                                  <li><a class="dropdown-item px-3 py-2 text-danger" href="#" onclick="setReminder('30 minutes before')">Remove from this board</a></li>
+                                </ul>
+                              </div>
+                            </div>
+                          @endforeach
+                        @else
+                          <div class="text-center py-2">
+                            <p class="text-muted">No more users available</p>
+                          </div>
+                        @endif
+                      </div>
+                      <div>
+                        <h6 class="text-dark mb-2">Available Users</h6>
+                        <div id="availableUsers" style="max-height: 200px; overflow-y: auto;">
+                          <div class="text-center py-2">
+                            <p class="text-muted">No more users available</p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -190,6 +316,15 @@
     .action-btn:hover {
       background: #e9ecef;
       transition: all 0.2s ease;
+    }
+
+    .action-btn.dropdown-toggle::after {
+      display: none !important;
+    }
+
+    .action-btn.dropdown-open,
+    .action-btn.dropdown-open:hover {
+      background: #e9ecef;
     }
 
     /* Semi-transparent Scrollbar - Enhanced for Full Width */
@@ -541,6 +676,77 @@
     .kanban-column.sortable-chosen {
       height: fit-content;
       min-height: unset;
+    }
+
+    /* Archived Card Styles */
+    .archived-card {
+      background: #f8f9fa;
+      border-radius: 8px;
+      overflow: hidden;
+      margin-bottom: 4px;
+      cursor: pointer;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      position: relative;
+      order: 1;
+    }
+
+    .archived-card:hover {
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+      transition: all 0.2s ease;
+    }
+
+    .archived-card-content {
+      padding: 16px;
+    }
+
+    .archived-action-link {
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 0;
+      font-size: 14px;
+      margin-bottom: 10px;
+    }
+
+    .archived-action-link:hover {
+      color: #0056b3;
+      text-decoration: underline;
+    }
+
+    .archived-list {
+      border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+      padding-bottom: 10px;
+    }
+
+    .filter-dropdown .custom-control-label {
+      font-size: 14px;
+      font-weight: normal;
+    }
+
+    .label-chip {
+      display: inline-block;
+      padding: 2px 12px;
+      border-radius: 12px;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      margin-left: 4px;
+      width: 120px;
+    }
+
+    .label-chip-urgent {
+      background: #ff4d4f;
+    }
+
+    .label-chip-normal {
+      background: #1890ff;
+    }
+
+    .user-role-select {
+      cursor: pointer;
+      width: 100px;
+      font-size: 13px;
+      padding: 2px 16px;
     }
   </style>
 @endpush
@@ -933,11 +1139,6 @@
         });
     }
 
-    // Initialize sortable when page loads and after DOM changes
-    document.addEventListener('DOMContentLoaded', function() {
-      initializeSortable();
-    });
-
     // Inline edit for list title: toggle between <p> and <input>
     document.addEventListener('DOMContentLoaded', function() {
       document.querySelectorAll('.kanban-column').forEach(function(column) {
@@ -1163,5 +1364,57 @@
         initializeSortable();
       }, 100);
     }
+
+    // Archive dropdown logic
+    function archiveDropdown() {
+
+      // Prevent dropdown from closing on inner click
+      const dropdownMenu = document.querySelector('#archiveDropdownBtn + .dropdown-menu');
+      if (dropdownMenu) {
+        dropdownMenu.addEventListener('click', function(e) {
+          e.stopPropagation();
+        });
+      }
+
+      // TODO: tulis JS disini
+
+    }
+
+    // Filter dropdown logic
+    function filterDropdown() {
+
+      // Prevent dropdown from closing on inner click
+      const filterMenu = document.querySelector('#filterDropdownBtn + .dropdown-menu');
+      if (filterMenu) {
+        filterMenu.addEventListener('click', function(e) {
+          e.stopPropagation();
+        });
+      }
+
+      // TODO: tulis JS disini
+
+    }
+
+    // Board member dropdown logic
+    function memberDropdown() {
+
+      // Prevent dropdown from closing on inner click
+      const memberMenu = document.querySelector('#membersDropdownBtn + .dropdown-menu');
+      if (memberMenu) {
+        memberMenu.addEventListener('click', function(e) {
+          e.stopPropagation();
+        });
+      }
+
+      // TODO: tulis JS disini
+
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+      initializeSortable();
+      archiveDropdown();
+      filterDropdown();
+      memberDropdown();
+    });
   </script>
 @endpush

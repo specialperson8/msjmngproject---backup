@@ -181,6 +181,25 @@ class BoardsController extends Controller
       ];
     });
 
+    $boardMembers = User::select('id', 'username', 'firstname', 'lastname', 'email', 'image')
+      ->whereHas('boards', function ($query) use ($id) {
+        $query->where('board_id', $id)
+          ->where('board_user.isactive', '1');
+      })
+      ->where('username', '!=', $currentUsername) // Exclude current user
+      ->orderBy('firstname', 'asc')
+      ->get();
+
+      $data['board_users'] = $boardMembers->map(function ($userItem) {
+      return [
+        'id' => $userItem->id,
+        'username' => $userItem->username,
+        'name' => $userItem->firstname . ' ' . $userItem->lastname,
+        'email' => $userItem->email,
+        'image' => $userItem->image ? asset('storage/' . $userItem->image) : asset('assets/img/team-2.jpg'), // Default avatar if no image
+      ];
+    });
+
     return view($data['url'], $data);
   }
 
@@ -1075,7 +1094,7 @@ class BoardsController extends Controller
   }
 
   /**
-   * Fetch available board members for card member selection
+   * Fetch available board members
    */
   public function getBoardUsers($data)
   {
