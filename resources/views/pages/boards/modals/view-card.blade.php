@@ -74,21 +74,28 @@
                   <button type="button" class="btn btn-outline-primary btn-sm mt-3 dropdown-toggle" id="cardAttachmentsDropdownBtn" data-bs-toggle="dropdown" aria-expanded="false">
                     <i class="fas fa-paperclip me-1"></i> Add
                   </button>
-                  <div class="dropdown-menu p-3 pb-0" aria-labelledby="cardAttachmentsDropdownBtn" style="width: 350px;" data-bs-auto-close="outside">
-                    <div class="mb-3">
-                      <h6 class="text-dark mb-2">Attach a file from your computer</h6>
-                      <input type="file" class="form-control" id="cardAttachmentInput">
+                  <div class="dropdown-menu py-0" aria-labelledby="cardAttachmentsDropdownBtn" style="width: 350px;" data-bs-auto-close="outside">
+                    <div class="dropdown-header text-center">
+                      <h5 class="dropdown-title fw-bold mt-2">
+                        Attachment
+                      </h5>
                     </div>
-                    <div class="mb-3">
-                      <h6 class="text-dark mb-2">Paste a link</h6>
-                      <input type="text" class="form-control" id="cardLinkInput" placeholder="Paste a new link">
-                    </div>
-                    <div class="mb-3">
-                      <h6 class="text-dark mb-2">Display text</h6>
-                      <input type="text" class="form-control" id="displayInput" placeholder="Text to display">
-                    </div>
-                    <div class="d-flex justify-content-end mt-3">
-                      <button type="button" class="btn btn-primary btn-sm">Insert</button>
+                    <div class="dropdown-content p-3 pb-0">
+                      <div class="mb-3">
+                        <h6 class="dropdown-label text-dark mb-2">Attach a file from your computer</h6>
+                        <input type="file" class="form-control" id="cardAttachmentInput">
+                      </div>
+                      <div class="mb-3">
+                        <h6 class="dropdown-label text-dark mb-2">Paste a link</h6>
+                        <input type="text" class="form-control" id="cardLinkInput" placeholder="Paste a new link">
+                      </div>
+                      <div class="mb-3">
+                        <h6 class="dropdown-label text-dark mb-2">Display text <small>(optional)</small></h6>
+                        <input type="text" class="form-control" id="displayInput" placeholder="Text to display">
+                      </div>
+                      <div class="d-flex justify-content-end mt-3">
+                        <button type="button" class="btn btn-primary btn-sm">Insert</button>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -107,21 +114,26 @@
                   <button type="button" class="btn btn-outline-primary btn-sm mt-3 dropdown-toggle" id="viewCardMembersDropdownBtn" data-bs-toggle="dropdown" aria-expanded="false">
                     <i class="fas fa-user-plus me-1"></i> Add
                   </button>
-                  <div class="dropdown-menu p-3" aria-labelledby="viewCardMembersDropdownBtn" style="width: 350px;" data-bs-auto-close="outside">
-                    <div class="mb-3">
-                      <input type="text" class="form-control form-control" id="viewCardMemberSearch" placeholder="Search members">
+                  <div class="dropdown-menu py-0" aria-labelledby="viewCardMembersDropdownBtn" style="width: 350px;" data-bs-auto-close="outside">
+                    <div class="dropdown-header text-center">
+                      <h5 class="dropdown-title fw-bold mt-2">
+                        Member
+                      </h5>
                     </div>
-                    <div class="mb-3">
-                      <h6 class="text-dark mb-2">Selected members</h6>
-                      <div id="viewCardBoardMembers">
-                        <p class="text-muted mb-0 text-center py-2">No members</p>
+                    <div class="dropdown-content p-3">
+                      <div class="mb-3">
+                        <input type="text" class="form-control form-control" id="viewCardMemberSearch" placeholder="Search members">
                       </div>
-                    </div>
-                    <div>
-                      <h6 class="text-dark mb-2">Available board members</h6>
-                      <div id="viewCardAvailableUsers">
-                        <div class="text-center py-2">
-                          <small class="text-muted">Loading members...</small>
+                      <div class="mb-3">
+                        <h6 class="dropdown-label text-dark mb-2">Selected members</h6>
+                        <div id="viewCardBoardMembers">
+                          <p class="dropdown-label text-muted mb-0 text-center py-2">No members</p>
+                        </div>
+                      </div>
+                      <div>
+                        <h6 class="dropdown-label  text-dark mb-2">Available board members</h6>
+                        <div id="viewCardAvailableUsers">
+                          <p class="dropdown-label text-center py-2 text-muted">Loading members...</p>
                         </div>
                       </div>
                     </div>
@@ -358,6 +370,26 @@
   #viewCardModal .dropdown-toggle::after {
     display: none !important;
   }
+
+  .dropdown-header {
+    border-bottom: 1px solid #dee2e6;
+    border-top-left-radius: 8px;
+    border-top-right-radius: 8px;
+  }
+
+  .dropdown-header .dropdown-title {
+    font-size: 16px;
+  }
+
+  .dropdown-label {
+    font-size: 14px;
+  }
+
+  .dropdown-label small {
+    font-weight: normal;
+    color: #6c757d;
+    font-size: 12px;
+  }
 </style>
 
 <script>
@@ -539,7 +571,7 @@
       );
 
       if (unselectedUsers.length === 0) {
-        container.innerHTML = '<p class="text-muted text-center py-2">No more users available</p>';
+        container.innerHTML = '<p class="dropdown-label text-muted text-center py-2">No more users available</p>';
         return;
       }
 
@@ -585,7 +617,7 @@
               <small>Click "Add" to invite team members</small>
             </div>
           `;
-        boardMembersContainer.innerHTML = '<p class="text-muted mb-0 text-center py-2">No members</p>';
+        boardMembersContainer.innerHTML = '<p class="dropdown-label text-center py-2 text-muted mb-0">No members</p>';
         return;
       }
 
@@ -610,29 +642,6 @@
         `).join('');
 
       boardMembersContainer.innerHTML = boardMemberItems;
-
-      // Add click handlers for entire member item in dropdown
-      boardMembersContainer.querySelectorAll('.selected-member-dropdown-item').forEach(item => {
-        item.addEventListener('click', function(e) {
-          const userId = parseInt(this.dataset.userId);
-          viewCardSelectedMembers = viewCardSelectedMembers.filter(member => member.id !== userId);
-          renderViewCardAvailableUsers();
-          renderViewCardSelectedMembers();
-          updateViewCardMemberHiddenInput();
-        });
-      });
-
-      // Keep the remove button handlers for backwards compatibility
-      container.querySelectorAll('.remove-member-btn').forEach(btn => {
-        btn.addEventListener('click', function(e) {
-          e.stopPropagation();
-          const userId = parseInt(this.dataset.userId);
-          viewCardSelectedMembers = viewCardSelectedMembers.filter(member => member.id !== userId);
-          renderViewCardAvailableUsers();
-          renderViewCardSelectedMembers();
-          updateViewCardMemberHiddenInput();
-        });
-      });
 
       boardMembersContainer.querySelectorAll('.remove-member-btn').forEach(btn => {
         btn.addEventListener('click', function(e) {

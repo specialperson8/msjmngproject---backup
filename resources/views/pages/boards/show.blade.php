@@ -16,8 +16,13 @@
                   <button type="button" class="action-btn dropdown-toggle" title="Archive" id="archiveDropdownBtn" data-bs-toggle="dropdown" aria-expanded="false">
                     <i class="fas fa-archive"></i>
                   </button>
-                  <div class="dropdown-menu p-3 pb-0" aria-labelledby="archiveDropdownBtn" style="width: 350px;" data-bs-auto-close="outside">
-                    <div class="archived-card-menu">
+                  <div class="dropdown-menu py-0" aria-labelledby="archiveDropdownBtn" style="width: 350px;" data-bs-auto-close="outside">
+                    <div class="dropdown-header text-center">
+                      <h5 class="dropdown-title fw-bold mt-2">
+                        Archive
+                      </h5>
+                    </div>
+                    <div class="dropdown-content p-3 pb-0">
                       <div class="d-flex mb-3">
                         <input type="text" class="form-control form-control" id="archiveSearch" placeholder="Search archive..">
                         <button type="button" class="btn btn-primary btn-sm ms-2 mt-3 px-3 py-2 flex-shrink-0">Switch to lists</button>
@@ -61,41 +66,48 @@
                   <button type="button" class="action-btn dropdown-toggle" title="Filter" id="filterDropdownBtn" data-bs-toggle="dropdown" aria-expanded="false">
                     <i class="fas fa-filter"></i>
                   </button>
-                  <div class="dropdown-menu p-3 pb-0" aria-labelledby="filterDropdownBtn" style="width: 400px;" data-bs-auto-close="outside">
-                    <div class="mb-3">
-                      <h6 class="text-dark mb-2">Keyword</h6>
-                      <input type="text" class="form-control form-control" id="filterSearch" placeholder="Enter a keyword..">
+                  <div class="dropdown-menu py-0" aria-labelledby="filterDropdownBtn" style="width: 400px;" data-bs-auto-close="outside">
+                    <div class="dropdown-header text-center">
+                      <h5 class="dropdown-title fw-bold mt-2">
+                        Filter
+                      </h5>
                     </div>
-                    <div class="mb-3">
-                      <h6 class="text-dark mb-2">Due Date</h6>
-                      <div class="custom-control custom-checkbox">
-                        <input class="custom-control-input" id="dueNextDay" type="checkbox">
-                        <label class="custom-control-label" for="dueNextDay"><i class="far fa-clock me-2"></i>Due in next day</label>
+                    <div class="dropdown-content p-3 pb-0">
+                      <div class="mb-3">
+                        <h6 class="dropdown-label text-dark mb-2">Keyword</h6>
+                        <input type="text" class="form-control form-control" id="filterSearch" placeholder="Enter a keyword..">
                       </div>
-                      <div class="custom-control custom-checkbox">
-                        <input class="custom-control-input" id="dueNextWeek" type="checkbox">
-                        <label class="custom-control-label" for="dueNextWeek"><i class="far fa-clock me-2"></i>Due in next week</label>
+                      <div class="mb-3">
+                        <h6 class="dropdown-label text-dark mb-2">Due Date</h6>
+                        <div class="custom-control custom-checkbox">
+                          <input class="custom-control-input" id="dueNextDay" type="checkbox">
+                          <label class="custom-control-label" for="dueNextDay"><i class="far fa-clock me-2"></i>Due in next day</label>
+                        </div>
+                        <div class="custom-control custom-checkbox">
+                          <input class="custom-control-input" id="dueNextWeek" type="checkbox">
+                          <label class="custom-control-label" for="dueNextWeek"><i class="far fa-clock me-2"></i>Due in next week</label>
+                        </div>
+                        <div class="custom-control custom-checkbox">
+                          <input class="custom-control-input" id="dueNextMonth" type="checkbox">
+                          <label class="custom-control-label" for="dueNextMonth"><i class="far fa-clock me-2"></i>Due in next month</label>
+                        </div>
                       </div>
-                      <div class="custom-control custom-checkbox">
-                        <input class="custom-control-input" id="dueNextMonth" type="checkbox">
-                        <label class="custom-control-label" for="dueNextMonth"><i class="far fa-clock me-2"></i>Due in next month</label>
-                      </div>
-                    </div>
-                    <div class="mb-3">
-                      <h6 class="text-dark mb-2">Label</h6>
-                      <div class="custom-control custom-checkbox">
-                        <input class="custom-control-input" id="labelUrgent" type="checkbox">
-                        <label class="custom-control-label" for="labelUrgent">
-                          <i class="far fa-clock me-2"></i>
-                          <span class="label-chip label-chip-urgent text-center">Urgent</span>
-                        </label>
-                      </div>
-                      <div class="custom-control custom-checkbox">
-                        <input class="custom-control-input" id="labelImportant" type="checkbox">
-                        <label class="custom-control-label" for="labelImportant">
-                          <i class="far fa-clock me-2"></i>
-                          <span class="label-chip label-chip-normal text-center">Normal</span>
-                        </label>
+                      <div class="mb-3">
+                        <h6 class="dropdown-label text-dark mb-2">Label</h6>
+                        <div class="custom-control custom-checkbox">
+                          <input class="custom-control-input" id="labelUrgent" type="checkbox">
+                          <label class="custom-control-label" for="labelUrgent">
+                            <i class="far fa-clock me-2"></i>
+                            <span class="label-chip label-chip-urgent text-center">Urgent</span>
+                          </label>
+                        </div>
+                        <div class="custom-control custom-checkbox">
+                          <input class="custom-control-input" id="labelImportant" type="checkbox">
+                          <label class="custom-control-label" for="labelImportant">
+                            <i class="far fa-clock me-2"></i>
+                            <span class="label-chip label-chip-normal text-center">Normal</span>
+                          </label>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -104,43 +116,46 @@
                   <button type="button" class="action-btn dropdown-toggle" title="Members" id="membersDropdownBtn" data-bs-toggle="dropdown" aria-expanded="false">
                     <i class="fas fa-users"></i>
                   </button>
-                  <div class="dropdown-menu p-3" aria-labelledby="membersDropdownBtn" style="width: 400px;" data-bs-auto-close="outside">
-                    <div class="mb-3">
-                      <input type="text" class="form-control form-control" id="memberSearch" placeholder="Search members">
+                  <div class="dropdown-menu py-0" aria-labelledby="membersDropdownBtn" style="width: 400px;" data-bs-auto-close="outside">
+                    <div class="dropdown-header text-center">
+                      <h5 class="dropdown-title fw-bold mt-2">
+                        Board Member
+                      </h5>
                     </div>
-                    <div class="mb-3">
-                      <h6 class="text-dark mb-2">Selected Members</h6>
-                      <div class="mb-2" id="boardMembers">
-                        @if (isset($board_users) && count($board_users) > 0)
-                          @foreach ($board_users as $user)
-                            <div class="user-item" data-user-id="{{ $user['id'] }}">
-                              <img src="{{ $user['image'] }}" alt="{{ $user['name'] }}" class="user-avatar">
-                              <div class="user-info flex-grow-1">
-                                <h6>{{ $user['name'] }}</h6>
-                              </div>
-                              <div class="role-dropdown">
-                                <button class="btn btn-outline-primary btn-sm m-0 px-3 py-2 dropdown-toggle" type="button" id="roleDropdown" data-bs-toggle="dropdown" aria-expanded="false">
-                                  Member
-                                </button>
-                                <ul class="dropdown-menu" aria-labelledby="roleDropdown" style="width: 320px;">
-                                  <li><a class="dropdown-item px-3 py-2" href="#" onclick="setReminder('15 minutes before')">Admin</a></li>
-                                  <li><a class="dropdown-item px-3 py-2" href="#" onclick="setReminder('None')">Member</a></li>
-                                  <li><a class="dropdown-item px-3 py-2 text-danger" href="#" onclick="setReminder('30 minutes before')">Remove from this board</a></li>
-                                </ul>
-                              </div>
-                            </div>
-                          @endforeach
-                        @else
-                          <div class="text-center py-2">
-                            <p class="text-muted">No more users available</p>
-                          </div>
-                        @endif
+                    <div class="dropdown-content p-3">
+                      <div class="mb-3">
+                        <input type="text" class="form-control form-control" id="memberSearch" placeholder="Search members">
                       </div>
-                      <div>
-                        <h6 class="text-dark mb-2">Available Users</h6>
-                        <div id="availableUsers" style="max-height: 200px; overflow-y: auto;">
-                          <div class="text-center py-2">
-                            <p class="text-muted">No more users available</p>
+                      <div class="mb-3">
+                        <h6 class="dropdown-label text-dark mb-2">Selected Members</h6>
+                        <div class="mb-2" id="boardMembers">
+                          @if (isset($board_users) && count($board_users) > 0)
+                            @foreach ($board_users as $user)
+                              <div class="user-item" data-user-id="{{ $user['id'] }}">
+                                <img src="{{ $user['image'] }}" alt="{{ $user['name'] }}" class="user-avatar">
+                                <div class="user-info flex-grow-1">
+                                  <h6>{{ $user['name'] }}</h6>
+                                </div>
+                                <div class="role-dropdown">
+                                  <button class="btn btn-outline-primary btn-sm m-0 px-3 py-2 dropdown-toggle" type="button" id="roleDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                                    Member
+                                  </button>
+                                  <ul class="dropdown-menu" aria-labelledby="roleDropdown" style="width: 320px;">
+                                    <li><a class="dropdown-item px-3 py-2" href="#" onclick="setReminder('15 minutes before')">Admin</a></li>
+                                    <li><a class="dropdown-item px-3 py-2" href="#" onclick="setReminder('None')">Member</a></li>
+                                    <li><a class="dropdown-item px-3 py-2 text-danger" href="#" onclick="setReminder('30 minutes before')">Remove from this board</a></li>
+                                  </ul>
+                                </div>
+                              </div>
+                            @endforeach
+                          @else
+                            <p class="dropdown-label text-center py-2 text-muted">No more users available</p>
+                          @endif
+                        </div>
+                        <div>
+                          <h6 class="dropdown-label text-dark mb-2">Available Users</h6>
+                          <div id="availableUsers" style="max-height: 200px; overflow-y: auto;">
+                            <p class="dropdown-label text-center py-2 text-muted">No more users available</p>
                           </div>
                         </div>
                       </div>
@@ -316,6 +331,26 @@
     .action-btn:hover {
       background: #e9ecef;
       transition: all 0.2s ease;
+    }
+
+    .dropdown-header {
+      border-bottom: 1px solid #dee2e6;
+      border-top-left-radius: 8px;
+      border-top-right-radius: 8px;
+    }
+
+    .dropdown-header .dropdown-title {
+      font-size: 16px;
+    }
+
+    .dropdown-label {
+      font-size: 14px;
+    }
+
+    .dropdown-label small {
+      font-weight: normal;
+      color: #6c757d;
+      font-size: 12px;
     }
 
     .action-btn.dropdown-toggle::after {

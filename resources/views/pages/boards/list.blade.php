@@ -173,33 +173,38 @@
                   <button type="button" class="btn btn-outline-primary btn-sm mt-3 dropdown-toggle" id="membersDropdownBtn" data-bs-toggle="dropdown" aria-expanded="false">
                     <i class="fas fa-user-plus me-1"></i> Add
                   </button>
-                  <div class="dropdown-menu p-3" aria-labelledby="membersDropdownBtn" style="width: 350px;" data-bs-auto-close="outside">
-                    <div class="mb-3">
-                      <input type="text" class="form-control form-control" id="memberSearch" placeholder="Search members">
+                  <div class="dropdown-menu py-0" aria-labelledby="membersDropdownBtn" style="width: 350px;" data-bs-auto-close="outside">
+                    <div class="dropdown-header text-center">
+                      <h5 class="dropdown-title fw-bold mt-2">
+                        Member
+                      </h5>
                     </div>
-                    <div class="mb-3">
-                      <h6 class="text-dark mb-2">Selected Members</h6>
-                      <div id="boardMembers">
-                        <p class="text-muted mb-0 text-center py-2">No members</p>
+                    <div class="dropdown-content p-3">
+                      <div class="mb-3">
+                        <input type="text" class="form-control form-control" id="memberSearch" placeholder="Search members">
                       </div>
-                    </div>
-                    <div>
-                      <h6 class="text-dark mb-2">Available Users</h6>
-                      <div id="availableUsers" style="max-height: 200px; overflow-y: auto;">
-                        @if (isset($available_users) && count($available_users) > 0)
-                          @foreach ($available_users as $user)
-                            <div class="user-item" data-user-id="{{ $user['id'] }}">
-                              <img src="{{ $user['image'] }}" alt="{{ $user['name'] }}" class="user-avatar">
-                              <div class="user-info flex-grow-1">
-                                <h6>{{ $user['name'] }}</h6>
+                      <div class="mb-3">
+                        <h6 class="dropdown-label text-dark mb-2">Selected Members</h6>
+                        <div id="boardMembers">
+                          <p class="dropdown-label text-muted mb-0 text-center py-2">No members</p>
+                        </div>
+                      </div>
+                      <div>
+                        <h6 class="dropdown-label text-dark mb-2">Available Users</h6>
+                        <div id="availableUsers" style="max-height: 200px; overflow-y: auto;">
+                          @if (isset($available_users) && count($available_users) > 0)
+                            @foreach ($available_users as $user)
+                              <div class="user-item" data-user-id="{{ $user['id'] }}">
+                                <img src="{{ $user['image'] }}" alt="{{ $user['name'] }}" class="user-avatar">
+                                <div class="user-info flex-grow-1">
+                                  <h6>{{ $user['name'] }}</h6>
+                                </div>
                               </div>
-                            </div>
-                          @endforeach
-                        @else
-                          <div class="text-center py-2">
-                            <small class="text-muted">No more users available</small>
-                          </div>
-                        @endif
+                            @endforeach
+                          @else
+                            <p class="dropdown-label text-muted text-center py-2">No more users available</p>
+                          @endif
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -528,6 +533,20 @@
       border-top: 1px solid #dee2e6;
       padding: 16px 24px;
     }
+
+    .dropdown-header {
+      border-bottom: 1px solid #dee2e6;
+      border-top-left-radius: 8px;
+      border-top-right-radius: 8px;
+    }
+
+    .dropdown-header .dropdown-title {
+      font-size: 16px;
+    }
+
+    .dropdown-label {
+      font-size: 14px;
+    }
   </style>
 @endpush
 
@@ -733,7 +752,7 @@
         );
 
         if (unselectedUsers.length === 0) {
-          container.innerHTML = '<p class="text-muted text-center py-2">No more users available</p>';
+          container.innerHTML = '<p class="dropdown-label text-muted text-center py-2">No more users available</p>';
           return;
         }
 
@@ -779,7 +798,7 @@
               <small>Click "Add" to invite team members</small>
             </div>
           `;
-          boardMembersContainer.innerHTML = '<p class="text-muted mb-0 text-center py-2">No member</p>';
+          boardMembersContainer.innerHTML = '<p class="dropdown-label text-muted mb-0 text-center py-2">No members</p>';
           return;
         }
 
@@ -806,18 +825,9 @@
         boardMembersContainer.innerHTML = boardMemberItems;
 
         // Add click handlers for member removal
-        container.querySelectorAll('.selected-member-item').forEach(item => {
-          item.addEventListener('click', function() {
-            const userId = parseInt(this.dataset.userId);
-            selectedMembers = selectedMembers.filter(member => member.id !== userId);
-            renderAvailableUsers();
-            renderSelectedMembers();
-            updateHiddenInput();
-          });
-        });
-
-        boardMembersContainer.querySelectorAll('.selected-member-dropdown-item').forEach(item => {
-          item.addEventListener('click', function() {
+        boardMembersContainer.querySelectorAll('.remove-member-btn').forEach(btn => {
+          btn.addEventListener('click', function(e) {
+            e.stopPropagation();
             const userId = parseInt(this.dataset.userId);
             selectedMembers = selectedMembers.filter(member => member.id !== userId);
             renderAvailableUsers();
