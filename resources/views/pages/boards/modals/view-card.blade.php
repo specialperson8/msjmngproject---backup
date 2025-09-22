@@ -46,11 +46,11 @@
                 </div>
                 <div class="col-md-4">
                   <label class="fw-bold mb-2">Set Reminder</label>
-                  <div class="dropdown">
+                  <div class="reminder-dropdown">
                     <button class="btn btn-outline-primary btn-sm dropdown-toggle w-100 view-card-action-btn" type="button" id="reminderDropdown" data-bs-toggle="dropdown" aria-expanded="false">
                       None
                     </button>
-                    <ul class="dropdown-menu w-100 view-card-dropdown-menu" aria-labelledby="reminderDropdown">
+                    <ul class="dropdown-menu view-card-dropdown-menu" aria-labelledby="reminderDropdown">
                       <li><a class="dropdown-item view-card-dropdown-item" href="#" onclick="setReminder('None')">None</a></li>
                       <li><a class="dropdown-item view-card-dropdown-item" href="#" onclick="setReminder('15 minutes before')">15 minutes before</a></li>
                       <li><a class="dropdown-item view-card-dropdown-item" href="#" onclick="setReminder('30 minutes before')">30 minutes before</a></li>
@@ -216,7 +216,6 @@
   }
 
   .view-card-dropdown-item {
-    border-radius: 6px !important;
     font-size: 0.875rem;
   }
 
