@@ -113,12 +113,18 @@
                                 </div>
                             @endif
                         </div>
+
+
                         {{-- Pagination --}}
-                        @if ($notifications->hasPages())
-                            <div class="d-flex justify-content-center mt-4">
-                                {{ $notifications->links('pagination::bootstrap-4') }}
+                        <div class="d-flex justify-content-between align-items-center p-3 bg-white rounded ">
+                            <div>
+                                Data {{ $notifications->firstItem() }} - {{ $notifications->lastItem() }}
+                                dari {{ $notifications->total() }} data.
                             </div>
-                        @endif
+                            <div>
+                                {{ $notifications->appends(request()->query())->links('pagination::bootstrap-4') }}
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
