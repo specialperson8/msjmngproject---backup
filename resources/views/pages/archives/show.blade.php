@@ -434,7 +434,7 @@
                         </div>
                     `).join('');
                 } else {
-                    commentsHtml = `<em class="text-muted">No comments</em>`;
+                    commentsHtml = `<em class="text-muted">No comments and activities</em>`;
                 }
 
                 // Render attachments
@@ -469,7 +469,7 @@
 
                         <!-- Right: Comments & Attachments -->
                         <div class="col-md-4">
-                            <h6 class="fw-bold">Comments</h6>
+                            <h6 class="fw-bold">Comments & Activities</h6>
                             <div class="mb-3" style="max-height:200px; overflow-y:auto;">${commentsHtml}</div>
                             
                             <h6 class="fw-bold">Attachments</h6>
