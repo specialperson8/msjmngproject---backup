@@ -37,7 +37,8 @@
                 <div class="dropdown-content pb-0 p-3">
                   <div class="attach-file-section mb-3">
                     <h6 class="dropdown-label text-dark mb-2">Attach a file from your computer</h6>
-                    <input type="file" class="form-control" id="cardAttachmentInput">
+                    <input type="file" class="form-control d-none" id="customCardAttachmentInput">
+                    <button type="button" class="btn btn-outline-primary btn-sm w-100 mb-0" id="customChooseFileBtn">Choose a file</button>
                   </div>
                   <div class="mb-3">
                     <h6 class="dropdown-label text-dark mb-2">Paste a link</h6>
@@ -491,6 +492,9 @@
     });
   }
 
+  // Store attachments in an array
+  let cardAttachments = [];
+
   // Handles attachment logic
   function initializeAttachment() {
     // Prevent dropdown from closing on inner click
@@ -500,9 +504,6 @@
         e.stopPropagation();
       });
     }
-
-    // Store attachments in an array (scoped to modal)
-    let cardAttachments = [];
 
     // Render attachments in the container
     function renderCardAttachments() {
@@ -576,31 +577,54 @@
       });
     }
 
+    // Custom file button logic
+    const customChooseFileBtn = document.getElementById('customChooseFileBtn');
+    const customCardAttachmentInput = document.getElementById('customCardAttachmentInput');
+    const dropdownInstance = bootstrap.Dropdown.getOrCreateInstance(document.getElementById('cardAttachmentsDropdownBtn'));
+
+    customChooseFileBtn.addEventListener('click', function() {
+      customCardAttachmentInput.click();
+    });
+
+    customCardAttachmentInput.addEventListener('change', function(e) {
+      const file = e.target.files[0];
+
+      if (!file) return;
+      cardAttachments.push({
+        file: file,
+        link: null,
+        displayText: file.name
+      });
+      renderCardAttachments();
+      dropdownInstance.hide();
+
+      e.target.value = '';
+    });
+
     // Handle Insert button click
     const insertBtn = dropdownMenu.querySelector('.btn-primary');
     insertBtn.addEventListener('click', function() {
-      const fileInput = document.getElementById('cardAttachmentInput');
       const linkInput = document.getElementById('cardLinkInput');
       const displayInput = document.getElementById('displayInput');
+      const dropdownInstance = bootstrap.Dropdown.getOrCreateInstance(document.getElementById('cardAttachmentsDropdownBtn'));
 
-      const file = fileInput.files[0];
       const link = linkInput.value.trim();
       const displayText = displayInput.value.trim();
 
-      if (!file && !link) {
-        alert('Please select a file or enter a link.');
+      if (!link) {
+        alert('Please enter a link.');
         return;
       }
 
       cardAttachments.push({
-        file: file || null,
+        file: null,
         link: link || null,
         displayText: displayText || null
       });
       renderCardAttachments();
+      dropdownInstance.hide();
 
       // Reset fields
-      fileInput.value = '';
       linkInput.value = '';
       displayInput.value = '';
     });
@@ -615,6 +639,56 @@
     renderCardAttachments();
   }
 
+  function addCardToList(card) {
+    // Find the list container by list_id
+    const listContainer = document.querySelector(`[data-list-id="${card.list_id}"] .cards-container`);
+    if (!listContainer) return;
+
+    // Build the card HTML (customize as needed)
+    const cardHtml = `
+      <div class="task-card" data-task-id="${card.id}" data-list-id="${card.list_id}" style="opacity: 0; transform: scale(0.8);">
+        <div class="task-card-border task-card-border-${card.border_color || 'default'}"></div>
+        <div class="task-card-content">
+          <div class="task-user">${card.user_create || ''}</div>
+          <div class="task-title">${card.title}</div>
+          <div class="task-bottom">
+            ${card.due_date ? `
+              <div class="task-date">
+                <i class="far fa-clock"></i>
+                <span>${card.due_date_formatted || card.due_date}</span>
+              </div>
+            ` : ''}
+            <div class="task-stats">
+              ${card.comments_count > 0 ? `
+                <div class="task-stat-item">
+                  <i class="far fa-comments"></i>
+                  <span>${card.comments_count}</span>
+                </div>
+              ` : ''}
+              ${card.attachments_count > 0 ? `
+                <div class="task-stat-item">
+                  <i class="fas fa-paperclip"></i>
+                  <span>${card.attachments_count}</span>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    // Insert the new card at the correct position
+    listContainer.insertAdjacentHTML('beforeend', cardHtml);
+
+    // Animate the new card in
+    const newCard = listContainer.lastElementChild;
+    setTimeout(() => {
+      newCard.style.transition = 'all 0.3s ease';
+      newCard.style.opacity = '1';
+      newCard.style.transform = 'scale(1)';
+    }, 50);
+  }
+
   // Function to create a new card
   function createCard() {
     const modal = document.getElementById('createCardModal');
@@ -624,7 +698,7 @@
     const description = document.getElementById('cardDescriptionInput').value.trim();
     const memberIds = document.getElementById('cardSelectedMemberIds').value;
 
-    // Validation
+    // FIXME: Validation
     if (!title) {
       alert('Card title is required!');
       return;
@@ -636,23 +710,34 @@
     createBtn.disabled = true;
     createBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Creating...';
 
-    const createUrl = '/boards';
+    // Build FormData
+    const formData = new FormData();
+    formData.append('card_title', title);
+    formData.append('list_id', listId);
+    formData.append('title', title);
+    formData.append('due_date', dueDate || '');
+    formData.append('description', description || '');
+    formData.append('member_ids', memberIds || '');
 
-    fetch(createUrl, {
+    cardAttachments.forEach(att => {
+      if (att.file) {
+        formData.append('attachments[]', att.file);
+      } else if (att.link) {
+        // Send as an object with link and displayText
+        formData.append('attachment_links[]', JSON.stringify({
+          link: att.link,
+          displayText: att.displayText || ''
+        }));
+      }
+    });
+
+    fetch('/boards', {
         method: 'POST',
         headers: {
           'X-Requested-With': 'XMLHttpRequest',
-          'Content-Type': 'application/json',
           'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
         },
-        body: JSON.stringify({
-          card_title: title,
-          list_id: listId,
-          title: title,
-          due_date: dueDate || null,
-          description: description || null,
-          member_ids: memberIds || null
-        })
+        body: formData
       })
       .then(response => response.json())
       .then(data => {
@@ -661,8 +746,7 @@
           const modalInstance = bootstrap.Modal.getInstance(modal);
           modalInstance.hide();
 
-          // Reload the page to show the new card
-          window.location.reload();
+          addCardToList(data.card);
         } else {
           alert('Failed to create card: ' + (data.message || 'Unknown error'));
         }

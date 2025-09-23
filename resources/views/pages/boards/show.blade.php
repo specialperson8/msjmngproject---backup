@@ -205,7 +205,9 @@
                               @if ($card->due_date)
                                 <div class="task-date">
                                   <i class="far fa-clock"></i>
-                                  <span>{{ \Carbon\Carbon::parse($card->due_date)->format('d M y') }}</span>
+                                  <span class="created-date" title="Created at">{{ \Carbon\Carbon::parse($card->created_at)->format('d M y') }}</span>
+                                  <span class="date-separator">·</span>
+                                  <span class="due-date" title="Due date">{{ \Carbon\Carbon::parse($card->due_date)->format('d M y') }}</span>
                                 </div>
                               @endif
                               <div class="task-stats">
@@ -268,9 +270,30 @@
 
 @push('css')
   <style>
+    :root {
+      --gray-900: #212529;
+      --gray-800: #32325d;
+      --gray-700: #525f7f;
+      --gray-600: #6c757d;
+      --gray-500: #adb5bd;
+      --gray-400: #ced4da;
+      --gray-300: #e3e3e3;
+      --gray-200: #e9ecef;
+      --gray-100: #f6f9fc;
+
+      --primary: #1e8c94;
+    }
+
+    .board {
+      width: 100%;
+      overflow-x: scroll;
+      overflow-y: visible;
+      scrollbar-color: rgba(52, 71, 103, 0.3) rgba(241, 243, 244, 0.4);
+    }
+
     /* Main Board Styling - Rounded Container */
     .board.rounded-lg {
-      border-radius: 12px !important;
+      border-radius: 15px !important;
       box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
       border: none;
       overflow: visible;
@@ -290,11 +313,12 @@
 
     /* Board Body - Handle overflow properly */
     .board-body {
-      overflow: visible;
+      overflow-x: auto;
       border-bottom-left-radius: 15px;
       border-bottom-right-radius: 15px;
       position: relative;
       z-index: 1;
+      min-height: 100vh;
     }
 
     .board-header .d-flex {
@@ -321,7 +345,7 @@
       justify-content: center;
       width: 36px;
       height: 36px;
-      border: 0px solid #e9ecef;
+      border: 0px solid;
       background: #ffffff;
       border-radius: 8px;
       font-size: 14px;
@@ -329,12 +353,12 @@
     }
 
     .action-btn:hover {
-      background: #e9ecef;
+      background: var(--gray-200);
       transition: all 0.2s ease;
     }
 
     .dropdown-header {
-      border-bottom: 1px solid #dee2e6;
+      border-bottom: 1px solid var(--gray-300);
       border-top-left-radius: 8px;
       border-top-right-radius: 8px;
     }
@@ -347,59 +371,26 @@
       font-size: 14px;
     }
 
-    .dropdown-label small {
-      font-weight: normal;
-      color: #6c757d;
-      font-size: 12px;
-    }
-
     .action-btn.dropdown-toggle::after {
       display: none !important;
     }
 
     .action-btn.dropdown-open,
     .action-btn.dropdown-open:hover {
-      background: #e9ecef;
-    }
-
-    /* Semi-transparent Scrollbar - Enhanced for Full Width */
-    .kanban-columns::-webkit-scrollbar {
-      height: 8px;
-    }
-
-    .kanban-columns::-webkit-scrollbar-track {
-      background: rgba(241, 243, 244, 0.4);
-      border-radius: 4px;
-    }
-
-    .kanban-columns::-webkit-scrollbar-thumb {
-      background: rgba(52, 71, 103, 0.3);
-      border-radius: 4px;
-    }
-
-    .kanban-columns::-webkit-scrollbar-thumb:hover {
-      background: rgba(52, 71, 103, 0.5);
-      transition: background 0.2s ease;
-    }
-
-    /* Firefox scrollbar */
-    .kanban-columns {
-      scrollbar-width: thin;
-      scrollbar-color: rgba(52, 71, 103, 0.3) rgba(241, 243, 244, 0.4);
+      background: var(--gray-200);
     }
 
     /* Kanban Board Styles */
     .kanban-column {
-      min-width: 320px;
       flex-shrink: 0;
       width: 320px;
     }
 
     .column-container {
-      background: #f8f9fa;
+      background: var(--gray-100);
       border-radius: 8px;
       padding: 12px;
-      border: 1px solid #e9ecef;
+      border: 1px solid var(--gray-200);
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
       height: fit-content;
       display: flex;
@@ -423,7 +414,7 @@
       background: transparent;
       font-size: 14px;
       font-weight: 600;
-      color: #344767;
+      color: var(--gray-900);
       letter-spacing: 0.025em;
       outline: none;
       width: 100%;
@@ -436,7 +427,7 @@
       background: transparent;
       font-size: 14px;
       font-weight: 600;
-      color: #344767;
+      color: var(--gray-900);
       letter-spacing: 0.025em;
       outline: none;
       width: 100%;
@@ -492,15 +483,14 @@
     .kanban-columns {
       display: flex;
       gap: 16px;
-      overflow-x: auto;
-      overflow-y: visible;
       padding: 16px;
-      min-height: calc(100vh - 180px);
-      width: 100%;
-      border-bottom-left-radius: 12px;
-      border-bottom-right-radius: 12px;
       position: relative;
       z-index: 1;
+      min-width: max-content;
+    }
+
+    .kanban-columns.dragging {
+      cursor: grabbing;
     }
 
     .add-card,
@@ -566,7 +556,7 @@
     .task-user {
       font-size: 11px;
       font-weight: 600;
-      color: #8C8C8C;
+      color: #525f7f;
       text-transform: uppercase;
       letter-spacing: 0.5px;
       margin-bottom: 8px;
@@ -575,7 +565,7 @@
     .task-title {
       font-size: 14px;
       font-weight: 500;
-      color: #262626;
+      color: #212529;
       line-height: 1.4;
       margin-bottom: 16px;
     }
@@ -591,11 +581,24 @@
       align-items: center;
       font-size: 12px;
       color: #8C8C8C;
+      gap: 6px;
     }
 
-    .task-date i {
-      margin-right: 6px;
-      font-size: 11px;
+    .task-date .created-date {
+      color: #8C8C8C;
+      font-weight: 400;
+    }
+
+    .task-date .due-date {
+      color: #8C8C8C;
+      font-weight: 600;
+    }
+
+    .task-date .date-separator {
+      color: #8C8C8C;
+      margin: 0 2px;
+      font-size: 13px;
+      font-weight: bold;
     }
 
     .task-stats {
@@ -1445,6 +1448,57 @@
 
     }
 
+    // Grab to scroll for kanban columns
+    document.addEventListener('DOMContentLoaded', function() {
+      const board = document.querySelector('.board');
+      let isDown = false;
+      let startX;
+      let scrollLeft;
+      let isSortableDragging = false;
+
+      document.addEventListener('sortable:start', function() {
+        isSortableDragging = true;
+      });
+      document.addEventListener('sortable:end', function() {
+        isSortableDragging = false;
+      });
+
+      board.addEventListener('mousedown', (e) => {
+        if (isSortableDragging) return;
+        // Prevent scroll-drag if clicking on a kanban-column or its children
+        let node = e.target;
+        let isColumnOrChild = false;
+        while (node && node !== board) {
+          if (node.classList && node.classList.contains('kanban-column')) {
+            isColumnOrChild = true;
+            break;
+          }
+          node = node.parentNode;
+        }
+        if (isColumnOrChild) return;
+        isDown = true;
+        board.classList.add('dragging');
+        startX = e.pageX - board.offsetLeft;
+        scrollLeft = board.scrollLeft;
+      });
+      board.addEventListener('mouseleave', () => {
+        isDown = false;
+        board.classList.remove('dragging');
+      });
+      board.addEventListener('mouseup', () => {
+        isDown = false;
+        board.classList.remove('dragging');
+      });
+      board.addEventListener('mousemove', (e) => {
+        if (!isDown || isSortableDragging) return;
+        e.preventDefault();
+        const x = e.pageX - board.offsetLeft;
+        const walk = (x - startX) * 1.5; // scroll speed
+        board.scrollLeft = scrollLeft - walk;
+      });
+    });
+
+    // Initialize everything on DOM load
     document.addEventListener('DOMContentLoaded', function() {
       initializeSortable();
       archiveDropdown();

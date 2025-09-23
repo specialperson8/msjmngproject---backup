@@ -266,12 +266,12 @@
     .board-card {
       cursor: pointer;
       transition: all 0.2s ease;
-      border: 2px solid transparent;
+      border: 1.5px solid #e0e0e0;
+      border-radius: 8px;
       display: flex;
       flex-direction: column;
       height: 100%;
       overflow: hidden;
-      /* Ensure content stays within card bounds */
     }
 
     .board-card:hover {
@@ -284,11 +284,8 @@
       border-radius: 8px 8px 0 0;
       padding: 16px 20px;
       margin: 0;
-      /* Remove any default margin */
-      border: none;
-      /* Remove any default border */
-      border-bottom: none;
-      /* Ensure no bottom border */
+      /* border: none; */
+      /* border-bottom: none; */
     }
 
     /* Override Bootstrap card-header defaults for board headers */
@@ -296,14 +293,14 @@
       padding: 16px 20px;
       margin-bottom: 0;
       background-color: transparent;
-      border-bottom: none;
+      /* border-bottom: none; */
       border-radius: 8px 8px 0 0;
     }
 
     /* Ensure card container has proper border radius */
     .board-card.card {
       border-radius: 8px;
-      border: none;
+      /* border: none; */
       overflow: hidden;
     }
 
@@ -314,9 +311,7 @@
       display: flex;
       flex-direction: column;
       margin: 0;
-      /* Remove any default margin */
       border-radius: 0 0 8px 8px;
-      /* Ensure bottom corners match card */
     }
 
     .board-card .card-body h6 {

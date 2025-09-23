@@ -190,7 +190,7 @@ class BoardsController extends Controller
       ->orderBy('firstname', 'asc')
       ->get();
 
-      $data['board_users'] = $boardMembers->map(function ($userItem) {
+    $data['board_users'] = $boardMembers->map(function ($userItem) {
       return [
         'id' => $userItem->id,
         'username' => $userItem->username,
@@ -562,7 +562,9 @@ class BoardsController extends Controller
       'title' => 'required|string|max:150',
       'description' => 'nullable|string',
       'due_date' => 'nullable|date',
-      'member_ids' => 'nullable|string'
+      'member_ids' => 'nullable|string',
+      'attachments.*' => 'file|max:10240', // 10MB max per file
+      'attachment_links.*' => 'nullable|max:500',
     ]);
 
     try {
@@ -591,7 +593,41 @@ class BoardsController extends Controller
         'user_update' => $currentUsername
       ]);
 
-      // Add selected members if any
+      // Handle file attachments (if any)
+      if ($request->hasFile('attachments')) {
+        foreach ($request->file('attachments') as $uploadedFile) {
+          $path = $uploadedFile->store('attachments', 'public');
+          $card->attachments()->create([
+            'filename' => $uploadedFile->getClientOriginalName(),
+            'file_path' => $path,
+            'type' => $uploadedFile->getMimeType(),
+            'isactive' => '1',
+            'user_create' => $currentUsername,
+            'user_update' => $currentUsername,
+          ]);
+        }
+      }
+
+      // Handle attachment links (if any)
+      if ($request->has('attachment_links')) {
+        foreach ($request->input('attachment_links') as $linkJson) {
+          $linkObj = json_decode($linkJson, true);
+          $link = $linkObj['link'] ?? '';
+          $displayText = $linkObj['displayText'] ?? $link;
+          if (filter_var($link, FILTER_VALIDATE_URL)) {
+            $card->attachments()->create([
+              'filename' => $displayText,
+              'file_path' => $link,
+              'type' => 'link',
+              'isactive' => '1',
+              'user_create' => $currentUsername,
+              'user_update' => $currentUsername,
+            ]);
+          }
+        }
+      }
+
+      // Handle selected members (if any)
       $memberIds = $request->get('member_ids');
       if (!empty($memberIds)) {
         $memberIdArray = explode(',', $memberIds);
@@ -646,14 +682,32 @@ class BoardsController extends Controller
         );
       }
 
+      // Determine card border color based on due date
+      $borderColor = 'blue';
+      if ($card->due_date) {
+        $dueDate = \Carbon\Carbon::parse($card->due_date);
+        $now = \Carbon\Carbon::now();
+        $daysUntilDue = $now->diffInDays($dueDate, false);
+
+        // If due date is within 7 days from now (or overdue), make it red
+        if ($daysUntilDue <= 7) {
+          $borderColor = 'red';
+        }
+      }
+
       return response()->json([
         'success' => true,
         'message' => 'Card created successfully',
         'card' => [
           'id' => $card->id,
-          'title' => $card->title,
           'list_id' => $card->list_id,
-          'position' => $card->position
+          'title' => $card->title,
+          'user_create' => $currentUsername,
+          'border_color' => $borderColor,
+          'due_date' => $card->due_date,
+          'due_date_formatted' => $card->due_date ? \Carbon\Carbon::parse($card->due_date)->format('d M y') : null,
+          'comments_count' => $card->comments()->count(),
+          'attachments_count' => $card->attachments()->count(),
         ]
       ]);
     } catch (\Exception $e) {
@@ -664,9 +718,6 @@ class BoardsController extends Controller
     }
   }
 
-  /**
-   * Update card title
-   */
   /**
    * Update board title
    */
