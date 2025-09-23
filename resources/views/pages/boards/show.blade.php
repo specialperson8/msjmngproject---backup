@@ -282,6 +282,9 @@
       --gray-100: #f6f9fc;
 
       --primary: #1e8c94;
+      --primary-dark: #1c747a;
+
+      --link: #0056b3;
     }
 
     .board {
@@ -353,7 +356,7 @@
     }
 
     .action-btn:hover {
-      background: var(--gray-200);
+      background: var(--gray-100);
       transition: all 0.2s ease;
     }
 
@@ -377,7 +380,7 @@
 
     .action-btn.dropdown-open,
     .action-btn.dropdown-open:hover {
-      background: var(--gray-200);
+      background: var(--gray-100);
     }
 
     /* Kanban Board Styles */
@@ -438,8 +441,8 @@
     }
 
     .column-title-input:focus {
-      border: 1px solid #1e8c94;
-      background: #fff;
+      border: 1px solid var(--primary);
+      background: #ffff;
     }
 
     /* Cards container grows with content */
@@ -454,7 +457,7 @@
       background: transparent;
       font-size: 16px;
       font-weight: bolder;
-      color: #344767;
+      color: var(--gray-900);
       letter-spacing: 0.025em;
       outline: none;
       width: auto;
@@ -466,7 +469,7 @@
       background: transparent;
       font-size: 16px;
       font-weight: bolder;
-      color: #344767;
+      color: var(--gray-900);
       letter-spacing: 0.025em;
       outline: none;
       width: auto;
@@ -476,7 +479,7 @@
     }
 
     .board-title-input:focus {
-      border: 1px solid #1e8c94;
+      border: 1px solid var(--primary);
       background: #fff;
     }
 
@@ -496,8 +499,8 @@
     .add-card,
     .add-list {
       cursor: pointer;
-      border: 2px dashed #dee2e6;
-      background-color: #ffffff;
+      border: 2px dashed var(--gray-400);
+      background-color: var(--gray-100);
       border-radius: 8px;
       text-align: center;
       padding: 5px;
@@ -506,8 +509,7 @@
 
     .add-card:hover,
     .add-list:hover {
-      background-color: #f8f9fa;
-      border-color: #6c757d;
+      border-color: var(--gray-500);
       transition: all 0.2s ease;
     }
 
@@ -534,19 +536,15 @@
     }
 
     .task-card-border-red {
-      background: #FF4D4F;
+      background: #ff4d4f;
     }
 
     .task-card-border-blue {
-      background: #1890FF;
+      background: #1890ff;
     }
 
     .task-card-border-green {
-      background: #52C41A;
-    }
-
-    .task-card-border-orange {
-      background: #FA8C16;
+      background: #52c41a;
     }
 
     .task-card-content {
@@ -556,7 +554,7 @@
     .task-user {
       font-size: 11px;
       font-weight: 600;
-      color: #525f7f;
+      color: var(--gray-700);
       text-transform: uppercase;
       letter-spacing: 0.5px;
       margin-bottom: 8px;
@@ -565,7 +563,7 @@
     .task-title {
       font-size: 14px;
       font-weight: 500;
-      color: #212529;
+      color: var(--gray-900);
       line-height: 1.4;
       margin-bottom: 16px;
     }
@@ -580,22 +578,22 @@
       display: flex;
       align-items: center;
       font-size: 12px;
-      color: #8C8C8C;
+      color: var(--gray-700);
       gap: 6px;
     }
 
     .task-date .created-date {
-      color: #8C8C8C;
+      color: var(--gray-700);
       font-weight: 400;
     }
 
     .task-date .due-date {
-      color: #8C8C8C;
+      color: var(--gray-700);
       font-weight: 600;
     }
 
     .task-date .date-separator {
-      color: #8C8C8C;
+      color: var(--gray-700);
       margin: 0 2px;
       font-size: 13px;
       font-weight: bold;
@@ -611,7 +609,7 @@
       align-items: center;
       gap: 4px;
       font-size: 12px;
-      color: #8C8C8C;
+      color: var(--gray-700);
     }
 
     .task-stat-item i {
@@ -626,17 +624,17 @@
     }
 
     .form-container {
-      background: #f8f9fa;
+      background: var(--gray-100);
       border-radius: 8px;
       padding: 10px;
-      border: 1px solid #e9ecef;
+      border: 1px solid var(--gray-300);
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
     }
 
     .list-title-input {
       width: 100%;
       padding: 4px 7px;
-      border: 2px solid #dee2e6;
+      border: 2px solid var(--gray-300);
       border-radius: 6px;
       font-size: 14px;
       font-weight: 500;
@@ -646,7 +644,7 @@
     }
 
     .list-title-input:focus {
-      border-color: #1e8c94;
+      border-color: var(--primary);
       box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.1);
       transition: border-color 0.2s ease;
     }
@@ -658,7 +656,7 @@
     }
 
     .btn-add-list {
-      background: #1e8c94;
+      background: var(--primary);
       color: white;
       border: none;
       padding: 8px 16px;
@@ -669,12 +667,12 @@
     }
 
     .btn-add-list:hover {
-      background: #1c747a;
+      background: var(--primary-dark);
       transition: background-color 0.2s ease;
     }
 
     .btn-cancel-list {
-      background: #f8f9fa;
+      background: var(--gray-100);
       border: none;
       width: 32px;
       height: 32px;
@@ -687,14 +685,14 @@
     }
 
     .btn-cancel-list:hover {
-      background: #e9ecef;
+      background: var(--gray-200);
       transition: background-color 0.2s ease;
     }
 
     /* SortableJS Styles */
     .sortable-ghost {
       opacity: 0.4;
-      background: #f8f9fa;
+      background: var(--gray-100);
       border-radius: 8px;
     }
 
@@ -718,7 +716,7 @@
 
     /* Archived Card Styles */
     .archived-card {
-      background: #f8f9fa;
+      background: var(--gray-100);
       border-radius: 8px;
       overflow: hidden;
       margin-bottom: 4px;
@@ -747,7 +745,7 @@
     }
 
     .archived-action-link:hover {
-      color: #0056b3;
+      color: var(--link);
       text-decoration: underline;
     }
 

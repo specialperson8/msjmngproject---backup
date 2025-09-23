@@ -115,7 +115,41 @@
   </div>
 </div>
 
+{{-- Image Preview Modal --}}
+<div class="modal fade" id="imagePreviewModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-fullscreen m-0">
+    <div class="modal-content image-preview-modal-content bg-transparent border-0 shadow-none p-0">
+      <button type="button" class="btn-close text-white position-absolute top-0 end-0 m-4" data-bs-dismiss="modal" aria-label="Close" style="z-index:1052;"></button>
+      <div class="modal-body d-flex flex-column align-items-center justify-content-center p-0" style="height:100vh;">
+        <div class="image-container" id="imageContainer">
+          <img id="previewModalImg" src="" alt="Preview" class="image-preview-img" />
+        </div>
+        <div id="previewModalDescription" class="text-white text-center fs-5"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+
 <style>
+  :root {
+    --gray-900: #212529;
+    --gray-800: #32325d;
+    --gray-700: #525f7f;
+    --gray-600: #6c757d;
+    --gray-500: #adb5bd;
+    --gray-400: #ced4da;
+    --gray-300: #e3e3e3;
+    --gray-200: #e9ecef;
+    --gray-100: #f6f9fc;
+
+    --primary: #1e8c94;
+    --primary-dark: #1c747a;
+
+    --link: #0056b3;
+  }
+
   /* Standardized styling for Create Card Modal */
   #createCardModal .form-control {
     border-radius: 6px;
@@ -135,7 +169,7 @@
   }
 
   .dropdown-menu {
-    border: 1px solid #dee2e6;
+    border: 1px solid var(--gray-300);
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
     z-index: 1050;
   }
@@ -146,7 +180,7 @@
   }
 
   .dropdown-header {
-    border-bottom: 1px solid #dee2e6;
+    border-bottom: 1px solid var(--gray-300);
     border-top-left-radius: 8px;
     border-top-right-radius: 8px;
   }
@@ -161,7 +195,7 @@
 
   .dropdown-label small {
     font-weight: normal;
-    color: #6c757d;
+    color: var(--gray-600);
     font-size: 12px;
   }
 
@@ -174,7 +208,7 @@
   }
 
   .user-item:hover {
-    background-color: #f8f9fa;
+    background-color: var(--gray-100);
     transition: background-color 0.2s ease;
   }
 
@@ -190,11 +224,11 @@
     margin: 0;
     font-size: 14px;
     font-weight: 600;
-    color: #333;
+    color: var(--gray-800);
   }
 
   .user-info small {
-    color: #666;
+    color: var(--gray-600);
     font-size: 12px;
   }
 
@@ -217,7 +251,7 @@
   }
 
   .selected-member-dropdown-item:hover {
-    background-color: #f8f9fa;
+    background-color: var(--gray-100);
   }
 
   .selected-member-dropdown-item:hover .remove-member-btn {
@@ -247,7 +281,7 @@
   }
 
   .attachment-action-btn {
-    background: #f8f9fa;
+    background: var(--gray-100);
     width: 40px !important;
     height: 32px !important;
     border: none;
@@ -259,7 +293,7 @@
   }
 
   .attachment-action-btn:hover {
-    background-color: #e2e6ea;
+    background-color: var(--gray-200);
   }
 
   .attachment-header {
@@ -293,6 +327,100 @@
   .attach-file-section {
     border-bottom: 1px solid #dee2e6;
     padding-bottom: 25px;
+  }
+
+  .attachment-img-thumb {
+    width: 60px;
+    height: auto;
+    object-fit: cover;
+    cursor: pointer;
+    border-radius: 6px;
+  }
+
+  .attachment-file-thumb {
+    width: 60px;
+    height: 45px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--gray-100);
+    border-radius: 6px;
+    font-weight: bold;
+    font-size: 18px;
+    color: var(--gray-600);
+    cursor: pointer;
+  }
+
+  #previewModalImg {
+    max-width: auto;
+    max-height: 70vh;
+    border-radius: 8px;
+    box-shadow: 0 2px 16px rgba(0, 0, 0, 0.25);
+  }
+
+  .image-preview-modal-content {
+    overflow-y: auto;
+    background: rgba(0, 0, 0, 0.65) !important;
+    height: 100vh;
+    width: 100vw;
+    border-radius: 0;
+    box-shadow: none;
+    position: relative;
+  }
+
+  /* Image container that handles scrolling */
+  .image-container {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: calc(100vh - 120px);
+    padding: 20px;
+    margin-bottom: 60px;
+    overflow: auto;
+    position: relative;
+  }
+
+  .image-preview-img {
+    max-width: 90vw;
+    max-height: 70vh;
+    box-shadow: 0 2px 16px rgba(0, 0, 0, 0.25);
+    cursor: zoom-in;
+    display: block;
+  }
+
+  .image-preview-img.zoomed {
+    transform: scale(2);
+    cursor: zoom-out;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+    max-width: 90vw;
+    max-height: 70vh;
+  }
+
+  .image-preview-modal-content .btn-close {
+    font-size: 20px;
+    z-index: 1200;
+  }
+
+  #previewModalDescription {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100vw;
+    color: #fff;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+    padding: 24px 8px;
+    z-index: 1200;
+    text-align: center;
+    font-size: 18px;
+    pointer-events: none;
+  }
+
+  #previewModalDescription .small {
+    display: block;
+    color: #ccc;
+    margin-top: 4px;
+    font-size: 15px;
   }
 </style>
 
@@ -499,6 +627,7 @@
   function initializeAttachment() {
     // Prevent dropdown from closing on inner click
     const dropdownMenu = document.querySelector('#cardAttachmentsDropdownBtn + .dropdown-menu');
+
     if (dropdownMenu) {
       dropdownMenu.addEventListener('click', function(e) {
         e.stopPropagation();
@@ -508,6 +637,7 @@
     // Render attachments in the container
     function renderCardAttachments() {
       const attachmentsContainer = document.getElementById('attachmentsContainer');
+
       if (!cardAttachments.length) {
         attachmentsContainer.innerHTML = `
           <div class="text-center text-muted py-3">
@@ -515,6 +645,7 @@
             <small>Click \"Add\" to attach files or links</small>
           </div>
         `;
+
         return;
       }
 
@@ -523,14 +654,41 @@
       const linkAttachments = cardAttachments.filter(att => att.link && !att.file);
 
       let html = '';
+
       if (fileAttachments.length) {
         html += `<div class="mx-1"><h6 class="attachment-header">Files</h6></div>`;
         html += fileAttachments.map((att, idx) => {
-          // Find the index in the main array for removal
           const mainIdx = cardAttachments.indexOf(att);
+          let previewHtml = '';
+
+          if (att.file && att.file.type.startsWith('image/')) {
+            const imgUrl = URL.createObjectURL(att.file);
+            const createdAt = att.createdAt ? new Date(att.createdAt) : new Date();
+            const dateStr = createdAt.toLocaleDateString(undefined, {
+              year: 'numeric',
+              month: 'short',
+              day: 'numeric'
+            });
+            previewHtml = `
+              <img src="${imgUrl}" alt="preview" class="attachment-img-thumb me-2"
+                data-img-url="${imgUrl}"
+                data-filename="${att.file.name}"
+                data-created-at="${dateStr}"
+                data-idx="${mainIdx}" />
+            `;
+          } else if (att.file) {
+            // Get file extension
+            const ext = att.file.name.split('.').pop().toUpperCase();
+            previewHtml = `
+              <div class="attachment-file-thumb me-2">
+                ${ext}
+              </div>
+            `;
+          }
+
           return `
             <div class="attachment-text d-flex align-items-center mb-1 p-2 rounded">
-              <span class="me-2"><i class="fas fa-file"></i></span> ${att.displayText || att.file.name}
+              <span class="me-2">${previewHtml}</span> ${att.displayText || att.file.name}
               <div class="attachment-dropdown ms-auto">
                 <button class="attachment-action-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                   <i class="fas fa-ellipsis-h"></i>
@@ -544,10 +702,12 @@
           `;
         }).join('');
       }
+
       if (linkAttachments.length) {
         html += `<div class="mb-2 mt-3"><h6 class="attachment-header">Links</h6></div>`;
         html += linkAttachments.map((att, idx) => {
           const mainIdx = cardAttachments.indexOf(att);
+
           return `
             <div class="attachment-text d-flex align-items-center mb-1 p-2 bg-light rounded">
               <span class="me-2"><i class="fas fa-link"></i></span> <a class="attachment-link" href="${att.link}" target="_blank">${att.displayText || att.link}</a>
@@ -575,6 +735,24 @@
           renderCardAttachments();
         });
       });
+
+      // Preview modal
+      attachmentsContainer.querySelectorAll('.attachment-img-thumb').forEach(img => {
+        img.addEventListener('click', function(e) {
+          const imgUrl = this.getAttribute('data-img-url');
+          const fileName = this.getAttribute('data-filename');
+          const createdAt = this.getAttribute('data-created-at');
+          const modalImg = document.getElementById('previewModalImg');
+          const modalDesc = document.getElementById('previewModalDescription');
+          modalImg.src = imgUrl;
+          modalDesc.innerHTML = `
+            <div>${fileName}</div>
+            <div class="small text-white-50 mt-1">${createdAt}</div>
+          `;
+          const modal = new bootstrap.Modal(document.getElementById('imagePreviewModal'));
+          modal.show();
+        });
+      });
     }
 
     // Custom file button logic
@@ -593,7 +771,8 @@
       cardAttachments.push({
         file: file,
         link: null,
-        displayText: file.name
+        displayText: file.name,
+        createdAt: new Date()
       });
       renderCardAttachments();
       dropdownInstance.hide();
@@ -761,6 +940,26 @@
         createBtn.innerHTML = originalText;
       });
   }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    const modalImg = document.getElementById('previewModalImg');
+    const modal = document.getElementById('imagePreviewModal');
+
+    if (modalImg) {
+      modalImg.addEventListener('click', function() {
+        this.classList.toggle('zoomed');
+      });
+    }
+
+    // Reset zoom when modal is hidden
+    if (modal) {
+      modal.addEventListener('hidden.bs.modal', function() {
+        if (modalImg) {
+          modalImg.classList.remove('zoomed');
+        }
+      });
+    }
+  });
 
   document.addEventListener("DOMContentLoaded", () => {
     initializeMemberSelection();
