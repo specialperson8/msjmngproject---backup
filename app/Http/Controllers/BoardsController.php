@@ -139,7 +139,8 @@ class BoardsController extends Controller
           $query->where('isactive', '1')->orderBy('position', 'asc');
         },
         'lists.cards' => function ($query) {
-          $query->where('isactive', '1')->orderBy('position', 'asc');
+          $query->where('isactive', '1')->orderBy('position', 'asc')
+            ->withCount('comments')->withCount('attachments');
         }
       ])
       ->whereHas('users', function ($query) use ($userId) {

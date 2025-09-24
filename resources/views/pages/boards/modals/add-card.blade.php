@@ -338,6 +338,15 @@
     vertical-align: middle;
   }
 
+  .attachment-text small {
+    max-width: 350px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    display: inline-block;
+    vertical-align: middle;
+  }
+
   .attachment-link {
     color: #0065d1;
   }
@@ -723,7 +732,7 @@
 
           return `
             <div class="attachment-text d-flex align-items-center mb-1 p-2 rounded">
-              <span class="me-2">${previewHtml}</span> ${att.displayText || att.file.name}
+              <span class="me-2">${previewHtml}</span> <small>${att.displayText || att.file.name}</small>
               <div class="attachment-dropdown ms-auto">
                 <button class="attachment-action-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                   <i class="fas fa-ellipsis-h"></i>
@@ -743,7 +752,7 @@
           const mainIdx = cardAttachments.indexOf(att);
 
           return `
-            <div class="attachment-text d-flex align-items-center mb-1 p-2 bg-light rounded">
+            <div class="attachment-text d-flex align-items-center mb-1 p-2 rounded">
               <span class="me-2"><i class="fas fa-link"></i></span> <a class="attachment-link" href="${att.link}" target="_blank">${att.displayText || att.link}</a>
               <div class="attachment-dropdown ms-auto">
                 <button class="attachment-action-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
