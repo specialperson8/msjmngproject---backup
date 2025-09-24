@@ -877,6 +877,9 @@
 
             // Re-initialize sortable for the new list
             reinitializeSortableAfterListAdd();
+
+            // Re-attach inline edit event listeners for new columns
+            initializeInlineEditForColumns();
           } else {
             alert('Failed to create list: ' + (data.message || 'Unknown error'));
           }
@@ -1176,11 +1179,16 @@
     }
 
     // Inline edit for list title: toggle between <p> and <input>
-    document.addEventListener('DOMContentLoaded', function() {
+    function initializeInlineEditForColumns() {
       document.querySelectorAll('.kanban-column').forEach(function(column) {
         const p = column.querySelector('.column-title-display');
         const input = column.querySelector('.column-title-edit');
         if (!p || !input) return;
+
+        // Remove previous listeners to avoid duplicates
+        p.onclick = null;
+        input.onblur = null;
+        input.onclick = null;
 
         // Show input, hide p, and disable drag
         function activateEdit() {
@@ -1222,7 +1230,7 @@
           e.stopPropagation();
         });
       });
-    });
+    }
 
     // Handle Enter/Escape for list title input
     function handleListTitleKeydown(event, inputElement) {
@@ -1498,6 +1506,7 @@
 
     // Initialize everything on DOM load
     document.addEventListener('DOMContentLoaded', function() {
+      initializeInlineEditForColumns();
       initializeSortable();
       archiveDropdown();
       filterDropdown();

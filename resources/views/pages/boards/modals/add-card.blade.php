@@ -818,12 +818,22 @@
     renderCardAttachments();
   }
 
+  function formatDate(dateStr) {
+    if (!dateStr) return '';
+    const d = new Date(dateStr);
+    return d.toLocaleDateString('en-GB', {
+      day: '2-digit',
+      month: 'short',
+      year: '2-digit'
+    });
+  }
+
   function addCardToList(card) {
     // Find the list container by list_id
     const listContainer = document.querySelector(`[data-list-id="${card.list_id}"] .cards-container`);
     if (!listContainer) return;
 
-    // Build the card HTML (customize as needed)
+    // Build the card HTML
     const cardHtml = `
       <div class="task-card" data-task-id="${card.id}" data-list-id="${card.list_id}" style="opacity: 0; transform: scale(0.8);">
         <div class="task-card-border task-card-border-${card.border_color || 'default'}"></div>
@@ -834,17 +844,19 @@
             ${card.due_date ? `
               <div class="task-date">
                 <i class="far fa-clock"></i>
-                <span>${card.due_date_formatted || card.due_date}</span>
+                <span class="created-date" title="Created at">${formatDate(card.created_at)}</span>
+                <span class="date-separator">·</span>
+                <span class="due-date" title="Due date">${formatDate(card.due_date)}</span>
               </div>
             ` : ''}
             <div class="task-stats">
-              ${card.comments_count > 0 ? `
+              ${(card.comments_count > 0) ? `
                 <div class="task-stat-item">
                   <i class="far fa-comments"></i>
                   <span>${card.comments_count}</span>
                 </div>
               ` : ''}
-              ${card.attachments_count > 0 ? `
+              ${(card.attachments_count > 0) ? `
                 <div class="task-stat-item">
                   <i class="fas fa-paperclip"></i>
                   <span>${card.attachments_count}</span>

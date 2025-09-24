@@ -702,6 +702,7 @@ class BoardsController extends Controller
           'id' => $card->id,
           'list_id' => $card->list_id,
           'title' => $card->title,
+          'created_at' => $card->created_at->format('Y-m-d'),
           'user_create' => $currentUsername,
           'border_color' => $borderColor,
           'due_date' => $card->due_date,
