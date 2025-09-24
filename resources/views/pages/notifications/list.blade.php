@@ -679,18 +679,13 @@
                 .then(response => response.json())
                 .then(data => {
                     if (data.success) {
-                        // Semua notifikasi ditandai sebagai read di UI
-                        document.querySelectorAll('.notification-item').forEach(el => {
-                            el.classList.remove('bg-light'); // hapus highlight unread
-                            el.classList.add('bg-white'); // tampilkan sebagai read
-                        });
-
-                        // Reset badge counter
-                        const badge = document.getElementById('notifBadge');
-                        if (badge) badge.textContent = "0";
-
                         // Tampilkan alert sukses
                         showGlobalAlert('Semua notifikasi sudah dibaca', 'success');
+
+                        // Auto refresh setelah 1 detik
+                        setTimeout(() => {
+                            window.location.reload();
+                        }, 1000);
                     }
                 })
                 .catch(() => {
@@ -698,6 +693,8 @@
                     showGlobalAlert('Terjadi error saat mark all as read', 'danger');
                 });
         });
+
+        
 
 
         document.addEventListener('DOMContentLoaded', function() {
