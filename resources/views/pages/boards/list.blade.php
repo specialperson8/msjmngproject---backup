@@ -1,8 +1,9 @@
 @extends('layouts.app', ['class' => 'g-sidenav-show bg-gray-100'])
 
 @section('content')
-  @include('layouts.navbars.auth.topnav', ['title' => ''])
-  @include('components.search')
+@include('layouts.navbars.auth.topnav', ['title' => ''])
+@include('components.search')
+@include('components.kanban-alert')
   <div class="container-fluid py-4">
 
     {{-- FIXME: Implementasi masih salah. Kayake perlu ganti database --}}
@@ -53,7 +54,7 @@
                     <div class="card board-card h-100" data-project-id="{{ $board->id }}" onclick="openBoard({{ $board->id }})">
                       <div class="card-header board-header {{ $board->image_path ?? 'bg-gradient-primary' }} position-relative">
                         <div class="board-pattern"></div>
-                        <div class="dropdown position-absolute" style="top: 10px; right: 10px;">
+                        <div class="board-dropdown position-absolute" style="top: 10px; right: 10px;">
                           <button type="button" class="btn board-options-btn"
                                   id="boardOptions{{ $board->id }}"
                                   data-bs-toggle="dropdown"
@@ -235,17 +236,15 @@
   <div class="modal fade" id="archiveModal" tabindex="-1" aria-labelledby="archiveModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content">
-        <div class="modal-header bg-danger text-white">
+        <div class="modal-header bg-danger">
           <h5 class="modal-title fw-bold text-white" id="archiveModalLabel">Archive Board</h5>
           <button type="button" class="btn-close text-white" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
         <div class="modal-body">
           <p class="mb-3">Are you sure you want to archive <strong id="archiveBoardTitle">this board</strong>?</p>
-          <div class="info-box d-flex align-items-start p-3 rounded" style="background-color: #e3f2fd; border-left: 4px solid #2196f3;">
+          <div class="info-box d-flex align-items-start p-3 rounded" style="background-color: #e3f2fd; border-left: 4px solid #11cdef;">
             <i class="fas fa-info-circle me-2 mt-1 text-info"></i>
-            <div class="text-info">
-              <small>This board will be moved to Archives and will no longer appear in your active boards. You can restore it later from the Archives section.</small>
-            </div>
+            <small>This board will be moved to Archives and will no longer appear in your active boards. You can restore it later from the Archives section.</small>
           </div>
         </div>
         <div class="modal-footer">
@@ -571,6 +570,14 @@
 
     // Archive board function
     function archiveBoard(boardId, boardTitle) {
+
+      // Close any open dropdown menu
+      const dropdownBtn = document.getElementById('boardOptions' + boardId);
+      if (dropdownBtn) {
+        const dropdownInstance = bootstrap.Dropdown.getOrCreateInstance(dropdownBtn);
+        dropdownInstance.hide();
+      }
+
       const allBoardCards = document.querySelectorAll(`[data-project-id="${boardId}"]`);
 
       document.getElementById('archiveBoardTitle').textContent = boardTitle;
@@ -581,11 +588,6 @@
 
       const modal = new bootstrap.Modal(document.getElementById('archiveModal'));
       modal.show();
-    }
-
-    // Helper function to show alerts
-    function showAlert(type, message) {
-      showGlobalAlert(message, type === 'success' ? 'success' : 'danger', 5000);
     }
 
     // Open create board modal
@@ -940,7 +942,7 @@
             <div class="card board-card h-100" data-project-id="${board.id}" onclick="openBoard(${board.id})">
               <div class="card-header board-header ${board.background || 'bg-gradient-primary'} position-relative">
                 <div class="board-pattern"></div>
-                <div class="dropdown position-absolute" style="top: 10px; right: 10px;">
+                <div class="board-dropdown position-absolute" style="top: 10px; right: 10px;">
                   <button type="button" class="btn board-options-btn"
                           id="boardOptions${board.id}"
                           data-bs-toggle="dropdown"

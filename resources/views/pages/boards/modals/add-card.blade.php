@@ -1082,13 +1082,15 @@
           modalInstance.hide();
 
           addCardToList(data.card);
+          showAlert('success', `Card has been created successfully!`);
         } else {
-          alert('Failed to create card: ' + (data.message || 'Unknown error'));
+          showAlert('danger', `Failed to create card: ${data.message || 'Unknown error'}`);
         }
       })
       .catch(error => {
         console.error('Error creating card:', error);
         alert('Error creating card. Please try again.');
+        showAlert('danger', `Error creating card. Please try again.`);
       })
       .finally(() => {
         // Re-enable the create button

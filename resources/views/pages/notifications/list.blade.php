@@ -5,7 +5,7 @@
     @include('components.search')
     <div class="container-fluid py-4">
         {{-- Alert --}}
-        @include('components.alert')
+        @include('components.kanban-alert')
 
         {{-- Notifications Section --}}
         <div class="row">
@@ -19,7 +19,7 @@
                                 <button id="markAllReadBtn" class="btn btn-sm btn-outline-primary">
                                     <i class="fas fa-check-double me-1"></i> Mark All as Read
                                 </button>
-                                <div class="dropdown">
+                                <div class="filter-dropdown">
                                     <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button"
                                         id="filterDropdown" data-bs-toggle="dropdown" aria-expanded="false">
                                         <i class="fas fa-filter"></i>
@@ -285,7 +285,6 @@
 
         .notification-item.unread:hover {
             background-color: #f8f9fa;
-            transform: translateX(2px);
         }
 
         /* Read notifications - Darker gray background for better visibility */
@@ -299,7 +298,6 @@
         .notification-item.read:hover,
         .notification-item[data-read="true"]:hover {
             background-color: #dee2e6 !important;
-            transform: translateX(2px);
         }
 
         .notification-avatar {
@@ -373,7 +371,6 @@
         .btn-close-notification:hover {
             background-color: rgba(239, 68, 68, 0.1);
             opacity: 1;
-            transform: scale(1.1);
         }
 
         .btn-close-notification:hover i {
@@ -382,14 +379,11 @@
 
         .unread-dot {
             position: absolute;
-            top: 50%;
             right: 16px;
-            transform: translateY(-50%);
             width: 8px;
             height: 8px;
             background-color: #3b82f6;
             border-radius: 50%;
-            margin-right: 45px;
             transition: opacity 0.3s ease, transform 0.3s ease;
         }
 
@@ -680,7 +674,7 @@
                 .then(data => {
                     if (data.success) {
                         // Tampilkan alert sukses
-                        showGlobalAlert('Semua notifikasi sudah dibaca', 'success');
+                        showAlert('success', 'Semua notifikasi sudah dibaca');
 
                         // Auto refresh setelah 1 detik
                         setTimeout(() => {
@@ -690,7 +684,7 @@
                 })
                 .catch(() => {
                     // Tampilkan alert error
-                    showGlobalAlert('Terjadi error saat mark all as read', 'danger');
+                    showAlert('danger', 'Terjadi error saat mark all as read');
                 });
         });
 
@@ -840,7 +834,7 @@
 
                             setTimeout(() => {
                                 item.remove();
-                                showGlobalAlert('Notification deleted successfully', 'success');
+                                showAlert('success', 'Notification deleted successfully');
 
                                 // Check if no notifications left
                                 const remainingNotifications = document.querySelectorAll(
@@ -858,14 +852,14 @@
                         } else {
                             // Revert UI changes if server request failed
                             item.style.opacity = '1';
-                            showGlobalAlert('Failed to delete notification', 'danger');
+                            showAlert('danger', 'Failed to delete notification');
                         }
                     })
                     .catch(error => {
                         console.error('Error deleting notification:', error);
                         // Revert UI changes on error
                         item.style.opacity = '1';
-                        showGlobalAlert('Error deleting notification', 'danger');
+                        showAlert('danger', 'Error deleting notification');
                     });
             }
 

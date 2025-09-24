@@ -3,6 +3,7 @@
 @section('content')
   @include('layouts.navbars.auth.topnav', ['title' => ''])
   @include('components.search')
+  @include('components.kanban-alert')
   <div class="container-fluid py-4">
     <div class="row">
       <div class="col-12">
@@ -871,6 +872,7 @@
             // Reset the form and show success
             cancelAddList();
             console.log('List created successfully:', data.list);
+            showAlert('success', `List has been created successfully!`);
 
             // Update the add list button text
             updateAddListButtonText();
@@ -881,12 +883,12 @@
             // Re-attach inline edit event listeners for new columns
             initializeInlineEditForColumns();
           } else {
-            alert('Failed to create list: ' + (data.message || 'Unknown error'));
+            showAlert('danger', `Failed to create list: ${data.message || 'Unknown error'}`);
           }
         })
         .catch(error => {
           console.error('Error creating list:', error);
-          alert('Error creating list. Please try again.');
+          showAlert('danger', `Error creating list. Please try again.`);
         })
         .finally(() => {
           // Re-enable the button
@@ -1282,17 +1284,18 @@
         .then(data => {
           if (data.success) {
             console.log('List title updated successfully');
+            showAlert('success', `List has been updated successfully!`);
             inputElement.defaultValue = newTitle; // Update the default value
           } else {
             console.error('Failed to update list title:', data.message);
             inputElement.value = originalTitle; // Revert on error
-            alert('Failed to update list title: ' + (data.message || 'Unknown error'));
+            showAlert('danger', `Failed to update list title: ${data.message || 'Unknown error'}`);
           }
         })
         .catch(error => {
           console.error('Error updating list title:', error);
           inputElement.value = originalTitle; // Revert on error
-          alert('Error updating list title. Please try again.');
+          showAlert('danger', `Error updating list title. Please try again.`);
         })
         .finally(() => {
           inputElement.disabled = false;
@@ -1385,17 +1388,18 @@
         .then(data => {
           if (data.success) {
             console.log('Board title updated successfully');
+            showAlert('success', `Board title has been updated successfully!`);
             inputElement.defaultValue = newTitle;
           } else {
             console.error('Failed to update board title:', data.message);
             inputElement.value = originalTitle;
-            alert('Failed to update board title: ' + (data.message || 'Unknown error'));
+            showAlert('danger', `Failed to update board title: ${data.message || 'Unknown error'}`);
           }
         })
         .catch(error => {
           console.error('Error updating board title:', error);
           inputElement.value = originalTitle;
-          alert('Error updating board title. Please try again.');
+          showAlert('danger', `Error updating board title. Please try again.`);
         })
         .finally(() => {
           inputElement.disabled = false;

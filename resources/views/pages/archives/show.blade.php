@@ -5,7 +5,7 @@
     @include('components.search')
     <div class="container-fluid py-4">
         {{-- Alert --}}
-        @include('components.alert')
+        @include('components.kanban-alert')
 
         {{-- Board Header --}}
         <div class="row mb-3">
@@ -527,12 +527,12 @@
                         // Redirect to boards page
                         window.location.href = '{{ url('boards') }}';
                     } else {
-                        showAlert('Error restoring board: ' + data.message, 'danger');
+                        showAlert('danger', 'Error restoring board: ' + data.message);
                     }
                 })
                 .catch(error => {
                     console.error('Error:', error);
-                    showAlert('An error occurred while restoring the board', 'danger');
+                    showAlert('danger', 'An error occurred while restoring the board');
                 })
                 .finally(() => {
                     // Reset button state
@@ -566,12 +566,12 @@
                         // Redirect to archives page
                         window.location.href = '{{ url('archives') }}';
                     } else {
-                        showAlert('Error deleting board: ' + data.message, 'danger');
+                        showAlert('danger', 'Error deleting board: ' + data.message);
                     }
                 })
                 .catch(error => {
                     console.error('Error:', error);
-                    showAlert('An error occurred while deleting the board', 'danger');
+                    showAlert('danger', 'An error occurred while deleting the board');
                 })
                 .finally(() => {
                     // Reset button state
@@ -579,10 +579,5 @@
                     this.innerHTML = '<i class="fas fa-trash me-1"></i> Delete Permanently';
                 });
         });
-
-        // Helper function to show alerts
-        function showAlert(message, type) {
-            showGlobalAlert(message, type, 4000);
-        }
     </script>
 @endpush

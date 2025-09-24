@@ -5,7 +5,7 @@
     @include('components.search')
     <div class="container-fluid py-4">
         {{-- Alert --}}
-        @include('components.alert')
+        @include('components.kanban-alert')
 
         {{-- Archived Boards Section --}}
         <div class="row mb-4">
@@ -86,21 +86,18 @@
     <div class="modal fade" id="restoreModal" tabindex="-1" aria-labelledby="restoreModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
-                <div class="modal-header bg-success text-white">
-                    <h5 class="modal-title fw-bold" id="restoreModalLabel">
+                <div class="modal-header bg-success">
+                    <h5 class="modal-title fw-bold text-white" id="restoreModalLabel">
                         <i class="fas fa-undo me-2"></i>Restore Board
                     </h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                    <button type="button" class="btn-close text-white" data-bs-dismiss="modal"
                         aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
                     <p class="mb-3">Are you sure you want to restore this board?</p>
-                    <div class="info-box d-flex align-items-start p-3 rounded"
-                        style="background-color: #e3f2fd; border-left: 4px solid #2196f3;">
+                    <div class="info-box d-flex align-items-start p-3 rounded" style="background-color: #e3f2fd; border-left: 4px solid #11cdef;">
                         <i class="fas fa-info-circle me-2 mt-1 text-info"></i>
-                        <div class="text-info">
-                            <small>This board will be moved back to your active boards and will be accessible again.</small>
-                        </div>
+                        <small>This board will be moved back to your active boards and will be accessible again.</small>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -117,19 +114,18 @@
     <div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
-                <div class="modal-header bg-danger text-white">
-                    <h5 class="modal-title fw-bold" id="deleteModalLabel">
+                <div class="modal-header bg-danger">
+                    <h5 class="modal-title fw-bold text-white" id="deleteModalLabel">
                         <i class="fas fa-exclamation-triangle me-2"></i>Permanently Delete Board
                     </h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                    <button type="button" class="btn-close text-white" data-bs-dismiss="modal"
                         aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
                     <p class="mb-3">Are you sure you want to permanently delete this board?</p>
-                    <div class="alert alert-danger">
-                        <i class="fas fa-exclamation-triangle me-2"></i>
-                        <strong>Warning:</strong> This action cannot be undone. All lists, cards, and comments will be
-                        permanently deleted.
+                    <div class="info-box d-flex align-items-start p-3 rounded" style="background-color: #fdecef; border-left: 4px solid #f5365c;">
+                        <i class="fas fa-exclamation-triangle me-2 mt-1 text-danger"></i>
+                        <small><strong>Warning:</strong> This action cannot be undone. All lists, cards, and comments will be permanently deleted.</small>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -305,7 +301,7 @@
 
             // Show loading state
             this.disabled = true;
-            this.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Restoring...';
+            this.innerHTML = '<span class="text-white"><i class="fas fa-spinner fa-spin me-1"></i> Restoring...</span>';
 
             // Submit via AJAX
             fetch('{{ url('archives') }}', {
@@ -334,7 +330,7 @@
                         }
 
                         // Show success message
-                        showAlert('Board restored successfully!', 'success');
+                        showAlert('success', 'Board restored successfully!');
 
                         // Update counter
                         updateBoardCounter();
@@ -344,12 +340,12 @@
                             window.location.href = "{{ url('boards') }}";
                         }, 1200); // 1.2 detik agar user lihat notifikasi dulu
                     } else {
-                        showAlert('Error restoring board: ' + data.message, 'danger');
+                        showAlert('danger', 'Error restoring board: ' + data.message);
                     }
                 })
                 .catch(error => {
                     console.error('Error:', error);
-                    showAlert('An error occurred while restoring the board', 'danger');
+                    showAlert('danger', 'An error occurred while restoring the board');
                 })
                 .finally(() => {
                     // Reset button state
@@ -365,7 +361,7 @@
 
             // Show loading state
             this.disabled = true;
-            this.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Deleting...';
+            this.innerHTML = '<span class="text-white"><i class="fas fa-spinner fa-spin me-1"></i> Deleting...</span>';
 
             // Submit via AJAX
             fetch('{{ url('archives') }}', {
@@ -394,7 +390,7 @@
                         }
 
                         // Show success message
-                        showAlert('Board permanently deleted', 'success');
+                        showAlert('success', 'Board permanently deleted');
 
                         // Update counter
                         updateBoardCounter();
@@ -402,12 +398,12 @@
                         // Check if no more boards
                         checkEmptyState();
                     } else {
-                        showAlert('Error deleting board: ' + data.message, 'danger');
+                        showAlert('danger', 'Error deleting board: ' + data.message);
                     }
                 })
                 .catch(error => {
                     console.error('Error:', error);
-                    showAlert('An error occurred while deleting the board', 'danger');
+                    showAlert('danger', 'An error occurred while deleting the board');
                 })
                 .finally(() => {
                     // Reset button state
@@ -416,11 +412,6 @@
                     currentBoardId = null;
                 });
         });
-
-        // Helper function to show alerts
-        function showAlert(message, type) {
-            showGlobalAlert(message, type, 4000);
-        }
 
         // Update board counter
         function updateBoardCounter() {
