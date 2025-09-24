@@ -6,7 +6,7 @@
 <style>
   .custom-alert {
     position: fixed;
-    top: 32px;
+    top: 92px;
     right: 32px;
     z-index: 9999;
     max-width: 400px;
