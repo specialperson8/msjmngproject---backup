@@ -61,6 +61,26 @@
               <small>Click "Add" to attach files or links</small>
             </div>
           </div>
+          {{-- Edit links dropdown --}}
+          <div id="editLinkDropdown" class="dropdown-menu" style="display:none; width:350px;">
+            <div class="dropdown-header text-center">
+              <h5 class="dropdown-title fw-bold">Edit Link</h5>
+            </div>
+            <div class="dropdown-content pb-0 p-3">
+              <div class="mb-3">
+                <h6 class="dropdown-label text-dark mb-2">Paste a link</h6>
+                <input type="text" class="form-control" id="editCardLinkInput" placeholder="Paste a new link">
+              </div>
+              <div class="mb-3">
+                <h6 class="dropdown-label text-dark mb-2">Display text <small>(optional)</small></h6>
+                <input type="text" class="form-control" id="editDisplayInput" placeholder="Text to display">
+              </div>
+              <div class="d-flex justify-content-end mt-3">
+                <button type="button" class="btn btn-primary btn-sm" id="saveEditLinkBtn">Save</button>
+                <button type="button" class="btn btn-secondary btn-sm ms-2" id="cancelEditLinkBtn">Cancel</button>
+              </div>
+            </div>
+          </div>
         </div>
         <div class="mb-4">
           <div class="d-flex justify-content-between align-items-center">
@@ -115,22 +135,24 @@
   </div>
 </div>
 
-{{-- Image Preview Modal --}}
-<div class="modal fade" id="imagePreviewModal" tabindex="-1" aria-hidden="true">
+{{-- Preview Modal --}}
+<div class="modal fade" id="previewModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-fullscreen m-0">
-    <div class="modal-content image-preview-modal-content bg-transparent border-0 shadow-none p-0">
+    <div class="modal-content preview-modal-content bg-transparent border-0 shadow-none p-0">
       <button type="button" class="btn-close text-white position-absolute top-0 end-0 m-4" data-bs-dismiss="modal" aria-label="Close" style="z-index:1052;"></button>
       <div class="modal-body d-flex flex-column align-items-center justify-content-center p-0" style="height:100vh;">
-        <div class="image-container" id="imageContainer">
-          <img id="previewModalImg" src="" alt="Preview" class="image-preview-img" />
+        <div class="file-container" id="fileContainer">
+          <img id="previewModalImg" src="" alt="Preview" class="preview-img" />
+          <iframe id="previewModalPdf" class="d-none preview-pdf"></iframe>
+          <pre id="previewModalText" class="d-none text-white bg-dark p-3 rounded preview-text"></pre>
+          <div id="previewModalGeneric" class="d-none text-white text-center">
+          </div>
+          <div id="previewModalDescription" class="text-white text-center fs-5"></div>
         </div>
-        <div id="previewModalDescription" class="text-white text-center fs-5"></div>
       </div>
     </div>
   </div>
 </div>
-
-
 
 <style>
   :root {
@@ -358,7 +380,7 @@
     box-shadow: 0 2px 16px rgba(0, 0, 0, 0.25);
   }
 
-  .image-preview-modal-content {
+  .preview-modal-content {
     overflow-y: auto;
     background: rgba(0, 0, 0, 0.65) !important;
     height: 100vh;
@@ -368,8 +390,8 @@
     position: relative;
   }
 
-  /* Image container that handles scrolling */
-  .image-container {
+  /* File container that handles scrolling */
+  .file-container {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -380,23 +402,36 @@
     position: relative;
   }
 
-  .image-preview-img {
+  .preview-img {
     max-width: 90vw;
     max-height: 70vh;
     box-shadow: 0 2px 16px rgba(0, 0, 0, 0.25);
-    cursor: zoom-in;
+    /* cursor: zoom-in; */
     display: block;
   }
 
-  .image-preview-img.zoomed {
+  /* FIXME: Implementasi zoom masih belum sempurna, sementara dinonaktifkan dulu */
+  /* .preview-img.zoomed {
     transform: scale(2);
     cursor: zoom-out;
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
     max-width: 90vw;
     max-height: 70vh;
+  } */
+
+  .preview-pdf {
+    width: 80vw;
+    height: 70vh;
+    border: none;
   }
 
-  .image-preview-modal-content .btn-close {
+  .preview-text {
+    max-width: 90vw;
+    max-height: 70vh;
+    overflow: auto;
+  }
+
+  .preview-modal-content .btn-close {
     font-size: 20px;
     z-index: 1200;
   }
@@ -680,7 +715,7 @@
             // Get file extension
             const ext = att.file.name.split('.').pop().toUpperCase();
             previewHtml = `
-              <div class="attachment-file-thumb me-2">
+              <div class="attachment-file-thumb me-2" data-idx="${mainIdx}">
                 ${ext}
               </div>
             `;
@@ -694,7 +729,6 @@
                   <i class="fas fa-ellipsis-h"></i>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end">
-                  <li><a class="dropdown-item edit-attachment" href="#" data-idx="${mainIdx}">Edit</a></li>
                   <li><a class="dropdown-item text-danger remove-attachment" href="#" data-idx="${mainIdx}">Remove</a></li>
                 </ul>
               </div>
@@ -736,20 +770,121 @@
         });
       });
 
-      // Preview modal
-      attachmentsContainer.querySelectorAll('.attachment-img-thumb').forEach(img => {
-        img.addEventListener('click', function(e) {
-          const imgUrl = this.getAttribute('data-img-url');
-          const fileName = this.getAttribute('data-filename');
-          const createdAt = this.getAttribute('data-created-at');
-          const modalImg = document.getElementById('previewModalImg');
+      // Add edit event listeners
+      document.querySelectorAll('.edit-attachment').forEach(link => {
+        link.addEventListener('click', function(e) {
+          e.preventDefault();
+          const idx = parseInt(this.getAttribute('data-idx'));
+          const att = cardAttachments[idx];
+
+          // Pre-fill fields
+          document.getElementById('editCardLinkInput').value = att.link || '';
+          document.getElementById('editDisplayInput').value = att.displayText || '';
+
+          // Store index for saving
+          document.getElementById('editLinkDropdown').setAttribute('data-edit-idx', idx);
+
+          // Position dropdown under the ellipsis button
+          const dropdown = document.getElementById('editLinkDropdown');
+          const ellipsisBtn = this.closest('.attachment-dropdown').querySelector('.attachment-action-btn');
+          const rect = ellipsisBtn.getBoundingClientRect();
+
+          // Get modal scroll offset
+          const modalBody = document.querySelector('#createCardModal .modal-body');
+          const modalRect = modalBody.getBoundingClientRect();
+
+          // Calculate position relative to modal
+          dropdown.style.position = 'absolute';
+          dropdown.style.zIndex = '1070';
+          dropdown.style.top = `${rect.bottom - modalRect.top + modalBody.scrollTop}px`;
+          dropdown.style.left = `${rect.left - modalRect.left}px`;
+          dropdown.style.display = 'block';
+        });
+      });
+
+      // Save edited link
+      document.getElementById('saveEditLinkBtn').addEventListener('click', function() {
+        const dropdown = document.getElementById('editLinkDropdown');
+        const idx = parseInt(dropdown.getAttribute('data-edit-idx'));
+        const link = document.getElementById('editCardLinkInput').value.trim();
+        const displayText = document.getElementById('editDisplayInput').value.trim();
+
+        if (!link) {
+          alert('Please enter a link.');
+          return;
+        }
+
+        // Update attachment
+        cardAttachments[idx].link = link;
+        cardAttachments[idx].displayText = displayText;
+
+        // Re-render and hide dropdown
+        renderCardAttachments();
+        dropdown.style.display = 'none';
+      });
+
+      // Cancel edit
+      document.getElementById('cancelEditLinkBtn').addEventListener('click', function() {
+        document.getElementById('editLinkDropdown').style.display = 'none';
+      });
+
+      // Close edit dropdown when clicking outside
+      document.addEventListener('click', function(e) {
+        const dropdown = document.getElementById('editLinkDropdown');
+        if (dropdown.style.display === 'block' && !dropdown.contains(e.target) && !e.target.classList.contains('edit-attachment')) {
+          dropdown.style.display = 'none';
+        }
+      });
+
+      // Preview modal for any file type
+      attachmentsContainer.querySelectorAll('.attachment-img-thumb, .attachment-file-thumb').forEach(el => {
+        el.addEventListener('click', function(e) {
+          const idx = this.getAttribute('data-idx');
+          const att = cardAttachments[idx];
+          const file = att.file;
+          const fileName = att.displayText || (file ? file.name : '');
+          const createdAt = att.createdAt ? new Date(att.createdAt).toLocaleDateString(undefined, {
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric'
+          }) : '';
+
+          // Hide all preview elements
+          document.getElementById('previewModalImg').classList.add('d-none');
+          document.getElementById('previewModalPdf').classList.add('d-none');
+          document.getElementById('previewModalText').classList.add('d-none');
+          document.getElementById('previewModalGeneric').classList.add('d-none');
+
+          // Set description
           const modalDesc = document.getElementById('previewModalDescription');
-          modalImg.src = imgUrl;
           modalDesc.innerHTML = `
             <div>${fileName}</div>
             <div class="small text-white-50 mt-1">${createdAt}</div>
           `;
-          const modal = new bootstrap.Modal(document.getElementById('imagePreviewModal'));
+
+          if (file && file.type.startsWith('image/')) {
+            document.getElementById('previewModalImg').src = URL.createObjectURL(file);
+            document.getElementById('previewModalImg').classList.remove('d-none');
+          } else if (file && file.type === 'application/pdf') {
+            document.getElementById('previewModalPdf').src = URL.createObjectURL(file);
+            document.getElementById('previewModalPdf').classList.remove('d-none');
+          } else if (file && file.type.startsWith('text/')) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+              document.getElementById('previewModalText').textContent = e.target.result;
+              document.getElementById('previewModalText').classList.remove('d-none');
+            };
+            reader.readAsText(file);
+          } else {
+            // Generic file: show icon and filename
+            document.getElementById('previewModalGeneric').innerHTML = `
+              <i class="fas fa-file fa-4x mb-3"></i>
+              <div>Preview is not available for this file type!</div>
+            `;
+            document.getElementById('previewModalGeneric').classList.remove('d-none');
+          }
+
+          const modal = new bootstrap.Modal(document.getElementById('previewModal'));
           modal.show();
         });
       });
@@ -842,26 +977,26 @@
           <div class="task-title">${card.title}</div>
           <div class="task-bottom">
             ${card.due_date ? `
-              <div class="task-date">
-                <i class="far fa-clock"></i>
-                <span class="created-date" title="Created at">${formatDate(card.created_at)}</span>
-                <span class="date-separator">·</span>
-                <span class="due-date" title="Due date">${formatDate(card.due_date)}</span>
-              </div>
-            ` : ''}
+                <div class="task-date">
+                  <i class="far fa-clock"></i>
+                  <span class="created-date" title="Created at">${formatDate(card.created_at)}</span>
+                  <span class="date-separator">·</span>
+                  <span class="due-date" title="Due date">${formatDate(card.due_date)}</span>
+                </div>
+              ` : ''}
             <div class="task-stats">
               ${(card.comments_count > 0) ? `
-                <div class="task-stat-item">
-                  <i class="far fa-comments"></i>
-                  <span>${card.comments_count}</span>
-                </div>
-              ` : ''}
+                  <div class="task-stat-item">
+                    <i class="far fa-comments"></i>
+                    <span>${card.comments_count}</span>
+                  </div>
+                ` : ''}
               ${(card.attachments_count > 0) ? `
-                <div class="task-stat-item">
-                  <i class="fas fa-paperclip"></i>
-                  <span>${card.attachments_count}</span>
-                </div>
-              ` : ''}
+                  <div class="task-stat-item">
+                    <i class="fas fa-paperclip"></i>
+                    <span>${card.attachments_count}</span>
+                  </div>
+                ` : ''}
             </div>
           </div>
         </div>
@@ -953,25 +1088,26 @@
       });
   }
 
-  document.addEventListener('DOMContentLoaded', function() {
-    const modalImg = document.getElementById('previewModalImg');
-    const modal = document.getElementById('imagePreviewModal');
+  // FIXME: Implementasi zoom masih belum sempurna, sementara dinonaktifkan dulu
+  // document.addEventListener('DOMContentLoaded', function() {
+  //   const modalImg = document.getElementById('previewModalImg');
+  //   const modal = document.getElementById('previewModal');
 
-    if (modalImg) {
-      modalImg.addEventListener('click', function() {
-        this.classList.toggle('zoomed');
-      });
-    }
+  //   if (modalImg) {
+  //     modalImg.addEventListener('click', function() {
+  //       this.classList.toggle('zoomed');
+  //     });
+  //   }
 
-    // Reset zoom when modal is hidden
-    if (modal) {
-      modal.addEventListener('hidden.bs.modal', function() {
-        if (modalImg) {
-          modalImg.classList.remove('zoomed');
-        }
-      });
-    }
-  });
+  //   // Reset zoom when modal is hidden
+  //   if (modal) {
+  //     modal.addEventListener('hidden.bs.modal', function() {
+  //       if (modalImg) {
+  //         modalImg.classList.remove('zoomed');
+  //       }
+  //     });
+  //   }
+  // });
 
   document.addEventListener("DOMContentLoaded", () => {
     initializeMemberSelection();
