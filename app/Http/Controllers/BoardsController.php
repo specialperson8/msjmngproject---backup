@@ -9,6 +9,7 @@ use App\Models\BoardList;
 use App\Models\Card;
 use App\Models\User;
 use App\Models\Comment;
+use App\Models\Attachment;
 use App\Http\Controllers\NotificationsController;
 
 class BoardsController extends Controller
@@ -362,7 +363,18 @@ class BoardsController extends Controller
         'due_date' => $card->due_date ? $card->due_date->format('Y-m-d') : null,
         'created_at' => $card->created_at->format('Y-m-d'),
         'comments' => $card->comments,
-        'attachments' => $card->attachments,
+        'attachments' => $card->attachments->map(function ($att) {
+          return [
+            'id' => $att->id,
+            'path' => $att->type === 'link'
+              ? $att->file_path // For links, use the raw URL
+              : asset('storage/' . $att->file_path), // For files, use storage path
+            'name' => $att->filename,
+            'type' => $att->type,
+            'displayText' => $att->filename,
+            'created_at' => $att->created_at->format('Y-m-d H:i'),
+          ];
+        }),
         'activities' => $card->activities,
         'members' => $card->users->map(function ($user) {
           return [
@@ -816,7 +828,7 @@ class BoardsController extends Controller
     // Validate input
     $request->validate([
       'card_id' => 'required|integer|exists:cards,id',
-      'field' => 'required|string|in:title,description,due_date,members',
+      'field' => 'required|string|in:title,description,due_date,members,attachments',
       'value' => 'nullable'
     ]);
 
@@ -881,6 +893,67 @@ class BoardsController extends Controller
             }
           }
           break;
+
+        case 'attachments':
+          // Get existing attachments
+          $existingAttachments = $card->attachments()
+            ->where('isactive', '1')
+            ->get()
+            ->keyBy('id');
+
+          $processedIds = [];
+
+          if (is_array($value)) {
+            foreach ($value as $att) {
+              // Skip if no valid data
+              if (!isset($att['id']) && !isset($att['link']) && !isset($att['path'])) {
+                continue;
+              }
+
+              // If attachment has an ID, it already exists in database
+              if (isset($att['id']) && $att['id']) {
+                $attachmentId = $att['id'];
+                $processedIds[] = $attachmentId;
+
+                // Update existing attachment if it's a link (files don't need updates)
+                if (isset($att['link']) || (isset($att['type']) && $att['type'] === 'link')) {
+                  $existingAttachment = $existingAttachments->get($attachmentId);
+                  if ($existingAttachment) {
+                    $linkUrl = $att['link'] ?? $att['path'];
+                    $existingAttachment->update([
+                      'filename' => $att['displayText'] ?? $att['name'] ?? $linkUrl,
+                      'file_path' => $linkUrl,
+                      'user_update' => $currentUsername,
+                    ]);
+                  }
+                }
+              }
+              // Create new link attachment (files are created via uploadAttachment endpoint)
+              else if (isset($att['link']) || (isset($att['type']) && $att['type'] === 'link' && isset($att['path']))) {
+                $linkUrl = $att['link'] ?? $att['path'];
+                $newAttachment = $card->attachments()->create([
+                  'filename' => $att['displayText'] ?? $att['name'] ?? $linkUrl,
+                  'file_path' => $linkUrl,
+                  'type' => 'link',
+                  'isactive' => '1',
+                  'user_create' => $currentUsername,
+                  'user_update' => $currentUsername,
+                ]);
+                $processedIds[] = $newAttachment->id;
+              }
+            }
+          }
+
+          // Mark removed attachments as inactive (soft delete)
+          foreach ($existingAttachments as $id => $attachment) {
+            if (!in_array($id, $processedIds)) {
+              $attachment->update([
+                'isactive' => '0',
+                'user_update' => $currentUsername
+              ]);
+            }
+          }
+          break;
       }
 
       // Create notification for card update
@@ -904,6 +977,88 @@ class BoardsController extends Controller
       return response()->json([
         'success' => false,
         'message' => 'Error updating card: ' . $e->getMessage()
+      ], 500);
+    }
+  }
+
+
+  /**
+   * Upload attachment for a card
+   */
+  public function uploadAttachment(Request $request)
+  {
+    try {
+      // Validate the request
+      $request->validate([
+        'attachment' => 'required|file|max:10240', // 10MB max
+        'card_id' => 'required|integer|exists:cards,id',
+      ]);
+
+      $file = $request->file('attachment');
+      $cardId = $request->input('card_id');
+      $currentUsername = session('username');
+
+      // Verify user has access to this card
+      $user = User::find($currentUsername);
+      if (!$user) {
+        return response()->json([
+          'success' => false,
+          'message' => 'User not found'
+        ], 403);
+      }
+
+      $userId = $user->id;
+
+      // Check if user has access to the card's board
+      $card = Card::whereHas('list.board.users', function ($query) use ($userId) {
+        $query->where('user_id', $userId)
+          ->where('board_user.isactive', '1');
+      })->find($cardId);
+
+      if (!$card) {
+        return response()->json([
+          'success' => false,
+          'message' => 'Card not found or access denied'
+        ], 403);
+      }
+
+      // Store the file - returns path relative to storage/app/public
+      $path = $file->store('attachments', 'public');
+
+      // Save attachment metadata to DB (store relative path only)
+      $attachment = Attachment::create([
+        'card_id' => $cardId,
+        'filename' => $file->getClientOriginalName(),
+        'file_path' => $path, // Store relative path: attachments/xxx.jpg
+        'type' => $file->getMimeType(),
+        'isactive' => '1',
+        'user_create' => $currentUsername,
+        'user_update' => $currentUsername,
+      ]);
+
+      // Return full URL path for frontend
+      return response()->json([
+        'success' => true,
+        'attachment' => [
+          'id' => $attachment->id,
+          'path' => asset('storage/' . $attachment->file_path), // Add /storage/ prefix for URL
+          'name' => $attachment->filename,
+          'type' => $attachment->type,
+        ]
+      ]);
+    } catch (\Illuminate\Validation\ValidationException $e) {
+      return response()->json([
+        'success' => false,
+        'message' => 'Validation failed',
+        'errors' => $e->errors()
+      ], 422);
+    } catch (\Exception $e) {
+      Log::error('File upload error: ' . $e->getMessage());
+      Log::error($e->getTraceAsString());
+
+      return response()->json([
+        'success' => false,
+        'message' => 'Error uploading file: ' . $e->getMessage()
       ], 500);
     }
   }
