@@ -48,6 +48,8 @@ Route::group(['middleware' => 'auth'], function () {
 
 
 	Route::get('/archives/card/{id}', [ArchivesController::class, 'cardDetail']); //route view archived card
+
+  Route::post('/boards/upload-attachment', [BoardsController::class, 'uploadAttachment']); //route upload attachment
 	
 	// Special routes for comments
 	Route::get('/boards/comments', [BoardsController::class, 'getComments'])->name('boards.comments.get');

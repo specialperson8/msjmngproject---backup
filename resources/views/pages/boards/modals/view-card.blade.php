@@ -71,27 +71,28 @@
               <div class="d-flex justify-content-between align-items-center">
                 <label class="fw-bold mb-0">Attachments</label>
                 <div class="attachment-dropdown">
-                  <button type="button" class="btn btn-outline-primary btn-sm mt-3 dropdown-toggle" id="cardAttachmentsDropdownBtn" data-bs-toggle="dropdown" aria-expanded="false">
+                  <button type="button" class="btn btn-outline-primary btn-sm mt-3 dropdown-toggle" id="viewCardAttachmentsDropdownBtn" data-bs-toggle="dropdown" aria-expanded="false">
                     <i class="fas fa-paperclip me-1"></i> Add
                   </button>
-                  <div class="dropdown-menu py-0" aria-labelledby="cardAttachmentsDropdownBtn" style="width: 350px;" data-bs-auto-close="outside">
+                  <div class="dropdown-menu py-0" aria-labelledby="viewCardAttachmentsDropdownBtn" style="width: 350px;" data-bs-auto-close="outside">
                     <div class="dropdown-header text-center">
                       <h5 class="dropdown-title fw-bold mt-2">
                         Attachment
                       </h5>
                     </div>
-                    <div class="dropdown-content p-3 pb-0">
-                      <div class="mb-3">
+                    <div class="dropdown-content pb-0 p-3">
+                      <div class="attach-file-section mb-3">
                         <h6 class="dropdown-label text-dark mb-2">Attach a file from your computer</h6>
-                        <input type="file" class="form-control" id="cardAttachmentInput">
+                        <input type="file" class="form-control d-none" id="viewCustomCardAttachmentInput">
+                        <button type="button" class="btn btn-outline-primary btn-sm w-100 mb-0" id="viewCustomChooseFileBtn">Choose a file</button>
                       </div>
                       <div class="mb-3">
                         <h6 class="dropdown-label text-dark mb-2">Paste a link</h6>
-                        <input type="text" class="form-control" id="cardLinkInput" placeholder="Paste a new link">
+                        <input type="text" class="form-control" id="viewCardLinkInput" placeholder="Paste a new link">
                       </div>
                       <div class="mb-3">
                         <h6 class="dropdown-label text-dark mb-2">Display text <small>(optional)</small></h6>
-                        <input type="text" class="form-control" id="displayInput" placeholder="Text to display">
+                        <input type="text" class="form-control" id="viewDisplayInput" placeholder="Text to display">
                       </div>
                       <div class="d-flex justify-content-end mt-3">
                         <button type="button" class="btn btn-primary btn-sm">Insert</button>
@@ -100,10 +101,30 @@
                   </div>
                 </div>
               </div>
-              <div id="viewCardAttachmentsContainer">
+              <div id="viewAttachmentsContainer">
                 <div class="text-center text-muted py-3">
                   <p class="mb-0">No attachments added yet</p>
-                  <small>Click "Add" to attach files</small>
+                  <small>Click "Add" to attach files or links</small>
+                </div>
+              </div>
+              {{-- Edit links dropdown --}}
+              <div id="viewEditLinkDropdown" class="dropdown-menu" style="display:none; width:350px;">
+                <div class="dropdown-header text-center">
+                  <h5 class="dropdown-title fw-bold">Edit Link</h5>
+                </div>
+                <div class="dropdown-content pb-0 p-3">
+                  <div class="mb-3">
+                    <h6 class="dropdown-label text-dark mb-2">Paste a link</h6>
+                    <input type="text" class="form-control" id="viewEditCardLinkInput" placeholder="Paste a new link">
+                  </div>
+                  <div class="mb-3">
+                    <h6 class="dropdown-label text-dark mb-2">Display text <small>(optional)</small></h6>
+                    <input type="text" class="form-control" id="viewEditDisplayInput" placeholder="Text to display">
+                  </div>
+                  <div class="d-flex justify-content-end mt-3">
+                    <button type="button" class="btn btn-primary btn-sm" id="viewSaveEditLinkBtn">Save</button>
+                    <button type="button" class="btn btn-secondary btn-sm ms-2" id="viewCancelEditLinkBtn">Cancel</button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -204,7 +225,25 @@
       </div>
     </div>
   </div>
-</div>
+
+  {{-- Preview Modal --}}
+  <div class="modal fade" id="previewModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-fullscreen m-0">
+      <div class="modal-content preview-modal-content bg-transparent border-0 shadow-none p-0">
+        <button type="button" class="btn-close text-white position-absolute top-0 end-0 m-4" data-bs-dismiss="modal" aria-label="Close" style="z-index:1052;"></button>
+        <div class="modal-body d-flex flex-column align-items-center justify-content-center p-0" style="height:100vh;">
+          <div class="file-container" id="fileContainer">
+            <img id="previewModalImg" src="" alt="Preview" class="preview-img" />
+            <iframe id="previewModalPdf" class="d-none preview-pdf"></iframe>
+            <pre id="previewModalText" class="d-none text-white bg-dark p-3 rounded preview-text"></pre>
+            <div id="previewModalGeneric" class="d-none text-white text-center">
+            </div>
+            <div id="previewModalDescription" class="text-white text-center fs-5"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
 
 <style>
@@ -395,6 +434,179 @@
     color: #6c757d;
     font-size: 12px;
   }
+
+  .attachment-action-btn {
+    background: var(--gray-100);
+    width: 40px !important;
+    height: 32px !important;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .attachment-action-btn:hover {
+    background-color: var(--gray-200);
+  }
+
+  .attachment-header {
+    font-size: 14px;
+  }
+
+  .attachment-text {
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .attachment-text a {
+    max-width: 350px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    display: inline-block;
+    vertical-align: middle;
+  }
+
+  .attachment-text small {
+    max-width: 350px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    display: inline-block;
+    vertical-align: middle;
+  }
+
+  .attachment-link {
+    color: #0065d1;
+  }
+
+  .attachment-link:hover {
+    text-decoration: underline;
+  }
+
+  .attach-file-section {
+    border-bottom: 1px solid #dee2e6;
+    padding-bottom: 25px;
+  }
+
+  .attachment-img-thumb {
+    width: 60px;
+    height: auto;
+    object-fit: cover;
+    cursor: pointer;
+    border-radius: 6px;
+  }
+
+  .attachment-file-thumb {
+    width: 60px;
+    height: 45px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--gray-100);
+    border-radius: 6px;
+    font-weight: bold;
+    font-size: 18px;
+    color: var(--gray-600);
+    cursor: pointer;
+  }
+
+  #previewModalImg {
+    max-width: auto;
+    max-height: 70vh;
+    border-radius: 8px;
+    box-shadow: 0 2px 16px rgba(0, 0, 0, 0.25);
+  }
+
+  .preview-modal-content {
+    overflow-y: auto;
+    background: rgba(0, 0, 0, 0.65) !important;
+    height: 100vh;
+    width: 100vw;
+    border-radius: 0;
+    box-shadow: none;
+    position: relative;
+  }
+
+  /* File container that handles scrolling */
+  .file-container {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: calc(100vh - 120px);
+    padding: 20px;
+    margin-bottom: 60px;
+    overflow: auto;
+    position: relative;
+  }
+
+  .preview-img {
+    max-width: 90vw;
+    max-height: 70vh;
+    box-shadow: 0 2px 16px rgba(0, 0, 0, 0.25);
+    /* cursor: zoom-in; */
+    display: block;
+  }
+
+  /* FIXME: Implementasi zoom masih belum sempurna, sementara dinonaktifkan dulu */
+  /* .preview-img.zoomed {
+    transform: scale(2);
+    cursor: zoom-out;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+    max-width: 90vw;
+    max-height: 70vh;
+  } */
+
+  .preview-pdf {
+    width: 80vw;
+    height: 70vh;
+    border: none;
+  }
+
+  .preview-text {
+    max-width: 90vw;
+    max-height: 70vh;
+    overflow: auto;
+  }
+
+  .preview-modal-content .btn-close {
+    font-size: 20px;
+    z-index: 1200;
+  }
+
+  #previewModal {
+    z-index: 1080 !important;
+  }
+
+  #previewModal .modal-dialog {
+    z-index: 1081 !important;
+  }
+
+  #previewModalDescription {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100vw;
+    color: #fff;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+    padding: 24px 8px;
+    z-index: 1200;
+    text-align: center;
+    font-size: 18px;
+    pointer-events: none;
+  }
+
+  #previewModalDescription .small {
+    display: block;
+    color: #ccc;
+    margin-top: 4px;
+    font-size: 15px;
+  }
 </style>
 
 <script>
@@ -404,6 +616,7 @@
   // Function to open the view card modal
   function openViewCardModal(taskId = null) {
     const modal = new bootstrap.Modal(document.getElementById('viewCardModal'));
+    const modalElement = document.getElementById('viewCardModal');
 
     // Store current card ID globally
     currentCardId = taskId;
@@ -411,6 +624,7 @@
 
     if (taskId) {
       // Show the modal first
+      modalElement.setAttribute('data-card-id', taskId);
       modal.show();
 
       // Show loading state and hide content
@@ -467,7 +681,7 @@
             // Update modal title to show list title
             document.getElementById('viewCardModalLabel').textContent = card.list_title;
 
-            // Load existing card members (always initialize, even if empty)
+            // Load existing card members
             if (typeof window.viewCardSelectedMembers !== 'undefined') {
               // Clear current selection
               window.viewCardSelectedMembers.length = 0;
@@ -494,6 +708,14 @@
               if (typeof window.updateViewCardMemberHiddenInput === 'function') {
                 window.updateViewCardMemberHiddenInput();
               }
+            }
+
+            // Set attachments from backend
+            viewCardAttachments = Array.isArray(card.attachments) ? card.attachments : [];
+
+            // Render attachments in modal
+            if (typeof window.renderViewCardAttachments === 'function') {
+              window.renderViewCardAttachments();
             }
 
             console.log('Card data loaded successfully:', card);
@@ -707,6 +929,383 @@
     });
   }
 
+  // Store attachments in an array
+  let viewCardAttachments = [];
+
+  // Handles attachment logic for view card
+  function initializeViewAttachment() {
+    // Prevent dropdown from closing on inner click
+    const dropdownMenu = document.querySelector('#viewCardAttachmentsDropdownBtn + .dropdown-menu');
+
+    if (dropdownMenu) {
+      dropdownMenu.addEventListener('click', function(e) {
+        e.stopPropagation();
+      });
+    }
+
+    // Render attachments in the container
+    function renderViewCardAttachments() {
+      const attachmentsContainer = document.getElementById('viewAttachmentsContainer');
+
+      if (!viewCardAttachments.length) {
+        attachmentsContainer.innerHTML = `
+          <div class="text-center text-muted py-3">
+            <p class="mb-0">No attachments added yet</p>
+            <small>Click \"Add\" to attach files or links</small>
+          </div>
+        `;
+        return;
+      }
+
+      // Split attachments into files and links
+      const fileAttachments = viewCardAttachments.filter(att =>
+        (att.file) ||
+        (att.type && att.type !== 'link' && att.path) // server file
+      );
+      const linkAttachments = viewCardAttachments.filter(att =>
+        (att.link) ||
+        (att.type === 'link' && att.path) // server link
+      );
+
+      let html = '';
+
+      if (fileAttachments.length) {
+        html += `<div class="mx-1"><h6 class="attachment-header">Files</h6></div>`;
+        html += fileAttachments.map((att, idx) => {
+          const mainIdx = viewCardAttachments.indexOf(att);
+          let previewHtml = '';
+          let fileName = att.displayText || att.name || (att.file ? att.file.name : '');
+          let createdAt = att.createdAt ? new Date(att.createdAt) : new Date();
+          let dateStr = createdAt.toLocaleDateString(undefined, {
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric'
+          });
+
+          // Server-side image
+          if (att.type && att.type.startsWith('image/') && att.path) {
+            previewHtml = `
+              <img src="${att.path}" alt="preview" class="attachment-img-thumb me-2"
+                data-img-url="${att.path}"
+                data-filename="${fileName}"
+                data-created-at="${dateStr}"
+                data-idx="${mainIdx}" />
+            `;
+          }
+          // Server-side non-image file
+          else if (att.path) {
+            const ext = att.name ? att.name.split('.').pop().toUpperCase() : '';
+            previewHtml = `
+              <div class="attachment-file-thumb me-2" data-idx="${mainIdx}">
+                ${ext}
+              </div>
+            `;
+          }
+
+          return `
+            <div class="attachment-text d-flex align-items-center mb-1 p-2 rounded">
+              <span class="me-2">${previewHtml}</span> <small>${fileName}</small>
+              <div class="attachment-dropdown ms-auto">
+                <button class="attachment-action-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                  <i class="fas fa-ellipsis-h"></i>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                  <li><a class="dropdown-item text-danger remove-attachment" href="#" data-idx="${mainIdx}">Remove</a></li>
+                </ul>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      if (linkAttachments.length) {
+        html += `<div class="mb-2 mt-3"><h6 class="attachment-header">Links</h6></div>`;
+        html += linkAttachments.map((att, idx) => {
+          const mainIdx = viewCardAttachments.indexOf(att);
+          const linkUrl = att.path;
+          const displayText = att.displayText || att.name || linkUrl;
+
+          return `
+            <div class="attachment-text d-flex align-items-center mb-1 p-2 rounded">
+              <span class="me-2"><i class="fas fa-link"></i></span>
+              <a class="attachment-link" href="${linkUrl}" target="_blank">${displayText}</a>
+              <div class="attachment-dropdown ms-auto">
+                <button class="attachment-action-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                  <i class="fas fa-ellipsis-h"></i>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                  <li><a class="dropdown-item edit-attachment" href="#" data-idx="${mainIdx}">Edit</a></li>
+                  <li><a class="dropdown-item text-danger remove-attachment" href="#" data-idx="${mainIdx}">Remove</a></li>
+                </ul>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+      attachmentsContainer.innerHTML = html;
+
+      // Add remove event listeners
+      attachmentsContainer.querySelectorAll('.remove-attachment').forEach(link => {
+        link.addEventListener('click', function(e) {
+          e.preventDefault();
+          const idx = parseInt(this.getAttribute('data-idx'));
+          viewCardAttachments.splice(idx, 1);
+          renderViewCardAttachments();
+          autoSaveViewCardAttachments();
+        });
+      });
+
+      // Add edit event listeners
+      document.querySelectorAll('.edit-attachment').forEach(link => {
+        link.addEventListener('click', function(e) {
+          e.preventDefault();
+          const idx = parseInt(this.getAttribute('data-idx'));
+          const att = viewCardAttachments[idx];
+
+          // Pre-fill fields
+          document.getElementById('viewEditCardLinkInput').value = att.link || att.path || '';
+          document.getElementById('viewEditDisplayInput').value = att.displayText || '';
+
+          // Store index for saving
+          document.getElementById('viewEditLinkDropdown').setAttribute('data-edit-idx', idx);
+
+          // Position dropdown under the ellipsis button
+          const dropdown = document.getElementById('viewEditLinkDropdown');
+          const ellipsisBtn = this.closest('.attachment-dropdown').querySelector('.attachment-action-btn');
+          const rect = ellipsisBtn.getBoundingClientRect();
+
+          // Get modal scroll offset
+          const modalBody = document.querySelector('#viewCardModal .modal-body');
+          const modalRect = modalBody.getBoundingClientRect();
+
+          // Calculate position relative to modal
+          dropdown.style.position = 'absolute';
+          dropdown.style.zIndex = '1070';
+          dropdown.style.top = `${rect.bottom - modalRect.top + modalBody.scrollTop}px`;
+          dropdown.style.left = `${rect.left - modalRect.left}px`;
+          dropdown.style.display = 'block';
+        });
+      });
+
+      // Save edited link
+      document.getElementById('viewSaveEditLinkBtn').addEventListener('click', function() {
+        const dropdown = document.getElementById('viewEditLinkDropdown');
+        const idx = parseInt(dropdown.getAttribute('data-edit-idx'));
+        const link = document.getElementById('viewEditCardLinkInput').value.trim();
+        const displayText = document.getElementById('viewEditDisplayInput').value.trim();
+
+        if (!link) {
+          alert('Please enter a link.');
+          return;
+        }
+
+        // Update attachment
+        viewCardAttachments[idx].link = link;
+        viewCardAttachments[idx].displayText = displayText;
+
+        // Re-render and hide dropdown
+        renderViewCardAttachments();
+        dropdown.style.display = 'none';
+        autoSaveViewCardAttachments();
+      });
+
+      // Cancel edit
+      document.getElementById('viewCancelEditLinkBtn').addEventListener('click', function() {
+        document.getElementById('viewEditLinkDropdown').style.display = 'none';
+      });
+
+      // Close edit dropdown when clicking outside
+      document.addEventListener('click', function(e) {
+        const dropdown = document.getElementById('viewEditLinkDropdown');
+        if (dropdown.style.display === 'block' && !dropdown.contains(e.target) && !e.target.classList.contains('edit-attachment')) {
+          dropdown.style.display = 'none';
+        }
+      });
+
+      // Preview modal for any file type
+      attachmentsContainer.querySelectorAll('.attachment-img-thumb, .attachment-file-thumb').forEach(el => {
+        el.addEventListener('click', function(e) {
+          const idx = this.getAttribute('data-idx');
+          const att = viewCardAttachments[idx];
+          const file = att.file;
+          const fileName = att.displayText || (file ? file.name : '');
+          const createdAt = att.createdAt ? new Date(att.createdAt).toLocaleDateString(undefined, {
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric'
+          }) : '';
+
+          // Hide all preview elements
+          document.getElementById('previewModalImg').classList.add('d-none');
+          document.getElementById('previewModalPdf').classList.add('d-none');
+          document.getElementById('previewModalText').classList.add('d-none');
+          document.getElementById('previewModalGeneric').classList.add('d-none');
+
+          // Set description
+          const modalDesc = document.getElementById('previewModalDescription');
+          modalDesc.innerHTML = `
+            <div>${fileName}</div>
+            <div class="small text-white-50 mt-1">${createdAt}</div>
+          `;
+
+          // Server-side image
+          if (att.type && att.type.startsWith('image/') && att.path) {
+            document.getElementById('previewModalImg').src = att.path;
+            document.getElementById('previewModalImg').classList.remove('d-none');
+          }
+          // Server-side PDF
+          else if (att.type === 'application/pdf' && att.path) {
+            document.getElementById('previewModalPdf').src = att.path;
+            document.getElementById('previewModalPdf').classList.remove('d-none');
+          }
+          // Server-side text file
+          else if (att.type && att.type.startsWith('text/') && att.path) {
+            fetch(att.path)
+              .then(response => response.text())
+              .then(text => {
+                document.getElementById('previewModalText').textContent = text;
+                document.getElementById('previewModalText').classList.remove('d-none');
+              });
+          }
+          // Generic file: show icon and filename
+          else {
+            document.getElementById('previewModalGeneric').innerHTML = `
+              <i class="fas fa-file fa-4x mb-3"></i>
+              <div>Preview is not available for this file type!</div>
+            `;
+            document.getElementById('previewModalGeneric').classList.remove('d-none');
+          }
+
+          const modal = new bootstrap.Modal(document.getElementById('previewModal'));
+          modal.show();
+        });
+      });
+    }
+
+    // Make render function globally accessible
+    window.renderViewCardAttachments = renderViewCardAttachments;
+
+    // Custom file button logic
+    const customChooseFileBtn = document.getElementById('viewCustomChooseFileBtn');
+    const customCardAttachmentInput = document.getElementById('viewCustomCardAttachmentInput');
+    const dropdownInstance = bootstrap.Dropdown.getOrCreateInstance(document.getElementById('viewCardAttachmentsDropdownBtn'));
+
+    customChooseFileBtn.addEventListener('click', function() {
+      customCardAttachmentInput.click();
+    });
+
+    // Update the file upload handler - DON'T call autoSave after upload
+    customCardAttachmentInput.addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const currentCardId = document.getElementById('viewCardModal').getAttribute('data-card-id');
+
+      // Validate card ID exists
+      if (!currentCardId) {
+        alert('Error: Card ID not found. Please close and reopen the card.');
+        return;
+      }
+
+      console.log('Uploading file:', file.name, 'to card:', currentCardId);
+
+      const formData = new FormData();
+      formData.append('attachment', file);
+      formData.append('card_id', currentCardId);
+
+      // Debug: Log FormData contents
+      for (let pair of formData.entries()) {
+        console.log(pair[0] + ': ' + pair[1]);
+      }
+
+      fetch('/boards/upload-attachment', {
+          method: 'POST',
+          headers: {
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+          },
+          body: formData
+        })
+        .then(response => {
+          // Check if response is ok
+          if (!response.ok) {
+            return response.json().then(data => {
+              console.error('Server error response:', data);
+              throw new Error(data.message || `Server returned ${response.status}: ${response.statusText}`);
+            }).catch(jsonError => {
+              // If JSON parsing fails, try text
+              return response.text().then(text => {
+                console.error('Server error response (text):', text);
+                throw new Error(`Server returned ${response.status}: ${response.statusText}`);
+              });
+            });
+          }
+          return response.json();
+        })
+        .then(data => {
+          if (data.success && data.attachment) {
+            // Add to local array with the ID from database
+            viewCardAttachments.push({
+              id: data.attachment.id, // Important: use the ID from server
+              path: data.attachment.path,
+              name: data.attachment.name,
+              type: data.attachment.type,
+              displayText: data.attachment.name,
+              createdAt: new Date()
+            });
+            renderViewCardAttachments();
+            // File is already saved in DB, so we call autoSave to sync the state
+            autoSaveViewCardAttachments();
+          } else {
+            alert('Failed to upload file: ' + (data.message || 'Unknown error'));
+          }
+        })
+        .catch(error => {
+          console.error('Upload error:', error);
+          alert('Error uploading file: ' + error.message);
+        });
+
+      e.target.value = '';
+    });
+
+    // Handle Insert button click
+    const insertBtn = dropdownMenu.querySelector('.btn-primary');
+    insertBtn.addEventListener('click', function() {
+      const linkInput = document.getElementById('viewCardLinkInput');
+      const displayInput = document.getElementById('viewDisplayInput');
+      const dropdownInstance = bootstrap.Dropdown.getOrCreateInstance(document.getElementById('viewCardAttachmentsDropdownBtn'));
+
+      const link = linkInput.value.trim();
+      const displayText = displayInput.value.trim();
+
+      if (!link) {
+        alert('Please enter a link.');
+        return;
+      }
+
+      viewCardAttachments.push({
+        file: null,
+        link: link || null,
+        displayText: displayText || null
+      });
+      renderViewCardAttachments();
+      dropdownInstance.hide();
+      autoSaveViewCardAttachments();
+
+      // Reset fields
+      linkInput.value = '';
+      displayInput.value = '';
+    });
+
+    // Reset attachments when modal closes
+    document.getElementById('viewCardModal').addEventListener('hidden.bs.modal', function() {
+      viewCardAttachments = [];
+      renderViewCardAttachments();
+    });
+
+    // Initial render
+    renderViewCardAttachments();
+  }
+
   // Auto-resize card title textarea (ensures no scrollbars, always fits content)
   function autoResizeCardTitle() {
     const cardTitle = document.getElementById('cardTitle');
@@ -839,6 +1438,52 @@
         });
     }
   }
+
+  function autoSaveViewCardAttachments() {
+    const currentCardId = document.getElementById('viewCardModal').getAttribute('data-card-id');
+    if (!currentCardId) return;
+
+    // Map attachments to the format expected by the server
+    const attachmentsToSave = viewCardAttachments.map(att => {
+      const attachment = {};
+
+      // Always include ID if it exists
+      if (att.id) {
+        attachment.id = att.id;
+      }
+
+      // For link attachments
+      if (att.link || att.type === 'link') {
+        attachment.type = 'link';
+        attachment.link = att.link || att.path;
+        attachment.path = att.link || att.path;
+        attachment.displayText = att.displayText || att.name || null;
+        attachment.name = att.displayText || att.name || att.link || att.path;
+      }
+      // For file attachments (already uploaded)
+      else if (att.path) {
+        attachment.type = att.type;
+        attachment.path = att.path;
+        attachment.name = att.name || att.displayText;
+        attachment.displayText = att.displayText || att.name;
+      }
+
+      return attachment;
+    });
+
+    console.log('Saving attachments:', attachmentsToSave);
+
+    autoSaveCardChanges(currentCardId, 'attachments', attachmentsToSave, (success) => {
+      if (success) {
+        console.log('Attachments updated successfully');
+      } else {
+        console.error('Failed to update attachments');
+      }
+    });
+  }
+
+  // Make globally accessible for use in renderViewCardAttachments
+  window.autoSaveViewCardAttachments = autoSaveViewCardAttachments;
 
   // Function to auto-save card changes
   function autoSaveCardChanges(cardId, field, value, callback = null) {
@@ -1047,12 +1692,7 @@
     // Auto-save member changes - make it globally accessible
     window.autoSaveViewCardMembers = function(memberIds) {
       if (currentCardId) {
-        autoSaveCardChanges(currentCardId, 'members', memberIds, (success) => {
-          if (success) {
-            // Members updated successfully - could add visual indicator here if needed
-            console.log('Card members updated successfully');
-          }
-        });
+        autoSaveCardChanges(currentCardId, 'members', memberIds, (success) => {});
       }
     };
 
@@ -1495,8 +2135,7 @@
 
   document.addEventListener("DOMContentLoaded", () => {
     initializeViewMemberSelection();
-    // TODO: uncomment when attachment functionality is implemented
-    // initializeViewAttachment();
+    initializeViewAttachment();
     initializeCardAutoSave();
     initializeCommentSystem();
   });
