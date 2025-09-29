@@ -613,6 +613,8 @@
     if (taskId) {
       // Show the modal first
       modalElement.setAttribute('data-card-id', taskId);
+      // Add flag to track if data loaded successfully
+      modalElement.setAttribute('data-load-success', 'false');
       modal.show();
 
       // Show loading state and hide content
@@ -638,7 +640,12 @@
             'Content-Type': 'application/json',
           }
         })
-        .then(response => response.json())
+        .then(response => {
+          if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+          }
+          return response.json();
+        })
         .then(data => {
           if (data.success) {
             const card = data.card;
@@ -656,7 +663,7 @@
             const priorityElement = document.getElementById('cardPriority');
             priorityElement.textContent = card.priority_text;
 
-            // Set priority colors based on the same logic as in show.blade.php
+            // Set priority colors
             if (card.priority_color === 'red') {
               priorityElement.style.background = '#FF4D4F';
               priorityElement.style.color = '#ffffff';
@@ -665,15 +672,13 @@
               priorityElement.style.color = '#ffffff';
             }
 
-            // Update modal title to show list title
+            // Update modal title
             document.getElementById('viewCardModalLabel').textContent = card.list_title;
 
             // Load existing card members
             if (typeof window.viewCardSelectedMembers !== 'undefined') {
-              // Clear current selection
               window.viewCardSelectedMembers.length = 0;
 
-              // Add existing members if available
               if (card.members && Array.isArray(card.members)) {
                 console.log('Loading card members from database:', card.members);
                 card.members.forEach(member => {
@@ -684,11 +689,8 @@
                     image: member.image
                   });
                 });
-              } else {
-                console.log('No members found in card data or members is not an array:', card.members);
               }
 
-              // Update displays
               if (typeof window.renderViewCardSelectedMembers === 'function') {
                 window.renderViewCardSelectedMembers();
               }
@@ -698,7 +700,11 @@
             }
 
             // Set attachments from backend
-            viewCardAttachments = Array.isArray(card.attachments) ? card.attachments : [];
+            if (typeof viewCardAttachments !== 'undefined') {
+              viewCardAttachments = Array.isArray(card.attachments) ? card.attachments : [];
+            } else {
+              window.viewCardAttachments = Array.isArray(card.attachments) ? card.attachments : [];
+            }
 
             // Render attachments in modal
             if (typeof window.renderViewCardAttachments === 'function') {
@@ -707,30 +713,35 @@
 
             console.log('Card data loaded successfully:', card);
 
-            // Hide loading and show content with smooth transition
+            // Mark as successfully loaded
+            modalElement.setAttribute('data-load-success', 'true');
+
+            // Hide loading and show content
             setTimeout(() => {
               document.getElementById('cardModalLoading').classList.add('d-none');
               document.getElementById('cardModalContent').classList.remove('loading');
-            }, 300); // Small delay to ensure smooth transition
+            }, 300);
 
           } else {
-            console.error('Failed to load card data');
-            // Hide loading and show error state
-            document.getElementById('cardModalLoading').classList.add('d-none');
-            document.getElementById('cardModalContent').classList.remove('loading');
-            // Show error in modal
-            document.getElementById('cardUser').textContent = 'Error loading data';
-            document.getElementById('cardTitle').value = 'Error loading card details';
+            throw new Error(data.message || 'Failed to load card data');
           }
         })
         .catch(error => {
           console.error('Error loading card data:', error);
+
+          // Mark as failed to load
+          modalElement.setAttribute('data-load-success', 'false');
+
           // Hide loading and show error state
           document.getElementById('cardModalLoading').classList.add('d-none');
           document.getElementById('cardModalContent').classList.remove('loading');
-          // Show error in modal
+
+          // Show error message
           document.getElementById('cardUser').textContent = 'Error loading data';
           document.getElementById('cardTitle').value = 'Error loading card details';
+          document.getElementById('cardTitle').disabled = true;
+          document.getElementById('cardDescription').disabled = true;
+          document.getElementById('cardDueDate').disabled = true;
         });
     } else {
       modal.show();
@@ -1007,7 +1018,7 @@
         html += linkAttachments.map((att, idx) => {
           const mainIdx = viewCardAttachments.indexOf(att);
           const linkUrl = att.path;
-          const displayText = att.displayText || att.name || linkUrl;
+          const displayText = att.displayText && att.displayText.trim() !== '' ? att.displayText : (att.name || linkUrl);
 
           return `
             <div class="attachment-text d-flex align-items-center mb-1 p-2 rounded">
@@ -1036,6 +1047,11 @@
           viewCardAttachments.splice(idx, 1);
           renderViewCardAttachments();
           autoSaveViewCardAttachments();
+
+          const currentCardId = document.getElementById('viewCardModal').getAttribute('data-card-id');
+          if (window.updateCardAttachmentCount && currentCardId) {
+            window.updateCardAttachmentCount(currentCardId, viewCardAttachments.length);
+          }
         });
       });
 
@@ -1079,7 +1095,7 @@
         const displayText = document.getElementById('viewEditDisplayInput').value.trim();
 
         if (!link) {
-          alert('Please enter a link.');
+          showAlert('danger', `Please enter a link.`);
           return;
         }
 
@@ -1178,7 +1194,7 @@
       customCardAttachmentInput.click();
     });
 
-    // Update the file upload handler - DON'T call autoSave after upload
+    // Update the file upload handler
     customCardAttachmentInput.addEventListener('change', function(e) {
       const file = e.target.files[0];
       if (!file) return;
@@ -1187,7 +1203,7 @@
 
       // Validate card ID exists
       if (!currentCardId) {
-        alert('Error: Card ID not found. Please close and reopen the card.');
+        showAlert('danger', `Error: Card ID not found. Please close and reopen the card.`);
         return;
       }
 
@@ -1210,44 +1226,47 @@
           body: formData
         })
         .then(response => {
-          // Check if response is ok
-          if (!response.ok) {
-            return response.json().then(data => {
-              console.error('Server error response:', data);
-              throw new Error(data.message || `Server returned ${response.status}: ${response.statusText}`);
-            }).catch(jsonError => {
-              // If JSON parsing fails, try text
-              return response.text().then(text => {
-                console.error('Server error response (text):', text);
-                throw new Error(`Server returned ${response.status}: ${response.statusText}`);
-              });
-            });
-          }
-          return response.json();
+          // Always parse JSON first, regardless of status
+          return response.json().then(data => {
+            return {
+              ok: response.ok,
+              status: response.status,
+              data: data
+            };
+          });
         })
-        .then(data => {
-          if (data.success && data.attachment) {
+        .then(result => {
+          if (result.ok && result.data.success && result.data.attachment) {
             // Add to local array with the ID from database
             viewCardAttachments.push({
-              id: data.attachment.id, // Important: use the ID from server
-              path: data.attachment.path,
-              name: data.attachment.name,
-              type: data.attachment.type,
-              displayText: data.attachment.name,
+              id: result.data.attachment.id,
+              path: result.data.attachment.path,
+              name: result.data.attachment.name,
+              type: result.data.attachment.type,
+              displayText: result.data.attachment.name,
               createdAt: new Date()
             });
             renderViewCardAttachments();
-            // File is already saved in DB, so we call autoSave to sync the state
             autoSaveViewCardAttachments();
+
+            if (window.updateCardAttachmentCount) {
+              window.updateCardAttachmentCount(currentCardId, viewCardAttachments.length);
+            }
           } else {
-            alert('Failed to upload file: ' + (data.message || 'Unknown error'));
+            // Handle all error cases here
+            const message = result.data.message || 'Unknown error';
+
+            if (result.data.duplicate || message.toLowerCase().includes('file with this name has already been attached')) {
+              showAlert('danger', 'A file with this name has already been added.');
+            } else {
+              showAlert('danger', 'Failed to upload file: ' + message);
+            }
           }
         })
         .catch(error => {
           console.error('Upload error:', error);
-          alert('Error uploading file: ' + error.message);
+          showAlert('danger', 'Error uploading file: ' + error.message);
         });
-
       e.target.value = '';
     });
 
@@ -1260,24 +1279,67 @@
 
       const link = linkInput.value.trim();
       const displayText = displayInput.value.trim();
+      const currentCardId = document.getElementById('viewCardModal').getAttribute('data-card-id');
 
       if (!link) {
-        alert('Please enter a link.');
+        showAlert('danger', `Please enter a link.`);
         return;
       }
 
-      viewCardAttachments.push({
-        file: null,
-        link: link || null,
-        displayText: displayText || null
-      });
-      renderViewCardAttachments();
-      dropdownInstance.hide();
-      autoSaveViewCardAttachments();
+      // Prepare the new link object
+      const newLink = {
+        type: 'link',
+        link: link,
+        path: link,
+        displayText: displayText || link,
+        name: displayText || link
+      };
 
-      // Reset fields
-      linkInput.value = '';
-      displayInput.value = '';
+      // Add to local array first
+      viewCardAttachments.push(newLink);
+
+      // Send the full array to backend
+      fetch('/boards/update', {
+          method: 'PUT',
+          headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+          },
+          body: JSON.stringify({
+            action: 'update_card',
+            card_id: currentCardId,
+            field: 'attachments',
+            value: viewCardAttachments
+          })
+        })
+        .then(response => response.json())
+        .then(data => {
+          if (data.success) {
+            renderViewCardAttachments();
+            dropdownInstance.hide();
+            autoSaveViewCardAttachments();
+
+            if (window.updateCardAttachmentCount && currentCardId) {
+              window.updateCardAttachmentCount(currentCardId, viewCardAttachments.length);
+            }
+
+            // Reset fields
+            linkInput.value = '';
+            displayInput.value = '';
+          } else if (data.duplicate || (data.message && data.message.toLowerCase().includes('already been attached'))) {
+            showAlert('danger', 'This link has already been attached to this card.');
+            // Remove the duplicate from local array
+            viewCardAttachments.pop();
+          } else {
+            showAlert('danger', 'Failed to add link: ' + (data.message || 'Unknown error'));
+            viewCardAttachments.pop();
+          }
+        })
+        .catch(error => {
+          showAlert('danger', 'Error adding link: ' + error.message);
+          viewCardAttachments.pop();
+        });
     });
 
     // Reset attachments when modal closes
@@ -1457,7 +1519,7 @@
 
     console.log('Saving attachments:', attachmentsToSave);
 
-    autoSaveCardChanges(currentCardId, 'attachments', attachmentsToSave, (success) => {
+    autoSaveCardChanges(currentCardId, 'attachments', attachmentsToSave, (success, response) => {
       if (success) {
         console.log('Attachments updated successfully');
       } else {
@@ -1506,19 +1568,22 @@
   // Function to initialize auto-save for view card modal
   function initializeCardAutoSave() {
     let currentCardId = null;
+    let isDataLoadedSuccessfully = false;
 
     // Auto-save card title on blur and Enter key
     const cardTitleElement = document.getElementById('cardTitle');
     if (cardTitleElement) {
       const saveTitle = () => {
+        // Check if data was loaded successfully before saving
+        if (!isDataLoadedSuccessfully || !currentCardId) return;
+
         const newTitle = cardTitleElement.value.trim();
         const originalTitle = cardTitleElement.getAttribute('data-original-title') || '';
 
-        if (newTitle !== originalTitle && newTitle !== '' && currentCardId) {
+        if (newTitle !== originalTitle && newTitle !== '') {
           autoSaveCardChanges(currentCardId, 'title', newTitle, (success) => {
             if (success) {
               cardTitleElement.setAttribute('data-original-title', newTitle);
-              // Update the card title in the kanban board
               updateCardInBoard(currentCardId, 'title', newTitle);
             }
           });
@@ -1538,10 +1603,13 @@
     const cardDescriptionElement = document.getElementById('cardDescription');
     if (cardDescriptionElement) {
       cardDescriptionElement.addEventListener('blur', function() {
+        // Check if data was loaded successfully before saving
+        if (!isDataLoadedSuccessfully || !currentCardId) return;
+
         const newDescription = this.value.trim();
         const originalDescription = this.getAttribute('data-original-description') || '';
 
-        if (newDescription !== originalDescription && currentCardId) {
+        if (newDescription !== originalDescription) {
           autoSaveCardChanges(currentCardId, 'description', newDescription, (success) => {
             if (success) {
               this.setAttribute('data-original-description', newDescription);
@@ -1556,17 +1624,16 @@
     const cardDueDateElement = document.getElementById('cardDueDate');
     if (cardDueDateElement) {
       cardDueDateElement.addEventListener('change', function() {
+        // Check if data was loaded successfully before saving
+        if (!isDataLoadedSuccessfully || !currentCardId) return;
+
         const newDueDate = this.value;
-        if (currentCardId) {
-          autoSaveCardChanges(currentCardId, 'due_date', newDueDate, (success) => {
-            if (success) {
-              // Update priority color based on new due date
-              updateCardPriority(newDueDate);
-              // Update the card in the kanban board
-              updateCardInBoard(currentCardId, 'due_date', newDueDate);
-            }
-          });
-        }
+        autoSaveCardChanges(currentCardId, 'due_date', newDueDate, (success) => {
+          if (success) {
+            updateCardPriority(newDueDate);
+            updateCardInBoard(currentCardId, 'due_date', newDueDate);
+          }
+        });
       });
     }
 
@@ -1608,24 +1675,31 @@
           break;
 
         case 'due_date':
-          // Update the due date display
-          const taskDateElement = taskCard.querySelector('.task-date span');
           if (value) {
-            // Create date element if it doesn't exist
             let taskDateContainer = taskCard.querySelector('.task-date');
+
+            // Get created date if it exists
+            const createdDateSpan = taskCard.querySelector('.task-date .created-date');
+            const createdDateText = createdDateSpan ? createdDateSpan.textContent : '';
+
             if (!taskDateContainer) {
+              // Create new date container with both created and due dates
               taskDateContainer = document.createElement('div');
               taskDateContainer.className = 'task-date';
-              taskDateContainer.innerHTML = '<i class="far fa-clock"></i><span></span>';
+              taskDateContainer.innerHTML = `
+              <i class="far fa-clock"></i>
+              ${createdDateText ? `<span class="created-date" title="Created at">${createdDateText}</span><span class="date-separator">·</span>` : ''}
+              <span class="due-date" title="Due date"></span>
+            `;
               const taskBottom = taskCard.querySelector('.task-bottom');
               if (taskBottom) {
                 taskBottom.insertBefore(taskDateContainer, taskBottom.querySelector('.task-stats'));
               }
             }
 
-            const dateSpan = taskDateContainer.querySelector('span');
-            if (dateSpan) {
-              // Format the date like the server does: 'd M y'
+            // Update due date
+            const dueDateSpan = taskDateContainer.querySelector('.due-date');
+            if (dueDateSpan) {
               const date = new Date(value);
               const options = {
                 day: '2-digit',
@@ -1633,10 +1707,10 @@
                 year: '2-digit'
               };
               const formattedDate = date.toLocaleDateString('en-GB', options).replace(/,/g, '');
-              dateSpan.textContent = formattedDate;
+              dueDateSpan.textContent = formattedDate;
             }
           } else {
-            // Remove date element if no due date
+            // Remove the entire date container if no due date
             const taskDateContainer = taskCard.querySelector('.task-date');
             if (taskDateContainer) {
               taskDateContainer.remove();
@@ -1646,7 +1720,6 @@
           // Update border color based on due date
           const borderElement = taskCard.querySelector('.task-card-border');
           if (borderElement) {
-            // Remove existing border classes
             borderElement.classList.remove('task-card-border-red', 'task-card-border-blue');
 
             let borderColor = 'blue';
@@ -1663,37 +1736,113 @@
             borderElement.classList.add(`task-card-border-${borderColor}`);
           }
           break;
+
+        case 'attachments_count':
+        case 'comments_count':
+          const taskStats = taskCard.querySelector('.task-stats');
+          if (!taskStats) break;
+
+          const isAttachment = field === 'attachments_count';
+          const icon = isAttachment ? 'fas fa-paperclip' : 'far fa-comments';
+
+          // Find the stat item by checking each one
+          let statItem = null;
+          const statItems = taskStats.querySelectorAll('.task-stat-item');
+          for (let item of statItems) {
+            const iconElement = item.querySelector('i');
+            if (iconElement && iconElement.className.includes(isAttachment ? 'fa-paperclip' : 'fa-comments')) {
+              statItem = item;
+              break;
+            }
+          }
+
+          if (value > 0) {
+            if (!statItem) {
+              // Create new stat item
+              statItem = document.createElement('div');
+              statItem.className = 'task-stat-item';
+              statItem.innerHTML = `<i class="${icon}"></i><span>${value}</span>`;
+              taskStats.appendChild(statItem);
+            } else {
+              // Update existing stat item
+              const countSpan = statItem.querySelector('span');
+              if (countSpan) {
+                countSpan.textContent = value;
+              }
+            }
+          } else {
+            // Remove stat item if count is 0
+            if (statItem) {
+              statItem.remove();
+            }
+          }
+          break;
       }
     }
 
-    // Set current card ID when modal opens
+    // Set current card ID and load status when modal opens
     const originalOpenViewCardModal = window.openViewCardModal;
     window.openViewCardModal = function(taskId = null) {
       currentCardId = taskId;
+      isDataLoadedSuccessfully = false; // Reset on each open
       originalOpenViewCardModal(taskId);
     };
 
-    // Auto-save member changes - make it globally accessible
+    // Auto-save member changes
     window.autoSaveViewCardMembers = function(memberIds) {
-      if (currentCardId) {
+      // Check if data was loaded successfully before saving
+      if (isDataLoadedSuccessfully && currentCardId) {
         autoSaveCardChanges(currentCardId, 'members', memberIds, (success) => {});
       }
     };
 
-    // Reset current card ID when modal closes
-    document.getElementById('viewCardModal').addEventListener('hidden.bs.modal', function() {
-      currentCardId = null;
+    // Function to update attachment count in the board
+    window.updateCardAttachmentCount = function(cardId, count) {
+      updateCardInBoard(cardId, 'attachments_count', count);
+    };
 
-      // Reset loading state for next time
+    // Function to update comment count in the board
+    window.updateCardCommentCount = function(cardId, count) {
+      updateCardInBoard(cardId, 'comments_count', count);
+    };
+
+    // Update load status when modal content changes
+    const modalElement = document.getElementById('viewCardModal');
+    const observer = new MutationObserver((mutations) => {
+      mutations.forEach((mutation) => {
+        if (mutation.type === 'attributes' && mutation.attributeName === 'data-load-success') {
+          isDataLoadedSuccessfully = modalElement.getAttribute('data-load-success') === 'true';
+        }
+      });
+    });
+
+    observer.observe(modalElement, {
+      attributes: true
+    });
+
+    // Reset when modal closes
+    modalElement.addEventListener('hidden.bs.modal', function() {
+      currentCardId = null;
+      isDataLoadedSuccessfully = false;
+
+      // Re-enable fields in case they were disabled due to error
+      document.getElementById('cardTitle').disabled = false;
+      document.getElementById('cardDescription').disabled = false;
+      document.getElementById('cardDueDate').disabled = false;
+
+      // Reset loading state
       document.getElementById('cardModalLoading').classList.add('d-none');
       document.getElementById('cardModalContent').classList.remove('loading');
     });
 
-    // Save any pending changes when modal is closing
-    document.getElementById('viewCardModal').addEventListener('hide.bs.modal', function() {
-      // Force save title if it was changed but not yet saved
+    // Save pending changes when modal is closing (only if data loaded successfully)
+    modalElement.addEventListener('hide.bs.modal', function() {
+      // Only attempt to save if data was loaded successfully
+      if (!isDataLoadedSuccessfully || !currentCardId) return;
+
+      // Force save title if changed
       const cardTitleElement = document.getElementById('cardTitle');
-      if (cardTitleElement && currentCardId) {
+      if (cardTitleElement) {
         const currentTitle = cardTitleElement.value.trim();
         const originalTitle = cardTitleElement.getAttribute('data-original-title') || '';
 
@@ -1706,9 +1855,9 @@
         }
       }
 
-      // Force save description if it was changed but not yet saved
+      // Force save description if changed
       const cardDescriptionElement = document.getElementById('cardDescription');
-      if (cardDescriptionElement && currentCardId) {
+      if (cardDescriptionElement) {
         const currentDescription = cardDescriptionElement.value.trim();
         const originalDescription = cardDescriptionElement.getAttribute('data-original-description') || '';
 

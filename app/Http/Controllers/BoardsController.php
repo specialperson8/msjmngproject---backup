@@ -141,8 +141,15 @@ class BoardsController extends Controller
         },
         'lists.cards' => function ($query) {
           $query->where('isactive', '1')->orderBy('position', 'asc')
-            ->withCount('comments')->withCount('attachments');
-        }
+            ->withCount([
+              'comments' => function ($q) {
+                $q->where('isactive', '1');
+              },
+              'attachments' => function ($q) {
+                $q->where('isactive', '1');
+              }
+            ]);
+        },
       ])
       ->whereHas('users', function ($query) use ($userId) {
         $query->where('user_id', $userId)
@@ -363,18 +370,20 @@ class BoardsController extends Controller
         'due_date' => $card->due_date ? $card->due_date->format('Y-m-d') : null,
         'created_at' => $card->created_at->format('Y-m-d'),
         'comments' => $card->comments,
-        'attachments' => $card->attachments->map(function ($att) {
-          return [
-            'id' => $att->id,
-            'path' => $att->type === 'link'
-              ? $att->file_path // For links, use the raw URL
-              : asset('storage/' . $att->file_path), // For files, use storage path
-            'name' => $att->filename,
-            'type' => $att->type,
-            'displayText' => $att->filename,
-            'created_at' => $att->created_at->format('Y-m-d H:i'),
-          ];
-        }),
+        'attachments' => $card->attachments
+          ->where('isactive', '1')
+          ->map(function ($att) {
+            return [
+              'id' => $att->id,
+              'path' => $att->type === 'link'
+                ? $att->file_path
+                : asset('storage/' . $att->file_path),
+              'name' => $att->filename,
+              'type' => $att->type,
+              'displayText' => $att->filename,
+              'created_at' => $att->created_at->format('Y-m-d H:i'),
+            ];
+          }),
         'activities' => $card->activities,
         'members' => $card->users->map(function ($user) {
           return [
@@ -720,8 +729,8 @@ class BoardsController extends Controller
           'border_color' => $borderColor,
           'due_date' => $card->due_date,
           'due_date_formatted' => $card->due_date ? \Carbon\Carbon::parse($card->due_date)->format('d M y') : null,
-          'comments_count' => $card->comments()->count(),
-          'attachments_count' => $card->attachments()->count(),
+          'comments_count' => $card->comments()->where('isactive', '1')->count(),
+          'attachments_count' => $card->attachments()->where('isactive', '1')->count(),
         ]
       ]);
     } catch (\Exception $e) {
@@ -931,6 +940,22 @@ class BoardsController extends Controller
               // Create new link attachment (files are created via uploadAttachment endpoint)
               else if (isset($att['link']) || (isset($att['type']) && $att['type'] === 'link' && isset($att['path']))) {
                 $linkUrl = $att['link'] ?? $att['path'];
+
+                // Check for duplicate link
+                $duplicateLink = $card->attachments()
+                  ->where('file_path', $linkUrl)
+                  ->where('type', 'link')
+                  ->where('isactive', '1')
+                  ->first();
+
+                if ($duplicateLink) {
+                  return response()->json([
+                    'success' => false,
+                    'message' => 'This link has already been attached to this card',
+                    'duplicate' => true
+                  ], 409);
+                }
+
                 $newAttachment = $card->attachments()->create([
                   'filename' => $att['displayText'] ?? $att['name'] ?? $linkUrl,
                   'file_path' => $linkUrl,
@@ -1022,6 +1047,20 @@ class BoardsController extends Controller
         ], 403);
       }
 
+      // Check if a file with the same name already exists for this card
+      $existingAttachment = Attachment::where('card_id', $cardId)
+        ->where('filename', $file->getClientOriginalName())
+        ->where('isactive', '1')
+        ->first();
+
+      if ($existingAttachment) {
+        return response()->json([
+          'success' => false,
+          'message' => 'A file with this name has already been attached to this card',
+          'duplicate' => true
+        ], 409);
+      }
+
       // Store the file - returns path relative to storage/app/public
       $path = $file->store('attachments', 'public');
 
@@ -1029,7 +1068,7 @@ class BoardsController extends Controller
       $attachment = Attachment::create([
         'card_id' => $cardId,
         'filename' => $file->getClientOriginalName(),
-        'file_path' => $path, // Store relative path: attachments/xxx.jpg
+        'file_path' => $path,
         'type' => $file->getMimeType(),
         'isactive' => '1',
         'user_create' => $currentUsername,
@@ -1041,7 +1080,7 @@ class BoardsController extends Controller
         'success' => true,
         'attachment' => [
           'id' => $attachment->id,
-          'path' => asset('storage/' . $attachment->file_path), // Add /storage/ prefix for URL
+          'path' => asset('storage/' . $attachment->file_path),
           'name' => $attachment->filename,
           'type' => $attachment->type,
         ]

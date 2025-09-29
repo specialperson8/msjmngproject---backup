@@ -819,7 +819,7 @@
         const displayText = document.getElementById('editDisplayInput').value.trim();
 
         if (!link) {
-          alert('Please enter a link.');
+          showAlert('danger', `Please enter a link.`);
           return;
         }
 
@@ -912,6 +912,21 @@
       const file = e.target.files[0];
 
       if (!file) return;
+
+      // Check for duplicate filename
+      const isDuplicate = cardAttachments.some(att => {
+        if (att.file) {
+          return att.file.name === file.name;
+        }
+        return false;
+      });
+
+      if (isDuplicate) {
+        showAlert('danger', 'A file with this name has already been added.');
+        e.target.value = '';
+        return;
+      }
+
       cardAttachments.push({
         file: file,
         link: null,
@@ -935,7 +950,20 @@
       const displayText = displayInput.value.trim();
 
       if (!link) {
-        alert('Please enter a link.');
+        showAlert('danger', `Please enter a link.`);
+        return;
+      }
+
+      // Check for duplicate link
+      const isDuplicate = cardAttachments.some(att => {
+        if (att.link) {
+          return att.link === link;
+        }
+        return false;
+      });
+
+      if (isDuplicate) {
+        showAlert('danger', 'This link has already been added.');
         return;
       }
 
@@ -1035,7 +1063,7 @@
 
     // FIXME: Validation
     if (!title) {
-      alert('Card title is required!');
+      showAlert('danger', `Card title is required!`);
       return;
     }
 
@@ -1089,7 +1117,6 @@
       })
       .catch(error => {
         console.error('Error creating card:', error);
-        alert('Error creating card. Please try again.');
         showAlert('danger', `Error creating card. Please try again.`);
       })
       .finally(() => {

@@ -816,7 +816,7 @@
       const title = listTitleInput.value.trim();
 
       if (title === '') {
-        alert('Please enter a list title');
+        showAlert('danger', `Please enter a list title`);
         listTitleInput.focus();
         return;
       }
