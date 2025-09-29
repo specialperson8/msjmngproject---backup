@@ -2,64 +2,71 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Activity;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use App\Models\Activity;
-use App\Models\User;
 
 class NotificationsController extends Controller
 {
-  /**
-   * Display a listing of the resource.
-   */
-  public function index($data)
-  {
-    // Get current user using session (same as PageController)
-    $currentUsername = session('username');
-    $user = User::find($currentUsername);
-    $userId = $user->id;
+    /**
+     * Display a listing of the resource.
+     */
+    public function index($data)
+    {
+        $currentUsername = session('username');
+        $user = User::find($currentUsername);
+        $userId = $user->id;
 
-    // Do NOT mark notifications as read when visiting the page
-    // Users need to click on individual notifications to mark them as read
+        $filter = request()->get('filter', 'all');
 
-    // Debug logging
-    Log::info("Getting notifications for user ID: $userId");
-    
-    // Get paginated notifications for this user
-    $notificationsQuery = Activity::with(['user', 'card', 'board'])
-      ->where('user_id', $userId)
-      ->where('isactive', '1')
-      ->orderBy('created_at', 'desc');
+        $notificationsQuery = Activity::with(['user', 'card', 'board'])
+            ->where('user_id', $userId)
+            ->where('isactive', '1');
 
-    // Debug: Log the query
-    Log::info("Query: " . $notificationsQuery->toSql());
-    Log::info("Total activities for user: " . $notificationsQuery->count());
-    
-    $data['notifications'] = $notificationsQuery->paginate(15);
+        if ($filter === 'unread') {
+            $notificationsQuery->where('is_read', false);
+        } elseif ($filter === 'read') {
+            $notificationsQuery->where('is_read', true);
+        } elseif ($filter === 'card') {
+            $notificationsQuery->whereIn('action', [
+                'card_created', 'card_updated', 'card_moved', 'card_deleted',
+                'comment_added', 'comment_updated', 'comment_deleted', 'attachment_added',
+            ]);
+        } elseif ($filter === 'board') {
+            $notificationsQuery->whereIn('action', [
+                'board_created', 'board_updated', 'list_created', 'list_updated', 'list_deleted',
+            ]);
+        }
 
-    return view($data['url'], $data);
-  }    /**
+        $notificationsQuery->orderBy('created_at', 'desc');
+        $data['notifications'] = $notificationsQuery->paginate(15);
+
+        return view($data['url'], $data);
+    }
+
+    /**
      * Handle show method for detail view or specific actions
      */
     public function show($data)
     {
         $action = $data;
-        
+
         // Initialize view data array and get required layout variables
         $viewData = [];
-        
+
         // Get user login information (required for layout)
         $viewData['user_login'] = User::find(session('username'));
-        
+
         // Get multiple rules
         $users_rules = array_map('trim', explode(',', $viewData['user_login']->idroles));
         $viewData['users_rules'] = $users_rules;
-        
+
         // Get data table sys_app (required for layout)
         $viewData['setup_app'] = DB::table('sys_app')->where('isactive', '1')->first();
-        
+
         // Query gmenu (required for layout)
         $viewData['gmenu'] = DB::table('sys_gmenu')
             ->join('sys_auth', 'sys_gmenu.gmenu', '=', 'sys_auth.gmenu')
@@ -69,7 +76,7 @@ class NotificationsController extends Controller
             ->distinct()
             ->orderBy('urut')
             ->get();
-        
+
         // Get menu information for layout
         $menu = DB::table('sys_dmenu')
             ->join('sys_gmenu', 'sys_gmenu.gmenu', '=', 'sys_dmenu.gmenu')
@@ -89,21 +96,21 @@ class NotificationsController extends Controller
             $viewData['dmenu'] = 'notifx';
             $viewData['gmenuid'] = 'blankx';
         }
-        
+
         // Set additional required variables
         $viewData['url_menu'] = 'notifications';
         $viewData['title'] = '';
-        
+
         // Check if this is mark-read action
         if (request()->isMethod('post') && request()->has('action') && request()->get('action') === 'mark_read') {
             return $this->markAsRead(request(), $action);
         }
-        
+
         // Check if this is mark-all-read action
         if (request()->isMethod('post') && $action === 'mark-all-read') {
             return $this->markAllAsRead(request());
         }
-        
+
         // Check if this is delete action
         if (request()->isMethod('delete')) {
             return $this->destroy($action);
@@ -119,13 +126,13 @@ class NotificationsController extends Controller
                 $query->whereHas('board', function ($boardQuery) use ($userId) {
                     $boardQuery->whereExists(function ($subQuery) use ($userId) {
                         $subQuery->select(\DB::raw(1))
-                                ->from('board_user')
-                                ->whereColumn('board_user.board_id', 'boards.id')
-                                ->where('board_user.user_id', $userId)
-                                ->where('board_user.isactive', '1');
+                            ->from('board_user')
+                            ->whereColumn('board_user.board_id', 'boards.id')
+                            ->where('board_user.user_id', $userId)
+                            ->where('board_user.isactive', '1');
                     });
                 })
-                ->orWhere('user_id', $userId);
+                    ->orWhere('user_id', $userId);
             })
             ->firstOrFail();
 
@@ -134,7 +141,7 @@ class NotificationsController extends Controller
             'sub_menu_id' => $sub_menu_id,
             'menu_header' => $menu_header,
             'sub_menu_header' => $sub_menu_header,
-            'content_header' => $content_header
+            'content_header' => $content_header,
         ];
 
         return view('pages.notifications.show', $data)->with('notification', $notification);
@@ -149,12 +156,12 @@ class NotificationsController extends Controller
         if (request()->ajax() && request()->has('action') && request()->get('action') === 'mark_read') {
             return $this->markAsRead(request(), $data);
         }
-        
+
         // Handle AJAX mark all as read request
         if (request()->ajax() && request()->has('action') && request()->get('action') === 'mark_all_read') {
             return $this->markAllAsRead(request());
         }
-        
+
         // Handle mark-all-read action
         if ($data === 'mark-all-read') {
             return $this->markAllAsRead(request());
@@ -176,7 +183,7 @@ class NotificationsController extends Controller
             'card_id' => 'nullable|exists:cards,id',
             'action' => 'required|string',
             'description' => 'required|string',
-            'data' => 'nullable|json'
+            'data' => 'nullable|json',
         ]);
 
         $activity = Activity::create([
@@ -187,13 +194,13 @@ class NotificationsController extends Controller
             'description' => $data['description'],
             'data' => $data['data'] ?? null,
             'user_create' => Auth::user()->username ?? 'system',
-            'user_update' => ''
+            'user_update' => '',
         ]);
 
         return response()->json([
             'success' => true,
             'message' => 'Notification created successfully',
-            'activity' => $activity
+            'activity' => $activity,
         ]);
     }
 
@@ -203,19 +210,19 @@ class NotificationsController extends Controller
     public function markAsRead(Request $request, $id)
     {
         $user = Auth::user();
-        
+
         $notification = Activity::findOrFail($id);
-        
+
         // Update notification as read (you might want to add a read_at field to activities table)
         $notification->update([
             'is_read' => true,
             'read_at' => now(),
-            'user_update' => $user->username
+            'user_update' => $user->username,
         ]);
 
         return response()->json([
             'success' => true,
-            'message' => 'Notification marked as read'
+            'message' => 'Notification marked as read',
         ]);
     }
 
@@ -228,22 +235,22 @@ class NotificationsController extends Controller
             // Debug session information
             $allSessionData = session()->all();
             $currentUsername = session('username');
-            
+
             \Log::info('markAsReadAPI Debug:', [
                 'notification_id' => $id,
                 'session_username' => $currentUsername,
                 'all_session_keys' => array_keys($allSessionData),
-                'session_id' => session()->getId()
+                'session_id' => session()->getId(),
             ]);
-            
-            if (!$currentUsername) {
+
+            if (! $currentUsername) {
                 return response()->json([
                     'success' => false,
                     'message' => 'User not authenticated - session username not found',
                     'debug' => [
                         'session_keys' => array_keys($allSessionData),
-                        'session_id' => session()->getId()
-                    ]
+                        'session_id' => session()->getId(),
+                    ],
                 ], 401);
             }
 
@@ -252,10 +259,10 @@ class NotificationsController extends Controller
                 ->where('isactive', '1')
                 ->first();
 
-            if (!$notification) {
+            if (! $notification) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Notification not found'
+                    'message' => 'Notification not found',
                 ], 404);
             }
 
@@ -265,7 +272,7 @@ class NotificationsController extends Controller
                     'success' => true,
                     'message' => 'Notification already marked as read',
                     'notification_id' => $id,
-                    'already_read' => true
+                    'already_read' => true,
                 ]);
             }
 
@@ -273,28 +280,29 @@ class NotificationsController extends Controller
             $updateData = [
                 'is_read' => 1, // Use 1 instead of true for better database compatibility
                 'read_at' => now(),
-                'user_update' => $currentUsername
+                'user_update' => $currentUsername,
             ];
 
             $updated = $notification->update($updateData);
 
             // Verify the update worked
             $verifyNotification = Activity::find($id);
-            
+
             return response()->json([
                 'success' => true,
                 'message' => 'Notification marked as read successfully',
                 'notification_id' => $id,
                 'updated' => $updated,
                 'is_read_after_update' => $verifyNotification->is_read,
-                'read_at' => $verifyNotification->read_at
+                'read_at' => $verifyNotification->read_at,
             ]);
 
         } catch (\Exception $e) {
-            \Log::error('Error in markAsReadAPI: ' . $e->getMessage());
+            \Log::error('Error in markAsReadAPI: '.$e->getMessage());
+
             return response()->json([
                 'success' => false,
-                'message' => 'Error marking notification as read: ' . $e->getMessage()
+                'message' => 'Error marking notification as read: '.$e->getMessage(),
             ], 500);
         }
     }
@@ -308,26 +316,26 @@ class NotificationsController extends Controller
         $userId = $user->id;
 
         Activity::where(function ($query) use ($userId) {
-                $query->where('user_id', $userId)
-                      ->orWhereHas('board', function ($boardQuery) use ($userId) {
-                          $boardQuery->whereExists(function ($subQuery) use ($userId) {
-                              $subQuery->select(DB::raw(1))
-                                       ->from('board_user')
-                                       ->whereColumn('board_user.board_id', 'boards.id')
-                                       ->where('board_user.user_id', $userId)
-                                       ->where('board_user.isactive', '1');
-                          });
-                      });
-            })
+            $query->where('user_id', $userId)
+                ->orWhereHas('board', function ($boardQuery) use ($userId) {
+                    $boardQuery->whereExists(function ($subQuery) use ($userId) {
+                        $subQuery->select(DB::raw(1))
+                            ->from('board_user')
+                            ->whereColumn('board_user.board_id', 'boards.id')
+                            ->where('board_user.user_id', $userId)
+                            ->where('board_user.isactive', '1');
+                    });
+                });
+        })
             ->update([
-                'is_read' => true,
-                'read_at' => now(),
-                'user_update' => $user->username
-            ]);
+            'is_read' => true,
+            'read_at' => now(),
+            'user_update' => $user->username,
+        ]);
 
         return response()->json([
             'success' => true,
-            'message' => 'All notifications marked as read'
+            'message' => 'All notifications marked as read',
         ]);
     }
 
@@ -338,26 +346,27 @@ class NotificationsController extends Controller
     {
         return $this->destroy($data);
     }
+
     public function destroy($data)
     {
         try {
             // Get notification ID from data array (MSJ Framework pattern)
             $id = $data['idencrypt'];
-            
+
             // Get current user using session (same as MSJ Framework pattern)
             $currentUsername = session('username');
-            if (!$currentUsername) {
+            if (! $currentUsername) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'User not authenticated'
+                    'message' => 'User not authenticated',
                 ], 401);
             }
 
             $user = User::find($currentUsername);
-            if (!$user) {
+            if (! $user) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'User not found'
+                    'message' => 'User not found',
                 ], 404);
             }
 
@@ -369,28 +378,28 @@ class NotificationsController extends Controller
                 ->where('isactive', '1')
                 ->first();
 
-            if (!$notification) {
+            if (! $notification) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Notification not found or not authorized'
+                    'message' => 'Notification not found or not authorized',
                 ], 404);
             }
 
             // Soft delete by setting isactive to '0'
             $notification->update([
                 'isactive' => '0',
-                'user_update' => $currentUsername
+                'user_update' => $currentUsername,
             ]);
 
             return response()->json([
                 'success' => true,
-                'message' => 'Notification deleted successfully'
+                'message' => 'Notification deleted successfully',
             ]);
 
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Error deleting notification: ' . $e->getMessage()
+                'message' => 'Error deleting notification: '.$e->getMessage(),
             ], 500);
         }
     }
@@ -403,18 +412,18 @@ class NotificationsController extends Controller
         try {
             // Get current user using session (same as MSJ Framework pattern)
             $currentUsername = session('username');
-            if (!$currentUsername) {
+            if (! $currentUsername) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'User not authenticated'
+                    'message' => 'User not authenticated',
                 ], 401);
             }
 
             $user = User::find($currentUsername);
-            if (!$user) {
+            if (! $user) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'User not found'
+                    'message' => 'User not found',
                 ], 404);
             }
 
@@ -426,28 +435,28 @@ class NotificationsController extends Controller
                 ->where('isactive', '1')
                 ->first();
 
-            if (!$notification) {
+            if (! $notification) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Notification not found or not authorized'
+                    'message' => 'Notification not found or not authorized',
                 ], 404);
             }
 
             // Soft delete by setting isactive to '0'
             $notification->update([
                 'isactive' => '0',
-                'user_update' => $currentUsername
+                'user_update' => $currentUsername,
             ]);
 
             return response()->json([
                 'success' => true,
-                'message' => 'Notification deleted successfully'
+                'message' => 'Notification deleted successfully',
             ]);
 
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Error deleting notification: ' . $e->getMessage()
+                'message' => 'Error deleting notification: '.$e->getMessage(),
             ], 500);
         }
     }
@@ -460,20 +469,20 @@ class NotificationsController extends Controller
         try {
             // Get current user using session (same as other MSJ methods)
             $currentUsername = session('username');
-            if (!$currentUsername) {
+            if (! $currentUsername) {
                 return response()->json([
                     'success' => false,
                     'message' => 'User not authenticated',
-                    'count' => 0
+                    'count' => 0,
                 ]);
             }
 
             $user = User::find($currentUsername);
-            if (!$user) {
+            if (! $user) {
                 return response()->json([
                     'success' => false,
                     'message' => 'User not found',
-                    'count' => 0
+                    'count' => 0,
                 ]);
             }
 
@@ -487,14 +496,14 @@ class NotificationsController extends Controller
 
             return response()->json([
                 'success' => true,
-                'count' => $count
+                'count' => $count,
             ]);
 
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Error getting unread count: ' . $e->getMessage(),
-                'count' => 0
+                'message' => 'Error getting unread count: '.$e->getMessage(),
+                'count' => 0,
             ]);
         }
     }
@@ -520,10 +529,10 @@ class NotificationsController extends Controller
         try {
             // Log the notification creation attempt
             Log::info("Creating notification - UserID: $userId, Action: $action, Description: $description, BoardID: $boardId, CardID: $cardId");
-            
+
             // Use session username for MSJ Framework compatibility
             $currentUsername = session('username') ?? 'system';
-            
+
             $notification = Activity::create([
                 'user_id' => $userId,
                 'board_id' => $boardId,
@@ -534,14 +543,16 @@ class NotificationsController extends Controller
                 'is_read' => false,
                 'isactive' => '1',
                 'user_create' => $currentUsername,
-                'user_update' => ''
+                'user_update' => '',
             ]);
-            
-            Log::info("Notification created successfully with ID: " . $notification->id);
+
+            Log::info('Notification created successfully with ID: '.$notification->id);
+
             return $notification;
         } catch (\Exception $e) {
-            Log::error('Error creating notification: ' . $e->getMessage());
-            Log::error('Stack trace: ' . $e->getTraceAsString());
+            Log::error('Error creating notification: '.$e->getMessage());
+            Log::error('Stack trace: '.$e->getTraceAsString());
+
             return null;
         }
     }
@@ -553,7 +564,7 @@ class NotificationsController extends Controller
     {
         try {
             $currentUsername = session('username') ?? 'system';
-            
+
             $notification = Activity::create([
                 'user_id' => $userId,
                 'board_id' => $boardId,
@@ -564,12 +575,13 @@ class NotificationsController extends Controller
                 'is_read' => false,
                 'isactive' => '1',
                 'user_create' => $currentUsername,
-                'user_update' => ''
+                'user_update' => '',
             ]);
 
             return $notification;
         } catch (\Exception $e) {
-            Log::error('Error creating board notification: ' . $e->getMessage());
+            Log::error('Error creating board notification: '.$e->getMessage());
+
             return null;
         }
     }
@@ -577,11 +589,11 @@ class NotificationsController extends Controller
     /**
      * Create notification for card activities
      */
-    public static function createCardNotification($userId, $cardId, $boardId = null, $action, $description = null)
+    public static function createCardNotification($userId, $cardId, $boardId, $action, $description = null)
     {
         try {
             $currentUsername = session('username') ?? 'system';
-            
+
             $notification = Activity::create([
                 'user_id' => $userId,
                 'board_id' => $boardId,
@@ -592,12 +604,13 @@ class NotificationsController extends Controller
                 'is_read' => false,
                 'isactive' => '1',
                 'user_create' => $currentUsername,
-                'user_update' => ''
+                'user_update' => '',
             ]);
 
             return $notification;
         } catch (\Exception $e) {
-            Log::error('Error creating card notification: ' . $e->getMessage());
+            Log::error('Error creating card notification: '.$e->getMessage());
+
             return null;
         }
     }

@@ -203,7 +203,7 @@
 
                         {{-- Additional Info --}}
                         <div class="additional-info" id="modalAdditionalInfo" style="display: none;">
-                            <div class="card border-0 board-card-clickable" data-board-id="{{ $notification->board_id }}"
+                            <div class="card border-0 board-card-clickable" data-board-id=""
                                 style="background: linear-gradient(135deg, rgba(45, 206, 137, 0.1) 0%, rgba(45, 206, 204, 0.1) 100%); cursor: pointer;">
                                 <div class="card-body p-2">
                                     <div class="d-flex align-items-center">
@@ -688,9 +688,6 @@
                 });
         });
 
-        
-
-
         document.addEventListener('DOMContentLoaded', function() {
             let currentFilter = 'all';
 
@@ -700,6 +697,10 @@
                 if (e.target.classList.contains('filter-option')) {
                     e.preventDefault();
                     const filter = e.target.dataset.filter;
+                    const url = new URL(window.location.href);
+                    url.searchParams.set('filter', filter);
+                    url.searchParams.set('page', 1); // Reset ke halaman 1 saat filter berubah
+                    window.location.href = url.toString();
 
                     // Update active filter
                     document.querySelectorAll('.filter-option').forEach(option => {
@@ -1109,10 +1110,11 @@
                             console.log('Notification successfully marked as read and updated visually');
 
                             // Optional: Refresh page after 2 seconds to ensure database state is reflected
-                            setTimeout(() => {
-                                console.log('Auto-refreshing page to ensure data consistency...');
-                                window.location.reload();
-                            }, 2000);
+                            // setTimeout(() => {
+                            //     console.log('Auto-refreshing page to ensure data consistency...');
+                            //     window.location.reload();
+                            // }, 2000); 
+                            // dicommand karena akan membuat refresh sendiri saat di buka, notif jadi ketutup
 
                         } else {
                             console.error('API failed to mark notification as read:', data.message);
