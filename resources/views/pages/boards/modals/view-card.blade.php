@@ -157,7 +157,12 @@
               <div class="mb-4 flex-grow-1">
                 <h6 class="fw-bold mb-2 view-card-section-title">Comments and Activities</h6>
                 <div class="mb-3">
-                  <input type="text" class="form-control view-card-form-input" placeholder="Write a comment...">
+                  <div class="input-group">
+                    <input type="text" class="form-control view-card-form-input" placeholder="Write a comment...">
+                    <button type="button" class="btn btn-primary btn-sm" id="addCommentBtn">
+                      <i class="fas fa-paper-plane"></i>
+                    </button>
+                  </div>
                 </div>
 
                 {{-- Comments and Activities Feed --}}
@@ -393,9 +398,16 @@
 </style>
 
 <script>
+  // Global variable to store current card ID
+  let currentCardId = null;
+
   // Function to open the view card modal
   function openViewCardModal(taskId = null) {
     const modal = new bootstrap.Modal(document.getElementById('viewCardModal'));
+
+    // Store current card ID globally
+    currentCardId = taskId;
+    window.currentCardId = taskId;
 
     if (taskId) {
       // Show the modal first
@@ -433,6 +445,7 @@
             document.getElementById('cardUser').textContent = card.user_create;
             document.getElementById('cardTitle').value = card.title;
             document.getElementById('cardTitle').setAttribute('data-original-title', card.title);
+            document.getElementById('cardTitle').setAttribute('data-card-id', taskId);
             document.getElementById('cardDescription').value = card.description || '';
             document.getElementById('cardDescription').setAttribute('data-original-description', card.description || '');
             document.getElementById('cardCreatedAt').value = card.created_at;
@@ -484,6 +497,9 @@
             }
 
             console.log('Card data loaded successfully:', card);
+
+            // Load comments for this card
+            loadCardComments(taskId);
 
             // Hide loading and show content with smooth transition
             setTimeout(() => {
@@ -1079,10 +1095,409 @@
     });
   }
 
+  // NotificationManager class for handling notifications
+  class NotificationManager {
+    constructor() {
+      this.notifications = [];
+      this.container = null;
+      this.init();
+    }
+
+    init() {
+      this.createContainer();
+      this.bindEvents();
+    }
+
+    createContainer() {
+      if (this.container) return;
+      
+      this.container = document.createElement('div');
+      this.container.id = 'notification-container';
+      this.container.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        z-index: 9999;
+        max-width: 400px;
+        pointer-events: none;
+      `;
+      document.body.appendChild(this.container);
+    }
+
+    show(message, type = 'info', duration = 4000) {
+      const notification = this.createNotification(message, type);
+      this.container.appendChild(notification);
+      this.notifications.push(notification);
+
+      // Animate in
+      setTimeout(() => {
+        notification.style.transform = 'translateX(0)';
+        notification.style.opacity = '1';
+      }, 10);
+
+      // Auto remove
+      if (duration > 0) {
+        setTimeout(() => {
+          this.remove(notification);
+        }, duration);
+      }
+
+      return notification;
+    }
+
+    createNotification(message, type) {
+      const notification = document.createElement('div');
+      notification.className = `notification notification-${type}`;
+      
+      const colors = {
+        success: '#d4edda',
+        error: '#f8d7da',
+        warning: '#fff3cd',
+        info: '#d1ecf1'
+      };
+
+      const borderColors = {
+        success: '#c3e6cb',
+        error: '#f5c6cb',
+        warning: '#ffeaa7',
+        info: '#bee5eb'
+      };
+
+      const textColors = {
+        success: '#155724',
+        error: '#721c24',
+        warning: '#856404',
+        info: '#0c5460'
+      };
+
+      notification.style.cssText = `
+        background-color: ${colors[type] || colors.info};
+        border: 1px solid ${borderColors[type] || borderColors.info};
+        color: ${textColors[type] || textColors.info};
+        padding: 12px 16px;
+        margin-bottom: 10px;
+        border-radius: 4px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        transform: translateX(100%);
+        opacity: 0;
+        transition: all 0.3s ease;
+        pointer-events: auto;
+        font-size: 14px;
+        line-height: 1.4;
+        position: relative;
+      `;
+
+      const content = document.createElement('div');
+      content.textContent = message;
+      notification.appendChild(content);
+
+      const closeBtn = document.createElement('button');
+      closeBtn.innerHTML = '&times;';
+      closeBtn.style.cssText = `
+        position: absolute;
+        top: 5px;
+        right: 10px;
+        background: none;
+        border: none;
+        font-size: 18px;
+        color: inherit;
+        cursor: pointer;
+        padding: 0;
+        width: 20px;
+        height: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      `;
+      
+      closeBtn.onclick = () => this.remove(notification);
+      notification.appendChild(closeBtn);
+
+      return notification;
+    }
+
+    remove(notification) {
+      if (!notification || !notification.parentNode) return;
+      
+      notification.style.transform = 'translateX(100%)';
+      notification.style.opacity = '0';
+      
+      setTimeout(() => {
+        if (notification.parentNode) {
+          notification.parentNode.removeChild(notification);
+        }
+        const index = this.notifications.indexOf(notification);
+        if (index > -1) {
+          this.notifications.splice(index, 1);
+        }
+      }, 300);
+    }
+
+    success(message, duration = 4000) {
+      return this.show(message, 'success', duration);
+    }
+
+    error(message, duration = 6000) {
+      return this.show(message, 'error', duration);
+    }
+
+    warning(message, duration = 5000) {
+      return this.show(message, 'warning', duration);
+    }
+
+    info(message, duration = 4000) {
+      return this.show(message, 'info', duration);
+    }
+
+    bindEvents() {
+      // Close notifications on Escape key
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          this.notifications.forEach(notification => {
+            this.remove(notification);
+          });
+        }
+      });
+    }
+
+    clear() {
+      this.notifications.forEach(notification => {
+        this.remove(notification);
+      });
+    }
+  }
+
+  // Initialize notification manager
+  const notificationManager = new NotificationManager();
+
+  // Function to load existing comments for a card
+  function loadCardComments(cardId) {
+    const commentsFeed = document.querySelector('.comments-feed');
+    if (!commentsFeed || !cardId) return;
+
+    // Show loading state
+    commentsFeed.innerHTML = '<div class="text-center py-3"><small class="text-muted">Loading comments...</small></div>';
+
+    // Fetch comments from server
+    fetch(`/boards/comments?card_id=${cardId}`, {
+      headers: {
+        'X-Requested-With': 'XMLHttpRequest'
+      }
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.success && data.comments) {
+        displayComments(data.comments);
+      } else {
+        commentsFeed.innerHTML = '<div class="text-center py-3"><small class="text-muted">No comments yet</small></div>';
+      }
+    })
+    .catch(error => {
+      console.error('Error loading comments:', error);
+      commentsFeed.innerHTML = '<div class="text-center py-3"><small class="text-muted text-danger">Failed to load comments</small></div>';
+    });
+  }
+
+  // Function to display comments in the UI
+  function displayComments(comments) {
+    const commentsFeed = document.querySelector('.comments-feed');
+    if (!commentsFeed) return;
+
+    if (!comments || comments.length === 0) {
+      commentsFeed.innerHTML = '<div class="text-center py-3"><small class="text-muted">No comments yet</small></div>';
+      return;
+    }
+
+    commentsFeed.innerHTML = '';
+    
+    comments.forEach(comment => {
+      const commentElement = document.createElement('div');
+      commentElement.className = 'comment-item mb-3';
+      
+      // Format date
+      const createdAt = new Date(comment.created_at);
+      const timeStr = createdAt.toLocaleDateString('en-GB', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric'
+      }) + ', ' + createdAt.toLocaleTimeString('en-US', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true
+      });
+
+      commentElement.innerHTML = `
+        <div class="d-flex align-items-start">
+          <div class="task-member-icon bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-2" 
+               style="width: 32px; height: 32px; font-size: 12px;">
+            ${comment.user?.name ? comment.user.name.charAt(0).toUpperCase() : (comment.user_create ? comment.user_create.charAt(0).toUpperCase() : 'U')}
+          </div>
+          <div class="flex-grow-1">
+            <div class="d-flex align-items-center mb-1">
+              <small class="fw-bold me-2">${comment.user?.name || comment.user_create || 'Unknown User'}</small>
+              <small class="text-muted">${timeStr}</small>
+            </div>
+            <div class="comment-bubble bg-white p-2 view-card-comment-bubble">
+              <small>${comment.content}</small>
+            </div>
+          </div>
+        </div>
+      `;
+
+      commentsFeed.appendChild(commentElement);
+    });
+  }
+
+  // Function to add comment with NotificationManager integration
+  function initializeCommentSystem() {
+    const commentInput = document.querySelector('.view-card-comments-section input[placeholder="Write a comment..."]');
+    const commentsFeed = document.querySelector('.comments-feed');
+    const addCommentBtn = document.getElementById('addCommentBtn');
+    
+    if (!commentInput || !commentsFeed) return;
+
+    // Add event listener for Enter key and button click
+    commentInput.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        addComment();
+      }
+    });
+
+    // Add event listener for button click
+    if (addCommentBtn) {
+      addCommentBtn.addEventListener('click', function() {
+        addComment();
+      });
+    }
+
+    function addComment() {
+      const content = commentInput.value.trim();
+      if (!content) {
+        notificationManager.warning('Please enter a comment');
+        return;
+      }
+
+      // Prevent multiple submissions
+      if (commentInput.disabled) {
+        return;
+      }
+
+      // Get current card ID from modal
+      const currentCardId = window.currentCardId || document.getElementById('cardTitle')?.getAttribute('data-card-id');
+      if (!currentCardId) {
+        notificationManager.error('Card ID not found');
+        return;
+      }
+
+      // Show loading state
+      const addCommentBtn = document.getElementById('addCommentBtn');
+      commentInput.disabled = true;
+      commentInput.placeholder = 'Adding comment...';
+      if (addCommentBtn) {
+        addCommentBtn.disabled = true;
+        addCommentBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+      }
+      
+      // Add visual feedback
+      commentInput.style.opacity = '0.6';
+
+      // Send comment to server
+      fetch('/boards/comments', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+        },
+        body: JSON.stringify({
+          card_id: currentCardId,
+          comment_content: content
+        })
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          notificationManager.success('Comment added successfully');
+          
+          // Add comment to UI
+          addCommentToUI(data.comment);
+          
+          // Clear input
+          commentInput.value = '';
+        } else {
+          notificationManager.error('Error adding comment: ' + (data.message || 'Unknown error'));
+        }
+      })
+      .catch(error => {
+        console.error('Error adding comment:', error);
+        notificationManager.error('Failed to add comment. Please try again.');
+      })
+      .finally(() => {
+        // Reset input state
+        const addCommentBtn = document.getElementById('addCommentBtn');
+        commentInput.disabled = false;
+        commentInput.placeholder = 'Write a comment...';
+        commentInput.style.opacity = '1';
+        if (addCommentBtn) {
+          addCommentBtn.disabled = false;
+          addCommentBtn.innerHTML = '<i class="fas fa-paper-plane"></i>';
+        }
+      });
+    }
+
+    function addCommentToUI(comment) {
+      if (!comment || !commentsFeed) return;
+
+      const commentElement = document.createElement('div');
+      commentElement.className = 'comment-item mb-3';
+      
+      // Format date
+      const now = new Date();
+      const timeStr = now.toLocaleString('en-US', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true
+      });
+
+      commentElement.innerHTML = `
+        <div class="d-flex align-items-start">
+          <div class="task-member-icon bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-2" 
+               style="width: 32px; height: 32px; font-size: 12px;">
+            ${comment.user?.name ? comment.user.name.charAt(0).toUpperCase() : 'U'}
+          </div>
+          <div class="flex-grow-1">
+            <div class="comment-bubble bg-white p-2 view-card-comment-bubble">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <small class="fw-bold text-muted">${comment.user?.name || 'Unknown User'}</small>
+                <small class="text-muted">${timeStr}</small>
+              </div>
+              <p class="mb-0 text-dark">${comment.content}</p>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Insert at the top of comments feed (after the first placeholder comment if exists)
+      const firstComment = commentsFeed.querySelector('.comment-item');
+      if (firstComment) {
+        commentsFeed.insertBefore(commentElement, firstComment.nextSibling);
+      } else {
+        commentsFeed.appendChild(commentElement);
+      }
+
+      // Scroll to new comment
+      commentElement.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    // Make addComment function globally accessible
+    window.addComment = addComment;
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
     initializeViewMemberSelection();
     // TODO: uncomment when attachment functionality is implemented
     // initializeViewAttachment();
     initializeCardAutoSave();
+    initializeCommentSystem();
   });
 </script>
