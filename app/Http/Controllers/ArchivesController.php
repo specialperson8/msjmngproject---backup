@@ -156,45 +156,43 @@ class ArchivesController extends Controller
     }
 
     public function cardDetail($id)
-{
-    $card = \App\Models\Card::with(['list', 'comments.user', 'attachments'])->find($id);
+    {
+        $card = \App\Models\Card::with(['list', 'comments.user', 'attachments'])->find($id);
 
-    if (! $card) {
-        return response()->json(['success' => false, 'message' => 'Card not found']);
+        if (! $card) {
+            return response()->json(['success' => false, 'message' => 'Card not found']);
+        }
+
+        return response()->json([
+            'success' => true,
+            'card' => [
+                'id' => $card->id,
+                'title' => $card->title,
+                'description' => $card->description,
+                'user_create' => $card->user_create,
+                'due_date' => $card->due_date ? \Carbon\Carbon::parse($card->due_date)->format('d M Y') : null,
+                'list_title' => $card->list->title ?? null,
+                'comments' => $card->comments->map(function ($c) {
+                    return [
+                        'id' => $c->id,
+                        'user' => $c->user->fullname ?? $c->user->username,
+                        'content' => $c->content,
+                        'created_at' => $c->created_at->diffForHumans(),
+                    ];
+                }),
+                'attachments' => $card->attachments->map(function ($a) {
+                    return [
+                        'id' => $a->id,
+                        'filename' => $a->filename,
+                        'url' => asset('storage/'.$a->path),
+                        'created_at' => $a->created_at->diffForHumans(),
+                    ];
+                }),
+                'comments_count' => $card->comments->count(),
+                'attachments_count' => $card->attachments->count(),
+            ],
+        ]);
     }
-
-    return response()->json([
-        'success' => true,
-        'card' => [
-            'id' => $card->id,
-            'title' => $card->title,
-            'description' => $card->description,
-            'user_create' => $card->user_create,
-            'due_date' => $card->due_date ? \Carbon\Carbon::parse($card->due_date)->format('d M Y') : null,
-            'list_title' => $card->list->title ?? null,
-            'comments' => $card->comments->map(function ($c) {
-                return [
-                    'id' => $c->id,
-                    'user' => $c->user->fullname ?? $c->user->username,
-                    'content' => $c->content,
-                    'created_at' => $c->created_at->diffForHumans(),
-                ];
-            }),
-            'attachments' => $card->attachments->map(function ($a) {
-                return [
-                    'id' => $a->id,
-                    'filename' => $a->filename,
-                    'url' => asset('storage/' . $a->path),
-                    'created_at' => $a->created_at->diffForHumans(),
-                ];
-            }),
-            'comments_count' => $card->comments->count(),
-            'attachments_count' => $card->attachments->count(),
-        ],
-    ]);
-}
-
-
 
     /**
      * Permanently delete an archived board
@@ -253,5 +251,63 @@ class ArchivesController extends Controller
             'message' => 'Board "'.$boardTitle.'" permanently deleted',
             'board_id' => $boardId,
         ]);
+    }
+
+    // Archive Card
+    public function archiveCard(Request $request)
+    {
+        $card = \App\Models\Card::findOrFail($request->get('card_id'));
+        $card->isactive = '0';
+        $card->save();
+
+        return response()->json(['success' => true]);
+    }
+
+    // Restore Card
+    public function restoreCard(Request $request)
+    {
+        $card = \App\Models\Card::findOrFail($request->get('card_id'));
+        $card->isactive = '1';
+        $card->save();
+
+        return response()->json(['success' => true]);
+    }
+
+    // Delete Card Permanently
+    public function deleteCard(Request $request)
+    {
+        $card = \App\Models\Card::findOrFail($request->get('card_id'));
+        $card->delete();
+
+        return response()->json(['success' => true]);
+    }
+
+    // Archive List
+    public function archiveList(Request $request)
+    {
+        $list = \App\Models\BoardList::findOrFail($request->get('list_id'));
+        $list->isactive = '0';
+        $list->save();
+
+        return response()->json(['success' => true]);
+    }
+
+    // Restore List
+    public function restoreList(Request $request)
+    {
+        $list = \App\Models\BoardList::findOrFail($request->get('list_id'));
+        $list->isactive = '1';
+        $list->save();
+
+        return response()->json(['success' => true]);
+    }
+
+    // Delete List Permanently
+    public function deleteList(Request $request)
+    {
+        $list = \App\Models\BoardList::findOrFail($request->get('list_id'));
+        $list->delete();
+
+        return response()->json(['success' => true]);
     }
 }
