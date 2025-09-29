@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\ArchivesController;
+use App\Http\Controllers\BoardsController;
 
 Route::get('/', function () {
 	return redirect('/dashboard');
@@ -47,6 +48,8 @@ Route::group(['middleware' => 'auth'], function () {
 
 
 	Route::get('/archives/card/{id}', [ArchivesController::class, 'cardDetail']); //route view archived card
+
+  Route::post('/boards/upload-attachment', [BoardsController::class, 'uploadAttachment']); //route upload attachment
 	
 	Route::get('/{page}', [PageController::class, 'index'])->name(''); //route list
 	Route::post('/{page}', [PageController::class, 'index'])->name(''); //route store
