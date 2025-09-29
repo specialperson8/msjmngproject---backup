@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\DB;
 use App\Models\Board;
 use App\Models\BoardList;
 use App\Models\Card;
@@ -1395,11 +1396,79 @@ class BoardsController extends Controller
   /**
    * Create a new comment for a card
    */
+  public function getComments(Request $request)
+  {
+    $cardId = $request->get('card_id');
+    
+    if (!$cardId) {
+      return response()->json([
+        'success' => false,
+        'message' => 'Card ID is required'
+      ], 400);
+    }
+
+    try {
+      // Get current user using session
+      $currentUsername = session('username');
+      $user = User::find($currentUsername);
+      
+      if (!$user) {
+        return response()->json([
+          'success' => false,
+          'message' => 'User not found'
+        ], 404);
+      }
+
+      $userId = $user->id;
+
+      // Verify user has access to this card through the board
+      $card = Card::with(['list.board'])
+        ->whereHas('list.board.users', function ($query) use ($userId) {
+          $query->where('user_id', $userId)
+            ->where('board_user.isactive', '1');
+        })->find($cardId);
+
+      if (!$card) {
+        return response()->json([
+          'success' => false,
+          'message' => 'Card not found or access denied'
+        ], 404);
+      }
+
+      // Get comments for this card with user information
+      $comments = Comment::with('user')
+        ->where('card_id', $cardId)
+        ->where('isactive', '1')
+        ->orderBy('created_at', 'desc')
+        ->get();
+
+      return response()->json([
+        'success' => true,
+        'comments' => $comments
+      ]);
+
+    } catch (\Exception $e) {
+      Log::error("Error getting comments: " . $e->getMessage());
+      return response()->json([
+        'success' => false,
+        'message' => 'Error loading comments: ' . $e->getMessage()
+      ], 500);
+    }
+  }
+
   public function createComment(Request $request)
   {
     // Get current user using session (consistent with other methods)
     $currentUsername = session('username');
     $user = User::find($currentUsername);
+    
+    if (!$user) {
+      return response()->json([
+        'success' => false,
+        'message' => 'User not found'
+      ], 404);
+    }
+    
     $userId = $user->id;
 
     // Validate input
@@ -1412,11 +1481,44 @@ class BoardsController extends Controller
       $cardId = $request->get('card_id');
       $content = $request->get('comment_content');
 
-      // Verify user has access to this card through the board
-      $card = Card::whereHas('list.board.users', function ($query) use ($userId) {
-        $query->where('user_id', $userId)
-          ->where('board_user.isactive', '1');
-      })->findOrFail($cardId);
+      Log::info("Creating comment - Card ID: $cardId, User: $currentUsername, Content: " . substr($content, 0, 50));
+
+      // First, verify the card exists and get basic info
+      $cardExists = Card::find($cardId);
+      if (!$cardExists) {
+        Log::warning("Card not found: $cardId");
+        return response()->json([
+          'success' => false,
+          'message' => 'Card not found'
+        ], 404);
+      }
+
+      // Load the card with all necessary relationships
+      $card = Card::with(['list.board', 'users'])
+        ->where('id', $cardId)
+        ->first();
+
+      if (!$card || !$card->list || !$card->list->board) {
+        Log::error("Card relationships not loaded properly. Card ID: $cardId");
+        return response()->json([
+          'success' => false,
+          'message' => 'Card data incomplete - relationships not found'
+        ], 500);
+      }
+
+      // Verify user has access to this board
+      $hasAccess = \DB::table('board_user')
+        ->where('board_id', $card->list->board->id)
+        ->where('user_id', $userId)
+        ->where('isactive', '1')
+        ->exists();
+
+      if (!$hasAccess) {
+        return response()->json([
+          'success' => false,
+          'message' => 'Access denied to this board'
+        ], 403);
+      }
 
       // Create the new comment
       $comment = Comment::create([
@@ -1437,29 +1539,36 @@ class BoardsController extends Controller
         $userId,
         'comment_added',
         'You added a comment to card "' . $card->title . '"',
-        $card->list->board_id,
+        $card->list->board->id,
         $card->id
       );
       Log::info("Comment notification result: " . ($commentNotificationResult ? "Success (ID: {$commentNotificationResult->id})" : "Failed"));
 
-      // Notify other board members and card members about new comment
-      $cardMembers = $card->users()->where('user_id', '!=', $userId)->pluck('user_id');
-      $boardMembers = User::whereHas('boards', function ($query) use ($card) {
-        $query->where('board_id', $card->list->board_id)
-          ->where('board_user.isactive', '1');
-      })->where('id', '!=', $userId)->pluck('id');
+      // Get board ID safely
+      $boardId = $card->list && $card->list->board ? $card->list->board->id : null;
+      
+      if ($boardId) {
+        // Notify other board members and card members about new comment
+        $cardMembers = $card->users()->where('user_id', '!=', $userId)->pluck('user_id');
+        $boardMembers = User::whereHas('boards', function ($query) use ($boardId) {
+          $query->where('board_id', $boardId)
+            ->where('board_user.isactive', '1');
+        })->where('id', '!=', $userId)->pluck('id');
 
-      // Combine and get unique user IDs to notify
-      $usersToNotify = $cardMembers->merge($boardMembers)->unique();
+        // Combine and get unique user IDs to notify
+        $usersToNotify = $cardMembers->merge($boardMembers)->unique();
 
-      foreach ($usersToNotify as $memberId) {
-        NotificationsController::createNotification(
-          $memberId,
-          'comment_added',
-          $user->firstname . ' ' . $user->lastname . ' commented on card "' . $card->title . '"',
-          $card->list->board_id,
-          $card->id
-        );
+        foreach ($usersToNotify as $memberId) {
+          NotificationsController::createNotification(
+            $memberId,
+            'comment_added',
+            $user->firstname . ' ' . $user->lastname . ' commented on card "' . $card->title . '"',
+            $boardId,
+            $card->id
+          );
+        }
+      } else {
+        Log::warning("Cannot create notifications - board ID not found for card: $cardId");
       }
 
       return response()->json([
@@ -1469,14 +1578,16 @@ class BoardsController extends Controller
           'id' => $comment->id,
           'content' => $comment->content,
           'user' => [
-            'id' => $comment->user->id,
-            'name' => $comment->user->firstname . ' ' . $comment->user->lastname,
-            'image' => $comment->user->image ? asset('storage/' . $comment->user->image) : asset('assets/img/team-2.jpg')
+            'id' => $comment->user ? $comment->user->id : $userId,
+            'name' => $comment->user ? ($comment->user->firstname . ' ' . $comment->user->lastname) : $currentUsername,
           ],
-          'created_at' => $comment->created_at->format('d M Y, H:i')
+          'user_create' => $currentUsername,
+          'created_at' => $comment->created_at->format('Y-m-d H:i:s')
         ]
       ]);
     } catch (\Exception $e) {
+      Log::error("Error creating comment: " . $e->getMessage());
+      Log::error("Stack trace: " . $e->getTraceAsString());
       return response()->json([
         'success' => false,
         'message' => 'Error creating comment: ' . $e->getMessage()

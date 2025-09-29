@@ -14,7 +14,7 @@ return new class extends Migration
     Schema::create('board_user', function (Blueprint $table) {
       $table->id();
       $table->foreignId('board_id')->constrained('boards')->cascadeOnDelete();
-      $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+      $table->foreignId('user_id')->constrained('users', 'id')->cascadeOnDelete();
       $table->enum('role_in_board', ['admin', 'member', 'viewer']);
       $table->enum('isactive', [0, 1])->default(1); //1=active,0=not active
       $table->timestamp('created_at')->useCurrent();

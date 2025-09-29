@@ -51,6 +51,10 @@ Route::group(['middleware' => 'auth'], function () {
 
   Route::post('/boards/upload-attachment', [BoardsController::class, 'uploadAttachment']); //route upload attachment
 	
+	// Special routes for comments
+	Route::get('/boards/comments', [BoardsController::class, 'getComments'])->name('boards.comments.get');
+	Route::post('/boards/comments', [BoardsController::class, 'createComment'])->name('boards.comments.store');
+	
 	Route::get('/{page}', [PageController::class, 'index'])->name(''); //route list
 	Route::post('/{page}', [PageController::class, 'index'])->name(''); //route store
 	Route::get('/{page}/{action}', [PageController::class, 'index'])->name(''); //route show, add, edit
