@@ -15,11 +15,6 @@ class tabel_boards extends Seeder
   {
     DB::table('boards')->insert([
       [
-        'title'       => '2025 - Purchasing',
-        'image_path'  => null,
-        'user_create' => 'msjit',
-      ],
-      [
         'title'       => '2024 - Purchasing',
         'image_path'  => null,
         'user_create' => 'system',
