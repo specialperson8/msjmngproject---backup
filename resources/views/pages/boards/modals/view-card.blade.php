@@ -52,10 +52,9 @@
                     </button>
                     <ul class="dropdown-menu view-card-dropdown-menu" aria-labelledby="reminderDropdown">
                       <li><a class="dropdown-item view-card-dropdown-item" href="#" onclick="setReminder('None')">None</a></li>
-                      <li><a class="dropdown-item view-card-dropdown-item" href="#" onclick="setReminder('15 minutes before')">15 minutes before</a></li>
-                      <li><a class="dropdown-item view-card-dropdown-item" href="#" onclick="setReminder('30 minutes before')">30 minutes before</a></li>
-                      <li><a class="dropdown-item view-card-dropdown-item" href="#" onclick="setReminder('1 hour before')">1 hour before</a></li>
                       <li><a class="dropdown-item view-card-dropdown-item" href="#" onclick="setReminder('1 day before')">1 day before</a></li>
+                      <li><a class="dropdown-item view-card-dropdown-item" href="#" onclick="setReminder('2 days before')">2 days before</a></li>
+                      <li><a class="dropdown-item view-card-dropdown-item" href="#" onclick="setReminder('3 days before')">3 days before</a></li>
                       <li><a class="dropdown-item view-card-dropdown-item" href="#" onclick="setReminder('1 week before')">1 week before</a></li>
                     </ul>
                   </div>
@@ -191,14 +190,14 @@
                       </button>
                       <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="filterDropdown">
                         <li><a class="dropdown-item" href="#" onclick="filterComments('all')">
-                          <i class="fas fa-list me-2"></i>All
-                        </a></li>
+                            <i class="fas fa-list me-2"></i>All
+                          </a></li>
                         <li><a class="dropdown-item" href="#" onclick="filterComments('comments')">
-                          <i class="fas fa-comment me-2"></i>Comments
-                        </a></li>
+                            <i class="fas fa-comment me-2"></i>Comments
+                          </a></li>
                         <li><a class="dropdown-item" href="#" onclick="filterComments('activities')">
-                          <i class="fas fa-clock me-2"></i>Activities
-                        </a></li>
+                            <i class="fas fa-clock me-2"></i>Activities
+                          </a></li>
                       </ul>
                     </div>
                   </div>
@@ -217,7 +216,7 @@
                   {{-- Example Comment Item --}}
                   <div class="comment-item">
                     <div class="d-flex align-items-start">
-                      <div class="task-member-icon text-white rounded-circle d-flex align-items-center justify-content-center me-3" 
+                      <div class="task-member-icon text-white rounded-circle d-flex align-items-center justify-content-center me-3"
                            style="width: 36px; height: 36px; font-size: 14px; font-weight: 600;">
                         J
                       </div>
@@ -236,7 +235,7 @@
                   {{-- Example Activity Item --}}
                   <div class="activity-item">
                     <div class="d-flex align-items-start">
-                      <div class="activity-icon rounded-circle d-flex align-items-center justify-content-center me-3" 
+                      <div class="activity-icon rounded-circle d-flex align-items-center justify-content-center me-3"
                            style="width: 36px; height: 36px; font-size: 12px;">
                         <i class="fas fa-plus"></i>
                       </div>
@@ -644,7 +643,7 @@
   .view-card-comments-section {
     background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
     border-radius: 12px;
-    box-shadow: inset 0 2px 4px rgba(0,0,0,0.05);
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.05);
   }
 
   /* Comments Feed Header */
@@ -913,14 +912,14 @@
     margin-bottom: 16px;
     background: white;
     border-radius: 16px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
     transition: all 0.3s ease;
     border: 1px solid #e9ecef;
   }
 
   .comment-item:hover {
     transform: translateY(-2px);
-    box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
     border-color: #007bff;
   }
 
@@ -951,13 +950,13 @@
   .view-card-avatar {
     border-radius: 50%;
     border: 2px solid white;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
   }
 
   .task-member-icon {
     border-radius: 50%;
     border: 2px solid white;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
     background: linear-gradient(135deg, #007bff, #0056b3) !important;
     font-weight: 600;
   }
@@ -987,6 +986,7 @@
       opacity: 0;
       transform: translateY(20px);
     }
+
     to {
       opacity: 1;
       transform: translateY(0);
@@ -997,30 +997,61 @@
     0% {
       box-shadow: 0 0 0 0 rgba(40, 167, 69, 0.4);
     }
+
     70% {
       box-shadow: 0 0 0 10px rgba(40, 167, 69, 0);
     }
+
     100% {
       box-shadow: 0 0 0 0 rgba(40, 167, 69, 0);
     }
   }
 
-  .comment-item, .activity-item {
+  .comment-item,
+  .activity-item {
     animation: fadeInUp 0.4s ease-out;
     animation-fill-mode: both;
   }
 
-  .comment-item:nth-child(1) { animation-delay: 0.1s; }
-  .comment-item:nth-child(2) { animation-delay: 0.2s; }
-  .comment-item:nth-child(3) { animation-delay: 0.3s; }
-  .comment-item:nth-child(4) { animation-delay: 0.4s; }
-  .comment-item:nth-child(5) { animation-delay: 0.5s; }
+  .comment-item:nth-child(1) {
+    animation-delay: 0.1s;
+  }
 
-  .activity-item:nth-child(1) { animation-delay: 0.1s; }
-  .activity-item:nth-child(2) { animation-delay: 0.2s; }
-  .activity-item:nth-child(3) { animation-delay: 0.3s; }
-  .activity-item:nth-child(4) { animation-delay: 0.4s; }
-  .activity-item:nth-child(5) { animation-delay: 0.5s; }
+  .comment-item:nth-child(2) {
+    animation-delay: 0.2s;
+  }
+
+  .comment-item:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+
+  .comment-item:nth-child(4) {
+    animation-delay: 0.4s;
+  }
+
+  .comment-item:nth-child(5) {
+    animation-delay: 0.5s;
+  }
+
+  .activity-item:nth-child(1) {
+    animation-delay: 0.1s;
+  }
+
+  .activity-item:nth-child(2) {
+    animation-delay: 0.2s;
+  }
+
+  .activity-item:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+
+  .activity-item:nth-child(4) {
+    animation-delay: 0.4s;
+  }
+
+  .activity-item:nth-child(5) {
+    animation-delay: 0.5s;
+  }
 
   /* New Comment Highlight */
   .comment-item.new-comment {
@@ -1040,9 +1071,11 @@
       background: linear-gradient(135deg, #20c997, #17a085);
       transform: scale(0.95);
     }
+
     50% {
       transform: scale(1.02);
     }
+
     100% {
       background: linear-gradient(135deg, #e8f5e8 0%, #f0f9ff 100%);
       transform: scale(1);
@@ -1054,6 +1087,7 @@
       width: 8px;
       box-shadow: 0 0 20px rgba(32, 201, 151, 0.8);
     }
+
     100% {
       width: 4px;
       box-shadow: none;
@@ -1089,8 +1123,13 @@
   }
 
   @keyframes spin {
-    0% { transform: rotate(0deg); }
-    100% { transform: rotate(360deg); }
+    0% {
+      transform: rotate(0deg);
+    }
+
+    100% {
+      transform: rotate(360deg);
+    }
   }
 
   /* Responsive Design */
@@ -1098,16 +1137,16 @@
     .view-card-comments-section {
       padding: 16px;
     }
-    
+
     .comments-feed {
       max-height: 300px;
     }
-    
+
     .comment-item {
       padding: 12px 16px;
       border-radius: 12px;
     }
-    
+
     .comment-bubble {
       padding: 12px 16px;
       border-radius: 12px;
@@ -1119,8 +1158,9 @@
       height: 12px;
       top: -6px;
     }
-    
-    .comment-avatar, .comment-avatar-placeholder {
+
+    .comment-avatar,
+    .comment-avatar-placeholder {
       width: 36px !important;
       height: 36px !important;
       font-size: 14px !important;
@@ -2605,7 +2645,7 @@
 
     createContainer() {
       if (this.container) return;
-      
+
       this.container = document.createElement('div');
       this.container.id = 'notification-container';
       this.container.style.cssText = `
@@ -2643,7 +2683,7 @@
     createNotification(message, type) {
       const notification = document.createElement('div');
       notification.className = `notification notification-${type}`;
-      
+
       const colors = {
         success: '#d4edda',
         error: '#f8d7da',
@@ -2704,7 +2744,7 @@
         align-items: center;
         justify-content: center;
       `;
-      
+
       closeBtn.onclick = () => this.remove(notification);
       notification.appendChild(closeBtn);
 
@@ -2713,10 +2753,10 @@
 
     remove(notification) {
       if (!notification || !notification.parentNode) return;
-      
+
       notification.style.transform = 'translateX(100%)';
       notification.style.opacity = '0';
-      
+
       setTimeout(() => {
         if (notification.parentNode) {
           notification.parentNode.removeChild(notification);
@@ -2778,29 +2818,29 @@
       // Combine comments and activities
       const comments = currentCardData.comments || [];
       const activities = currentCardData.activities || [];
-      
+
       // Filter out comment_added activities (we show actual comments instead)
-      const filteredActivities = activities.filter(activity => 
+      const filteredActivities = activities.filter(activity =>
         activity.action !== 'comment_added'
       );
-      
+
       // Format activities for display
       const formattedActivities = filteredActivities.map(activity => ({
         ...activity,
         type: 'activity',
         content: formatActivityDescription(activity)
       }));
-      
+
       // Format comments for display  
       const formattedComments = comments.map(comment => ({
         ...comment,
         type: 'comment'
       }));
-      
+
       // Combine and sort by created_at
       const combinedItems = [...formattedComments, ...formattedActivities]
         .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-        
+
       displayCommentsAndActivities(combinedItems);
     } else {
       // Fallback to separate API call for comments only
@@ -2813,18 +2853,18 @@
     const username = activity.user ? activity.user.name : activity.user_create;
     const action = activity.action;
     let details = {};
-    
+
     try {
       details = typeof activity.details === 'string' ? JSON.parse(activity.details) : activity.details || {};
     } catch (e) {
       details = {};
     }
-    
+
     switch (action) {
       case 'card_created':
         const listName = details.list_name || 'list';
         return `${username} added this card to ${listName}`;
-        
+
       case 'card_updated':
         if (details.field) {
           switch (details.field) {
@@ -2842,28 +2882,28 @@
           }
         }
         return `${username} updated the card`;
-        
+
       case 'card_moved':
         const fromList = details.from_list || 'list';
         const toList = details.to_list || 'list';
         return `${username} moved this card from ${fromList} to ${toList}`;
-        
+
       case 'attachment_added':
         const fileName = details.file_name || 'file';
         return `${username} added attachment ${fileName}`;
-        
+
       case 'attachment_removed':
         const removedFileName = details.file_name || 'file';
         return `${username} removed attachment ${removedFileName}`;
-        
+
       case 'member_added':
         const memberName = details.member_name || 'member';
         return `${username} added ${memberName} to this card`;
-        
+
       case 'member_removed':
         const removedMemberName = details.member_name || 'member';
         return `${username} removed ${removedMemberName} from this card`;
-        
+
       default:
         return `${username} ${action}`;
     }
@@ -2879,22 +2919,22 @@
 
     // Fetch comments from server
     fetch(`/boards/comments?card_id=${cardId}`, {
-      headers: {
-        'X-Requested-With': 'XMLHttpRequest'
-      }
-    })
-    .then(response => response.json())
-    .then(data => {
-      if (data.success && data.comments) {
-        displayComments(data.comments);
-      } else {
-        commentsFeed.innerHTML = '<div class="text-center py-3"><small class="text-muted">No comments yet</small></div>';
-      }
-    })
-    .catch(error => {
-      console.error('Error loading comments:', error);
-      commentsFeed.innerHTML = '<div class="text-center py-3"><small class="text-muted text-danger">Failed to load comments</small></div>';
-    });
+        headers: {
+          'X-Requested-With': 'XMLHttpRequest'
+        }
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.success && data.comments) {
+          displayComments(data.comments);
+        } else {
+          commentsFeed.innerHTML = '<div class="text-center py-3"><small class="text-muted">No comments yet</small></div>';
+        }
+      })
+      .catch(error => {
+        console.error('Error loading comments:', error);
+        commentsFeed.innerHTML = '<div class="text-center py-3"><small class="text-muted text-danger">Failed to load comments</small></div>';
+      });
   }
 
   // Function to display comments in the UI
@@ -2908,11 +2948,11 @@
     }
 
     commentsFeed.innerHTML = '';
-    
+
     comments.forEach(comment => {
       const commentElement = document.createElement('div');
       commentElement.className = 'comment-item mb-3';
-      
+
       // Format date
       const createdAt = new Date(comment.created_at);
       const timeStr = createdAt.toLocaleDateString('en-GB', {
@@ -2928,7 +2968,7 @@
       // Get user image - prioritize user.image, fall back to generated avatar
       let userImage = '';
       let userName = comment.user?.name || comment.user_create || 'Unknown User';
-      
+
       if (comment.user?.image) {
         userImage = `<img src="${comment.user.image}" alt="${userName}" class="comment-avatar">`;
       } else {
@@ -2969,11 +3009,11 @@
     }
 
     commentsFeed.innerHTML = '';
-    
+
     items.forEach(item => {
       const itemElement = document.createElement('div');
       const isActivity = item.type === 'activity';
-      
+
       // Format date
       const createdAt = new Date(item.created_at);
       const timeStr = createdAt.toLocaleDateString('en-GB', {
@@ -2989,11 +3029,11 @@
       if (isActivity) {
         // Activity display with icon and formatted description
         itemElement.className = 'activity-item mb-3';
-        
+
         // Get user image for activities - prioritize user.image, fall back to activity icon
         let activityIcon = '';
         let userName = item.user?.name || item.user_create || 'Unknown User';
-        
+
         if (item.user?.image) {
           activityIcon = `<img src="${item.user.image}" alt="${userName}" class="activity-icon view-card-avatar" style="width: 32px; height: 32px; object-fit: cover; border-radius: 50%;">`;
         } else {
@@ -3003,7 +3043,7 @@
             <i class="fas fa-history"></i>
           </div>`;
         }
-        
+
         itemElement.innerHTML = `
           <div class="d-flex align-items-start">
             ${activityIcon}
@@ -3019,11 +3059,11 @@
       } else {
         // Regular comment display
         itemElement.className = 'comment-item mb-3';
-        
+
         // Get user image - prioritize user.image, fall back to generated avatar
         let userImage = '';
         let userName = item.user?.name || item.user_create || 'Unknown User';
-        
+
         if (item.user?.image) {
           userImage = `<img src="${item.user.image}" alt="${userName}" class="comment-avatar">`;
         } else {
@@ -3033,7 +3073,7 @@
             ${initials}
           </div>`;
         }
-        
+
         itemElement.innerHTML = `
           <div class="d-flex align-items-start">
             ${userImage}
@@ -3059,7 +3099,7 @@
     const commentInput = document.querySelector('.view-card-comments-section input[placeholder="Write a comment..."]');
     const commentsFeed = document.querySelector('.comments-feed');
     const addCommentBtn = document.getElementById('addCommentBtn');
-    
+
     if (!commentInput || !commentsFeed) return;
 
     // Add event listener for Enter key and button click
@@ -3104,51 +3144,51 @@
         addCommentBtn.disabled = true;
         addCommentBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
       }
-      
+
       // Add visual feedback
       commentInput.style.opacity = '0.6';
 
       // Send comment to server
       fetch('/boards/comments', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-        },
-        body: JSON.stringify({
-          card_id: currentCardId,
-          comment_content: content
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+          },
+          body: JSON.stringify({
+            card_id: currentCardId,
+            comment_content: content
+          })
         })
-      })
-      .then(response => response.json())
-      .then(data => {
-        if (data.success) {
-          notificationManager.success('Comment added successfully');
-          
-          // Add comment to UI
-          addCommentToUI(data.comment);
-          
-          // Clear input
-          commentInput.value = '';
-        } else {
-          notificationManager.error('Error adding comment: ' + (data.message || 'Unknown error'));
-        }
-      })
-      .catch(error => {
-        console.error('Error adding comment:', error);
-        notificationManager.error('Failed to add comment. Please try again.');
-      })
-      .finally(() => {
-        // Reset input state
-        const addCommentBtn = document.getElementById('addCommentBtn');
-        commentInput.disabled = false;
-        commentInput.placeholder = 'Write a comment...';
-        commentInput.style.opacity = '1';
-        if (addCommentBtn) {
-          addCommentBtn.disabled = false;
-          addCommentBtn.innerHTML = '<i class="fas fa-paper-plane"></i>';
-        }
-      });
+        .then(response => response.json())
+        .then(data => {
+          if (data.success) {
+            notificationManager.success('Comment added successfully');
+
+            // Add comment to UI
+            addCommentToUI(data.comment);
+
+            // Clear input
+            commentInput.value = '';
+          } else {
+            notificationManager.error('Error adding comment: ' + (data.message || 'Unknown error'));
+          }
+        })
+        .catch(error => {
+          console.error('Error adding comment:', error);
+          notificationManager.error('Failed to add comment. Please try again.');
+        })
+        .finally(() => {
+          // Reset input state
+          const addCommentBtn = document.getElementById('addCommentBtn');
+          commentInput.disabled = false;
+          commentInput.placeholder = 'Write a comment...';
+          commentInput.style.opacity = '1';
+          if (addCommentBtn) {
+            addCommentBtn.disabled = false;
+            addCommentBtn.innerHTML = '<i class="fas fa-paper-plane"></i>';
+          }
+        });
     }
 
     function addCommentToUI(comment) {
@@ -3156,7 +3196,7 @@
 
       const commentElement = document.createElement('div');
       commentElement.className = 'comment-item new-comment mb-3';
-      
+
       // Format date
       const now = new Date();
       const timeStr = now.toLocaleString('en-US', {
@@ -3168,7 +3208,7 @@
       // Get user image - prioritize user.image, fall back to generated avatar
       let userImage = '';
       let userName = comment.user?.name || 'Unknown User';
-      
+
       if (comment.user?.image) {
         userImage = `<img src="${comment.user.image}" alt="${userName}" class="comment-avatar">`;
       } else {
@@ -3208,7 +3248,10 @@
       }, 2000);
 
       // Scroll to new comment
-      commentElement.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      commentElement.scrollIntoView({
+        behavior: 'smooth',
+        block: 'nearest'
+      });
     }
 
     // Make addComment function globally accessible
@@ -3225,7 +3268,7 @@
     const filterText = document.getElementById('filterText');
 
     // Update filter text and show/hide items
-    switch(type) {
+    switch (type) {
       case 'all':
         commentItems.forEach(item => item.style.display = 'block');
         activityItems.forEach(item => item.style.display = 'block');
@@ -3265,7 +3308,7 @@
       item.addEventListener('mouseenter', function() {
         this.style.transform = 'translateY(-2px)';
       });
-      
+
       item.addEventListener('mouseleave', function() {
         this.style.transform = 'translateY(0)';
       });
