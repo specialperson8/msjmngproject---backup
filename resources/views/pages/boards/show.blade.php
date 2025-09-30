@@ -151,13 +151,13 @@
                         </div>
                       </div>
                       <div class="d-flex justify-content-between align-items-center pt-2 border-top">
-                          <button type="button" class="btn btn-sm btn-outline-secondary" onclick="clearAllFilters()">
-                              <i class="fas fa-times me-1"></i>Clear All
-                          </button>
-                          <div class="text-end">
-                              <small class="text-muted d-block" id="filterStatus">Use filters to narrow down cards</small>
-                              <small class="text-primary d-none" id="filterCount"></small>
-                          </div>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="clearAllFilters()">
+                          <i class="fas fa-times me-1"></i>Clear All
+                        </button>
+                        <div class="text-end">
+                          <small class="text-muted d-block" id="filterStatus">Use filters to narrow down cards</small>
+                          <small class="text-primary d-none" id="filterCount"></small>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -320,33 +320,33 @@
               @empty
               @endforelse
 
-                            {{-- Add New List Column (Always visible) --}}
-                            <div class="kanban-column">
-                                <div class="add-list" id="add-list-btn" onclick="addNewList()">
-                                    <div class="add-list-content">
-                                        <small class="add-list-text"><i class="fas fa-plus me-2"></i>Add another
-                                            list</small>
-                                    </div>
-                                </div>
-                                <div class="add-list-form" id="add-list-form" style="display: none;">
-                                    <div class="form-container">
-                                        <input type="text" id="list-title-input" class="list-title-input"
-                                            placeholder="Enter list title..." autocomplete="off">
-                                        <div class="form-actions">
-                                            <button type="button" class="btn-add-list" onclick="createNewList()">Add
-                                                List</button>
-                                            <button type="button" class="btn-cancel-list"
-                                                onclick="cancelAddList()">×</button>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+              {{-- Add New List Column (Always visible) --}}
+              <div class="kanban-column">
+                <div class="add-list" id="add-list-btn" onclick="addNewList()">
+                  <div class="add-list-content">
+                    <small class="add-list-text"><i class="fas fa-plus me-2"></i>Add another
+                      list</small>
+                  </div>
                 </div>
+                <div class="add-list-form" id="add-list-form" style="display: none;">
+                  <div class="form-container">
+                    <input type="text" id="list-title-input" class="list-title-input"
+                           placeholder="Enter list title..." autocomplete="off">
+                    <div class="form-actions">
+                      <button type="button" class="btn-add-list" onclick="createNewList()">Add
+                        List</button>
+                      <button type="button" class="btn-cancel-list"
+                              onclick="cancelAddList()">×</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
+          </div>
         </div>
+      </div>
     </div>
+  </div>
   </div>
 
   @include('pages.boards.modals.add-card')
@@ -909,34 +909,34 @@
       padding-bottom: 10px;
     }
 
-        .filter-dropdown .custom-control-label {
-            font-size: 14px;
-            font-weight: normal;
-        }
+    .filter-dropdown .custom-control-label {
+      font-size: 14px;
+      font-weight: normal;
+    }
 
-        /* Filter button active state */
-        .action-btn.active-filter {
-            background-color: #1171ef !important;
-            color: white !important;
-            box-shadow: 0 0 0 2px rgba(17, 113, 239, 0.3) !important;
-        }
+    /* Filter button active state */
+    .action-btn.active-filter {
+      background-color: #1171ef !important;
+      color: white !important;
+      box-shadow: 0 0 0 2px rgba(17, 113, 239, 0.3) !important;
+    }
 
-        /* Custom checkbox styling for filters */
-        .filter-dropdown .custom-control-input:checked ~ .custom-control-label::before {
-            background-color: #1171ef;
-            border-color: #1171ef;
-        }
+    /* Custom checkbox styling for filters */
+    .filter-dropdown .custom-control-input:checked~.custom-control-label::before {
+      background-color: #1171ef;
+      border-color: #1171ef;
+    }
 
-        /* Animation for filtered cards */
-        .task-card {
-            transition: all 0.3s ease;
-        }
+    /* Animation for filtered cards */
+    .task-card {
+      transition: all 0.3s ease;
+    }
 
-        .task-card.filtered-out {
-            opacity: 0;
-            transform: scale(0.8);
-            pointer-events: none;
-        }
+    .task-card.filtered-out {
+      opacity: 0;
+      transform: scale(0.8);
+      pointer-events: none;
+    }
 
     .label-chip {
       display: inline-block;
@@ -1745,203 +1745,213 @@
         });
       }
 
-            // Get filter elements
-            const filterSearch = document.getElementById('filterSearch');
-            const dueNextDay = document.getElementById('dueNextDay');
-            const dueNextWeek = document.getElementById('dueNextWeek');
-            const dueNextMonth = document.getElementById('dueNextMonth');
-            const labelUrgent = document.getElementById('labelUrgent');
-            const labelImportant = document.getElementById('labelImportant');
+      // Get filter elements
+      const filterSearch = document.getElementById('filterSearch');
+      const dueNextDay = document.getElementById('dueNextDay');
+      const dueNextWeek = document.getElementById('dueNextWeek');
+      const dueNextMonth = document.getElementById('dueNextMonth');
+      const labelUrgent = document.getElementById('labelUrgent');
+      const labelImportant = document.getElementById('labelImportant');
 
-            // Add event listeners for filter changes
-            if (filterSearch) {
-                filterSearch.addEventListener('input', applyFilters);
+      // Add event listeners for filter changes
+      if (filterSearch) {
+        filterSearch.addEventListener('input', applyFilters);
+      }
+      if (dueNextDay) {
+        dueNextDay.addEventListener('change', applyFilters);
+      }
+      if (dueNextWeek) {
+        dueNextWeek.addEventListener('change', applyFilters);
+      }
+      if (dueNextMonth) {
+        dueNextMonth.addEventListener('change', applyFilters);
+      }
+      if (labelUrgent) {
+        labelUrgent.addEventListener('change', applyFilters);
+      }
+      if (labelImportant) {
+        labelImportant.addEventListener('change', applyFilters);
+      }
+
+      // Apply filters function
+      function applyFilters() {
+        const searchTerm = filterSearch ? filterSearch.value.toLowerCase().trim() : '';
+        const isDueNextDay = dueNextDay ? dueNextDay.checked : false;
+        const isDueNextWeek = dueNextWeek ? dueNextWeek.checked : false;
+        const isDueNextMonth = dueNextMonth ? dueNextMonth.checked : false;
+        const isLabelUrgent = labelUrgent ? labelUrgent.checked : false;
+        const isLabelImportant = labelImportant ? labelImportant.checked : false;
+
+        const allCards = document.querySelectorAll('.task-card');
+        let visibleCardCount = 0;
+
+        allCards.forEach(card => {
+          let shouldShow = true;
+
+          // Filter by keyword
+          if (searchTerm) {
+            const title = card.querySelector('.task-title')?.textContent.toLowerCase() || '';
+            const user = card.querySelector('.task-user')?.textContent.toLowerCase() || '';
+
+            if (!title.includes(searchTerm) && !user.includes(searchTerm)) {
+              shouldShow = false;
             }
-            if (dueNextDay) {
-                dueNextDay.addEventListener('change', applyFilters);
-            }
-            if (dueNextWeek) {
-                dueNextWeek.addEventListener('change', applyFilters);
-            }
-            if (dueNextMonth) {
-                dueNextMonth.addEventListener('change', applyFilters);
-            }
-            if (labelUrgent) {
-                labelUrgent.addEventListener('change', applyFilters);
-            }
-            if (labelImportant) {
-                labelImportant.addEventListener('change', applyFilters);
-            }
+          }
 
-            // Apply filters function
-            function applyFilters() {
-                const searchTerm = filterSearch ? filterSearch.value.toLowerCase().trim() : '';
-                const isDueNextDay = dueNextDay ? dueNextDay.checked : false;
-                const isDueNextWeek = dueNextWeek ? dueNextWeek.checked : false;
-                const isDueNextMonth = dueNextMonth ? dueNextMonth.checked : false;
-                const isLabelUrgent = labelUrgent ? labelUrgent.checked : false;
-                const isLabelImportant = labelImportant ? labelImportant.checked : false;
+          // Filter by due date
+          if (shouldShow && (isDueNextDay || isDueNextWeek || isDueNextMonth)) {
+            const dueDateElement = card.querySelector('.due-date');
+            let dueDateMatch = false;
 
-                const allCards = document.querySelectorAll('.task-card');
-                let visibleCardCount = 0;
+            if (dueDateElement) {
+              const dueDateText = dueDateElement.textContent.trim();
+              // Parse date format "d M y" (e.g., "15 Oct 24")
+              const dueDate = parseDateFromText(dueDateText);
+              const now = new Date();
+              now.setHours(0, 0, 0, 0); // Reset time for accurate day comparison
 
-                allCards.forEach(card => {
-                    let shouldShow = true;
+              if (dueDate) {
+                const timeDiff = dueDate.getTime() - now.getTime();
+                const daysDiff = Math.ceil(timeDiff / (1000 * 3600 * 24));
 
-                    // Filter by keyword
-                    if (searchTerm) {
-                        const title = card.querySelector('.task-title')?.textContent.toLowerCase() || '';
-                        const user = card.querySelector('.task-user')?.textContent.toLowerCase() || '';
-                        
-                        if (!title.includes(searchTerm) && !user.includes(searchTerm)) {
-                            shouldShow = false;
-                        }
-                    }
-
-                    // Filter by due date
-                    if (shouldShow && (isDueNextDay || isDueNextWeek || isDueNextMonth)) {
-                        const dueDateElement = card.querySelector('.due-date');
-                        let dueDateMatch = false;
-                        
-                        if (dueDateElement) {
-                            const dueDateText = dueDateElement.textContent.trim();
-                            // Parse date format "d M y" (e.g., "15 Oct 24")
-                            const dueDate = parseDateFromText(dueDateText);
-                            const now = new Date();
-                            now.setHours(0, 0, 0, 0); // Reset time for accurate day comparison
-                            
-                            if (dueDate) {
-                                const timeDiff = dueDate.getTime() - now.getTime();
-                                const daysDiff = Math.ceil(timeDiff / (1000 * 3600 * 24));
-                                
-                                if (isDueNextDay && daysDiff <= 1 && daysDiff >= 0) {
-                                    dueDateMatch = true;
-                                }
-                                if (isDueNextWeek && daysDiff <= 7 && daysDiff >= 0) {
-                                    dueDateMatch = true;
-                                }
-                                if (isDueNextMonth && daysDiff <= 30 && daysDiff >= 0) {
-                                    dueDateMatch = true;
-                                }
-                            }
-                        }
-                        
-                        if (!dueDateMatch) {
-                            shouldShow = false;
-                        }
-                    }
-
-                    // Filter by label/priority - using border color as indicator
-                    if (shouldShow && (isLabelUrgent || isLabelImportant)) {
-                        const cardBorder = card.querySelector('.task-card-border');
-                        let labelMatch = false;
-                        
-                        if (cardBorder) {
-                            const borderClasses = cardBorder.className;
-                            
-                            // Red border = Urgent/High priority
-                            if (isLabelUrgent && borderClasses.includes('task-card-border-red')) {
-                                labelMatch = true;
-                            }
-                            // Blue border = Normal/Medium priority
-                            if (isLabelImportant && borderClasses.includes('task-card-border-blue')) {
-                                labelMatch = true;
-                            }
-                        }
-                        
-                        if (!labelMatch) {
-                            shouldShow = false;
-                        }
-                    }
-
-                    // Show/hide card with animation
-                    if (shouldShow) {
-                        card.style.display = '';
-                        card.style.opacity = '1';
-                        card.style.transform = 'scale(1)';
-                        visibleCardCount++;
-                    } else {
-                        card.style.transition = 'all 0.3s ease';
-                        card.style.opacity = '0';
-                        card.style.transform = 'scale(0.8)';
-                        setTimeout(() => {
-                            if (card.style.opacity === '0') {
-                                card.style.display = 'none';
-                            }
-                        }, 300);
-                    }
-                });
-
-                // Update filter button to show active state
-                updateFilterButtonState();
-                
-                // Update filter status
-                updateFilterStatus(visibleCardCount, allCards.length);
-                
-                console.log(`Filter applied: ${visibleCardCount} cards visible out of ${allCards.length} total`);
-            }
-
-            // Helper function to parse date from text format like "15 Oct 24"
-            function parseDateFromText(dateText) {
-                if (!dateText) return null;
-                
-                const monthNames = {
-                    'Jan': 0, 'Feb': 1, 'Mar': 2, 'Apr': 3, 'May': 4, 'Jun': 5,
-                    'Jul': 6, 'Aug': 7, 'Sep': 8, 'Oct': 9, 'Nov': 10, 'Dec': 11
-                };
-                
-                const parts = dateText.split(' ');
-                if (parts.length !== 3) return null;
-                
-                const day = parseInt(parts[0]);
-                const monthName = parts[1];
-                const year = parseInt('20' + parts[2]); // Convert "24" to "2024"
-                
-                if (monthNames.hasOwnProperty(monthName)) {
-                    return new Date(year, monthNames[monthName], day);
+                if (isDueNextDay && daysDiff <= 1 && daysDiff >= 0) {
+                  dueDateMatch = true;
                 }
-                
-                return null;
+                if (isDueNextWeek && daysDiff <= 7 && daysDiff >= 0) {
+                  dueDateMatch = true;
+                }
+                if (isDueNextMonth && daysDiff <= 30 && daysDiff >= 0) {
+                  dueDateMatch = true;
+                }
+              }
             }
 
-            // Update filter button state
-            function updateFilterButtonState() {
-                const filterBtn = document.getElementById('filterDropdownBtn');
-                const hasActiveFilters = (
-                    (filterSearch && filterSearch.value.trim()) ||
-                    (dueNextDay && dueNextDay.checked) ||
-                    (dueNextWeek && dueNextWeek.checked) ||
-                    (dueNextMonth && dueNextMonth.checked) ||
-                    (labelUrgent && labelUrgent.checked) ||
-                    (labelImportant && labelImportant.checked)
-                );
+            if (!dueDateMatch) {
+              shouldShow = false;
+            }
+          }
 
-                if (filterBtn) {
-                    // Remove existing badge
-                    const existingBadge = filterBtn.querySelector('.filter-badge');
-                    if (existingBadge) {
-                        existingBadge.remove();
-                    }
+          // Filter by label/priority - using border color as indicator
+          if (shouldShow && (isLabelUrgent || isLabelImportant)) {
+            const cardBorder = card.querySelector('.task-card-border');
+            let labelMatch = false;
 
-                    if (hasActiveFilters) {
-                        filterBtn.classList.add('active-filter');
-                        filterBtn.style.background = '#1171ef';
-                        filterBtn.style.color = 'white';
-                        
-                        // Count active filters
-                        let activeCount = 0;
-                        if (filterSearch && filterSearch.value.trim()) activeCount++;
-                        if (dueNextDay && dueNextDay.checked) activeCount++;
-                        if (dueNextWeek && dueNextWeek.checked) activeCount++;
-                        if (dueNextMonth && dueNextMonth.checked) activeCount++;
-                        if (labelUrgent && labelUrgent.checked) activeCount++;
-                        if (labelImportant && labelImportant.checked) activeCount++;
+            if (cardBorder) {
+              const borderClasses = cardBorder.className;
 
-                        // Add badge with count
-                        const badge = document.createElement('span');
-                        badge.className = 'filter-badge';
-                        badge.textContent = activeCount;
-                        badge.style.cssText = `
+              // Red border = Urgent/High priority
+              if (isLabelUrgent && borderClasses.includes('task-card-border-red')) {
+                labelMatch = true;
+              }
+              // Blue border = Normal/Medium priority
+              if (isLabelImportant && borderClasses.includes('task-card-border-blue')) {
+                labelMatch = true;
+              }
+            }
+
+            if (!labelMatch) {
+              shouldShow = false;
+            }
+          }
+
+          // Show/hide card with animation
+          if (shouldShow) {
+            card.style.display = '';
+            card.style.opacity = '1';
+            card.style.transform = 'scale(1)';
+            visibleCardCount++;
+          } else {
+            card.style.transition = 'all 0.3s ease';
+            card.style.opacity = '0';
+            card.style.transform = 'scale(0.8)';
+            setTimeout(() => {
+              if (card.style.opacity === '0') {
+                card.style.display = 'none';
+              }
+            }, 300);
+          }
+        });
+
+        // Update filter button to show active state
+        updateFilterButtonState();
+
+        // Update filter status
+        updateFilterStatus(visibleCardCount, allCards.length);
+
+        console.log(`Filter applied: ${visibleCardCount} cards visible out of ${allCards.length} total`);
+      }
+
+      // Helper function to parse date from text format like "15 Oct 24"
+      function parseDateFromText(dateText) {
+        if (!dateText) return null;
+
+        const monthNames = {
+          'Jan': 0,
+          'Feb': 1,
+          'Mar': 2,
+          'Apr': 3,
+          'May': 4,
+          'Jun': 5,
+          'Jul': 6,
+          'Aug': 7,
+          'Sep': 8,
+          'Oct': 9,
+          'Nov': 10,
+          'Dec': 11
+        };
+
+        const parts = dateText.split(' ');
+        if (parts.length !== 3) return null;
+
+        const day = parseInt(parts[0]);
+        const monthName = parts[1];
+        const year = parseInt('20' + parts[2]); // Convert "24" to "2024"
+
+        if (monthNames.hasOwnProperty(monthName)) {
+          return new Date(year, monthNames[monthName], day);
+        }
+
+        return null;
+      }
+
+      // Update filter button state
+      function updateFilterButtonState() {
+        const filterBtn = document.getElementById('filterDropdownBtn');
+        const hasActiveFilters = (
+          (filterSearch && filterSearch.value.trim()) ||
+          (dueNextDay && dueNextDay.checked) ||
+          (dueNextWeek && dueNextWeek.checked) ||
+          (dueNextMonth && dueNextMonth.checked) ||
+          (labelUrgent && labelUrgent.checked) ||
+          (labelImportant && labelImportant.checked)
+        );
+
+        if (filterBtn) {
+          // Remove existing badge
+          const existingBadge = filterBtn.querySelector('.filter-badge');
+          if (existingBadge) {
+            existingBadge.remove();
+          }
+
+          if (hasActiveFilters) {
+            filterBtn.classList.add('active-filter');
+            filterBtn.style.background = '#1171ef';
+            filterBtn.style.color = 'white';
+
+            // Count active filters
+            let activeCount = 0;
+            if (filterSearch && filterSearch.value.trim()) activeCount++;
+            if (dueNextDay && dueNextDay.checked) activeCount++;
+            if (dueNextWeek && dueNextWeek.checked) activeCount++;
+            if (dueNextMonth && dueNextMonth.checked) activeCount++;
+            if (labelUrgent && labelUrgent.checked) activeCount++;
+            if (labelImportant && labelImportant.checked) activeCount++;
+
+            // Add badge with count
+            const badge = document.createElement('span');
+            badge.className = 'filter-badge';
+            badge.textContent = activeCount;
+            badge.style.cssText = `
                             position: absolute;
                             top: -5px;
                             right: -5px;
@@ -1957,64 +1967,64 @@
                             justify-content: center;
                             z-index: 10;
                         `;
-                        filterBtn.style.position = 'relative';
-                        filterBtn.appendChild(badge);
-                    } else {
-                        filterBtn.classList.remove('active-filter');
-                        filterBtn.style.background = '';
-                        filterBtn.style.color = '';
-                        filterBtn.style.position = '';
-                    }
-                }
+            filterBtn.style.position = 'relative';
+            filterBtn.appendChild(badge);
+          } else {
+            filterBtn.classList.remove('active-filter');
+            filterBtn.style.background = '';
+            filterBtn.style.color = '';
+            filterBtn.style.position = '';
+          }
+        }
+      }
+
+      // Clear all filters function
+      window.clearAllFilters = function() {
+        if (filterSearch) filterSearch.value = '';
+        if (dueNextDay) dueNextDay.checked = false;
+        if (dueNextWeek) dueNextWeek.checked = false;
+        if (dueNextMonth) dueNextMonth.checked = false;
+        if (labelUrgent) labelUrgent.checked = false;
+        if (labelImportant) labelImportant.checked = false;
+
+        applyFilters();
+      };
+
+      // Update filter status display
+      function updateFilterStatus(visibleCount, totalCount) {
+        const filterStatus = document.getElementById('filterStatus');
+        const filterCount = document.getElementById('filterCount');
+
+        if (filterStatus && filterCount) {
+          const hasActiveFilters = (
+            (filterSearch && filterSearch.value.trim()) ||
+            (dueNextDay && dueNextDay.checked) ||
+            (dueNextWeek && dueNextWeek.checked) ||
+            (dueNextMonth && dueNextMonth.checked) ||
+            (labelUrgent && labelUrgent.checked) ||
+            (labelImportant && labelImportant.checked)
+          );
+
+          if (hasActiveFilters) {
+            filterStatus.classList.add('d-none');
+            filterCount.classList.remove('d-none');
+
+            if (visibleCount === 0) {
+              filterCount.textContent = `No cards match your filters`;
+              filterCount.className = 'text-warning d-block';
+            } else if (visibleCount === totalCount) {
+              filterCount.textContent = `All ${totalCount} cards visible`;
+              filterCount.className = 'text-success d-block';
+            } else {
+              filterCount.textContent = `${visibleCount} of ${totalCount} cards visible`;
+              filterCount.className = 'text-primary d-block';
             }
-
-            // Clear all filters function
-            window.clearAllFilters = function() {
-                if (filterSearch) filterSearch.value = '';
-                if (dueNextDay) dueNextDay.checked = false;
-                if (dueNextWeek) dueNextWeek.checked = false;
-                if (dueNextMonth) dueNextMonth.checked = false;
-                if (labelUrgent) labelUrgent.checked = false;
-                if (labelImportant) labelImportant.checked = false;
-                
-                applyFilters();
-            };
-
-            // Update filter status display
-            function updateFilterStatus(visibleCount, totalCount) {
-                const filterStatus = document.getElementById('filterStatus');
-                const filterCount = document.getElementById('filterCount');
-                
-                if (filterStatus && filterCount) {
-                    const hasActiveFilters = (
-                        (filterSearch && filterSearch.value.trim()) ||
-                        (dueNextDay && dueNextDay.checked) ||
-                        (dueNextWeek && dueNextWeek.checked) ||
-                        (dueNextMonth && dueNextMonth.checked) ||
-                        (labelUrgent && labelUrgent.checked) ||
-                        (labelImportant && labelImportant.checked)
-                    );
-
-                    if (hasActiveFilters) {
-                        filterStatus.classList.add('d-none');
-                        filterCount.classList.remove('d-none');
-                        
-                        if (visibleCount === 0) {
-                            filterCount.textContent = `No cards match your filters`;
-                            filterCount.className = 'text-warning d-block';
-                        } else if (visibleCount === totalCount) {
-                            filterCount.textContent = `All ${totalCount} cards visible`;
-                            filterCount.className = 'text-success d-block';
-                        } else {
-                            filterCount.textContent = `${visibleCount} of ${totalCount} cards visible`;
-                            filterCount.className = 'text-primary d-block';
-                        }
-                    } else {
-                        filterStatus.classList.remove('d-none');
-                        filterCount.classList.add('d-none');
-                    }
-                }
-            }
+          } else {
+            filterStatus.classList.remove('d-none');
+            filterCount.classList.add('d-none');
+          }
+        }
+      }
 
     }
 
@@ -2153,20 +2163,20 @@
                 </button>
                 <ul class="dropdown-menu" style="width: 320px;">
                   ${isOwner ? `
-                                    <li>
-                                      <span class="dropdown-item px-3 py-2 text-muted">Owner</span>
-                                    </li>
-                                  ` : `
-                                    <li>
-                                      <a class="dropdown-item px-3 py-2 set-role-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Admin">Admin</a>
-                                    </li>
-                                    <li>
-                                      <a class="dropdown-item px-3 py-2 set-role-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Member">Member</a>
-                                    </li>
-                                    <li>
-                                      <a class="dropdown-item px-3 py-2 text-danger remove-board-member-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}">Remove from this board</a>
-                                    </li>
-                                  `}
+                                      <li>
+                                        <span class="dropdown-item px-3 py-2 text-muted">Owner</span>
+                                      </li>
+                                    ` : `
+                                      <li>
+                                        <a class="dropdown-item px-3 py-2 set-role-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Admin">Admin</a>
+                                      </li>
+                                      <li>
+                                        <a class="dropdown-item px-3 py-2 set-role-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Member">Member</a>
+                                      </li>
+                                      <li>
+                                        <a class="dropdown-item px-3 py-2 text-danger remove-board-member-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}">Remove from this board</a>
+                                      </li>
+                                    `}
                 </ul>
               </div>
             </div>
