@@ -16,8 +16,8 @@
                 </div>
               </div>
               <div class="col-4 text-end">
-                <div class="icon icon-shape bg-primary shadow-primary text-center rounded-circle">
-                  <i class="ni ni-tv-2 text-lg opacity-10 text-white" aria-hidden="true"></i>
+                <div class="icon icon-shape bg-gradient-primary shadow-primary text-center rounded-circle">
+                  <i class="fas fa-columns text-lg opacity-10 text-white" aria-hidden="true"></i>
                 </div>
               </div>
             </div>
@@ -35,8 +35,8 @@
                 </div>
               </div>
               <div class="col-4 text-end">
-                <div class="icon icon-shape bg-success shadow-success text-center rounded-circle">
-                  <i class="ni ni-single-copy-04 text-lg opacity-10 text-white" aria-hidden="true"></i>
+                <div class="icon icon-shape bg-gradient-success shadow-success text-center rounded-circle">
+                  <i class="fas fa-sticky-note text-lg opacity-10 text-white" aria-hidden="true"></i>
                 </div>
               </div>
             </div>
@@ -58,8 +58,8 @@
                 </div>
               </div>
               <div class="col-4 text-end">
-                <div class="icon icon-shape text-center rounded-circle" style="background-color: #ffc107">
-                  <i class="ni ni-time-alarm text-lg opacity-10 text-white" aria-hidden="true"></i>
+                <div class="icon icon-shape text-center rounded-circle" style="background: linear-gradient(87deg, #ffc107 0, #ffab00 100%); box-shadow: 0 4px 25px 0 rgba(255, 193, 7, 0.4);">
+                  <i class="fas fa-exclamation-triangle text-lg opacity-10 text-white" aria-hidden="true"></i>
                 </div>
               </div>
             </div>
@@ -72,9 +72,13 @@
         <div class="card z-index-2 h-100">
           <div class="card-header pb-0 pt-3 bg-transparent">
             <div class="d-flex justify-content-between align-items-center">
-              <h6 class="text-capitalize mb-0">Total Cards by List</h6>
+              <h6 class="text-capitalize mb-0">
+                <i class="fas fa-chart-bar text-primary me-2"></i>
+                Total Cards by List
+              </h6>
               <div class="dropdown">
                 <button class="btn btn-sm btn-outline-primary dropdown-toggle mb-0" type="button" id="chartFilterDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                  <i class="fas fa-filter me-1"></i>
                   @if(isset($all_boards) && $all_boards->count() > 0)
                     {{ $all_boards->first()->title }}
                   @else
@@ -84,7 +88,9 @@
                 <ul class="dropdown-menu" aria-labelledby="chartFilterDropdown">
                   @if(isset($all_boards))
                     @foreach($all_boards as $board)
-                      <li><a class="dropdown-item" href="javascript:void(0)" onclick="filterChart('{{ $board->id }}')">{{ $board->title }}</a></li>
+                      <li><a class="dropdown-item" href="javascript:void(0)" onclick="filterChart('{{ $board->id }}')">
+                        <i class="fas fa-columns me-2"></i>{{ $board->title }}
+                      </a></li>
                     @endforeach
                   @endif
                 </ul>
@@ -106,54 +112,104 @@
       <div class="col-lg-5">
         <div class="card h-100">
           <div class="card-header pb-0 p-3 mt-1">
-            <div class="d-flex justify-content-between">
-              <h6 class="mx-2">Recent Activity</h6>
+            <div class="d-flex justify-content-between align-items-center">
+              <h6 class="mx-2 mb-0">
+                <i class="fas fa-history text-primary me-2"></i>
+                Recent Activity
+              </h6>
             </div>
           </div>
           <div class="card-body p-3">
             <div class="list-group list-group-flush">
               @if(isset($recent_activities) && $recent_activities->count() > 0)
                 @foreach($recent_activities as $activity)
-                  <div class="list-group-item border-0 px-0 py-2">
+                  <div class="list-group-item border-0 px-0 py-3 activity-item" 
+                       data-bs-toggle="tooltip" 
+                       data-bs-placement="left" 
+                       title="Click to view details">
                     <div class="d-flex align-items-center mx-2">
                       <div class="me-3">
                         @switch($activity->action)
                           @case('card_created')
-                            <i class="ni ni-single-02 text-success"></i>
+                            <div class="icon-wrapper bg-gradient-success">
+                              <i class="fas fa-plus text-white"></i>
+                            </div>
                             @break
                           @case('comment_added')
-                            <i class="ni ni-chat-round text-info"></i>
+                            <div class="icon-wrapper bg-gradient-info">
+                              <i class="fas fa-comment text-white"></i>
+                            </div>
                             @break
                           @case('card_moved')
-                            <i class="ni ni-delivery-fast text-warning"></i>
+                            <div class="icon-wrapper bg-gradient-warning">
+                              <i class="fas fa-arrows-alt text-white"></i>
+                            </div>
                             @break
                           @case('card_updated')
-                            <i class="ni ni-single-copy-04 text-primary"></i>
+                            <div class="icon-wrapper bg-gradient-primary">
+                              <i class="fas fa-edit text-white"></i>
+                            </div>
+                            @break
+                          @case('list_created')
+                            <div class="icon-wrapper bg-gradient-success">
+                              <i class="fas fa-list text-white"></i>
+                            </div>
+                            @break
+                          @case('list_updated')
+                            <div class="icon-wrapper bg-gradient-info">
+                              <i class="fas fa-list-ul text-white"></i>
+                            </div>
+                            @break
+                          @case('list_deleted')
+                            <div class="icon-wrapper bg-gradient-danger">
+                              <i class="fas fa-trash text-white"></i>
+                            </div>
+                            @break
+                          @case('board_created')
+                            <div class="icon-wrapper bg-gradient-success">
+                              <i class="fas fa-columns text-white"></i>
+                            </div>
+                            @break
+                          @case('board_updated')
+                            <div class="icon-wrapper bg-gradient-info">
+                              <i class="fas fa-tasks text-white"></i>
+                            </div>
+                            @break
+                          @case('attachment_added')
+                            <div class="icon-wrapper bg-gradient-warning">
+                              <i class="fas fa-paperclip text-white"></i>
+                            </div>
                             @break
                           @default
-                            <i class="ni ni-notification-70 text-secondary"></i>
+                            <div class="icon-wrapper bg-gradient-secondary">
+                              <i class="fas fa-bell text-white"></i>
+                            </div>
                         @endswitch
                       </div>
-                      <div>
-                        <h6 class="text-dark text-sm font-weight-bold mb-0">
-                          {{ $activity->user ? $activity->user->name : 'Unknown User' }}
-                        </h6>
-                        <p class="text-secondary text-xs mt-1 mb-0">
-                          {{ $activity->description ?? ucfirst(str_replace('_', ' ', $activity->action)) }}
-                        </p>
-                        <small class="text-muted">{{ $activity->created_at->diffForHumans() }}</small>
+                      <div class="flex-grow-1">
+                        <div class="d-flex justify-content-between align-items-start">
+                          <div>
+                            <h6 class="text-dark text-sm font-weight-bold mb-1">
+                              {{ $activity->user ? $activity->user->name : 'Unknown User' }}
+                            </h6>
+                            <p class="text-secondary text-xs mt-0 mb-1">
+                              {{ $activity->description ?? ucfirst(str_replace('_', ' ', $activity->action)) }}
+                            </p>
+                          </div>
+                          <small class="text-muted text-xs">{{ $activity->created_at->diffForHumans() }}</small>
+                        </div>
                       </div>
                     </div>
                   </div>
                 @endforeach
               @else
-                <div class="list-group-item border-0 px-0 py-2">
-                  <div class="d-flex align-items-center mx-2">
-                    <div class="me-3">
-                      <i class="ni ni-notification-70 text-muted"></i>
+                <div class="list-group-item border-0 px-0 py-4 text-center">
+                  <div class="d-flex flex-column align-items-center mx-2">
+                    <div class="icon-wrapper bg-gradient-light mb-3">
+                      <i class="fas fa-clipboard-list text-muted"></i>
                     </div>
                     <div>
-                      <h6 class="text-muted text-sm font-weight-bold mb-0">No recent activity</h6>
+                      <h6 class="text-muted text-sm font-weight-bold mb-1">No recent activity</h6>
                       <p class="text-secondary text-xs mt-1 mb-0">Start using the kanban board to see activities here</p>
                     </div>
                   </div>
@@ -169,16 +225,24 @@
         <div class="card">
           <div class="card-header pb-0 p-3 mt-1 mb-3">
             <div class="d-flex justify-content-between align-items-center">
-              <h6 class="mx-2">My Cards</h6>
+              <h6 class="mx-2 mb-0">
+                <i class="fas fa-user-circle text-primary me-2"></i>
+                My Cards
+              </h6>
               <div class="dropdown">
                 <button class="btn btn-sm btn-outline-primary dropdown-toggle mb-0" type="button" id="cardsFilterDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                  <i class="fas fa-filter me-1"></i>
                   All Boards
                 </button>
                 <ul class="dropdown-menu" aria-labelledby="cardsFilterDropdown">
-                  <li><a class="dropdown-item" href="javascript:void(0)" onclick="filterCards('all')">All Boards</a></li>
+                  <li><a class="dropdown-item" href="javascript:void(0)" onclick="filterCards('all')">
+                    <i class="fas fa-th-large me-2"></i>All Boards
+                  </a></li>
                   @if(isset($all_boards))
                     @foreach($all_boards as $board)
-                      <li><a class="dropdown-item" href="javascript:void(0)" onclick="filterCards('{{ $board->id }}')">{{ $board->title }}</a></li>
+                      <li><a class="dropdown-item" href="javascript:void(0)" onclick="filterCards('{{ $board->id }}')">
+                        <i class="fas fa-columns me-2"></i>{{ $board->title }}
+                      </a></li>
                     @endforeach
                   @endif
                 </ul>
@@ -250,10 +314,12 @@
                   @endforeach
                 @else
                   <tr>
-                    <td colspan="4" class="text-center py-4">
+                    <td colspan="4" class="text-center py-5">
                       <div class="text-muted">
-                        <i class="ni ni-single-copy-04 text-lg"></i>
-                        <p class="mt-2">No cards found</p>
+                        <div class="icon-wrapper bg-gradient-light mb-3 mx-auto" style="width: 60px; height: 60px; font-size: 24px;">
+                          <i class="fas fa-clipboard-list"></i>
+                        </div>
+                        <h6 class="mt-3 mb-2 text-muted">No cards found</h6>
                         <small>Start creating cards to see them here</small>
                       </div>
                     </td>
@@ -440,6 +506,35 @@
     // Initialize chart on page load
     document.addEventListener('DOMContentLoaded', function() {
       createChart();
+      
+      // Initialize tooltips
+      var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+      var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+      });
+      
+      // Add click animation to activity items
+      const activityItems = document.querySelectorAll('.activity-item');
+      activityItems.forEach(item => {
+        item.addEventListener('click', function() {
+          this.style.transform = 'scale(0.98)';
+          setTimeout(() => {
+            this.style.transform = '';
+          }, 150);
+        });
+      });
+
+      // Add hover effect to icon wrappers
+      const iconWrappers = document.querySelectorAll('.icon-wrapper');
+      iconWrappers.forEach(wrapper => {
+        wrapper.addEventListener('mouseenter', function() {
+          this.style.transform = 'scale(1.1) rotate(5deg)';
+        });
+        
+        wrapper.addEventListener('mouseleave', function() {
+          this.style.transform = 'scale(1) rotate(0deg)';
+        });
+      });
     });
   </script>
 
@@ -484,6 +579,93 @@
 
     .clickable-row:hover td {
       color: #17a2b8;
+    }
+
+    /* Recent Activity Styles */
+    .icon-wrapper {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+      transition: all 0.3s ease;
+    }
+
+    .activity-item {
+      transition: all 0.3s ease;
+      border-radius: 8px;
+    }
+
+    .activity-item:hover {
+      background-color: rgba(0, 0, 0, 0.02);
+      transform: translateX(5px);
+    }
+
+    .activity-item:hover .icon-wrapper {
+      transform: scale(1.1);
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+    }
+
+    .bg-gradient-light {
+      background: linear-gradient(87deg, #f8f9fa 0, #dee2e6 100%);
+    }
+
+    .list-group-item:not(:last-child) {
+      border-bottom: 1px solid rgba(0, 0, 0, 0.05) !important;
+    }
+
+    /* Animation for activity items */
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .activity-item {
+      animation: fadeInUp 0.5s ease-out;
+    }
+
+    .activity-item:nth-child(1) { animation-delay: 0.1s; }
+    .activity-item:nth-child(2) { animation-delay: 0.2s; }
+    .activity-item:nth-child(3) { animation-delay: 0.3s; }
+    .activity-item:nth-child(4) { animation-delay: 0.4s; }
+    .activity-item:nth-child(5) { animation-delay: 0.5s; }
+
+    /* Dropdown improvements */
+    .dropdown-item {
+      transition: all 0.3s ease;
+    }
+
+    .dropdown-item:hover {
+      background-color: rgba(23, 162, 184, 0.1) !important;
+      transform: translateX(5px);
+    }
+
+    .dropdown-item i {
+      transition: color 0.3s ease;
+    }
+
+    .dropdown-item:hover i {
+      color: #17a2b8;
+    }
+
+    /* Card header improvements */
+    .card-header h6 i {
+      font-size: 1rem;
+    }
+
+    /* Button improvements */
+    .btn-outline-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 15px rgba(23, 162, 184, 0.3);
     }
   </style>
 @endpush
