@@ -84,6 +84,21 @@ class ArchivesController extends Controller
             $data['cards_by_list'][$list->id] = $list->cards;
         }
 
+        // Get available users for the board
+        $data['available_users'] = $data['board']->users->map(function ($u) {
+            return [
+                'id' => $u->id,
+                'name' => $u->fullname ?? $u->username,
+                'email' => $u->email,
+                'image' => $u->image ?? '',
+            ];
+        });
+
+        // AJAX: Get card data
+        if (request()->ajax() && request()->has('card_id')) {
+            return $this->getCard(request());
+        }
+
         return view($data['url'], $data);
     }
 
@@ -155,12 +170,59 @@ class ArchivesController extends Controller
         ]);
     }
 
-    public function cardDetail($id)
+    /**
+     * Get card data for modal display (for archived boards)
+     */
+    public function getCard(Request $request)
     {
-        $card = \App\Models\Card::with(['list', 'comments.user', 'attachments'])->find($id);
+        // Get current user using session
+        $currentUsername = session('username');
+        $user = User::find($currentUsername);
+        $userId = $user->id;
+        $cardId = $request->get('card_id');
 
-        if (! $card) {
-            return response()->json(['success' => false, 'message' => 'Card not found']);
+        // Find the card and ensure user has access through archived board membership
+        $card = \App\Models\Card::with([
+            'list.board',
+            'users' => function ($query) {
+                $query->wherePivot('isactive', '1');
+            },
+            'comments' => function ($query) {
+                $query->with('user')
+                    ->where('isactive', '1')
+                    ->orderBy('created_at', 'desc');
+            },
+            'attachments',
+            'activities' => function ($query) {
+                $query->with('user')
+                    ->where('isactive', '1')
+                    ->orderBy('created_at', 'desc');
+            },
+        ])
+            ->whereHas('list.board', function ($query) use ($userId) {
+                $query->where('isactive', '0') // Only archived boards
+                    ->whereHas('users', function ($q) use ($userId) {
+                        $q->where('user_id', $userId)
+                            ->where('board_user.isactive', '1');
+                    });
+            })
+            ->findOrFail($cardId);
+
+        // Determine priority based on due date
+        $priority = 'normal';
+        $priorityColor = 'blue';
+        $priorityText = 'NORMAL';
+
+        if ($card->due_date) {
+            $dueDate = \Carbon\Carbon::parse($card->due_date);
+            $now = \Carbon\Carbon::now();
+            $daysUntilDue = $now->diffInDays($dueDate, false);
+
+            if ($daysUntilDue <= 7) {
+                $priority = 'urgent';
+                $priorityColor = 'red';
+                $priorityText = 'URGENT';
+            }
         }
 
         return response()->json([
@@ -170,26 +232,75 @@ class ArchivesController extends Controller
                 'title' => $card->title,
                 'description' => $card->description,
                 'user_create' => $card->user_create,
-                'due_date' => $card->due_date ? \Carbon\Carbon::parse($card->due_date)->format('d M Y') : null,
-                'list_title' => $card->list->title ?? null,
-                'comments' => $card->comments->map(function ($c) {
+                'due_date' => $card->due_date ? $card->due_date->format('Y-m-d') : null,
+                'created_at' => $card->created_at->format('Y-m-d'),
+                'comments' => $card->comments
+                    ->where('isactive', '1')
+                    ->map(function ($comment) {
+                        return [
+                            'id' => $comment->id,
+                            'content' => $comment->content,
+                            'created_at' => $comment->created_at,
+                            'user_create' => $comment->user_create,
+                            'user' => $comment->user ? [
+                                'id' => $comment->user->id,
+                                'name' => trim($comment->user->firstname.' '.$comment->user->lastname),
+                                'email' => $comment->user->email,
+                                'image' => $comment->user->image ? asset('storage/'.$comment->user->image) : asset('assets/img/team-2.jpg'),
+                            ] : null,
+                        ];
+                    }),
+                'attachments' => $card->attachments
+                    ->where('isactive', '1')
+                    ->map(function ($att) {
+                        return [
+                            'id' => $att->id,
+                            'path' => $att->type === 'link'
+                                ? $att->file_path
+                                : asset('storage/'.$att->file_path),
+                            'name' => $att->filename,
+                            'type' => $att->type,
+                            'displayText' => $att->filename,
+                            'created_at' => $att->created_at->format('Y-m-d H:i'),
+                        ];
+                    }),
+                'activities' => $card->activities
+                    ->where('isactive', '1')
+                    ->map(function ($activity) {
+                        $details = $activity->details ?? $activity->data ?? '{}';
+                        if (is_string($details)) {
+                            $details = json_decode($details, true) ?? [];
+                        }
+
+                        return [
+                            'id' => $activity->id,
+                            'action' => $activity->action,
+                            'description' => $activity->description,
+                            'details' => $details,
+                            'created_at' => $activity->created_at,
+                            'user_create' => $activity->user_create,
+                            'user' => $activity->user ? [
+                                'id' => $activity->user->id,
+                                'name' => trim($activity->user->firstname.' '.$activity->user->lastname),
+                                'email' => $activity->user->email,
+                                'image' => $activity->user->image ? asset('storage/'.$activity->user->image) : asset('assets/img/team-2.jpg'),
+                            ] : null,
+                        ];
+                    }),
+                'members' => $card->users->map(function ($user) {
                     return [
-                        'id' => $c->id,
-                        'user' => $c->user->fullname ?? $c->user->username,
-                        'content' => $c->content,
-                        'created_at' => $c->created_at->diffForHumans(),
+                        'id' => $user->id,
+                        'name' => trim($user->firstname.' '.$user->lastname),
+                        'email' => $user->email,
+                        'image' => $user->image ? asset('storage/'.$user->image) : asset('storage/noimage.png'),
                     ];
                 }),
-                'attachments' => $card->attachments->map(function ($a) {
-                    return [
-                        'id' => $a->id,
-                        'filename' => $a->filename,
-                        'url' => asset('storage/'.$a->path),
-                        'created_at' => $a->created_at->diffForHumans(),
-                    ];
-                }),
-                'comments_count' => $card->comments->count(),
-                'attachments_count' => $card->attachments->count(),
+                'list_title' => $card->list->title,
+                'board_title' => $card->list->board->title,
+                'priority' => $priority,
+                'priority_color' => $priorityColor,
+                'priority_text' => $priorityText,
+                'days_until_due' => $card->due_date ? $daysUntilDue : null,
             ],
         ]);
     }
