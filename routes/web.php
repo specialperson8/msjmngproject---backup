@@ -66,6 +66,9 @@ Route::group(['middleware' => 'auth'], function () {
   // Special routes for comments
   Route::get('/boards/comments', [BoardsController::class, 'getComments'])->name('boards.comments.get');
   Route::post('/boards/comments', [BoardsController::class, 'createComment'])->name('boards.comments.store');
+  
+  // Route for mention autocomplete
+  Route::get('/boards/members', [BoardsController::class, 'getMembersForMention'])->name('boards.members.mention');
 
   Route::get('/{page}', [PageController::class, 'index'])->name(''); // route list
   Route::post('/{page}', [PageController::class, 'index'])->name(''); // route store

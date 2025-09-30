@@ -202,12 +202,21 @@
                     </div>
                   </div>
                 </div>
-                <div class="mb-3">
-                  <div class="input-group">
-                    <input type="text" class="form-control view-card-form-input" placeholder="Write a comment..." style="border-radius: 20px 0 0 20px;">
-                    <button type="button" class="btn btn-sm" id="addCommentBtn" style="background: linear-gradient(135deg, #20c997, #17a085); border: none; color: white; border-radius: 0 20px 20px 0;">
-                      <i class="fas fa-paper-plane"></i>
-                    </button>
+                <div class="mb-3 position-relative" style="position: relative; z-index: 1;">
+                  <div class="input-group" style="display: flex; align-items: stretch; height: auto;">
+                    <textarea id="comment-input" class="form-control view-card-form-input" placeholder="" rows="2" style="border-radius: 20px 0 0 20px; resize: none; min-height: 38px; border-right: none; flex: 1; margin: 0; padding: 8px 12px;"></textarea>
+                    <div id="addCommentBtn" class="d-flex align-items-center justify-content-center" style="background: linear-gradient(135deg, #20c997, #17a085) !important; border: none !important; color: white !important; border-radius: 0 50px 50px 0 !important; min-width: 50px; cursor: pointer; margin: 0; padding: 0;">
+                      <i class="fas fa-paper-plane" style="color: white !important; font-size: 14px;"></i>
+                    </div>
+                  </div>
+                  {{-- Mention Dropdown - positioned absolutely within this container --}}
+                  <div id="mention-dropdown" class="mention-dropdown d-none" style="position: absolute; top: 100%; left: 0; right: 0; z-index: 1060;">
+                    <div class="mention-header">
+                      <small class="text-muted">Mention someone</small>
+                    </div>
+                    <div id="mention-list" class="mention-list">
+                      {{-- Dynamic mention suggestions will be populated here --}}
+                    </div>
                   </div>
                 </div>
 
@@ -835,11 +844,12 @@
 
   /* Comments Feed Styling */
   .comments-feed {
-    max-height: 420px;
+    max-height: 60vh;
     overflow-y: auto;
     padding-right: 8px;
     scrollbar-width: thin;
     scrollbar-color: #cbd3da #f1f3f4;
+    min-height: 200px;
   }
 
   .comments-feed::-webkit-scrollbar {
@@ -1139,7 +1149,8 @@
     }
 
     .comments-feed {
-      max-height: 300px;
+      max-height: 50vh;
+      min-height: 150px;
     }
 
     .comment-item {
@@ -2855,7 +2866,7 @@
     let details = {};
 
     try {
-      details = typeof activity.details === 'string' ? JSON.parse(activity.details) : activity.details || {};
+      details = typeof activity.data === 'string' ? JSON.parse(activity.data) : activity.data || {};
     } catch (e) {
       details = {};
     }
@@ -2898,11 +2909,17 @@
 
       case 'member_added':
         const memberName = details.member_name || 'member';
-        return `${username} added ${memberName} to this card`;
+        return `${memberName} has been added as a member on this card`;
 
       case 'member_removed':
         const removedMemberName = details.member_name || 'member';
+        const removedBy = details.removed_by || username;
         return `${username} removed ${removedMemberName} from this card`;
+
+      case 'user_mentioned':
+        const mentionedUser = details.mentioned_user || 'you';
+        const cardTitle = details.card_title || 'this card';
+        return `${username} mentioned ${mentionedUser} in a comment on "${cardTitle}"`;
 
       default:
         return `${username} ${action}`;
@@ -3096,7 +3113,7 @@
 
   // Function to add comment with NotificationManager integration
   function initializeCommentSystem() {
-    const commentInput = document.querySelector('.view-card-comments-section input[placeholder="Write a comment..."]');
+    const commentInput = document.getElementById('comment-input');
     const commentsFeed = document.querySelector('.comments-feed');
     const addCommentBtn = document.getElementById('addCommentBtn');
 
@@ -3318,6 +3335,296 @@
   // Make filter function globally accessible
   window.filterComments = filterComments;
 
+  // Initialize mention system
+  function initializeMentionSystem() {
+    console.log('Starting mention system initialization...');
+    
+    const commentInput = document.getElementById('comment-input');
+    const mentionDropdown = document.getElementById('mention-dropdown');
+    const mentionList = document.getElementById('mention-list');
+    
+    console.log('Elements found:', {
+      commentInput: !!commentInput,
+      mentionDropdown: !!mentionDropdown,
+      mentionList: !!mentionList
+    });
+    
+    if (!commentInput || !mentionDropdown || !mentionList) {
+      console.error('Mention system elements not found:', {
+        commentInput: !!commentInput,
+        mentionDropdown: !!mentionDropdown,
+        mentionList: !!mentionList
+      });
+      return;
+    }
+
+    console.log('Mention system initialized successfully');
+
+    let currentMentionQuery = '';
+    let mentionStartPos = 0;
+    let selectedIndex = -1;
+    let availableUsers = [];
+
+    // Auto-resize textarea
+    commentInput.addEventListener('input', function() {
+      this.style.height = 'auto';
+      this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+    });
+
+    // Handle input for mention detection
+    commentInput.addEventListener('input', function(e) {
+      console.log('Input event triggered, value:', this.value);
+      const text = this.value;
+      const cursorPos = this.selectionStart;
+      
+      // Find @ symbol before cursor
+      let mentionStart = text.lastIndexOf('@', cursorPos - 1);
+      console.log('Mention start position:', mentionStart, 'cursor pos:', cursorPos);
+      
+      if (mentionStart !== -1 && (mentionStart === 0 || /\s/.test(text[mentionStart - 1]))) {
+        const mentionText = text.substring(mentionStart + 1, cursorPos);
+        console.log('Mention text found:', mentionText);
+        
+        // Check if we're still in mention mode (no space after @)
+        if (!mentionText.includes(' ') && !mentionText.includes('\n')) {
+          currentMentionQuery = mentionText;
+          mentionStartPos = mentionStart;
+          console.log('Triggering mention with query:', mentionText);
+          fetchAndShowMentionSuggestions(mentionText);
+        } else {
+          console.log('Mention text contains space, hiding dropdown');
+          hideMentionDropdown();
+        }
+      } else {
+        console.log('No valid mention found, hiding dropdown');
+        hideMentionDropdown();
+      }
+    });
+
+    // Also trigger on keyup for immediate @ detection
+    commentInput.addEventListener('keyup', function(e) {
+      console.log('Keyup event:', e.key);
+      if (e.key === '@') {
+        const text = this.value;
+        const cursorPos = this.selectionStart;
+        let mentionStart = text.lastIndexOf('@', cursorPos - 1);
+        
+        if (mentionStart !== -1) {
+          currentMentionQuery = '';
+          mentionStartPos = mentionStart;
+          console.log('@ detected directly, showing all users');
+          fetchAndShowMentionSuggestions('');
+        }
+      }
+    });
+
+    // Handle keyboard navigation
+    commentInput.addEventListener('keydown', function(e) {
+      if (!mentionDropdown.classList.contains('d-none')) {
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          selectedIndex = Math.min(selectedIndex + 1, availableUsers.length - 1);
+          updateSelection();
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          selectedIndex = Math.max(selectedIndex - 1, -1);
+          updateSelection();
+        } else if (e.key === 'Enter' && selectedIndex >= 0) {
+          e.preventDefault();
+          selectUser(availableUsers[selectedIndex]);
+        } else if (e.key === 'Escape') {
+          hideMentionDropdown();
+        }
+      }
+    });
+
+    function fetchAndShowMentionSuggestions(query) {
+      console.log('fetchAndShowMentionSuggestions called with query:', query);
+      
+      const currentCardId = getCurrentCardId();
+      const currentBoardId = getCurrentBoardId();
+      
+      console.log('Current card ID:', currentCardId, 'Board ID:', currentBoardId);
+      
+      // Build URL with proper parameters
+      const url = new URL('/boards/members', window.location.origin);
+      if (query) url.searchParams.append('query', query);
+      if (currentBoardId) url.searchParams.append('board_id', currentBoardId);
+      
+      console.log('Fetching users from:', url.toString());
+      
+      fetch(url)
+        .then(response => {
+          console.log('Response status:', response.status);
+          if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+          }
+          return response.json();
+        })
+        .then(data => {
+          console.log('Received data:', data);
+          availableUsers = data.users || data || [];
+          console.log('Available users:', availableUsers);
+          
+          if (availableUsers.length > 0) {
+            showMentionDropdown(availableUsers);
+          } else {
+            // If no users found, show message
+            console.log('No users found, showing no users message');
+            showNoUsersMessage();
+          }
+        })
+        .catch(error => {
+          console.error('Error fetching mention suggestions:', error);
+          hideMentionDropdown();
+        });
+    }
+
+    function showMentionDropdown(users) {
+      mentionList.innerHTML = '';
+      selectedIndex = -1;
+
+      users.forEach((user, index) => {
+        const userItem = document.createElement('div');
+        userItem.className = 'mention-item';
+        
+        // Create user image with fallback
+        const userName = user.name || `${user.firstname || ''} ${user.lastname || ''}`.trim();
+        const userImage = user.image || user.avatar || '/img/default-avatar.png';
+        const username = user.username || user.email?.split('@')[0] || 'user';
+        
+        userItem.innerHTML = `
+          <div class="d-flex align-items-center p-2">
+            <img src="${userImage}" class="mention-avatar me-2" alt="${userName}" onerror="this.src='/img/default-avatar.png'">
+            <div class="mention-info flex-grow-1">
+              <div class="mention-name">${userName}</div>
+              <div class="mention-username">@${username}</div>
+            </div>
+          </div>
+        `;
+
+        userItem.addEventListener('click', () => selectUser(user));
+        userItem.addEventListener('mouseenter', () => {
+          selectedIndex = index;
+          updateSelection();
+        });
+
+        mentionList.appendChild(userItem);
+      });
+
+      // Better positioning logic
+      positionMentionDropdown();
+      
+      mentionDropdown.classList.remove('d-none');
+      console.log('Mention dropdown shown with', users.length, 'users');
+    }
+
+    function positionMentionDropdown() {
+      // Dropdown is already positioned with CSS (top: 100%, left: 0, right: 0)
+      // Just ensure it has the right width to match the input
+      const inputGroup = commentInput.parentElement;
+      mentionDropdown.style.width = inputGroup.offsetWidth + 'px';
+      
+      console.log('Dropdown width set to match input group:', inputGroup.offsetWidth);
+    }
+
+    function showNoUsersMessage() {
+      mentionList.innerHTML = `
+        <div class="mention-item">
+          <div class="d-flex align-items-center justify-content-center p-3 text-muted">
+            <i class="fas fa-users me-2"></i>
+            <span>No users found</span>
+          </div>
+        </div>
+      `;
+      
+      // Use same positioning function
+      positionMentionDropdown();
+      
+      mentionDropdown.classList.remove('d-none');
+    }
+
+    function updateSelection() {
+      const items = mentionList.querySelectorAll('.mention-item');
+      items.forEach((item, index) => {
+        if (index === selectedIndex) {
+          item.classList.add('selected');
+        } else {
+          item.classList.remove('selected');
+        }
+      });
+    }
+
+    function selectUser(user) {
+      const username = user.username || user.email?.split('@')[0] || 'user';
+      const currentText = commentInput.value;
+      const cursorPos = commentInput.selectionStart;
+      
+      // Find the end of current mention text
+      let endPos = cursorPos;
+      while (endPos < currentText.length && !/[\s\n]/.test(currentText[endPos])) {
+        endPos++;
+      }
+
+      // Replace the @mention text
+      const beforeMention = currentText.substring(0, mentionStartPos);
+      const afterMention = currentText.substring(endPos);
+      const newText = beforeMention + '@' + username + ' ' + afterMention;
+      
+      commentInput.value = newText;
+      
+      // Set cursor position after the mention
+      const newCursorPos = mentionStartPos + username.length + 2;
+      commentInput.setSelectionRange(newCursorPos, newCursorPos);
+      commentInput.focus();
+
+      // Trigger resize
+      commentInput.style.height = 'auto';
+      commentInput.style.height = Math.min(commentInput.scrollHeight, 120) + 'px';
+
+      hideMentionDropdown();
+      console.log('User selected:', username);
+    }
+
+    function hideMentionDropdown() {
+      mentionDropdown.classList.add('d-none');
+      selectedIndex = -1;
+      availableUsers = [];
+    }
+
+    // Close dropdown when clicking outside
+    document.addEventListener('click', function(e) {
+      if (!commentInput.contains(e.target) && !mentionDropdown.contains(e.target)) {
+        hideMentionDropdown();
+      }
+    });
+
+    // Reposition dropdown on scroll or resize
+    window.addEventListener('resize', function() {
+      if (!mentionDropdown.classList.contains('d-none')) {
+        positionMentionDropdown();
+      }
+    });
+
+    const modalBody = commentInput.closest('.modal-body');
+    if (modalBody) {
+      modalBody.addEventListener('scroll', function() {
+        if (!mentionDropdown.classList.contains('d-none')) {
+          positionMentionDropdown();
+        }
+      });
+    }
+
+    // Helper functions
+    function getCurrentCardId() {
+      return currentCardData?.id || null;
+    }
+
+    function getCurrentBoardId() {
+      return currentCardData?.board_id || null;
+    }
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
     initializeViewMemberSelection();
     initializeViewAttachment();
@@ -3325,5 +3632,113 @@
     initializeCommentSystem();
     initializeScrollAnimations();
     initializeHoverEffects();
+    initializeMentionSystem();
   });
 </script>
+
+<style>
+  /* Mention styling */
+  .mention {
+    background-color: #e3f2fd;
+    color: #1976d2;
+    padding: 2px 4px;
+    border-radius: 3px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+
+  .mention:hover {
+    background-color: #bbdefb;
+    cursor: pointer;
+  }
+
+  /* Mention dropdown styling */
+  .mention-dropdown {
+    background: white;
+    border: 1px solid #e9ecef;
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+    max-height: 300px;
+    overflow: visible;
+    min-width: 300px;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    margin-top: 5px;
+  }
+
+  .mention-header {
+    padding: 8px 16px;
+    border-bottom: 1px solid #e9ecef;
+    background-color: #f8f9fa;
+    border-radius: 8px 8px 0 0;
+  }
+
+  .mention-list {
+    max-height: 250px;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  .mention-item {
+    cursor: pointer;
+    border-bottom: 1px solid #f1f3f4;
+    transition: background-color 0.2s ease;
+    position: relative;
+    z-index: 1061;
+  }
+
+  .mention-item:last-child {
+    border-bottom: none;
+    border-radius: 0 0 8px 8px;
+  }
+
+  .mention-item:hover,
+  .mention-item.selected {
+    background-color: #f8f9fa;
+  }
+
+  .mention-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  .mention-name {
+    font-weight: 500;
+    font-size: 14px;
+    color: #1a1a1a;
+    margin-bottom: 2px;
+  }
+
+  .mention-username {
+    font-size: 12px;
+    color: #65676b;
+  }
+
+  .mention-info {
+    min-width: 0;
+  }
+
+  /* Ensure modal doesn't clip dropdown */
+  .modal-body {
+    overflow: visible !important;
+  }
+  
+  .modal-dialog {
+    overflow: visible !important;
+  }
+
+  .mention-username {
+    font-size: 12px;
+    color: #65676b;
+  }
+
+  /* Comment content styling */
+  .comment-content {
+    line-height: 1.5;
+  }
+
+  .comment-content .mention {
+    display: inline;
+  }
+</style>

@@ -18,6 +18,7 @@ class Card extends Model
     'description',
     'due_date',
     'position',
+    'user_id',
     'isactive',
     'user_create',
     'user_update'
@@ -35,6 +36,22 @@ class Card extends Model
   public function list(): BelongsTo
   {
     return $this->belongsTo(BoardList::class, 'list_id');
+  }
+
+  /**
+   * Get the user who created this card.
+   */
+  public function creator(): BelongsTo
+  {
+    return $this->belongsTo(User::class, 'user_id');
+  }
+
+  /**
+   * Alias for creator relationship (for backward compatibility).
+   */
+  public function user(): BelongsTo
+  {
+    return $this->creator();
   }
 
   /**

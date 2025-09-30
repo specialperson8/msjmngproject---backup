@@ -527,26 +527,30 @@ class NotificationsController extends Controller
     public static function createNotification($userId, $action, $description, $boardId = null, $cardId = null, $data = null)
     {
         try {
-            // Log the notification creation attempt
-            Log::info("Creating notification - UserID: $userId, Action: $action, Description: $description, BoardID: $boardId, CardID: $cardId");
-
             // Use session username for MSJ Framework compatibility
             $currentUsername = session('username') ?? 'system';
+
+            // Generate proper description based on action and data
+            $finalDescription = $description;
+            
+            if ($action === 'member_added' && $data && isset($data['member_name'])) {
+                $finalDescription = $data['member_name'] . ' has been added as a member on this card';
+            } elseif ($action === 'member_removed' && $data && isset($data['member_name'])) {
+                $finalDescription = $data['member_name'] . ' has been removed from this card';
+            }
 
             $notification = Activity::create([
                 'user_id' => $userId,
                 'board_id' => $boardId,
                 'card_id' => $cardId,
                 'action' => $action,
-                'description' => $description,
+                'description' => $finalDescription,
                 'data' => $data ? json_encode($data) : null,
                 'is_read' => false,
                 'isactive' => '1',
                 'user_create' => $currentUsername,
                 'user_update' => '',
             ]);
-
-            Log::info('Notification created successfully with ID: '.$notification->id);
 
             return $notification;
         } catch (\Exception $e) {
@@ -613,5 +617,155 @@ class NotificationsController extends Controller
 
             return null;
         }
+    }
+
+    /**
+     * Extract mentions from content and send notifications
+     */
+    public static function processMentions($content, $cardId, $boardId, $authorId, $commentId = null)
+    {
+        try {
+            $mentions = self::extractMentions($content);
+            $notifiedUsers = [];
+
+            if (empty($mentions)) {
+                return $notifiedUsers;
+            }
+
+            $card = \App\Models\Card::with(['users', 'user'])->find($cardId);
+            $author = \App\Models\User::find($authorId);
+            
+            if (!$card || !$author) {
+                return $notifiedUsers;
+            }
+
+            $authorName = trim($author->firstname . ' ' . $author->lastname);
+            $cardTitle = $card->title;
+            $isCardCreator = $card->user_id == $authorId;
+
+            foreach ($mentions as $mention) {
+                $user = self::findUserByMention($mention);
+                
+                if ($user && $user->id !== $authorId) {
+                    // Check if user has access to the board
+                    $hasAccess = \App\Models\User::whereHas('boards', function ($query) use ($boardId) {
+                        $query->where('board_id', $boardId)
+                              ->where('board_user.isactive', '1');
+                    })->where('id', $user->id)->exists();
+
+                    if ($hasAccess && !in_array($user->id, $notifiedUsers)) {
+                        // Check if user is already a member of the card
+                        $isCardMember = $card->users()->where('user_id', $user->id)->exists();
+                        
+                        // If user is not a card member and the author is the card creator,
+                        // automatically add them as a member
+                        if (!$isCardMember && $isCardCreator) {
+                            try {
+                                $card->users()->attach($user->id, [
+                                    'isactive' => '1',
+                                    'created_at' => now(),
+                                    'updated_at' => now()
+                                ]);
+
+                                // Create member_added notification
+                                self::createNotification(
+                                    $user->id,
+                                    'member_added',
+                                    $user->firstname . ' ' . $user->lastname . ' has been added as a member on this card',
+                                    $boardId,
+                                    $cardId,
+                                    [
+                                        'member_id' => $user->id,
+                                        'member_name' => $user->firstname . ' ' . $user->lastname,
+                                        'added_by' => $authorName,
+                                        'auto_added' => true,
+                                        'reason' => 'mentioned_by_creator'
+                                    ]
+                                );
+
+                                Log::info("Auto-added user {$user->id} to card {$cardId} because they were mentioned by creator");
+                            } catch (\Exception $e) {
+                                Log::error("Failed to auto-add user {$user->id} to card {$cardId}: " . $e->getMessage());
+                            }
+                        }
+
+                        // Create mention notification
+                        self::createNotification(
+                            $user->id,
+                            'user_mentioned',
+                            $authorName . ' mentioned you in a comment on "' . $cardTitle . '"',
+                            $boardId,
+                            $cardId,
+                            [
+                                'author_id' => $authorId,
+                                'author_name' => $authorName,
+                                'comment_id' => $commentId,
+                                'mentioned_user' => $user->firstname . ' ' . $user->lastname,
+                                'card_title' => $cardTitle,
+                                'auto_added_as_member' => (!$isCardMember && $isCardCreator)
+                            ]
+                        );
+
+                        $notifiedUsers[] = $user->id;
+                    }
+                }
+            }
+
+            return $notifiedUsers;
+        } catch (\Exception $e) {
+            Log::error('Error processing mentions: ' . $e->getMessage());
+            return [];
+        }
+    }
+
+    /**
+     * Extract mentions from content (@username format)
+     */
+    private static function extractMentions($content)
+    {
+        preg_match_all('/@([a-zA-Z0-9_.-]+)/', $content, $matches);
+        return $matches[1] ?? [];
+    }
+
+    /**
+     * Find user by mention (support multiple lookup methods)
+     */
+    private static function findUserByMention($mention)
+    {
+        // Try to find by username first
+        $user = \App\Models\User::where('username', $mention)->first();
+        
+        if (!$user) {
+            // Try to find by email prefix (before @)
+            $user = \App\Models\User::where('email', 'like', $mention . '@%')->first();
+        }
+        
+        if (!$user) {
+            // Try to find by first name or last name
+            $user = \App\Models\User::where(function($query) use ($mention) {
+                $query->where('firstname', 'like', '%' . $mention . '%')
+                      ->orWhere('lastname', 'like', '%' . $mention . '%');
+            })->first();
+        }
+
+        return $user;
+    }
+
+    /**
+     * Format content with mention highlights for display
+     */
+    public static function formatMentionsInContent($content)
+    {
+        return preg_replace_callback('/@([a-zA-Z0-9_.-]+)/', function($matches) {
+            $mention = $matches[1];
+            $user = self::findUserByMention($mention);
+            
+            if ($user) {
+                $displayName = trim($user->firstname . ' ' . $user->lastname);
+                return '<span class="mention" data-user-id="' . $user->id . '" title="' . $displayName . '">@' . $mention . '</span>';
+            }
+            
+            return $matches[0]; // Return original if user not found
+        }, $content);
     }
 }

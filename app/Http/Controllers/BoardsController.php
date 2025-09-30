@@ -414,7 +414,8 @@ class BoardsController extends Controller
           ->map(function ($comment) {
             return [
               'id' => $comment->id,
-              'content' => $comment->content,
+              'content' => NotificationsController::formatMentionsInContent($comment->content),
+              'raw_content' => $comment->content,
               'created_at' => $comment->created_at,
               'user_create' => $comment->user_create,
               'user' => $comment->user ? [
@@ -442,17 +443,17 @@ class BoardsController extends Controller
         'activities' => $card->activities
           ->where('isactive', '1')
           ->map(function ($activity) {
-            // Parse details if it's a JSON string
-            $details = $activity->details ?? $activity->data ?? '{}';
-            if (is_string($details)) {
-              $details = json_decode($details, true) ?? [];
+            // Parse data if it's a JSON string
+            $data = $activity->data ?? '{}';
+            if (is_string($data)) {
+              $data = json_decode($data, true) ?? [];
             }
 
             return [
               'id' => $activity->id,
               'action' => $activity->action,
               'description' => $activity->description,
-              'details' => $details,
+              'data' => $data,
               'created_at' => $activity->created_at,
               'user_create' => $activity->user_create,
               'user' => $activity->user ? [
@@ -688,6 +689,7 @@ class BoardsController extends Controller
         'description' => $request->get('description'),
         'due_date' => $request->get('due_date'),
         'position' => $nextPosition,
+        'user_id' => $userId,
         'isactive' => '1',
         'user_create' => $currentUsername,
         'user_update' => $currentUsername,
@@ -751,12 +753,28 @@ class BoardsController extends Controller
               'user_create' => $currentUsername,
               'user_update' => $currentUsername,
             ]);
+            
+            // Create member_added activity only if the member is not the card creator
+            if ($memberId != $userId) {
+              // Create notification for the added member - this will also create the activity
+              NotificationsController::createNotification(
+                $memberId,
+                'member_added',
+                $memberUser->firstname . ' ' . $memberUser->lastname . ' has been added as a member on this card',
+                $list->board_id,
+                $card->id,
+                [
+                  'member_id' => $memberId,
+                  'member_name' => $memberUser->firstname . ' ' . $memberUser->lastname,
+                  'added_by' => $currentUsername
+                ]
+              );
+            }
           }
         }
       }
 
       // Create notification for card creation
-      Log::info("About to create card notification for user: $userId, card: " . $card->title);
       $cardNotificationResult = NotificationsController::createNotification(
         $userId,
         'card_created',
@@ -764,23 +782,9 @@ class BoardsController extends Controller
         $list->board_id,
         $card->id
       );
-      Log::info('Card notification result: ' . ($cardNotificationResult ? "Success (ID: {$cardNotificationResult->id})" : 'Failed'));
 
-      // Notify board members about new card
-      $boardMembers = User::whereHas('boards', function ($query) use ($list) {
-        $query->where('board_id', $list->board_id)
-          ->where('board_user.isactive', '1');
-      })->where('id', '!=', $userId)->get();
-
-      foreach ($boardMembers as $member) {
-        NotificationsController::createNotification(
-          $member->id,
-          'card_created',
-          $user->firstname . ' ' . $user->lastname . ' created card "' . $card->title . '"',
-          $list->board_id,
-          $card->id
-        );
-      }
+      // Note: Removed notification to other board members to avoid confusion
+      // Only the card creator should receive the card_created notification
 
       // Determine card border color based on due date
       $borderColor = 'blue';
@@ -954,11 +958,15 @@ class BoardsController extends Controller
 
         case 'members':
           // Handle member assignment
+          // Get current members before detaching
+          $currentMembers = $card->users()->pluck('users.id')->toArray();
+          
           $card->users()->detach(); // Remove all existing members
 
           if (! empty($value)) {
             $memberIdArray = explode(',', $value);
             $memberIdArray = array_filter($memberIdArray); // Remove empty values
+            $newMemberIds = [];
 
             foreach ($memberIdArray as $memberId) {
               $memberId = (int) trim($memberId);
@@ -978,6 +986,69 @@ class BoardsController extends Controller
                   'user_create' => $currentUsername,
                   'user_update' => $currentUsername,
                 ]);
+                $newMemberIds[] = $memberId;
+                
+                // Create activity for newly added members
+                if (!in_array($memberId, $currentMembers)) {
+                  // This is a new member being added
+                  // Create notification for the added member - this will also create the activity
+                  NotificationsController::createNotification(
+                    $memberId,
+                    'member_added',
+                    $memberUser->firstname . ' ' . $memberUser->lastname . ' has been added as a member on this card',
+                    $card->list->board_id,
+                    $card->id,
+                    [
+                      'member_id' => $memberId,
+                      'member_name' => $memberUser->firstname . ' ' . $memberUser->lastname,
+                      'added_by' => $currentUsername
+                    ]
+                  );
+                }
+              }
+            }
+            
+            // Create activity for removed members
+            foreach ($currentMembers as $oldMemberId) {
+              if (!in_array($oldMemberId, $newMemberIds)) {
+                $removedUser = User::find($oldMemberId);
+                $currentUser = User::find($currentUsername);
+                if ($removedUser && $currentUser) {
+                  // Create notification for member removal - this will also create the activity
+                  NotificationsController::createNotification(
+                    $oldMemberId,
+                    'member_removed',
+                    $removedUser->firstname . ' ' . $removedUser->lastname . ' has been removed from this card',
+                    $card->list->board_id,
+                    $card->id,
+                    [
+                      'member_id' => $oldMemberId,
+                      'member_name' => $removedUser->firstname . ' ' . $removedUser->lastname,
+                      'removed_by' => $currentUsername
+                    ]
+                  );
+                }
+              }
+            }
+          } else {
+            // All members removed
+            foreach ($currentMembers as $oldMemberId) {
+              $removedUser = User::find($oldMemberId);
+              $currentUser = User::find($currentUsername);
+              if ($removedUser && $currentUser) {
+                // Create notification for member removal - this will also create the activity
+                NotificationsController::createNotification(
+                  $oldMemberId,
+                  'member_removed',
+                  $removedUser->firstname . ' ' . $removedUser->lastname . ' has been removed from this card',
+                  $card->list->board_id,
+                  $card->id,
+                  [
+                    'member_id' => $oldMemberId,
+                    'member_name' => $removedUser->firstname . ' ' . $removedUser->lastname,
+                    'removed_by' => $currentUsername
+                  ]
+                );
               }
             }
           }
@@ -1061,16 +1132,18 @@ class BoardsController extends Controller
           break;
       }
 
-      // Create notification for card update
-      Log::info("About to create card update notification for user: $userId, card: " . $card->title . ", field: $field");
-      $updateNotificationResult = NotificationsController::createNotification(
-        $userId,
-        'card_updated',
-        'You updated card "' . $card->title . '" (' . $field . ')',
-        $card->list->board_id,
-        $card->id
-      );
-      Log::info('Card update notification result: ' . ($updateNotificationResult ? "Success (ID: {$updateNotificationResult->id})" : 'Failed'));
+      // Create notification for card update (skip for members as we handle it separately)
+      if ($field !== 'members') {
+        Log::info("About to create card update notification for user: $userId, card: " . $card->title . ", field: $field");
+        $updateNotificationResult = NotificationsController::createNotification(
+          $userId,
+          'card_updated',
+          'You updated card "' . $card->title . '" (' . $field . ')',
+          $card->list->board_id,
+          $card->id
+        );
+        Log::info('Card update notification result: ' . ($updateNotificationResult ? "Success (ID: {$updateNotificationResult->id})" : 'Failed'));
+      }
 
       // Note: Removed createCardActivity call to avoid duplication since NotificationsController already logs to activities table
 
@@ -1245,30 +1318,18 @@ class BoardsController extends Controller
 
     // Create notification for card move
     if ($oldListId !== $newListId) {
-      NotificationsController::createNotification(
-        $userId,
-        'card_moved',
-        'You moved card "' . $card->title . '" from "' . $oldList->title . '" to "' . $targetList->title . '"',
-        $targetList->board_id,
-        $card->id
-      );
-
-      // Notify other board members about card move
-      $boardMembers = User::whereHas('boards', function ($query) use ($targetList) {
-        $query->where('board_id', $targetList->board_id)
-          ->where('board_user.isactive', '1');
-      })->where('id', '!=', $userId)->get();
-
-      foreach ($boardMembers as $member) {
+      // Only notify if the user who moved the card is the card creator
+      if ($card->user_id && $card->user_id == $userId) {
         NotificationsController::createNotification(
-          $member->id,
+          $userId,
           'card_moved',
-          $user->firstname . ' ' . $user->lastname . ' moved card "' . $card->title . '" from "' . $oldList->title . '" to "' . $targetList->title . '"',
+          'You moved card "' . $card->title . '" from "' . $oldList->title . '" to "' . $targetList->title . '"',
           $targetList->board_id,
           $card->id
         );
       }
 
+      // Note: Removed notification to other board members as per requirement - only card creator should get notification
       // Note: Removed createCardActivity call to avoid duplication since NotificationsController already logs to activities table
     }
 
@@ -1616,6 +1677,15 @@ class BoardsController extends Controller
       // Load user relationship
       $comment->load('user');
 
+      // Process mentions in the comment content
+      $mentionedUsers = NotificationsController::processMentions(
+        $content,
+        $cardId,
+        $card->list->board->id,
+        $userId,
+        $comment->id
+      );
+
       // Create notification for comment creation
       Log::info("About to create comment notification for user: $userId, card: " . $card->title);
       $commentNotificationResult = NotificationsController::createNotification(
@@ -1638,8 +1708,8 @@ class BoardsController extends Controller
             ->where('board_user.isactive', '1');
         })->where('id', '!=', $userId)->pluck('id');
 
-        // Combine and get unique user IDs to notify
-        $usersToNotify = $cardMembers->merge($boardMembers)->unique();
+        // Combine and get unique user IDs to notify (exclude mentioned users)
+        $usersToNotify = $cardMembers->merge($boardMembers)->unique()->diff($mentionedUsers);
 
         foreach ($usersToNotify as $memberId) {
           NotificationsController::createNotification(
@@ -1659,7 +1729,9 @@ class BoardsController extends Controller
         'message' => 'Comment added successfully',
         'comment' => [
           'id' => $comment->id,
-          'content' => $comment->content,
+          'content' => NotificationsController::formatMentionsInContent($comment->content),
+          'raw_content' => $comment->content,
+          'mentioned_users' => $mentionedUsers,
           'user' => [
             'id' => $comment->user ? $comment->user->id : $userId,
             'name' => $comment->user ? ($comment->user->firstname . ' ' . $comment->user->lastname) : $currentUsername,
@@ -1918,8 +1990,8 @@ class BoardsController extends Controller
   {
     switch ($action) {
       case 'card_created':
-        $listName = $details['list_name'] ?? ($card->list ? $card->list->title : 'list');
-        return "{$username} added this card to {$listName}";
+        // Use consistent description format with NotificationsController
+        return "created card \"{$card->title}\"";
 
       case 'card_updated':
         $field = $details['field'] ?? '';
@@ -1943,8 +2015,104 @@ class BoardsController extends Controller
         $toList = $details['to_list'] ?? 'list';
         return "{$username} moved this card from {$fromList} to {$toList}";
 
+      case 'member_added':
+        $memberName = $details['member_name'] ?? 'member';
+        return "{$memberName} has been added as a member on this card";
+
+      case 'member_removed':
+        $memberName = $details['member_name'] ?? 'member';
+        $removedBy = $details['removed_by'] ?? $username;
+        $removedByUser = User::find($removedBy);
+        $removedByName = $removedByUser ? $removedByUser->firstname . ' ' . $removedByUser->lastname : $removedBy;
+        return "{$removedByName} removed {$memberName} from this card";
+
       default:
         return "{$username} {$action}";
+    }
+  }
+
+  /**
+   * Get board members for mention autocomplete
+   */
+  public function getMembersForMention(Request $request)
+  {
+    try {
+      $query = $request->get('query', '');
+      $boardId = $request->get('board_id');
+      
+      // Get current user using session (consistent with other methods)
+      $currentUsername = session('username');
+      if (!$currentUsername) {
+        Log::info('No username in session for mention');
+        return response()->json([]);
+      }
+      
+      $user = User::find($currentUsername);
+      if (!$user) {
+        Log::info('User not found for mention: ' . $currentUsername);
+        return response()->json([]);
+      }
+      
+      $userId = $user->id;
+      Log::info("Getting members for mention - User: $userId, Query: '$query', Board: $boardId");
+
+      // Build query for board members
+      if ($boardId) {
+        $membersQuery = User::whereHas('boards', function ($q) use ($boardId) {
+          $q->where('board_id', $boardId)->where('board_user.isactive', '1');
+        });
+      } else {
+        // If no specific board, get all active users
+        $membersQuery = User::query();
+      }
+
+      // Filter by search query
+      if ($query) {
+        $membersQuery->where(function($q) use ($query) {
+          $q->where('firstname', 'like', '%' . $query . '%')
+            ->orWhere('lastname', 'like', '%' . $query . '%')
+            ->orWhere('username', 'like', '%' . $query . '%')
+            ->orWhere('email', 'like', $query . '%');
+        });
+      }
+
+      // Exclude current user and limit results
+      $members = $membersQuery->where('id', '!=', $userId)
+        ->where('isactive', '1')
+        ->limit(10)
+        ->get(['id', 'firstname', 'lastname', 'username', 'email', 'image']);
+
+      Log::info("Found " . $members->count() . " members for mention");
+
+      // Format response
+      $formattedMembers = $members->map(function($user) {
+        return [
+          'id' => $user->id,
+          'name' => trim($user->firstname . ' ' . $user->lastname),
+          'username' => $user->username,
+          'email' => $user->email,
+          'image' => $user->image ? asset('storage/' . $user->image) : asset('assets/img/team-2.jpg')
+        ];
+      });
+
+      return response()->json($formattedMembers);
+      Log::info("Found " . $members->count() . " members for mention");
+
+      // Format response
+      $formattedMembers = $members->map(function($user) {
+        return [
+          'id' => $user->id,
+          'name' => trim($user->firstname . ' ' . $user->lastname),
+          'username' => $user->username,
+          'email' => $user->email,
+          'image' => $user->image ? asset('storage/' . $user->image) : asset('assets/img/team-2.jpg')
+        ];
+      });
+
+      return response()->json($formattedMembers);
+    } catch (\Exception $e) {
+      Log::error('Error getting members for mention: ' . $e->getMessage());
+      return response()->json([]);
     }
   }
 }
