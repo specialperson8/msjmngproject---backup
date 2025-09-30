@@ -176,44 +176,76 @@
             <div class="bg-light h-100 p-4 d-flex flex-column view-card-comments-section">
               {{-- Comments Section --}}
               <div class="mb-4 flex-grow-1">
-                <h6 class="fw-bold mb-2 view-card-section-title">Comments and Activities</h6>
+                <div class="comments-feed-header d-flex align-items-center justify-content-between mb-3">
+                  <div class="d-flex align-items-center">
+                    <h6 class="fw-bold mb-0 view-card-section-title">
+                      <i class="bi bi-chat-left-text me-2" style="color: #20c997;"></i>
+                      Comments and Activities
+                    </h6>
+                  </div>
+                  <div class="d-flex align-items-center">
+                    <div class="dropdown">
+                      <button class="btn btn-outline-dark btn-sm dropdown-toggle" type="button" id="filterDropdown" data-bs-toggle="dropdown" aria-expanded="false" style="border-color: #20c997; color: #20c997;">
+                        <i class="fas fa-filter me-1"></i>
+                        <span id="filterText">All</span>
+                      </button>
+                      <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="filterDropdown">
+                        <li><a class="dropdown-item" href="#" onclick="filterComments('all')">
+                          <i class="fas fa-list me-2"></i>All
+                        </a></li>
+                        <li><a class="dropdown-item" href="#" onclick="filterComments('comments')">
+                          <i class="fas fa-comment me-2"></i>Comments
+                        </a></li>
+                        <li><a class="dropdown-item" href="#" onclick="filterComments('activities')">
+                          <i class="fas fa-clock me-2"></i>Activities
+                        </a></li>
+                      </ul>
+                    </div>
+                  </div>
+                </div>
                 <div class="mb-3">
                   <div class="input-group">
-                    <input type="text" class="form-control view-card-form-input" placeholder="Write a comment...">
-                    <button type="button" class="btn btn-primary btn-sm" id="addCommentBtn">
+                    <input type="text" class="form-control view-card-form-input" placeholder="Write a comment..." style="border-radius: 20px 0 0 20px;">
+                    <button type="button" class="btn btn-sm" id="addCommentBtn" style="background: linear-gradient(135deg, #20c997, #17a085); border: none; color: white; border-radius: 0 20px 20px 0;">
                       <i class="fas fa-paper-plane"></i>
                     </button>
                   </div>
                 </div>
 
                 {{-- Comments and Activities Feed --}}
-                <div class="comments-feed" style="max-height: 400px; overflow-y: auto;">
-                  <div class="comment-item mb-3">
+                <div class="comments-feed">
+                  {{-- Example Comment Item --}}
+                  <div class="comment-item">
                     <div class="d-flex align-items-start">
-                      <img src="https://placehold.co/200x200/png" class="view-card-avatar me-2" style="width: 32px; height: 32px;" alt="Juan Kody Leondro">
+                      <div class="task-member-icon text-white rounded-circle d-flex align-items-center justify-content-center me-3" 
+                           style="width: 36px; height: 36px; font-size: 14px; font-weight: 600;">
+                        J
+                      </div>
                       <div class="flex-grow-1">
-                        <div class="d-flex align-items-center mb-1">
-                          <small class="fw-bold me-2">Juan Kody Leondro</small>
+                        <div class="d-flex align-items-center mb-2">
+                          <span class="fw-bold me-2">Juan Kody Leondro</span>
                           <small class="text-muted">05 July 2025, 19:00</small>
                         </div>
-                        <div class="comment-bubble bg-white p-2 view-card-comment-bubble">
+                        <div class="view-card-comment-bubble">
                           <small>Oke sudah di kerjakan semuanya</small>
                         </div>
                       </div>
                     </div>
                   </div>
 
-                  {{-- Activity Item --}}
-                  <div class="activity-item mb-3">
+                  {{-- Example Activity Item --}}
+                  <div class="activity-item">
                     <div class="d-flex align-items-start">
-                      <img src="https://placehold.co/200x200/png" class="view-card-avatar me-2" style="width: 32px; height: 32px;" alt="Juan Kody Leondro">
+                      <div class="activity-icon rounded-circle d-flex align-items-center justify-content-center me-3" 
+                           style="width: 36px; height: 36px; font-size: 12px;">
+                        <i class="fas fa-plus"></i>
+                      </div>
                       <div class="flex-grow-1">
-                        <div class="activity-text">
-                          <small class="fw-bold">Juan Kody Leondro</small>
-                          <small>added this card to</small>
-                          <small class="fw-bold">To Do</small>
+                        <div class="activity-description">
+                          <small><strong>Juan Kody Leondro</strong> added this card to <strong>To Do</strong></small>
+                          <br>
+                          <small class="text-muted">05 July 2025, 16:00</small>
                         </div>
-                        <small class="text-muted">05 July 2025, 16:00</small>
                       </div>
                     </div>
                   </div>
@@ -607,11 +639,681 @@
     margin-top: 4px;
     font-size: 15px;
   }
+
+  /* Enhanced Comments and Activities Section Styles */
+  .view-card-comments-section {
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    border-radius: 12px;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.05);
+  }
+
+  /* Comments Feed Header */
+  .comments-feed-header {
+    border-bottom: 2px solid rgba(32, 201, 151, 0.1);
+    padding-bottom: 16px;
+    margin-bottom: 20px !important;
+    align-items: flex-start;
+  }
+
+  .view-card-section-title {
+    color: #495057;
+    font-size: 1.1rem;
+    line-height: 1.2;
+    margin: 0;
+  }
+
+  /* Filter Dropdown Styling */
+  .comments-feed-header .dropdown-toggle {
+    font-size: 0.8rem;
+    padding: 8px 14px;
+    border-radius: 20px;
+    font-weight: 500;
+    transition: all 0.3s ease;
+    border: 1px solid #20c997;
+    color: #20c997;
+    background: white;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    min-width: 80px;
+  }
+
+  .comments-feed-header .dropdown-toggle:hover,
+  .comments-feed-header .dropdown-toggle:focus {
+    background: #20c997;
+    color: white;
+    border-color: #20c997;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(32, 201, 151, 0.2);
+  }
+
+  .comments-feed-header .dropdown-toggle::after {
+    margin-left: 8px;
+  }
+
+  .comments-feed-header .dropdown-menu {
+    border: 1px solid #20c997;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(32, 201, 151, 0.15);
+    padding: 8px 0;
+    min-width: 140px;
+    animation: fadeInUp 0.3s ease-out;
+  }
+
+  .comments-feed-header .dropdown-item {
+    padding: 8px 16px;
+    font-size: 0.85rem;
+    color: #20c997;
+    transition: all 0.2s ease;
+    border-radius: 0;
+  }
+
+  .comments-feed-header .dropdown-item:hover {
+    background: #20c997;
+    color: white;
+    border-radius: 8px;
+    margin: 0 4px;
+  }
+
+  .comments-feed-header .dropdown-item:active {
+    background: #17a085;
+    color: white;
+  }
+
+  .comments-feed-header .dropdown-item i {
+    width: 16px;
+    text-align: center;
+  }
+
+  .view-card-section-title {
+    color: #495057;
+    font-size: 1.1rem;
+    position: relative;
+    padding-bottom: 8px;
+    margin-bottom: 16px;
+  }
+
+  .view-card-section-title::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 40px;
+    height: 3px;
+    background: linear-gradient(90deg, #007bff, #17a2b8);
+    border-radius: 2px;
+  }
+
+  /* Comment Input Styling - Enhanced */
+  .view-card-comments-section .input-group {
+    box-shadow: 0 4px 16px rgba(32, 201, 151, 0.12);
+    border-radius: 30px;
+    overflow: hidden;
+    background: white;
+    border: 2px solid transparent;
+    transition: all 0.3s ease;
+    position: relative;
+  }
+
+  .view-card-comments-section .input-group:hover {
+    box-shadow: 0 6px 20px rgba(32, 201, 151, 0.18);
+    border-color: rgba(32, 201, 151, 0.3);
+    transform: translateY(-2px);
+  }
+
+  .view-card-comments-section .input-group:focus-within {
+    box-shadow: 0 8px 24px rgba(32, 201, 151, 0.25);
+    border-color: #20c997;
+    transform: translateY(-3px);
+  }
+
+  .view-card-comments-section input {
+    border: none;
+    padding: 16px 20px;
+    font-size: 0.95rem;
+    background: transparent;
+    transition: all 0.3s ease;
+  }
+
+  .view-card-comments-section input:focus {
+    box-shadow: none;
+    outline: none;
+    background: rgba(32, 201, 151, 0.02);
+  }
+
+  .view-card-comments-section input::placeholder {
+    color: #6c757d;
+    transition: all 0.3s ease;
+  }
+
+  .view-card-comments-section input:focus::placeholder {
+    color: #20c997;
+    transform: translateX(5px);
+  }
+
+  .view-card-comments-section #addCommentBtn {
+    border: none;
+    background: linear-gradient(135deg, #20c997, #17a085);
+    padding: 16px 20px;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .view-card-comments-section #addCommentBtn::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 0;
+    height: 0;
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 50%;
+    transition: all 0.3s ease;
+    transform: translate(-50%, -50%);
+  }
+
+  .view-card-comments-section #addCommentBtn:hover::before {
+    width: 100px;
+    height: 100px;
+  }
+
+  .view-card-comments-section #addCommentBtn:hover {
+    background: linear-gradient(135deg, #17a085, #138d75);
+    transform: translateY(-2px) scale(1.05);
+    box-shadow: 0 6px 16px rgba(32, 201, 151, 0.4);
+  }
+
+  .view-card-comments-section #addCommentBtn:active {
+    transform: translateY(0) scale(0.98);
+  }
+
+  .view-card-comments-section #addCommentBtn i {
+    position: relative;
+    z-index: 1;
+    transition: all 0.3s ease;
+  }
+
+  /* Comments Feed Styling */
+  .comments-feed {
+    max-height: 420px;
+    overflow-y: auto;
+    padding-right: 8px;
+    scrollbar-width: thin;
+    scrollbar-color: #cbd3da #f1f3f4;
+  }
+
+  .comments-feed::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .comments-feed::-webkit-scrollbar-track {
+    background: #f1f3f4;
+    border-radius: 3px;
+  }
+
+  .comments-feed::-webkit-scrollbar-thumb {
+    background: #cbd3da;
+    border-radius: 3px;
+  }
+
+  .comments-feed::-webkit-scrollbar-thumb:hover {
+    background: #adb5bd;
+  }
+
+  /* Activity Item Styling */
+  .activity-item {
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    background: linear-gradient(135deg, #d1f2eb 0%, #a3e4d7 100%);
+    border: none;
+    border-left: 4px solid #20c997;
+    border-radius: 12px;
+    box-shadow: 0 2px 6px rgba(32, 201, 151, 0.1);
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .activity-item::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, #20c997, #17a085);
+  }
+
+  .activity-item:hover {
+    transform: translateX(4px);
+    box-shadow: 0 4px 12px rgba(32, 201, 151, 0.2);
+  }
+
+  .activity-icon {
+    background: linear-gradient(135deg, #20c997, #17a085) !important;
+    color: white !important;
+    box-shadow: 0 2px 6px rgba(32, 201, 151, 0.3);
+    border: 2px solid white;
+  }
+
+  .activity-description {
+    color: #0d5144;
+    font-weight: 500;
+  }
+
+  .activity-description strong {
+    color: #000000;
+    font-weight: 700;
+  }
+
+  /* Comment Item Styling */
+  .comment-item {
+    padding: 14px 16px;
+    margin-bottom: 16px;
+    background: white;
+    border-radius: 16px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    transition: all 0.3s ease;
+    border: 1px solid #e9ecef;
+  }
+
+  .comment-item:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+    border-color: #007bff;
+  }
+
+  .view-card-comment-bubble {
+    background: #f8f9fa;
+    border: 1px solid #e9ecef;
+    border-radius: 12px;
+    padding: 12px 16px;
+    margin-top: 8px;
+    position: relative;
+  }
+
+  .view-card-comment-bubble::before {
+    content: '';
+    position: absolute;
+    top: -6px;
+    left: 16px;
+    width: 12px;
+    height: 12px;
+    background: #f8f9fa;
+    border: 1px solid #e9ecef;
+    border-bottom: none;
+    border-right: none;
+    transform: rotate(45deg);
+  }
+
+  /* Avatar Styling */
+  .view-card-avatar {
+    border-radius: 50%;
+    border: 2px solid white;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+  }
+
+  .task-member-icon {
+    border-radius: 50%;
+    border: 2px solid white;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    background: linear-gradient(135deg, #007bff, #0056b3) !important;
+    font-weight: 600;
+  }
+
+  /* Timestamp Styling */
+  .text-muted {
+    font-size: 0.8rem;
+    color: #6c757d !important;
+  }
+
+  /* Username Styling */
+  .fw-bold {
+    color: #495057;
+    font-weight: 600;
+  }
+
+  /* Empty State Styling */
+  .comments-feed .text-center {
+    padding: 40px 20px;
+    color: #6c757d;
+    font-style: italic;
+  }
+
+  /* Animation Classes */
+  @keyframes fadeInUp {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes pulse {
+    0% {
+      box-shadow: 0 0 0 0 rgba(40, 167, 69, 0.4);
+    }
+    70% {
+      box-shadow: 0 0 0 10px rgba(40, 167, 69, 0);
+    }
+    100% {
+      box-shadow: 0 0 0 0 rgba(40, 167, 69, 0);
+    }
+  }
+
+  .comment-item, .activity-item {
+    animation: fadeInUp 0.4s ease-out;
+    animation-fill-mode: both;
+  }
+
+  .comment-item:nth-child(1) { animation-delay: 0.1s; }
+  .comment-item:nth-child(2) { animation-delay: 0.2s; }
+  .comment-item:nth-child(3) { animation-delay: 0.3s; }
+  .comment-item:nth-child(4) { animation-delay: 0.4s; }
+  .comment-item:nth-child(5) { animation-delay: 0.5s; }
+
+  .activity-item:nth-child(1) { animation-delay: 0.1s; }
+  .activity-item:nth-child(2) { animation-delay: 0.2s; }
+  .activity-item:nth-child(3) { animation-delay: 0.3s; }
+  .activity-item:nth-child(4) { animation-delay: 0.4s; }
+  .activity-item:nth-child(5) { animation-delay: 0.5s; }
+
+  /* New Comment Highlight */
+  .comment-item.new-comment {
+    background: linear-gradient(135deg, #e8f5e8 0%, #f0f9ff 100%);
+    border-color: #20c997;
+    box-shadow: 0 6px 20px rgba(32, 201, 151, 0.2);
+    animation: newCommentPulse 2s ease-out;
+  }
+
+  .comment-item.new-comment::before {
+    background: linear-gradient(135deg, #20c997, #17a085);
+    animation: newCommentGlow 2s ease-out;
+  }
+
+  @keyframes newCommentPulse {
+    0% {
+      background: linear-gradient(135deg, #20c997, #17a085);
+      transform: scale(0.95);
+    }
+    50% {
+      transform: scale(1.02);
+    }
+    100% {
+      background: linear-gradient(135deg, #e8f5e8 0%, #f0f9ff 100%);
+      transform: scale(1);
+    }
+  }
+
+  @keyframes newCommentGlow {
+    0% {
+      width: 8px;
+      box-shadow: 0 0 20px rgba(32, 201, 151, 0.8);
+    }
+    100% {
+      width: 4px;
+      box-shadow: none;
+    }
+  }
+
+  /* Focus and Active States */
+  .view-card-comments-section input:focus {
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(32, 201, 151, 0.1);
+    border-color: #20c997;
+  }
+
+  .view-card-comments-section #addCommentBtn:active {
+    transform: translateY(1px);
+  }
+
+  /* Loading Animation */
+  .comments-feed .loading {
+    text-align: center;
+    padding: 20px;
+  }
+
+  .comments-feed .loading::after {
+    content: '';
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    border: 2px solid #f3f3f3;
+    border-top: 2px solid #20c997;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+  }
+
+  @keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+
+  /* Responsive Design */
+  @media (max-width: 768px) {
+    .view-card-comments-section {
+      padding: 16px;
+    }
+    
+    .comments-feed {
+      max-height: 300px;
+    }
+    
+    .comment-item {
+      padding: 12px 16px;
+      border-radius: 12px;
+    }
+    
+    .comment-bubble {
+      padding: 12px 16px;
+      border-radius: 12px;
+    }
+
+    .comment-bubble::before {
+      left: 16px;
+      width: 12px;
+      height: 12px;
+      top: -6px;
+    }
+    
+    .comment-avatar, .comment-avatar-placeholder {
+      width: 36px !important;
+      height: 36px !important;
+      font-size: 14px !important;
+    }
+
+    .comment-author-name {
+      font-size: 0.85rem;
+    }
+
+    .comment-timestamp {
+      font-size: 0.75rem;
+      padding: 2px 6px;
+    }
+
+    .comment-content {
+      font-size: 0.85rem;
+    }
+
+    .view-card-comments-section input {
+      padding: 12px 16px;
+      font-size: 0.9rem;
+    }
+
+    .view-card-comments-section #addCommentBtn {
+      padding: 12px 16px;
+    }
+
+    .comments-feed-header .dropdown-toggle {
+      font-size: 0.75rem;
+      padding: 4px 8px;
+      height: 32px;
+      min-width: 70px;
+    }
+
+    .comments-feed-header .dropdown-menu {
+      min-width: 120px;
+    }
+
+    .comments-feed-header .dropdown-item {
+      padding: 6px 12px;
+      font-size: 0.75rem;
+    }
+
+    .comments-feed-header {
+      flex-direction: column;
+      align-items: flex-start !important;
+      gap: 12px;
+    }
+
+    .view-card-section-title {
+      font-size: 1rem;
+    }
+  }
+
+  @media (min-width: 769px) {
+    .comments-feed-header {
+      align-items: center !important;
+    }
+  }
+
+  /* Comment Item Styling - Enhanced */
+  .comment-item {
+    padding: 16px 20px;
+    margin-bottom: 16px;
+    background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+    border: 1px solid #e3f2fd;
+    border-radius: 16px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .comment-item::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 4px;
+    height: 100%;
+    background: linear-gradient(135deg, #20c997, #17a085);
+    border-radius: 0 2px 2px 0;
+  }
+
+  .comment-item:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(32, 201, 151, 0.15);
+    border-color: #20c997;
+  }
+
+  .comment-item:hover::before {
+    width: 6px;
+    background: linear-gradient(135deg, #17a085, #138d75);
+  }
+
+  .comment-bubble {
+    background: linear-gradient(135deg, #ffffff 0%, #f1f8ff 100%);
+    border: 1px solid #e1f5fe;
+    border-radius: 16px;
+    padding: 16px 20px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    position: relative;
+    margin-top: 12px;
+  }
+
+  .comment-bubble::before {
+    content: '';
+    position: absolute;
+    top: -8px;
+    left: 20px;
+    width: 16px;
+    height: 16px;
+    background: linear-gradient(135deg, #ffffff 0%, #f1f8ff 100%);
+    border: 1px solid #e1f5fe;
+    border-bottom: none;
+    border-right: none;
+    transform: rotate(45deg);
+  }
+
+  .comment-author-info {
+    display: flex;
+    align-items: center;
+    margin-bottom: 12px;
+    gap: 12px;
+  }
+
+  .comment-author-name {
+    font-weight: 600;
+    color: #2c3e50;
+    font-size: 0.9rem;
+    margin: 0;
+  }
+
+  .comment-timestamp {
+    color: #6c757d;
+    font-size: 0.8rem;
+    background: rgba(108, 117, 125, 0.1);
+    padding: 4px 8px;
+    border-radius: 12px;
+    font-weight: 500;
+  }
+
+  .comment-content {
+    color: #495057;
+    font-size: 0.9rem;
+    line-height: 1.6;
+    margin: 0;
+    word-wrap: break-word;
+  }
+
+  /* Profile Image Enhancement */
+  .comment-avatar {
+    width: 44px !important;
+    height: 44px !important;
+    border-radius: 50%;
+    border: 3px solid #ffffff;
+    box-shadow: 0 4px 12px rgba(32, 201, 151, 0.2);
+    object-fit: cover;
+    transition: all 0.3s ease;
+  }
+
+  .comment-avatar:hover {
+    transform: scale(1.1);
+    box-shadow: 0 6px 16px rgba(32, 201, 151, 0.3);
+  }
+
+  .comment-avatar-placeholder {
+    width: 44px !important;
+    height: 44px !important;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #20c997, #17a085);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 700;
+    border: 3px solid #ffffff;
+    box-shadow: 0 4px 12px rgba(32, 201, 151, 0.2);
+    transition: all 0.3s ease;
+  }
+
+  .comment-avatar-placeholder:hover {
+    transform: scale(1.1);
+    box-shadow: 0 6px 16px rgba(32, 201, 151, 0.3);
+    background: linear-gradient(135deg, #17a085, #138d75);
+  }
 </style>
 
 <script>
-  // Global variable to store current card ID
+  // Global variable to store current card ID and data
   let currentCardId = null;
+  let currentCardData = null;
 
   // Function to open the view card modal
   function openViewCardModal(taskId = null) {
@@ -661,6 +1363,10 @@
         .then(data => {
           if (data.success) {
             const card = data.card;
+
+            // Store card data globally
+            currentCardData = card;
+            window.currentCardData = card;
 
             // Populate modal with card data
             document.getElementById('cardUser').textContent = card.user_create;
@@ -726,8 +1432,8 @@
 
             console.log('Card data loaded successfully:', card);
 
-            // Load comments for this card
-            loadCardComments(taskId);
+            // Load comments and activities for this card
+            loadCardCommentsAndActivities(taskId);
 
             // Mark as successfully loaded
             modalElement.setAttribute('data-load-success', 'true');
@@ -970,10 +1676,12 @@
 
       // Split attachments into files and links
       const fileAttachments = viewCardAttachments.filter(att =>
-        (att.type && att.type !== 'link' && att.path)
+        (att.file) ||
+        (att.type && att.type !== 'link' && att.path) // server file
       );
       const linkAttachments = viewCardAttachments.filter(att =>
-        (att.type === 'link' && att.path)
+        (att.link) ||
+        (att.type === 'link' && att.path) // server link
       );
 
       let html = '';
@@ -1897,7 +2605,7 @@
 
     createContainer() {
       if (this.container) return;
-
+      
       this.container = document.createElement('div');
       this.container.id = 'notification-container';
       this.container.style.cssText = `
@@ -1935,7 +2643,7 @@
     createNotification(message, type) {
       const notification = document.createElement('div');
       notification.className = `notification notification-${type}`;
-
+      
       const colors = {
         success: '#d4edda',
         error: '#f8d7da',
@@ -1996,7 +2704,7 @@
         align-items: center;
         justify-content: center;
       `;
-
+      
       closeBtn.onclick = () => this.remove(notification);
       notification.appendChild(closeBtn);
 
@@ -2005,10 +2713,10 @@
 
     remove(notification) {
       if (!notification || !notification.parentNode) return;
-
+      
       notification.style.transform = 'translateX(100%)';
       notification.style.opacity = '0';
-
+      
       setTimeout(() => {
         if (notification.parentNode) {
           notification.parentNode.removeChild(notification);
@@ -2057,7 +2765,111 @@
   // Initialize notification manager
   const notificationManager = new NotificationManager();
 
-  // Function to load existing comments for a card
+  // Function to load existing comments and activities for a card
+  function loadCardCommentsAndActivities(cardId) {
+    const commentsFeed = document.querySelector('.comments-feed');
+    if (!commentsFeed || !cardId) return;
+
+    // Show loading state
+    commentsFeed.innerHTML = '<div class="text-center py-3"><small class="text-muted">Loading comments and activities...</small></div>';
+
+    // Use activities from current card data if available
+    if (currentCardData && currentCardData.activities) {
+      // Combine comments and activities
+      const comments = currentCardData.comments || [];
+      const activities = currentCardData.activities || [];
+      
+      // Filter out comment_added activities (we show actual comments instead)
+      const filteredActivities = activities.filter(activity => 
+        activity.action !== 'comment_added'
+      );
+      
+      // Format activities for display
+      const formattedActivities = filteredActivities.map(activity => ({
+        ...activity,
+        type: 'activity',
+        content: formatActivityDescription(activity)
+      }));
+      
+      // Format comments for display  
+      const formattedComments = comments.map(comment => ({
+        ...comment,
+        type: 'comment'
+      }));
+      
+      // Combine and sort by created_at
+      const combinedItems = [...formattedComments, ...formattedActivities]
+        .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+        
+      displayCommentsAndActivities(combinedItems);
+    } else {
+      // Fallback to separate API call for comments only
+      loadCardComments(cardId);
+    }
+  }
+
+  // Function to format activity description
+  function formatActivityDescription(activity) {
+    const username = activity.user ? activity.user.name : activity.user_create;
+    const action = activity.action;
+    let details = {};
+    
+    try {
+      details = typeof activity.details === 'string' ? JSON.parse(activity.details) : activity.details || {};
+    } catch (e) {
+      details = {};
+    }
+    
+    switch (action) {
+      case 'card_created':
+        const listName = details.list_name || 'list';
+        return `${username} added this card to ${listName}`;
+        
+      case 'card_updated':
+        if (details.field) {
+          switch (details.field) {
+            case 'title':
+              return `${username} changed the title`;
+            case 'description':
+              return `${username} updated the description`;
+            case 'priority':
+              const newPriority = details.new_value || '';
+              return `${username} set priority to ${newPriority}`;
+            case 'due_date':
+              return `${username} changed the due date`;
+            default:
+              return `${username} updated the card`;
+          }
+        }
+        return `${username} updated the card`;
+        
+      case 'card_moved':
+        const fromList = details.from_list || 'list';
+        const toList = details.to_list || 'list';
+        return `${username} moved this card from ${fromList} to ${toList}`;
+        
+      case 'attachment_added':
+        const fileName = details.file_name || 'file';
+        return `${username} added attachment ${fileName}`;
+        
+      case 'attachment_removed':
+        const removedFileName = details.file_name || 'file';
+        return `${username} removed attachment ${removedFileName}`;
+        
+      case 'member_added':
+        const memberName = details.member_name || 'member';
+        return `${username} added ${memberName} to this card`;
+        
+      case 'member_removed':
+        const removedMemberName = details.member_name || 'member';
+        return `${username} removed ${removedMemberName} from this card`;
+        
+      default:
+        return `${username} ${action}`;
+    }
+  }
+
+  // Function to load existing comments for a card (fallback)
   function loadCardComments(cardId) {
     const commentsFeed = document.querySelector('.comments-feed');
     if (!commentsFeed || !cardId) return;
@@ -2067,22 +2879,22 @@
 
     // Fetch comments from server
     fetch(`/boards/comments?card_id=${cardId}`, {
-        headers: {
-          'X-Requested-With': 'XMLHttpRequest'
-        }
-      })
-      .then(response => response.json())
-      .then(data => {
-        if (data.success && data.comments) {
-          displayComments(data.comments);
-        } else {
-          commentsFeed.innerHTML = '<div class="text-center py-3"><small class="text-muted">No comments yet</small></div>';
-        }
-      })
-      .catch(error => {
-        console.error('Error loading comments:', error);
-        commentsFeed.innerHTML = '<div class="text-center py-3"><small class="text-muted text-danger">Failed to load comments</small></div>';
-      });
+      headers: {
+        'X-Requested-With': 'XMLHttpRequest'
+      }
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.success && data.comments) {
+        displayComments(data.comments);
+      } else {
+        commentsFeed.innerHTML = '<div class="text-center py-3"><small class="text-muted">No comments yet</small></div>';
+      }
+    })
+    .catch(error => {
+      console.error('Error loading comments:', error);
+      commentsFeed.innerHTML = '<div class="text-center py-3"><small class="text-muted text-danger">Failed to load comments</small></div>';
+    });
   }
 
   // Function to display comments in the UI
@@ -2096,11 +2908,11 @@
     }
 
     commentsFeed.innerHTML = '';
-
+    
     comments.forEach(comment => {
       const commentElement = document.createElement('div');
       commentElement.className = 'comment-item mb-3';
-
+      
       // Format date
       const createdAt = new Date(comment.created_at);
       const timeStr = createdAt.toLocaleDateString('en-GB', {
@@ -2113,19 +2925,30 @@
         hour12: true
       });
 
+      // Get user image - prioritize user.image, fall back to generated avatar
+      let userImage = '';
+      let userName = comment.user?.name || comment.user_create || 'Unknown User';
+      
+      if (comment.user?.image) {
+        userImage = `<img src="${comment.user.image}" alt="${userName}" class="comment-avatar">`;
+      } else {
+        // Generate colored avatar with initials
+        const initials = userName.split(' ').map(n => n.charAt(0).toUpperCase()).join('').substring(0, 2);
+        userImage = `<div class="comment-avatar-placeholder">
+          ${initials}
+        </div>`;
+      }
+
       commentElement.innerHTML = `
         <div class="d-flex align-items-start">
-          <div class="task-member-icon bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-2" 
-               style="width: 32px; height: 32px; font-size: 12px;">
-            ${comment.user?.name ? comment.user.name.charAt(0).toUpperCase() : (comment.user_create ? comment.user_create.charAt(0).toUpperCase() : 'U')}
-          </div>
-          <div class="flex-grow-1">
-            <div class="d-flex align-items-center mb-1">
-              <small class="fw-bold me-2">${comment.user?.name || comment.user_create || 'Unknown User'}</small>
-              <small class="text-muted">${timeStr}</small>
+          ${userImage}
+          <div class="flex-grow-1 ms-3">
+            <div class="comment-author-info">
+              <h6 class="comment-author-name">${userName}</h6>
+              <span class="comment-timestamp">${timeStr}</span>
             </div>
-            <div class="comment-bubble bg-white p-2 view-card-comment-bubble">
-              <small>${comment.content}</small>
+            <div class="comment-bubble">
+              <p class="comment-content">${comment.content}</p>
             </div>
           </div>
         </div>
@@ -2135,12 +2958,108 @@
     });
   }
 
+  // Function to display comments and activities in the UI
+  function displayCommentsAndActivities(items) {
+    const commentsFeed = document.querySelector('.comments-feed');
+    if (!commentsFeed) return;
+
+    if (!items || items.length === 0) {
+      commentsFeed.innerHTML = '<div class="text-center py-3"><small class="text-muted">No comments or activities yet</small></div>';
+      return;
+    }
+
+    commentsFeed.innerHTML = '';
+    
+    items.forEach(item => {
+      const itemElement = document.createElement('div');
+      const isActivity = item.type === 'activity';
+      
+      // Format date
+      const createdAt = new Date(item.created_at);
+      const timeStr = createdAt.toLocaleDateString('en-GB', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric'
+      }) + ', ' + createdAt.toLocaleTimeString('en-US', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+      });
+
+      if (isActivity) {
+        // Activity display with icon and formatted description
+        itemElement.className = 'activity-item mb-3';
+        
+        // Get user image for activities - prioritize user.image, fall back to activity icon
+        let activityIcon = '';
+        let userName = item.user?.name || item.user_create || 'Unknown User';
+        
+        if (item.user?.image) {
+          activityIcon = `<img src="${item.user.image}" alt="${userName}" class="activity-icon view-card-avatar" style="width: 32px; height: 32px; object-fit: cover; border-radius: 50%;">`;
+        } else {
+          // Default activity icon
+          activityIcon = `<div class="activity-icon bg-info text-white rounded-circle d-flex align-items-center justify-content-center me-2" 
+               style="width: 32px; height: 32px; font-size: 12px;">
+            <i class="fas fa-history"></i>
+          </div>`;
+        }
+        
+        itemElement.innerHTML = `
+          <div class="d-flex align-items-start">
+            ${activityIcon}
+            <div class="flex-grow-1">
+              <div class="activity-description">
+                <small><strong>${item.content}</strong></small>
+                <br>
+                <small class="text-muted">${timeStr}</small>
+              </div>
+            </div>
+          </div>
+        `;
+      } else {
+        // Regular comment display
+        itemElement.className = 'comment-item mb-3';
+        
+        // Get user image - prioritize user.image, fall back to generated avatar
+        let userImage = '';
+        let userName = item.user?.name || item.user_create || 'Unknown User';
+        
+        if (item.user?.image) {
+          userImage = `<img src="${item.user.image}" alt="${userName}" class="comment-avatar">`;
+        } else {
+          // Generate colored avatar with initials
+          const initials = userName.split(' ').map(n => n.charAt(0).toUpperCase()).join('').substring(0, 2);
+          userImage = `<div class="comment-avatar-placeholder">
+            ${initials}
+          </div>`;
+        }
+        
+        itemElement.innerHTML = `
+          <div class="d-flex align-items-start">
+            ${userImage}
+            <div class="flex-grow-1 ms-3">
+              <div class="comment-author-info">
+                <h6 class="comment-author-name">${userName}</h6>
+                <span class="comment-timestamp">${timeStr}</span>
+              </div>
+              <div class="comment-bubble">
+                <p class="comment-content">${item.content}</p>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      commentsFeed.appendChild(itemElement);
+    });
+  }
+
   // Function to add comment with NotificationManager integration
   function initializeCommentSystem() {
     const commentInput = document.querySelector('.view-card-comments-section input[placeholder="Write a comment..."]');
     const commentsFeed = document.querySelector('.comments-feed');
     const addCommentBtn = document.getElementById('addCommentBtn');
-
+    
     if (!commentInput || !commentsFeed) return;
 
     // Add event listener for Enter key and button click
@@ -2185,59 +3104,59 @@
         addCommentBtn.disabled = true;
         addCommentBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
       }
-
+      
       // Add visual feedback
       commentInput.style.opacity = '0.6';
 
       // Send comment to server
       fetch('/boards/comments', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-          },
-          body: JSON.stringify({
-            card_id: currentCardId,
-            comment_content: content
-          })
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+        },
+        body: JSON.stringify({
+          card_id: currentCardId,
+          comment_content: content
         })
-        .then(response => response.json())
-        .then(data => {
-          if (data.success) {
-            notificationManager.success('Comment added successfully');
-
-            // Add comment to UI
-            addCommentToUI(data.comment);
-
-            // Clear input
-            commentInput.value = '';
-          } else {
-            notificationManager.error('Error adding comment: ' + (data.message || 'Unknown error'));
-          }
-        })
-        .catch(error => {
-          console.error('Error adding comment:', error);
-          notificationManager.error('Failed to add comment. Please try again.');
-        })
-        .finally(() => {
-          // Reset input state
-          const addCommentBtn = document.getElementById('addCommentBtn');
-          commentInput.disabled = false;
-          commentInput.placeholder = 'Write a comment...';
-          commentInput.style.opacity = '1';
-          if (addCommentBtn) {
-            addCommentBtn.disabled = false;
-            addCommentBtn.innerHTML = '<i class="fas fa-paper-plane"></i>';
-          }
-        });
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          notificationManager.success('Comment added successfully');
+          
+          // Add comment to UI
+          addCommentToUI(data.comment);
+          
+          // Clear input
+          commentInput.value = '';
+        } else {
+          notificationManager.error('Error adding comment: ' + (data.message || 'Unknown error'));
+        }
+      })
+      .catch(error => {
+        console.error('Error adding comment:', error);
+        notificationManager.error('Failed to add comment. Please try again.');
+      })
+      .finally(() => {
+        // Reset input state
+        const addCommentBtn = document.getElementById('addCommentBtn');
+        commentInput.disabled = false;
+        commentInput.placeholder = 'Write a comment...';
+        commentInput.style.opacity = '1';
+        if (addCommentBtn) {
+          addCommentBtn.disabled = false;
+          addCommentBtn.innerHTML = '<i class="fas fa-paper-plane"></i>';
+        }
+      });
     }
 
     function addCommentToUI(comment) {
       if (!comment || !commentsFeed) return;
 
       const commentElement = document.createElement('div');
-      commentElement.className = 'comment-item mb-3';
-
+      commentElement.className = 'comment-item new-comment mb-3';
+      
       // Format date
       const now = new Date();
       const timeStr = now.toLocaleString('en-US', {
@@ -2246,19 +3165,30 @@
         hour12: true
       });
 
+      // Get user image - prioritize user.image, fall back to generated avatar
+      let userImage = '';
+      let userName = comment.user?.name || 'Unknown User';
+      
+      if (comment.user?.image) {
+        userImage = `<img src="${comment.user.image}" alt="${userName}" class="comment-avatar">`;
+      } else {
+        // Generate colored avatar with initials
+        const initials = userName.split(' ').map(n => n.charAt(0).toUpperCase()).join('').substring(0, 2);
+        userImage = `<div class="comment-avatar-placeholder">
+          ${initials}
+        </div>`;
+      }
+
       commentElement.innerHTML = `
         <div class="d-flex align-items-start">
-          <div class="task-member-icon bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-2" 
-               style="width: 32px; height: 32px; font-size: 12px;">
-            ${comment.user?.name ? comment.user.name.charAt(0).toUpperCase() : 'U'}
-          </div>
-          <div class="flex-grow-1">
-            <div class="comment-bubble bg-white p-2 view-card-comment-bubble">
-              <div class="d-flex justify-content-between align-items-center mb-1">
-                <small class="fw-bold text-muted">${comment.user?.name || 'Unknown User'}</small>
-                <small class="text-muted">${timeStr}</small>
-              </div>
-              <p class="mb-0 text-dark">${comment.content}</p>
+          ${userImage}
+          <div class="flex-grow-1 ms-3">
+            <div class="comment-author-info">
+              <h6 class="comment-author-name">${userName}</h6>
+              <span class="comment-timestamp">${timeStr}</span>
+            </div>
+            <div class="comment-bubble">
+              <p class="comment-content">${comment.content}</p>
             </div>
           </div>
         </div>
@@ -2272,21 +3202,85 @@
         commentsFeed.appendChild(commentElement);
       }
 
+      // Remove highlight after animation completes
+      setTimeout(() => {
+        commentElement.classList.remove('new-comment');
+      }, 2000);
+
       // Scroll to new comment
-      commentElement.scrollIntoView({
-        behavior: 'smooth',
-        block: 'nearest'
-      });
+      commentElement.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
     // Make addComment function globally accessible
     window.addComment = addComment;
   }
 
+  // Filter functions for comments and activities
+  function filterComments(type) {
+    const commentsFeed = document.querySelector('.comments-feed');
+    if (!commentsFeed) return;
+
+    const commentItems = commentsFeed.querySelectorAll('.comment-item');
+    const activityItems = commentsFeed.querySelectorAll('.activity-item');
+    const filterText = document.getElementById('filterText');
+
+    // Update filter text and show/hide items
+    switch(type) {
+      case 'all':
+        commentItems.forEach(item => item.style.display = 'block');
+        activityItems.forEach(item => item.style.display = 'block');
+        filterText.textContent = 'All';
+        break;
+      case 'comments':
+        commentItems.forEach(item => item.style.display = 'block');
+        activityItems.forEach(item => item.style.display = 'none');
+        filterText.textContent = 'Comments';
+        break;
+      case 'activities':
+        commentItems.forEach(item => item.style.display = 'none');
+        activityItems.forEach(item => item.style.display = 'block');
+        filterText.textContent = 'Activities';
+        break;
+    }
+
+    // Close dropdown after selection
+    const dropdown = bootstrap.Dropdown.getInstance(document.getElementById('filterDropdown'));
+    if (dropdown) {
+      dropdown.hide();
+    }
+  }
+
+  // Add smooth scroll animation to comments feed
+  function initializeScrollAnimations() {
+    const commentsFeed = document.querySelector('.comments-feed');
+    if (commentsFeed) {
+      commentsFeed.style.scrollBehavior = 'smooth';
+    }
+  }
+
+  // Add hover effects to interactive elements
+  function initializeHoverEffects() {
+    const commentItems = document.querySelectorAll('.comment-item, .activity-item');
+    commentItems.forEach(item => {
+      item.addEventListener('mouseenter', function() {
+        this.style.transform = 'translateY(-2px)';
+      });
+      
+      item.addEventListener('mouseleave', function() {
+        this.style.transform = 'translateY(0)';
+      });
+    });
+  }
+
+  // Make filter function globally accessible
+  window.filterComments = filterComments;
+
   document.addEventListener("DOMContentLoaded", () => {
     initializeViewMemberSelection();
     initializeViewAttachment();
     initializeCardAutoSave();
     initializeCommentSystem();
+    initializeScrollAnimations();
+    initializeHoverEffects();
   });
 </script>
