@@ -129,22 +129,44 @@ class BoardsController extends Controller
     // Get the board ID from the data array
     $id = $data['idencrypt'];
 
+    // Get current user ID
+    $data['current_user_id'] = $userId;
+
+    // Check if current user is admin of this board
+    $currentUserBoardRole = DB::table('board_user')
+      ->where('board_id', $id)
+      ->where('user_id', $userId)
+      ->where('isactive', '1')
+      ->value('role_in_board');
+
+    $isAdmin = $currentUserBoardRole && strtolower($currentUserBoardRole) === 'admin';
+
     // Find the board and ensure user has access
     $data['board'] = Board::active()
       ->with([
         'lists' => function ($query) {
           $query->where('isactive', '1')->orderBy('position', 'asc');
         },
-        'lists.cards' => function ($query) {
-          $query->where('isactive', '1')->orderBy('position', 'asc')
-            ->withCount([
-              'comments' => function ($q) {
-                $q->where('isactive', '1');
-              },
-              'attachments' => function ($q) {
-                $q->where('isactive', '1');
-              }
-            ]);
+        'lists.cards' => function ($query) use ($userId, $isAdmin) {
+          $query->where('isactive', '1')
+            ->orderBy('position', 'asc');
+
+          // Only filter by card membership if user is NOT an admin
+          if (!$isAdmin) {
+            $query->whereHas('users', function ($q) use ($userId) {
+              $q->where('user_id', $userId)
+                ->where('card_user.isactive', '1');
+            });
+          }
+
+          $query->withCount([
+            'comments' => function ($q) {
+              $q->where('isactive', '1');
+            },
+            'attachments' => function ($q) {
+              $q->where('isactive', '1');
+            }
+          ]);
         },
       ])
       ->whereHas('users', function ($query) use ($userId) {
@@ -181,17 +203,6 @@ class BoardsController extends Controller
         'image' => $userItem->image ? asset('storage/' . $userItem->image) : asset('assets/img/team-2.jpg'), // Default avatar if no image
       ];
     });
-
-    // Get available board users for card member selection
-    $currentUsername = session('username');
-    $users = User::select('id', 'username', 'firstname', 'lastname', 'email', 'image')
-      ->whereHas('boards', function ($query) use ($id) {
-        $query->where('board_id', $id)
-          ->where('board_user.isactive', '1');
-      })
-      ->where('username', '!=', $currentUsername) // Exclude current user
-      ->orderBy('firstname', 'asc')
-      ->get();
 
     $data['available_users'] = $users->map(function ($userItem) {
       return [
@@ -241,8 +252,15 @@ class BoardsController extends Controller
       ->first();
     $data['current_user_role'] = $currentUserBoardPivot ? strtolower($currentUserBoardPivot->role_in_board) : null;
 
+    // Filter archived cards to only show cards the user is a member of
+    $data['archived_cards'] = $board->cards()
+      ->where('cards.isactive', '0')
+      ->whereHas('users', function ($query) use ($userId) {
+        $query->where('user_id', $userId)
+          ->where('card_user.isactive', '1');
+      })
+      ->get();
 
-    $data['archived_cards'] = $board->cards()->where('cards.isactive', '0')->get();
     $data['archived_lists'] = $board->lists()->where('lists.isactive', '0')->get();
 
     return view($data['url'], $data);
@@ -400,6 +418,10 @@ class BoardsController extends Controller
       }
     }
 
+    // Get the card creator's user ID from username
+    $cardCreatorUser = User::where('username', $card->user_create)->first();
+    $cardCreatorUserId = $cardCreatorUser ? $cardCreatorUser->id : null;
+
     return response()->json([
       'success' => true,
       'card' => [
@@ -407,6 +429,7 @@ class BoardsController extends Controller
         'title' => $card->title,
         'description' => $card->description,
         'user_create' => $card->user_create,
+        'user_create_id' => $cardCreatorUserId,
         'due_date' => $card->due_date ? $card->due_date->format('Y-m-d') : null,
         'created_at' => $card->created_at->format('Y-m-d'),
         'comments' => $card->comments
@@ -731,21 +754,29 @@ class BoardsController extends Controller
 
       // Handle selected members (if any)
       $memberIds = $request->get('member_ids');
-      if (! empty($memberIds)) {
+      $memberIdArray = [];
+
+      if (!empty($memberIds)) {
         $memberIdArray = explode(',', $memberIds);
         $memberIdArray = array_filter($memberIdArray); // Remove empty values
+      }
 
-        foreach ($memberIdArray as $memberId) {
-          $memberId = (int) trim($memberId);
+      // Always add creator's user ID
+      if (!in_array($userId, $memberIdArray)) {
+        $memberIdArray[] = $userId;
+      }
 
-          // Verify the user exists, is active, and is a member of this board
-          $memberUser = User::where('id', $memberId)
-            ->where('isactive', '1')
-            ->whereHas('boards', function ($query) use ($list) {
-              $query->where('board_id', $list->board_id)
-                ->where('board_user.isactive', '1');
-            })
-            ->first();
+      foreach ($memberIdArray as $memberId) {
+        $memberId = (int) trim($memberId);
+
+        // Verify the user exists, is active, and is a member of this board
+        $memberUser = User::where('id', $memberId)
+          ->where('isactive', '1')
+          ->whereHas('boards', function ($query) use ($list) {
+            $query->where('board_id', $list->board_id)
+              ->where('board_user.isactive', '1');
+          })
+          ->first();
 
           if ($memberUser) {
             $card->users()->attach($memberId, [
@@ -772,7 +803,6 @@ class BoardsController extends Controller
             }
           }
         }
-      }
 
       // Create notification for card creation
       $cardNotificationResult = NotificationsController::createNotification(
@@ -817,13 +847,15 @@ class BoardsController extends Controller
           'attachments_count' => $card->attachments()->where('isactive', '1')->count(),
         ]
       ]);
-    } catch (\Exception $e) {
+    }
+    catch (\Exception $e) {
       return response()->json([
         'success' => false,
-        'message' => 'Error creating card: ' . $e->getMessage()
+        'message' => 'Error creating card: ' . $e->getMessage(),
       ], 500);
     }
   }
+
 
   /**
    * Update board title

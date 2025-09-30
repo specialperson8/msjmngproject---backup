@@ -1184,6 +1184,7 @@
       document.querySelectorAll('.card-archive-btn').forEach(function(btn) {
         btn.classList.add('d-none');
       });
+      
       const taskCard = e.target.closest('.task-card');
       if (taskCard) {
         const taskId = taskCard.dataset.taskId;

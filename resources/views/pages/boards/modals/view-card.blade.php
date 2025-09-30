@@ -1445,6 +1445,10 @@
             // Update modal title
             document.getElementById('viewCardModalLabel').textContent = card.list_title;
 
+            if (typeof window.setCardCreatorUserId === 'function') {
+              window.setCardCreatorUserId(card.user_create_id);
+            }
+
             // Load existing card members
             if (typeof window.viewCardSelectedMembers !== 'undefined') {
               window.viewCardSelectedMembers.length = 0;
@@ -1526,6 +1530,10 @@
     // Get users data from board (same as card creation)
     let viewCardAvailableUsers = @json($available_users ?? []);
     let viewCardSelectedMembers = [];
+    const currentUserId = parseInt(@json($current_user_id));
+
+    // NEW: Get card creator user ID (passed from backend)
+    let cardCreatorUserId = null;
 
     // Load users when dropdown is shown (Bootstrap event)
     const viewCardMembersDropdown = document.getElementById('viewCardMembersDropdownBtn');
@@ -1583,14 +1591,14 @@
 
       const userItems = unselectedUsers.map(user => {
         return `
-            <div class="user-item" data-user-id="${user.id}">
-              <img src="${user.image}" alt="${user.name}" class="user-avatar">
-              <div class="user-info flex-grow-1">
-                <h6>${user.name}</h6>
-                <small>${user.email}</small>
-              </div>
-            </div>
-          `;
+        <div class="user-item" data-user-id="${user.id}">
+          <img src="${user.image}" alt="${user.name}" class="user-avatar">
+          <div class="user-info flex-grow-1">
+            <h6>${user.name}</h6>
+            <small>${user.email}</small>
+          </div>
+        </div>
+      `;
       }).join('');
 
       container.innerHTML = userItems;
@@ -1618,34 +1626,41 @@
 
       if (viewCardSelectedMembers.length === 0) {
         container.innerHTML = `
-            <div class="text-center text-muted py-3">
-              <p class="mb-0">No members added yet</p>
-              <small>Click "Add" to invite team members</small>
-            </div>
-          `;
+        <div class="text-center text-muted py-3">
+          <p class="mb-0">No members added yet</p>
+          <small>Click "Add" to invite team members</small>
+        </div>
+      `;
         boardMembersContainer.innerHTML = '<p class="dropdown-label text-center py-2 text-muted mb-0">No members</p>';
         return;
       }
 
       // Update selected members display with hover functionality
       const selectedItems = viewCardSelectedMembers.map(member => `
-          <div class="selected-member-item" data-user-id="${member.id}">
-            <img src="${member.image}" alt="${member.name}" class="selected-member-avatar">
-          </div>
-        `).join('');
+      <div class="selected-member-item" data-user-id="${member.id}">
+        <img src="${member.image}" alt="${member.name}" class="selected-member-avatar">
+      </div>
+    `).join('');
 
       container.innerHTML = selectedItems;
 
       // Update board members section in dropdown
-      const boardMemberItems = viewCardSelectedMembers.map(member => `
-          <div class="selected-member-dropdown-item" data-user-id="${member.id}">
-            <img src="${member.image}" alt="${member.name}" class="user-avatar">
-            <div class="user-info flex-grow-1">
-              <h6>${member.name}</h6>
-            </div>
-            <button type="button" class="remove-member-btn" data-user-id="${member.id}">×</button>
+      const boardMemberItems = viewCardSelectedMembers.map(member => {
+        // NEW: Check if user can be removed (not current user AND not card creator)
+        const canRemove = parseInt(member.id) !== currentUserId &&
+          (cardCreatorUserId === null || parseInt(member.id) !== cardCreatorUserId);
+
+        return `
+        <div class="selected-member-dropdown-item" data-user-id="${member.id}">
+          <img src="${member.image}" alt="${member.name}" class="user-avatar">
+          <div class="user-info flex-grow-1">
+            <h6>${member.name}</h6>
+            ${parseInt(member.id) === cardCreatorUserId ? '<small class="text-muted">Card Creator</small>' : ''}
           </div>
-        `).join('');
+          ${canRemove ? `<button type="button" class="remove-member-btn" data-user-id="${member.id}">×</button>` : ''}
+        </div>
+      `;
+      }).join('');
 
       boardMembersContainer.innerHTML = boardMemberItems;
 
@@ -1671,6 +1686,15 @@
         window.autoSaveViewCardMembers(memberIds);
       }
     }
+
+    // NEW: Function to set card creator when loading card data
+    window.setCardCreatorUserId = function(creatorId) {
+      cardCreatorUserId = creatorId ? parseInt(creatorId) : null;
+      // Re-render to update remove buttons
+      if (viewCardSelectedMembers.length > 0) {
+        renderViewCardSelectedMembers();
+      }
+    };
 
     // Make the function globally accessible for auto-save
     window.updateViewCardMemberHiddenInput = updateViewCardMemberHiddenInput;
