@@ -30,6 +30,11 @@ Route::group(['middleware' => 'auth'], function () {
   Route::post('/changepass/update', [PageController::class, 'changepass_update'])->name('changepass.update'); // update password
   Route::post('logout', [LoginController::class, 'logout'])->name('logout');
 
+  // Test route for search API
+  Route::get('/test-search', function() {
+    return view('test-search');
+  })->name('test.search');
+
   // Special route for board archive
   Route::post('/boards/{id}/archive', [PageController::class, 'archive'])->name('boards.archive');
 
