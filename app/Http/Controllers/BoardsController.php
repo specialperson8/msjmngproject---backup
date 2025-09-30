@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Attachment;
 use Illuminate\Support\Facades\DB;
+use App\Models\Activity;
 use App\Models\Board;
 use App\Models\BoardList;
 use App\Models\Card;
@@ -334,11 +335,15 @@ class BoardsController extends Controller
                 $query->wherePivot('isactive', '1');
             },
             'comments' => function ($query) {
-                $query->orderBy('created_at', 'desc');
+                $query->with('user')
+                      ->where('isactive', '1')
+                      ->orderBy('created_at', 'desc');
             },
             'attachments',
             'activities' => function ($query) {
-                $query->orderBy('created_at', 'desc');
+                $query->with('user')
+                      ->where('isactive', '1')
+                      ->orderBy('created_at', 'desc');
             },
         ])
             ->whereHas('list.board.users', function ($query) use ($userId) {
@@ -374,7 +379,22 @@ class BoardsController extends Controller
         'user_create' => $card->user_create,
         'due_date' => $card->due_date ? $card->due_date->format('Y-m-d') : null,
         'created_at' => $card->created_at->format('Y-m-d'),
-        'comments' => $card->comments,
+        'comments' => $card->comments
+          ->where('isactive', '1')
+          ->map(function ($comment) {
+            return [
+              'id' => $comment->id,
+              'content' => $comment->content,
+              'created_at' => $comment->created_at,
+              'user_create' => $comment->user_create,
+              'user' => $comment->user ? [
+                'id' => $comment->user->id,
+                'name' => trim($comment->user->firstname . ' ' . $comment->user->lastname),
+                'email' => $comment->user->email,
+                'image' => $comment->user->image ? asset('storage/' . $comment->user->image) : asset('assets/img/team-2.jpg')
+              ] : null
+            ];
+          }),
         'attachments' => $card->attachments
           ->where('isactive', '1')
           ->map(function ($att) {
@@ -389,7 +409,30 @@ class BoardsController extends Controller
               'created_at' => $att->created_at->format('Y-m-d H:i'),
             ];
           }),
-        'activities' => $card->activities,
+        'activities' => $card->activities
+          ->where('isactive', '1')
+          ->map(function ($activity) {
+            // Parse details if it's a JSON string
+            $details = $activity->details ?? $activity->data ?? '{}';
+            if (is_string($details)) {
+              $details = json_decode($details, true) ?? [];
+            }
+            
+            return [
+              'id' => $activity->id,
+              'action' => $activity->action,
+              'description' => $activity->description,
+              'details' => $details,
+              'created_at' => $activity->created_at,
+              'user_create' => $activity->user_create,
+              'user' => $activity->user ? [
+                'id' => $activity->user->id,
+                'name' => trim($activity->user->firstname . ' ' . $activity->user->lastname),
+                'email' => $activity->user->email,
+                'image' => $activity->user->image ? asset('storage/' . $activity->user->image) : asset('assets/img/team-2.jpg')
+              ] : null
+            ];
+          }),
         'members' => $card->users->map(function ($user) {
           return [
             'id' => $user->id,
@@ -722,6 +765,8 @@ class BoardsController extends Controller
                 }
             }
 
+            // Note: Removed createCardActivity call to avoid duplication since NotificationsController already logs to activities table
+
       return response()->json([
         'success' => true,
         'message' => 'Card created successfully',
@@ -997,6 +1042,8 @@ class BoardsController extends Controller
             );
             Log::info('Card update notification result: '.($updateNotificationResult ? "Success (ID: {$updateNotificationResult->id})" : 'Failed'));
 
+            // Note: Removed createCardActivity call to avoid duplication since NotificationsController already logs to activities table
+
             return response()->json([
                 'success' => true,
                 'message' => 'Card updated successfully',
@@ -1078,6 +1125,8 @@ class BoardsController extends Controller
         'user_create' => $currentUsername,
         'user_update' => $currentUsername,
       ]);
+
+      // Note: Removed createCardActivity call to avoid duplication since NotificationsController already logs to activities table
 
       // Return full URL path for frontend
       return response()->json([
@@ -1189,6 +1238,8 @@ class BoardsController extends Controller
                     $card->id
                 );
             }
+
+            // Note: Removed createCardActivity call to avoid duplication since NotificationsController already logs to activities table
         }
 
         return response()->json([
@@ -1583,6 +1634,7 @@ class BoardsController extends Controller
           'user' => [
             'id' => $comment->user ? $comment->user->id : $userId,
             'name' => $comment->user ? ($comment->user->firstname . ' ' . $comment->user->lastname) : $currentUsername,
+            'image' => $comment->user && $comment->user->image ? asset('storage/' . $comment->user->image) : asset('assets/img/team-2.jpg')
           ],
           'user_create' => $currentUsername,
           'created_at' => $comment->created_at->format('Y-m-d H:i:s')
@@ -1704,6 +1756,75 @@ class BoardsController extends Controller
                 'success' => false,
                 'message' => 'Error deleting card: '.$e->getMessage(),
             ], 500);
+        }
+    }
+
+    /**
+     * Create activity record for card actions
+     */
+    private function createCardActivity($cardId, $action, $details = [], $username = null)
+    {
+        try {
+            if (!$username) {
+                $username = session('username');
+            }
+
+            // Get card info for activity
+            $card = Card::with('list')->find($cardId);
+            if (!$card) {
+                return;
+            }
+
+            Activity::create([
+                'user_id' => $details['user_id'] ?? null,
+                'board_id' => $card->list->board_id,
+                'card_id' => $cardId,
+                'action' => $action,
+                'description' => $this->generateActivityDescription($action, $details, $username, $card),
+                'details' => json_encode($details),
+                'isactive' => '1',
+                'user_create' => $username,
+                'user_update' => $username,
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Failed to create card activity: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Generate activity description based on action
+     */
+    private function generateActivityDescription($action, $details, $username, $card)
+    {
+        switch ($action) {
+            case 'card_created':
+                $listName = $details['list_name'] ?? ($card->list ? $card->list->title : 'list');
+                return "{$username} added this card to {$listName}";
+                
+            case 'card_updated':
+                $field = $details['field'] ?? '';
+                switch ($field) {
+                    case 'title':
+                        return "{$username} changed the title";
+                    case 'description':
+                        return "{$username} updated the description";
+                    case 'due_date':
+                        return "{$username} changed the due date";
+                    case 'members':
+                        return "{$username} updated team members";
+                    case 'attachments':
+                        return "{$username} updated attachments";
+                    default:
+                        return "{$username} updated the card";
+                }
+                
+            case 'card_moved':
+                $fromList = $details['from_list'] ?? 'list';
+                $toList = $details['to_list'] ?? 'list';
+                return "{$username} moved this card from {$fromList} to {$toList}";
+                
+            default:
+                return "{$username} {$action}";
         }
     }
 }
