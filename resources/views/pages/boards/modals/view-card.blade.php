@@ -1676,10 +1676,12 @@
 
       // Split attachments into files and links
       const fileAttachments = viewCardAttachments.filter(att =>
-        (att.type && att.type !== 'link' && att.path)
+        (att.file) ||
+        (att.type && att.type !== 'link' && att.path) // server file
       );
       const linkAttachments = viewCardAttachments.filter(att =>
-        (att.type === 'link' && att.path)
+        (att.link) ||
+        (att.type === 'link' && att.path) // server link
       );
 
       let html = '';
@@ -2603,7 +2605,7 @@
 
     createContainer() {
       if (this.container) return;
-
+      
       this.container = document.createElement('div');
       this.container.id = 'notification-container';
       this.container.style.cssText = `
@@ -2641,7 +2643,7 @@
     createNotification(message, type) {
       const notification = document.createElement('div');
       notification.className = `notification notification-${type}`;
-
+      
       const colors = {
         success: '#d4edda',
         error: '#f8d7da',
@@ -2702,7 +2704,7 @@
         align-items: center;
         justify-content: center;
       `;
-
+      
       closeBtn.onclick = () => this.remove(notification);
       notification.appendChild(closeBtn);
 
@@ -2711,10 +2713,10 @@
 
     remove(notification) {
       if (!notification || !notification.parentNode) return;
-
+      
       notification.style.transform = 'translateX(100%)';
       notification.style.opacity = '0';
-
+      
       setTimeout(() => {
         if (notification.parentNode) {
           notification.parentNode.removeChild(notification);
@@ -2877,22 +2879,22 @@
 
     // Fetch comments from server
     fetch(`/boards/comments?card_id=${cardId}`, {
-        headers: {
-          'X-Requested-With': 'XMLHttpRequest'
-        }
-      })
-      .then(response => response.json())
-      .then(data => {
-        if (data.success && data.comments) {
-          displayComments(data.comments);
-        } else {
-          commentsFeed.innerHTML = '<div class="text-center py-3"><small class="text-muted">No comments yet</small></div>';
-        }
-      })
-      .catch(error => {
-        console.error('Error loading comments:', error);
-        commentsFeed.innerHTML = '<div class="text-center py-3"><small class="text-muted text-danger">Failed to load comments</small></div>';
-      });
+      headers: {
+        'X-Requested-With': 'XMLHttpRequest'
+      }
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.success && data.comments) {
+        displayComments(data.comments);
+      } else {
+        commentsFeed.innerHTML = '<div class="text-center py-3"><small class="text-muted">No comments yet</small></div>';
+      }
+    })
+    .catch(error => {
+      console.error('Error loading comments:', error);
+      commentsFeed.innerHTML = '<div class="text-center py-3"><small class="text-muted text-danger">Failed to load comments</small></div>';
+    });
   }
 
   // Function to display comments in the UI
@@ -2906,11 +2908,11 @@
     }
 
     commentsFeed.innerHTML = '';
-
+    
     comments.forEach(comment => {
       const commentElement = document.createElement('div');
       commentElement.className = 'comment-item mb-3';
-
+      
       // Format date
       const createdAt = new Date(comment.created_at);
       const timeStr = createdAt.toLocaleDateString('en-GB', {
@@ -3057,7 +3059,7 @@
     const commentInput = document.querySelector('.view-card-comments-section input[placeholder="Write a comment..."]');
     const commentsFeed = document.querySelector('.comments-feed');
     const addCommentBtn = document.getElementById('addCommentBtn');
-
+    
     if (!commentInput || !commentsFeed) return;
 
     // Add event listener for Enter key and button click
@@ -3102,64 +3104,59 @@
         addCommentBtn.disabled = true;
         addCommentBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
       }
-
+      
       // Add visual feedback
       commentInput.style.opacity = '0.6';
 
       // Send comment to server
       fetch('/boards/comments', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-          },
-          body: JSON.stringify({
-            card_id: currentCardId,
-            comment_content: content
-          })
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+        },
+        body: JSON.stringify({
+          card_id: currentCardId,
+          comment_content: content
         })
-        .then(response => response.json())
-        .then(data => {
-          if (data.success) {
-            notificationManager.success('Comment added successfully');
-
-            // Add comment to UI
-            addCommentToUI(data.comment);
-
-            // Clear input
-            commentInput.value = '';
-          } else {
-            notificationManager.error('Error adding comment: ' + (data.message || 'Unknown error'));
-          }
-        })
-        .catch(error => {
-          console.error('Error adding comment:', error);
-          notificationManager.error('Failed to add comment. Please try again.');
-        })
-        .finally(() => {
-          // Reset input state
-          const addCommentBtn = document.getElementById('addCommentBtn');
-          commentInput.disabled = false;
-          commentInput.placeholder = 'Write a comment...';
-          commentInput.style.opacity = '1';
-          if (addCommentBtn) {
-            addCommentBtn.disabled = false;
-            addCommentBtn.innerHTML = '<i class="fas fa-paper-plane"></i>';
-          }
-        });
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          notificationManager.success('Comment added successfully');
+          
+          // Add comment to UI
+          addCommentToUI(data.comment);
+          
+          // Clear input
+          commentInput.value = '';
+        } else {
+          notificationManager.error('Error adding comment: ' + (data.message || 'Unknown error'));
+        }
+      })
+      .catch(error => {
+        console.error('Error adding comment:', error);
+        notificationManager.error('Failed to add comment. Please try again.');
+      })
+      .finally(() => {
+        // Reset input state
+        const addCommentBtn = document.getElementById('addCommentBtn');
+        commentInput.disabled = false;
+        commentInput.placeholder = 'Write a comment...';
+        commentInput.style.opacity = '1';
+        if (addCommentBtn) {
+          addCommentBtn.disabled = false;
+          addCommentBtn.innerHTML = '<i class="fas fa-paper-plane"></i>';
+        }
+      });
     }
 
     function addCommentToUI(comment) {
       if (!comment || !commentsFeed) return;
 
       const commentElement = document.createElement('div');
-<<<<<<< HEAD
       commentElement.className = 'comment-item new-comment mb-3';
       
-=======
-      commentElement.className = 'comment-item mb-3';
-
->>>>>>> 945289ad806949849b7a72e51647147c7d629533
       // Format date
       const now = new Date();
       const timeStr = now.toLocaleString('en-US', {
@@ -3211,10 +3208,7 @@
       }, 2000);
 
       // Scroll to new comment
-      commentElement.scrollIntoView({
-        behavior: 'smooth',
-        block: 'nearest'
-      });
+      commentElement.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
     // Make addComment function globally accessible
