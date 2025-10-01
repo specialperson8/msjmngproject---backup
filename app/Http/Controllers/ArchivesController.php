@@ -27,6 +27,7 @@ class ArchivesController extends Controller
             ->orderBy('updated_at', 'desc')
             ->get();
 
+                $data["current_user_id"]=$userId;
         return view($data['url'], $data);
     }
 
@@ -98,6 +99,7 @@ class ArchivesController extends Controller
         if (request()->ajax() && request()->has('card_id')) {
             return $this->getCard(request());
         }
+        $data["current_user_id"]=$userId;
 
         return view($data['url'], $data);
     }
