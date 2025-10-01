@@ -1,9 +1,9 @@
 @extends('layouts.app', ['class' => 'g-sidenav-show bg-gray-100'])
 
 @section('content')
-@include('layouts.navbars.auth.topnav', ['title' => ''])
-@include('components.search')
-@include('components.kanban-alert')
+  @include('layouts.navbars.auth.topnav', ['title' => ''])
+  @include('components.search')
+  @include('components.kanban-alert')
   <div class="container-fluid py-4">
 
     {{-- FIXME: Implementasi masih salah. Kayake perlu ganti database --}}
@@ -153,7 +153,7 @@
         <div class="modal-body">
           <form id="createBoardForm">
             <div class="mb-4">
-              <label class="fw-bold mb-2">Board Title</label>
+              <label class="fw-bold mb-2">Board Title <span class="text-danger">*</span></label>
               <input type="text" id="boardTitle" name="title" class="form-control" placeholder="Enter board title here..." required>
             </div>
             <div class="mb-4">
@@ -890,6 +890,8 @@
           createBoardSubmit.disabled = true;
           createBoardSubmit.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Creating...';
 
+          clearBoardValidationErrors();
+
           // Submit via AJAX
           fetch('{{ url('boards') }}', {
               method: 'POST',
@@ -916,7 +918,12 @@
                 // Show success message
                 showAlert('success', `Board "${data.board.title}" has been created successfully!`);
               } else {
-                alert('Error creating board: ' + data.message);
+                // Handle validation errors
+                if (data.errors) {
+                  displayBoardValidationErrors(data.errors);
+                } else {
+                  showAlert('danger', data.message || 'Failed to create board');
+                }
               }
             })
             .catch(error => {
@@ -930,6 +937,51 @@
             });
         });
       }
+
+      // Display validation errors
+      function displayBoardValidationErrors(errors) {
+        if (errors.title) {
+          showBoardFieldError('boardTitle', errors.title[0]);
+        }
+        if (errors.background) {
+          showAlert('danger', errors.background[0]);
+        }
+      }
+
+      // Show error for specific field
+      function showBoardFieldError(inputId, message) {
+        const input = document.getElementById(inputId);
+        if (!input) return;
+
+        input.classList.add('is-invalid');
+
+        // Remove existing error
+        const existingError = input.parentElement.querySelector('.invalid-feedback');
+        if (existingError) existingError.remove();
+
+        // Add error message
+        const errorDiv = document.createElement('div');
+        errorDiv.className = 'invalid-feedback d-block';
+        errorDiv.textContent = message;
+        input.parentElement.appendChild(errorDiv);
+      }
+
+      // Clear validation errors
+      function clearBoardValidationErrors() {
+        document.querySelectorAll('.is-invalid').forEach(el => {
+          el.classList.remove('is-invalid');
+        });
+        document.querySelectorAll('.invalid-feedback').forEach(el => {
+          el.remove();
+        });
+      }
+
+      // Clear error when user types
+      document.getElementById('boardTitle')?.addEventListener('input', function() {
+        this.classList.remove('is-invalid');
+        const errorMsg = this.parentElement.querySelector('.invalid-feedback');
+        if (errorMsg) errorMsg.remove();
+      });
 
       // Add new board to page function
       function addNewBoardToPage(board) {

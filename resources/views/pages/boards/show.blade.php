@@ -253,10 +253,10 @@
                               }
                           }
 
-                          $canDragCard = $current_user_role === 'admin';
+                          $isAdmin = $current_user_role === 'admin';
                         @endphp
 
-                        <div class="task-card {{ !$canDragCard ? 'no-drag' : '' }}"
+                        <div class="task-card {{ !$isAdmin ? 'no-drag' : '' }}"
                              data-task-id="{{ $card->id }}"
                              data-list-id="{{ $list->id }}">
                           <div class="task-card-border task-card-border-{{ $borderColor }}">
@@ -290,27 +290,29 @@
                                 @endif
                               </div>
                             </div>
-                            <div class="card-action-dropdown dropdown dropstart"
-                                 style="position: absolute; top: 10px; right: 10px;">
-                              <button class="card-edit-btn btn btn-link p-0 m-0"
-                                      type="button"
-                                      id="cardActionDropdownBtn-{{ $card->id }}"
-                                      data-bs-toggle="dropdown" aria-expanded="false"
-                                      title="Edit">
-                                <i class="fas fa-edit"></i>
-                              </button>
-                              <ul class="dropdown-menu"
-                                  aria-labelledby="cardActionDropdownBtn-{{ $card->id }}"
-                                  style="min-width: 160px;">
-                                <li>
-                                  <a class="dropdown-item text-danger" href="#"
-                                     onclick="archiveCard({{ $card->id }}); event.stopPropagation();">
-                                    <i class="fas fa-archive me-2"></i>Archive Card
-                                  </a>
-                                </li>
-                                {{-- Tambahkan opsi lain jika perlu --}}
-                              </ul>
-                            </div>
+                            @if ($isAdmin)
+                              <div class="card-action-dropdown dropdown dropstart"
+                                   style="position: absolute; top: 10px; right: 10px;">
+                                <button class="card-edit-btn btn btn-link p-0 m-0"
+                                        type="button"
+                                        id="cardActionDropdownBtn-{{ $card->id }}"
+                                        data-bs-toggle="dropdown" aria-expanded="false"
+                                        title="Edit">
+                                  <i class="fas fa-edit"></i>
+                                </button>
+                                <ul class="dropdown-menu"
+                                    aria-labelledby="cardActionDropdownBtn-{{ $card->id }}"
+                                    style="min-width: 160px;">
+                                  <li>
+                                    <a class="dropdown-item text-danger" href="#"
+                                       onclick="archiveCard({{ $card->id }}); event.stopPropagation();">
+                                      <i class="fas fa-archive me-2"></i>Archive Card
+                                    </a>
+                                  </li>
+                                  {-- Tambahkan opsi lain jika perlu --}}
+                                </ul>
+                              </div>
+                            @endif
                           </div>
                         </div>
                       @endforeach
@@ -2193,20 +2195,20 @@
                 </button>
                 <ul class="dropdown-menu" style="width: 320px;">
                   ${isOwner ? `
-                                                                    <li>
-                                                                      <span class="dropdown-item px-3 py-2 text-muted">Owner</span>
-                                                                    </li>
-                                                                  ` : `
-                                                                    <li>
-                                                                      <a class="dropdown-item px-3 py-2 set-role-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Admin">Admin</a>
-                                                                    </li>
-                                                                    <li>
-                                                                      <a class="dropdown-item px-3 py-2 set-role-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Member">Member</a>
-                                                                    </li>
-                                                                    <li>
-                                                                      <a class="dropdown-item px-3 py-2 text-danger remove-board-member-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}">Remove from this board</a>
-                                                                    </li>
-                                                                  `}
+                                                                        <li>
+                                                                          <span class="dropdown-item px-3 py-2 text-muted">Owner</span>
+                                                                        </li>
+                                                                      ` : `
+                                                                        <li>
+                                                                          <a class="dropdown-item px-3 py-2 set-role-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Admin">Admin</a>
+                                                                        </li>
+                                                                        <li>
+                                                                          <a class="dropdown-item px-3 py-2 set-role-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Member">Member</a>
+                                                                        </li>
+                                                                        <li>
+                                                                          <a class="dropdown-item px-3 py-2 text-danger remove-board-member-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}">Remove from this board</a>
+                                                                        </li>
+                                                                      `}
                 </ul>
               </div>
             </div>
