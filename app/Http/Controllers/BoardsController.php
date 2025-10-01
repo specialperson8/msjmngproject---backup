@@ -619,11 +619,19 @@ class BoardsController extends Controller
     $userId = $user->id;
 
     // Validate input
-    $request->validate([
-      'title' => 'required|string|max:150',
-      'background' => 'required|string',
-      'member_ids' => 'nullable|string',
-    ]);
+    try {
+      $request->validate([
+        'title' => 'required|string|max:150',
+        'background' => 'required|string',
+        'member_ids' => 'nullable|string',
+      ]);
+    } catch (\Illuminate\Validation\ValidationException $e) {
+      return response()->json([
+        'success' => false,
+        'message' => 'Validation failed',
+        'errors' => $e->errors()
+      ], 422);
+    }
 
     try {
       // Create the new board
@@ -711,15 +719,30 @@ class BoardsController extends Controller
     $userId = $user->id;
 
     // Validate input
-    $request->validate([
-      'list_id' => 'required|integer|exists:lists,id',
-      'title' => 'required|string|max:150',
-      'description' => 'nullable|string',
-      'due_date' => 'nullable|date',
-      'member_ids' => 'nullable|string',
-      'attachments.*' => 'file|max:10240', // 10MB max per file
-      'attachment_links.*' => 'nullable|max:500',
-    ]);
+    try {
+      $request->validate([
+        'list_id' => 'required|integer|exists:lists,id',
+        'title' => 'required|string|max:150',
+        'description' => [
+          'required',
+          function ($attribute, $value, $fail) {
+            if (empty(trim(strip_tags($value)))) {
+              $fail('The description field is required.');
+            }
+          }
+        ],
+        'due_date' => 'required|date',
+        'member_ids' => 'nullable|string',
+        'attachments.*' => 'file|max:10240',
+        'attachment_links.*' => 'nullable|max:500',
+      ]);
+    } catch (\Illuminate\Validation\ValidationException $e) {
+      return response()->json([
+        'success' => false,
+        'message' => 'Validation failed',
+        'errors' => $e->errors()
+      ], 422);
+    }
 
     try {
       $listId = $request->get('list_id');
@@ -1375,6 +1398,22 @@ class BoardsController extends Controller
         ->where('board_user.isactive', '1');
     })->findOrFail($cardId);
 
+    // Check if user is admin or card creator
+    $userRole = DB::table('board_user')
+      ->where('board_id', $card->list->board_id)
+      ->where('user_id', $userId)
+      ->where('isactive', '1')
+      ->value('role_in_board');
+
+    $isAdmin = strtolower($userRole) === 'admin';
+
+    if (!$isAdmin) {
+      return response()->json([
+        'success' => false,
+        'message' => 'Only admins can move cards'
+      ], 403);
+    }
+
     // Verify the target list exists and user has access to it
     $targetList = BoardList::whereHas('board.users', function ($query) use ($userId) {
       $query->where('user_id', $userId)
@@ -1879,6 +1918,22 @@ class BoardsController extends Controller
         $query->where('user_id', $userId)
           ->where('board_user.isactive', '1');
       })->findOrFail($cardId);
+
+      // Check if user is admin or card creator
+      $userRole = DB::table('board_user')
+        ->where('board_id', $card->list->board_id)
+        ->where('user_id', $userId)
+        ->where('isactive', '1')
+        ->value('role_in_board');
+
+      $isAdmin = strtolower($userRole) === 'admin';
+
+      if (!$isAdmin) {
+        return response()->json([
+          'success' => false,
+          'message' => 'Only admins can archive cards'
+        ], 403);
+      }
 
       // Store card title for notification
       $cardTitle = $card->title;
