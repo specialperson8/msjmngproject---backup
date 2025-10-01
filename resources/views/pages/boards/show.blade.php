@@ -31,7 +31,7 @@
                       <div class="d-flex mb-3">
                         <input type="text" class="form-control" id="archiveSearchCard"
                                placeholder="Search archived cards..">
-                        <button type="button" class="btn btn-primary btn-sm ms-2 px-3 py-2"
+                        <button type="button" class="btn btn-primary btn-sm ms-2 mt-3 px-3 py-2 flex-shrink-0"
                                 onclick="switchToLists()">Switch to lists</button>
                       </div>
                       @forelse($archived_cards as $card)
@@ -62,7 +62,7 @@
                     <div class="dropdown-content p-3 pb-0 archive-lists-menu d-none">
                       <div class="d-flex mb-3">
                         <input type="text" class="form-control" id="archiveSearchList"
-                               placeholder="Search archive..">
+                               placeholder="Search archived lists..">
                         <button type="button"
                                 class="btn btn-primary btn-sm ms-2 mt-3 px-3 py-2 flex-shrink-0"
                                 onclick="switchToCards()">Switch to cards</button>
