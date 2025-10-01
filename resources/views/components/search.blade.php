@@ -23,41 +23,41 @@
 </div>
 
 <style>
-    .input-group {
-    border-radius: 12px;
-    overflow: hidden;
-    border: 2px solid #fff; /* Default: putih */
-    background: #fff;
-    transition: border-color 0.2s;
-}
+    .search-container .input-group {
+        border-radius: 12px;
+        overflow: hidden;
+        border: 2px solid #fff;
+        background: #fff;
+        transition: border-color 0.2s;
+    }
 
-.input-group:focus-within {
-    border-color: #009688; /* Saat input fokus: hijau */
-}
+    .search-container .input-group:focus-within {
+        border-color: #009688;
+    }
 
-.input-group-text:first-child {
-    border-top-left-radius: 12px !important;
-    border-bottom-left-radius: 12px !important;
-}
+    .search-container .input-group-text:first-child {
+        border-top-left-radius: 12px !important;
+        border-bottom-left-radius: 12px !important;
+    }
 
-.input-group-text:last-child,
-.input-group > .form-control:last-child {
-    border-top-right-radius: 12px !important;
-    border-bottom-right-radius: 12px !important;
-}
+    .search-container .input-group-text:last-child,
+    .search-container .input-group>.form-control:last-child {
+        border-top-right-radius: 12px !important;
+        border-bottom-right-radius: 12px !important;
+    }
 
-.input-group-text,
-.form-control {
-    border: none !important;
-    box-shadow: none !important;
-    background: #fff !important;
-}
+    .search-container .input-group-text,
+    .search-container .form-control {
+        border: none !important;
+        box-shadow: none !important;
+        background: #fff !important;
+    }
 
-.form-control {
-    border-radius: 0 !important;
-}
+    .search-container .form-control {
+        border-radius: 0 !important;
+    }
 
-    .form-control:focus {
+    .search-container .form-control:focus {
         box-shadow: none !important;
     }
 
