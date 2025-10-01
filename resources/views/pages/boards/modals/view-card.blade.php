@@ -1362,7 +1362,6 @@
 </style>
 
 <script>
-  // Global variable to store current card ID and data
   let currentCardId = null;
   let currentCardData = null;
 
@@ -1418,6 +1417,65 @@
             // Store card data globally
             currentCardData = card;
             window.currentCardData = card;
+
+            window.currentCardCanEdit = card.can_edit;
+
+            // Show/hide edit controls based on permissions
+            const addMemberBtn = document.getElementById('viewCardMembersDropdownBtn');
+            if (addMemberBtn) {
+              addMemberBtn.style.display = card.can_edit ? 'inline-block' : 'none';
+            }
+
+            const addAttachmentBtn = document.getElementById('viewCardAttachmentsDropdownBtn');
+            if (addAttachmentBtn) {
+              addAttachmentBtn.style.display = card.can_edit ? 'inline-block' : 'none';
+            }
+
+            const titleInput = document.getElementById('cardTitle');
+            if (titleInput) {
+              titleInput.readOnly = !card.can_edit;
+              if (!card.can_edit) {
+                titleInput.style.cursor = 'default';
+              } else {
+                titleInput.style.cursor = 'text';
+              }
+            }
+
+            // FIXME: fix supaya compatible dengan summernote
+            const descriptionTextarea = document.getElementById('cardDescription');
+            if (descriptionTextarea) {
+              descriptionTextarea.readOnly = !card.can_edit;
+              if (!card.can_edit) {
+                descriptionTextarea.style.cursor = 'default';
+                descriptionTextarea.style.backgroundColor = '#f8f9fa';
+              } else {
+                descriptionTextarea.style.cursor = 'text';
+                descriptionTextarea.style.backgroundColor = '';
+              }
+            }
+
+            const dueDateInput = document.getElementById('cardDueDate');
+            if (dueDateInput) {
+              dueDateInput.readOnly = !card.can_edit;
+              if (!card.can_edit) {
+                dueDateInput.style.cursor = 'default';
+                dueDateInput.style.backgroundColor = '#f8f9fa';
+              } else {
+                dueDateInput.style.cursor = 'text';
+                dueDateInput.style.backgroundColor = '';
+              }
+            }
+
+            const reminderDropdown = document.getElementById('reminderDropdown');
+            if (reminderDropdown) {
+              if (!card.can_edit) {
+                reminderDropdown.disabled = true;
+                reminderDropdown.style.cursor = 'not-allowed';
+              } else {
+                reminderDropdown.disabled = false;
+                reminderDropdown.style.cursor = 'pointer';
+              }
+            }
 
             // Populate modal with card data
             document.getElementById('cardUser').textContent = card.user_create;
@@ -2182,6 +2240,7 @@
     }
   });
 
+  // TODO: implementasi reminder
   function setReminder(reminderText) {
     // Update the dropdown button text
     const dropdownButton = document.getElementById('reminderDropdown');
@@ -2189,25 +2248,6 @@
 
     // You can add additional logic here to save the reminder preference
     console.log('Reminder set to:', reminderText);
-  }
-
-  // Loading state management functions
-  function showCardModalLoading() {
-    const modalDialog = document.getElementById('viewCardModalDialog');
-    const loadingOverlay = document.getElementById('cardModalLoading');
-    const modalContent = document.getElementById('cardModalContent');
-
-    // Add loading class to make modal smaller
-    modalDialog.classList.add('modal-loading');
-    modalDialog.classList.remove('modal-loaded');
-
-    // Show loading overlay
-    loadingOverlay.classList.remove('d-none');
-
-    // Dim the content
-    if (modalContent) {
-      modalContent.classList.add('content-loading');
-    }
   }
 
   function hideCardModalLoading() {
@@ -2226,20 +2266,6 @@
     if (modalContent) {
       modalContent.classList.remove('content-loading');
     }
-  }
-
-  // Example usage - you can call these functions when loading card data
-  function loadCardData(cardId) {
-    showCardModalLoading();
-
-    // Simulate API call or actual data loading
-    setTimeout(() => {
-      // Your actual data loading logic here
-      console.log('Loading card data for ID:', cardId);
-
-      // Hide loading when done
-      hideCardModalLoading();
-    }, 2000); // Remove this setTimeout in actual implementation
   }
 
   // Reset modal state when closed
@@ -3362,17 +3388,17 @@
   // Initialize mention system
   function initializeMentionSystem() {
     console.log('Starting mention system initialization...');
-    
+
     const commentInput = document.getElementById('comment-input');
     const mentionDropdown = document.getElementById('mention-dropdown');
     const mentionList = document.getElementById('mention-list');
-    
+
     console.log('Elements found:', {
       commentInput: !!commentInput,
       mentionDropdown: !!mentionDropdown,
       mentionList: !!mentionList
     });
-    
+
     if (!commentInput || !mentionDropdown || !mentionList) {
       console.error('Mention system elements not found:', {
         commentInput: !!commentInput,
@@ -3400,15 +3426,15 @@
       console.log('Input event triggered, value:', this.value);
       const text = this.value;
       const cursorPos = this.selectionStart;
-      
+
       // Find @ symbol before cursor
       let mentionStart = text.lastIndexOf('@', cursorPos - 1);
       console.log('Mention start position:', mentionStart, 'cursor pos:', cursorPos);
-      
+
       if (mentionStart !== -1 && (mentionStart === 0 || /\s/.test(text[mentionStart - 1]))) {
         const mentionText = text.substring(mentionStart + 1, cursorPos);
         console.log('Mention text found:', mentionText);
-        
+
         // Check if we're still in mention mode (no space after @)
         if (!mentionText.includes(' ') && !mentionText.includes('\n')) {
           currentMentionQuery = mentionText;
@@ -3432,7 +3458,7 @@
         const text = this.value;
         const cursorPos = this.selectionStart;
         let mentionStart = text.lastIndexOf('@', cursorPos - 1);
-        
+
         if (mentionStart !== -1) {
           currentMentionQuery = '';
           mentionStartPos = mentionStart;
@@ -3464,19 +3490,19 @@
 
     function fetchAndShowMentionSuggestions(query) {
       console.log('fetchAndShowMentionSuggestions called with query:', query);
-      
+
       const currentCardId = getCurrentCardId();
       const currentBoardId = getCurrentBoardId();
-      
+
       console.log('Current card ID:', currentCardId, 'Board ID:', currentBoardId);
-      
+
       // Build URL with proper parameters
       const url = new URL('/boards/members', window.location.origin);
       if (query) url.searchParams.append('query', query);
       if (currentBoardId) url.searchParams.append('board_id', currentBoardId);
-      
+
       console.log('Fetching users from:', url.toString());
-      
+
       fetch(url)
         .then(response => {
           console.log('Response status:', response.status);
@@ -3489,7 +3515,7 @@
           console.log('Received data:', data);
           availableUsers = data.users || data || [];
           console.log('Available users:', availableUsers);
-          
+
           if (availableUsers.length > 0) {
             showMentionDropdown(availableUsers);
           } else {
@@ -3511,12 +3537,12 @@
       users.forEach((user, index) => {
         const userItem = document.createElement('div');
         userItem.className = 'mention-item';
-        
+
         // Create user image with fallback
         const userName = user.name || `${user.firstname || ''} ${user.lastname || ''}`.trim();
         const userImage = user.image || user.avatar || '/img/default-avatar.png';
         const username = user.username || user.email?.split('@')[0] || 'user';
-        
+
         userItem.innerHTML = `
           <div class="d-flex align-items-center p-2">
             <img src="${userImage}" class="mention-avatar me-2" alt="${userName}" onerror="this.src='/img/default-avatar.png'">
@@ -3538,7 +3564,7 @@
 
       // Better positioning logic
       positionMentionDropdown();
-      
+
       mentionDropdown.classList.remove('d-none');
       console.log('Mention dropdown shown with', users.length, 'users');
     }
@@ -3548,7 +3574,7 @@
       // Just ensure it has the right width to match the input
       const inputGroup = commentInput.parentElement;
       mentionDropdown.style.width = inputGroup.offsetWidth + 'px';
-      
+
       console.log('Dropdown width set to match input group:', inputGroup.offsetWidth);
     }
 
@@ -3561,10 +3587,10 @@
           </div>
         </div>
       `;
-      
+
       // Use same positioning function
       positionMentionDropdown();
-      
+
       mentionDropdown.classList.remove('d-none');
     }
 
@@ -3583,7 +3609,7 @@
       const username = user.username || user.email?.split('@')[0] || 'user';
       const currentText = commentInput.value;
       const cursorPos = commentInput.selectionStart;
-      
+
       // Find the end of current mention text
       let endPos = cursorPos;
       while (endPos < currentText.length && !/[\s\n]/.test(currentText[endPos])) {
@@ -3594,9 +3620,9 @@
       const beforeMention = currentText.substring(0, mentionStartPos);
       const afterMention = currentText.substring(endPos);
       const newText = beforeMention + '@' + username + ' ' + afterMention;
-      
+
       commentInput.value = newText;
-      
+
       // Set cursor position after the mention
       const newCursorPos = mentionStartPos + username.length + 2;
       commentInput.setSelectionRange(newCursorPos, newCursorPos);
@@ -3747,7 +3773,7 @@
   .modal-body {
     overflow: visible !important;
   }
-  
+
   .modal-dialog {
     overflow: visible !important;
   }

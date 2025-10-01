@@ -405,6 +405,22 @@ class BoardsController extends Controller
     $priorityColor = 'blue';
     $priorityText = 'NORMAL';
 
+    // Get current user's role in the board
+    $userRole = DB::table('board_user')
+      ->where('board_id', $card->list->board_id)
+      ->where('user_id', $userId)
+      ->where('isactive', '1')
+      ->value('role_in_board');
+
+    // Check if current user is the card creator
+    $cardCreatorUser = User::where('username', $card->user_create)->first();
+    $cardCreatorUserId = $cardCreatorUser ? $cardCreatorUser->id : null;
+    $isCardCreator = ($userId == $cardCreatorUserId);
+    $isAdmin = strtolower($userRole) === 'admin';
+
+    // Determine if user can edit card (admin or card creator)
+    $canEdit = $isAdmin || $isCardCreator;
+
     if ($card->due_date) {
       $dueDate = \Carbon\Carbon::parse($card->due_date);
       $now = \Carbon\Carbon::now();
@@ -418,10 +434,6 @@ class BoardsController extends Controller
       }
     }
 
-    // Get the card creator's user ID from username
-    $cardCreatorUser = User::where('username', $card->user_create)->first();
-    $cardCreatorUserId = $cardCreatorUser ? $cardCreatorUser->id : null;
-
     return response()->json([
       'success' => true,
       'card' => [
@@ -430,6 +442,9 @@ class BoardsController extends Controller
         'description' => $card->description,
         'user_create' => $card->user_create,
         'user_create_id' => $cardCreatorUserId,
+        'can_edit' => $canEdit,
+        'is_admin' => $isAdmin,
+        'is_creator' => $isCardCreator,
         'due_date' => $card->due_date ? $card->due_date->format('Y-m-d') : null,
         'created_at' => $card->created_at->format('Y-m-d'),
         'comments' => $card->comments
@@ -516,6 +531,21 @@ class BoardsController extends Controller
     $userId = $user->id;
     $boardId = $request->get('board_id');
     $listTitle = $request->get('list_title');
+
+    // Check if user is admin of this board
+    $userRole = DB::table('board_user')
+      ->where('board_id', $boardId)
+      ->where('user_id', $userId)
+      ->where('isactive', '1')
+      ->value('role_in_board');
+
+    // Only admins can create lists
+    if (!$userRole || strtolower($userRole) !== 'admin') {
+      return response()->json([
+        'success' => false,
+        'message' => 'Only board admins can create lists'
+      ], 403);
+    }
 
     // Validate input
     $request->validate([
@@ -778,31 +808,31 @@ class BoardsController extends Controller
           })
           ->first();
 
-          if ($memberUser) {
-            $card->users()->attach($memberId, [
-              'isactive' => '1',
-              'user_create' => $currentUsername,
-              'user_update' => $currentUsername,
-            ]);
-            
-            // Create member_added activity only if the member is not the card creator
-            if ($memberId != $userId) {
-              // Create notification for the added member - this will also create the activity
-              NotificationsController::createNotification(
-                $memberId,
-                'member_added',
-                $memberUser->firstname . ' ' . $memberUser->lastname . ' has been added as a member on this card',
-                $list->board_id,
-                $card->id,
-                [
-                  'member_id' => $memberId,
-                  'member_name' => $memberUser->firstname . ' ' . $memberUser->lastname,
-                  'added_by' => $currentUsername
-                ]
-              );
-            }
+        if ($memberUser) {
+          $card->users()->attach($memberId, [
+            'isactive' => '1',
+            'user_create' => $currentUsername,
+            'user_update' => $currentUsername,
+          ]);
+
+          // Create member_added activity only if the member is not the card creator
+          if ($memberId != $userId) {
+            // Create notification for the added member - this will also create the activity
+            NotificationsController::createNotification(
+              $memberId,
+              'member_added',
+              $memberUser->firstname . ' ' . $memberUser->lastname . ' has been added as a member on this card',
+              $list->board_id,
+              $card->id,
+              [
+                'member_id' => $memberId,
+                'member_name' => $memberUser->firstname . ' ' . $memberUser->lastname,
+                'added_by' => $currentUsername
+              ]
+            );
           }
         }
+      }
 
       // Create notification for card creation
       $cardNotificationResult = NotificationsController::createNotification(
@@ -847,8 +877,7 @@ class BoardsController extends Controller
           'attachments_count' => $card->attachments()->where('isactive', '1')->count(),
         ]
       ]);
-    }
-    catch (\Exception $e) {
+    } catch (\Exception $e) {
       return response()->json([
         'success' => false,
         'message' => 'Error creating card: ' . $e->getMessage(),
@@ -880,6 +909,21 @@ class BoardsController extends Controller
       $query->where('user_id', $userId)
         ->where('board_user.isactive', '1');
     })->findOrFail($boardId);
+
+    // Check if user is admin of this board
+    $userRole = DB::table('board_user')
+      ->where('board_id', $boardId)
+      ->where('user_id', $userId)
+      ->where('isactive', '1')
+      ->value('role_in_board');
+
+    // Only admins can update board title
+    if (!$userRole || strtolower($userRole) !== 'admin') {
+      return response()->json([
+        'success' => false,
+        'message' => 'Only board admins can edit board title'
+      ], 403);
+    }
 
     // Update the board title
     $board->update([
@@ -920,6 +964,21 @@ class BoardsController extends Controller
       $query->where('user_id', $userId)
         ->where('board_user.isactive', '1');
     })->findOrFail($listId);
+
+    // Check if user is admin of this board
+    $userRole = DB::table('board_user')
+      ->where('board_id', $list->board_id)
+      ->where('user_id', $userId)
+      ->where('isactive', '1')
+      ->value('role_in_board');
+
+    // Only admins can update list titles
+    if (!$userRole || strtolower($userRole) !== 'admin') {
+      return response()->json([
+        'success' => false,
+        'message' => 'Only board admins can edit list titles'
+      ], 403);
+    }
 
     // Update the list title
     $list->update([
@@ -992,7 +1051,7 @@ class BoardsController extends Controller
           // Handle member assignment
           // Get current members before detaching
           $currentMembers = $card->users()->pluck('users.id')->toArray();
-          
+
           $card->users()->detach(); // Remove all existing members
 
           if (! empty($value)) {
@@ -1019,7 +1078,7 @@ class BoardsController extends Controller
                   'user_update' => $currentUsername,
                 ]);
                 $newMemberIds[] = $memberId;
-                
+
                 // Create activity for newly added members
                 if (!in_array($memberId, $currentMembers)) {
                   // This is a new member being added
@@ -1039,7 +1098,7 @@ class BoardsController extends Controller
                 }
               }
             }
-            
+
             // Create activity for removed members
             foreach ($currentMembers as $oldMemberId) {
               if (!in_array($oldMemberId, $newMemberIds)) {
@@ -1406,6 +1465,21 @@ class BoardsController extends Controller
       $query->where('user_id', $userId)
         ->where('board_user.isactive', '1');
     })->findOrFail($newBoardId);
+
+    // Check if user is admin of this board
+    $userRole = DB::table('board_user')
+      ->where('board_id', $newBoardId)
+      ->where('user_id', $userId)
+      ->where('isactive', '1')
+      ->value('role_in_board');
+
+    // Only admins can move lists
+    if (!$userRole || strtolower($userRole) !== 'admin') {
+      return response()->json([
+        'success' => false,
+        'message' => 'Only board admins can move lists'
+      ], 403);
+    }
 
     $oldBoardId = $list->board_id;
     $oldBoard = $list->board;
@@ -2071,20 +2145,20 @@ class BoardsController extends Controller
     try {
       $query = $request->get('query', '');
       $boardId = $request->get('board_id');
-      
+
       // Get current user using session (consistent with other methods)
       $currentUsername = session('username');
       if (!$currentUsername) {
         Log::info('No username in session for mention');
         return response()->json([]);
       }
-      
+
       $user = User::find($currentUsername);
       if (!$user) {
         Log::info('User not found for mention: ' . $currentUsername);
         return response()->json([]);
       }
-      
+
       $userId = $user->id;
       Log::info("Getting members for mention - User: $userId, Query: '$query', Board: $boardId");
 
@@ -2100,7 +2174,7 @@ class BoardsController extends Controller
 
       // Filter by search query
       if ($query) {
-        $membersQuery->where(function($q) use ($query) {
+        $membersQuery->where(function ($q) use ($query) {
           $q->where('firstname', 'like', '%' . $query . '%')
             ->orWhere('lastname', 'like', '%' . $query . '%')
             ->orWhere('username', 'like', '%' . $query . '%')
@@ -2117,7 +2191,7 @@ class BoardsController extends Controller
       Log::info("Found " . $members->count() . " members for mention");
 
       // Format response
-      $formattedMembers = $members->map(function($user) {
+      $formattedMembers = $members->map(function ($user) {
         return [
           'id' => $user->id,
           'name' => trim($user->firstname . ' ' . $user->lastname),
@@ -2128,10 +2202,11 @@ class BoardsController extends Controller
       });
 
       return response()->json($formattedMembers);
+
       Log::info("Found " . $members->count() . " members for mention");
 
       // Format response
-      $formattedMembers = $members->map(function($user) {
+      $formattedMembers = $members->map(function ($user) {
         return [
           'id' => $user->id,
           'name' => trim($user->firstname . ' ' . $user->lastname),

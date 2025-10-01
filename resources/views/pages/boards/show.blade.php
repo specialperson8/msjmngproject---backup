@@ -10,7 +10,7 @@
         <div class="board rounded-lg border-0">
           <div class="board-header px-4 py-3 border-0">
             <div class="d-flex justify-content-between align-items-center">
-              <h6 class="board-title-display">{{ $board->title }}</h6>
+              <h6 class="board-title-display {{ $current_user_role !== 'admin' ? 'non-draggable' : '' }}">{{ $board->title }}</h6>
               <input type="text" class="d-none board-title-input" value="{{ $board->title }}"
                      data-board-id="{{ $board->id }}" onblur="updateBoardTitle(this)"
                      onkeydown="handleBoardTitleKeydown(event, this)">
@@ -205,31 +205,34 @@
                 <div class="kanban-column" data-list-id="{{ $list->id }}"
                      data-board-id="{{ $board->id }}">
                   <div class="column-container">
-                    <div class="column-header">
+                    <div class="column-header {{ $current_user_role !== 'admin' ? 'non-draggable' : '' }}">
                       <p class="column-title-display">{{ $list->title }}</p>
                       <input type="text" class="d-none column-title-input column-title-edit"
                              value="{{ $list->title }}" data-list-id="{{ $list->id }}"
                              onblur="updateListTitle(this)"
                              onkeydown="handleListTitleKeydown(event, this)">
-                      <div class="list-action-dropdown dropdown dropstart">
-                        <button class="btn btn-link p-0 m-0" type="button"
-                                id="listActionDropdownBtn-{{ $list->id }}"
-                                data-bs-toggle="dropdown" aria-expanded="false"
-                                style="font-size:18px;">
-                          <i class="fas fa-ellipsis-h"></i>
-                        </button>
-                        <ul class="dropdown-menu "
-                            aria-labelledby="listActionDropdownBtn-{{ $list->id }}"
-                            data-bs-popper="static" data-bs-offset="0,10">
-                          <li>
-                            <a class="dropdown-item text-danger" href="#"
-                               onclick="archiveList({{ $list->id }})">
-                              <i class="fas fa-archive me-2"></i>Archive List
-                            </a>
-                          </li>
-                          {{-- Tambahkan opsi lain jika perlu --}}
-                        </ul>
-                      </div>
+                      {{-- TODO: pindah penempatan list kalau ada opsi lain pada dropdown --}}
+                      @if ($current_user_role === 'admin')
+                        <div class="list-action-dropdown dropdown dropstart">
+                          <button class="btn btn-link p-0 m-0" type="button"
+                                  id="listActionDropdownBtn-{{ $list->id }}"
+                                  data-bs-toggle="dropdown" aria-expanded="false"
+                                  style="font-size:18px;">
+                            <i class="fas fa-ellipsis-h"></i>
+                          </button>
+                          <ul class="dropdown-menu "
+                              aria-labelledby="listActionDropdownBtn-{{ $list->id }}"
+                              data-bs-popper="static" data-bs-offset="0,10">
+                            <li>
+                              <a class="dropdown-item text-danger" href="#"
+                                 onclick="archiveList({{ $list->id }})">
+                                <i class="fas fa-archive me-2"></i>Archive List
+                              </a>
+                            </li>
+                            {{-- Tambahkan opsi lain jika perlu --}}
+                          </ul>
+                        </div>
+                      @endif
                     </div>
                     <div id="list-{{ $list->id }}-cards" class="cards-container"
                          data-list-id="{{ $list->id }}">
@@ -249,9 +252,12 @@
                                   $borderColor = 'red';
                               }
                           }
+
+                          $canDragCard = $current_user_role === 'admin';
                         @endphp
 
-                        <div class="task-card" data-task-id="{{ $card->id }}"
+                        <div class="task-card {{ !$canDragCard ? 'no-drag' : '' }}"
+                             data-task-id="{{ $card->id }}"
                              data-list-id="{{ $list->id }}">
                           <div class="task-card-border task-card-border-{{ $borderColor }}">
                           </div>
@@ -320,27 +326,29 @@
               @empty
               @endforelse
 
-              {{-- Add New List Column (Always visible) --}}
-              <div class="kanban-column">
-                <div class="add-list" id="add-list-btn" onclick="addNewList()">
-                  <div class="add-list-content">
-                    <small class="add-list-text"><i class="fas fa-plus me-2"></i>Add another
-                      list</small>
+              {{-- Add New List Column (only for admins) --}}
+              @if ($current_user_role === 'admin')
+                <div class="kanban-column">
+                  <div class="add-list" id="add-list-btn" onclick="addNewList()">
+                    <div class="add-list-content">
+                      <small class="add-list-text"><i class="fas fa-plus me-2"></i>Add another
+                        list</small>
+                    </div>
                   </div>
-                </div>
-                <div class="add-list-form" id="add-list-form" style="display: none;">
-                  <div class="form-container">
-                    <input type="text" id="list-title-input" class="list-title-input"
-                           placeholder="Enter list title..." autocomplete="off">
-                    <div class="form-actions">
-                      <button type="button" class="btn-add-list" onclick="createNewList()">Add
-                        List</button>
-                      <button type="button" class="btn-cancel-list"
-                              onclick="cancelAddList()">×</button>
+                  <div class="add-list-form" id="add-list-form" style="display: none;">
+                    <div class="form-container">
+                      <input type="text" id="list-title-input" class="list-title-input"
+                             placeholder="Enter list title..." autocomplete="off">
+                      <div class="form-actions">
+                        <button type="button" class="btn-add-list" onclick="createNewList()">Add
+                          List</button>
+                        <button type="button" class="btn-cancel-list"
+                                onclick="cancelAddList()">×</button>
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
+              @endif
             </div>
           </div>
         </div>
@@ -497,6 +505,10 @@
       flex-shrink: 0;
     }
 
+    .column-header.non-draggable {
+      cursor: default;
+    }
+
     .column-title-display {
       border: 1px solid transparent;
       background: transparent;
@@ -591,6 +603,10 @@
       outline: none;
       width: auto;
       border-radius: 6px;
+    }
+
+    .board-title-display.non-draggable {
+      cursor: default;
     }
 
     .board-title-input {
@@ -969,8 +985,9 @@
 @push('js')
   <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
   <script>
-    // Make board ID available to JavaScript
     const BOARD_ID = {{ $board->id }};
+    const currentUserRole = '{{ $current_user_role }}';
+    const isAdmin = currentUserRole === 'admin';
 
     // Add new list function
     function addNewList() {
@@ -1184,7 +1201,7 @@
       document.querySelectorAll('.card-archive-btn').forEach(function(btn) {
         btn.classList.add('d-none');
       });
-      
+
       const taskCard = e.target.closest('.task-card');
       if (taskCard) {
         const taskId = taskCard.dataset.taskId;
@@ -1208,7 +1225,7 @@
           ghostClass: 'sortable-ghost',
           chosenClass: 'sortable-chosen',
           dragClass: 'sortable-drag',
-          filter: '.add-card',
+          filter: '.add-card, .no-drag',
           preventOnFilter: false,
 
           // Keep add-card button at bottom during drag operations
@@ -1254,6 +1271,7 @@
           dragClass: 'sortable-drag',
           filter: '.add-list-form, .add-list',
           preventOnFilter: false,
+          disabled: !isAdmin,
 
           onMove: function(evt, originalEvent) {
             const addListBtn = evt.to.querySelector('.add-list');
@@ -1386,6 +1404,12 @@
         input.onblur = null;
         input.onclick = null;
 
+        // Only allow editing if user is admin
+        if (!isAdmin) {
+          p.style.cursor = 'default';
+          return;
+        }
+
         // Show input, hide p, and disable drag
         function activateEdit() {
           p.classList.add('d-none');
@@ -1500,7 +1524,14 @@
     document.addEventListener('DOMContentLoaded', function() {
       const boardTitleDisplay = document.querySelector('.board-title-display');
       const boardTitleInput = document.querySelector('.board-title-input');
+
       if (!boardTitleDisplay || !boardTitleInput) return;
+
+      // Only allow editing if user is admin
+      if (!isAdmin) {
+        boardTitleDisplay.style.cursor = 'default';
+        return;
+      }
 
       function activateBoardEdit() {
         boardTitleDisplay.classList.add('d-none');
@@ -2127,8 +2158,6 @@
           return;
         }
 
-        const currentUserRole = @json($current_user_role ?? 'member');
-
         const memberItems = boardMembers.map(member => {
 
           // Check if member is owner - ensure both values are strings for comparison
@@ -2164,20 +2193,20 @@
                 </button>
                 <ul class="dropdown-menu" style="width: 320px;">
                   ${isOwner ? `
-                                      <li>
-                                        <span class="dropdown-item px-3 py-2 text-muted">Owner</span>
-                                      </li>
-                                    ` : `
-                                      <li>
-                                        <a class="dropdown-item px-3 py-2 set-role-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Admin">Admin</a>
-                                      </li>
-                                      <li>
-                                        <a class="dropdown-item px-3 py-2 set-role-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Member">Member</a>
-                                      </li>
-                                      <li>
-                                        <a class="dropdown-item px-3 py-2 text-danger remove-board-member-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}">Remove from this board</a>
-                                      </li>
-                                    `}
+                                                                    <li>
+                                                                      <span class="dropdown-item px-3 py-2 text-muted">Owner</span>
+                                                                    </li>
+                                                                  ` : `
+                                                                    <li>
+                                                                      <a class="dropdown-item px-3 py-2 set-role-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Admin">Admin</a>
+                                                                    </li>
+                                                                    <li>
+                                                                      <a class="dropdown-item px-3 py-2 set-role-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Member">Member</a>
+                                                                    </li>
+                                                                    <li>
+                                                                      <a class="dropdown-item px-3 py-2 text-danger remove-board-member-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}">Remove from this board</a>
+                                                                    </li>
+                                                                  `}
                 </ul>
               </div>
             </div>
