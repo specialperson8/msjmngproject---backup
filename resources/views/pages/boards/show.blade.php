@@ -205,43 +205,45 @@
                     <div class="board-body p-0 {{ $board->image_path ?? 'bg-gradient-primary' }}">
                         <div class="kanban-columns">
 
-                            {{-- Dynamic Lists from Database --}}
-                            @forelse($lists as $list)
-                                <div class="kanban-column" data-list-id="{{ $list->id }}"
-                                    data-board-id="{{ $board->id }}">
-                                    <div class="column-container">
-                                        <div
-                                            class="column-header {{ $current_user_role !== 'admin' ? 'non-draggable' : '' }}">
-                                            <p class="column-title-display">{{ $list->title }}</p>
-                                            <input type="text" class="d-none column-title-input column-title-edit"
-                                                value="{{ $list->title }}" data-list-id="{{ $list->id }}"
-                                                onblur="updateListTitle(this)"
-                                                onkeydown="handleListTitleKeydown(event, this)">
-                                            {{-- TODO: pindah penempatan list kalau ada opsi lain pada dropdown --}}
-                                            @if ($current_user_role === 'admin')
-                                                <div class="list-action-dropdown dropdown dropstart">
-                                                    <button class="btn btn-link p-0 m-0" type="button"
-                                                        id="listActionDropdownBtn-{{ $list->id }}"
-                                                        data-bs-toggle="dropdown" aria-expanded="false"
-                                                        style="font-size:18px;">
-                                                        <i class="fas fa-ellipsis-h"></i>
-                                                    </button>
-                                                    <ul class="dropdown-menu "
-                                                        aria-labelledby="listActionDropdownBtn-{{ $list->id }}"
-                                                        data-bs-popper="static" data-bs-offset="0,10">
-                                                        <li>
-                                                            <a class="dropdown-item text-danger" href="#"
-                                                                onclick="archiveList({{ $list->id }})">
-                                                                <i class="fas fa-archive me-2"></i>Archive List
-                                                            </a>
-                                                        </li>
-                                                        {{-- Tambahkan opsi lain jika perlu --}}
-                                                    </ul>
-                                                </div>
-                                            @endif
-                                        </div>
-                                        <div id="list-{{ $list->id }}-cards" class="cards-container"
-                                            data-list-id="{{ $list->id }}">
+              {{-- Dynamic Lists from Database --}}
+              @forelse($lists as $list)
+                @php
+                  $isAdmin = $current_user_role === 'admin';
+                @endphp
+                <div class="kanban-column" data-list-id="{{ $list->id }}"
+                     data-board-id="{{ $board->id }}">
+                  <div class="column-container">
+                    <div class="column-header {{ $current_user_role !== 'admin' ? 'non-draggable' : '' }}">
+                      <p class="column-title-display">{{ $list->title }}</p>
+                      <input type="text" class="d-none column-title-input column-title-edit"
+                             value="{{ $list->title }}" data-list-id="{{ $list->id }}"
+                             onblur="updateListTitle(this)"
+                             onkeydown="handleListTitleKeydown(event, this)">
+                      {{-- TODO: pindah penempatan list kalau ada opsi lain pada dropdown --}}
+                      @if ($isAdmin)
+                        <div class="list-action-dropdown dropdown dropstart">
+                          <button class="btn btn-link p-0 m-0" type="button"
+                                  id="listActionDropdownBtn-{{ $list->id }}"
+                                  data-bs-toggle="dropdown" aria-expanded="false"
+                                  style="font-size:18px;">
+                            <i class="fas fa-ellipsis-h"></i>
+                          </button>
+                          <ul class="dropdown-menu "
+                              aria-labelledby="listActionDropdownBtn-{{ $list->id }}"
+                              data-bs-popper="static" data-bs-offset="0,10">
+                            <li>
+                              <a class="dropdown-item text-danger" href="#"
+                                 onclick="archiveList({{ $list->id }})">
+                                <i class="fas fa-archive me-2"></i>Archive List
+                              </a>
+                            </li>
+                            {{-- Tambahkan opsi lain jika perlu --}}
+                          </ul>
+                        </div>
+                      @endif
+                    </div>
+                    <div id="list-{{ $list->id }}-cards" class="cards-container"
+                         data-list-id="{{ $list->id }}">
 
                                             {{-- Dynamic Cards for this List --}}
                                             @foreach ($cards_by_list[$list->id] ?? [] as $card)
@@ -1038,38 +1040,59 @@
             const boardId = pathParts[pathParts.length - 1]; // Get the board ID from URL
             const createListUrl = '/boards'; // POST to /boards (which goes to store action)
 
-            fetch(createListUrl, {
-                    method: 'POST',
-                    headers: {
-                        'X-Requested-With': 'XMLHttpRequest',
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-                    },
-                    body: JSON.stringify({
-                        list_title: title,
-                        board_id: boardId
-                    })
-                })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        // Create new column HTML
-                        const newColumnHTML = `
-            <div class="kanban-column" data-list-id="${data.list.id}" data-board-id="${data.list.board_id}">
-              <div class="column-container">
-                <div class="column-header">
-                  <p class="column-title-display">${data.list.title}</p>
-                  <input type="text" class="d-none column-title-input column-title-edit" value="${data.list.title}" data-list-id="${data.list.id}" onblur="updateListTitle(this)" onkeydown="handleListTitleKeydown(event, this)">
-                  <i class="fas fa-ellipsis-h"></i>
-                </div>
-                <div id="list-${data.list.id}-cards" class="cards-container" data-list-id="${data.list.id}">
-                  <div class="add-card" onclick="openCreateCardModal(${data.list.id})">
-                    <small class="add-card-text"><i class="fas fa-plus me-2"></i>Add new card</small>
+      fetch(createListUrl, {
+          method: 'POST',
+          headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+          },
+          body: JSON.stringify({
+            list_title: title,
+            board_id: boardId
+          })
+        })
+        .then(response => response.json())
+        .then(data => {
+          if (data.success) {
+            // Create new column HTML
+            const newColumnHTML = `
+              <div class="kanban-column" data-list-id="${data.list.id}" data-board-id="${data.list.board_id}">
+                <div class="column-container">
+                  <div class="column-header">
+                    <p class="column-title-display">${data.list.title}</p>
+                    <input type="text" class="d-none column-title-input column-title-edit" value="${data.list.title}" data-list-id="${data.list.id}" onblur="updateListTitle(this)" onkeydown="handleListTitleKeydown(event, this)">
+                    ${isAdmin ? `
+                        <div class="list-action-dropdown dropdown dropstart">
+                          <button class="btn btn-link p-0 m-0" type="button"
+                                  id="listActionDropdownBtn-${data.list.id}"
+                                  data-bs-toggle="dropdown" aria-expanded="false"
+                                  style="font-size:18px;">
+                            <i class="fas fa-ellipsis-h"></i>
+                          </button>
+                          <ul class="dropdown-menu"
+                              aria-labelledby="listActionDropdownBtn-${data.list.id}"
+                              data-bs-popper="static" data-bs-offset="0,10">
+                            <li>
+                              <a class="dropdown-item text-danger" href="#"
+                                onclick="event.preventDefault(); event.stopPropagation(); archiveList(${data.list.id})">
+                                <i class="fas fa-archive me-2"></i>Archive List
+                              </a>
+                            </li>
+                          </ul>
+                        </div>
+                      ` : `
+                        <i class="fas fa-ellipsis-h"></i>
+                      `}
+                  </div>
+                  <div id="list-${data.list.id}-cards" class="cards-container" data-list-id="${data.list.id}">
+                    <div class="add-card" onclick="openCreateCardModal(${data.list.id})">
+                      <small class="add-card-text"><i class="fas fa-plus me-2"></i>Add new card</small>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
-          `;
+            `;
 
                         // Insert the new column before the "Add List" column
                         const addListColumn = document.querySelector('.kanban-column:last-child');
@@ -1173,15 +1196,9 @@
                 }
             });
 
-            // Update add list button text based on existing lists
-            updateAddListButtonText();
-
-            // Add event listener for create card button
-            const createCardBtn = document.getElementById('createCardBtn');
-            if (createCardBtn) {
-                createCardBtn.addEventListener('click', createCard);
-            }
-        });
+      // Update add list button text based on existing lists
+      updateAddListButtonText();
+    });
 
         // Function to update the add list button text
         function updateAddListButtonText() {

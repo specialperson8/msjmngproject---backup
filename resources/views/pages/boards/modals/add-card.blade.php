@@ -1087,6 +1087,28 @@
                 ` : ''}
             </div>
           </div>
+          ${isAdmin ? `
+            <div class="card-action-dropdown dropdown dropstart"
+                  style="position: absolute; top: 10px; right: 10px;">
+              <button class="card-edit-btn btn btn-link p-0 m-0"
+                      type="button"
+                      id="cardActionDropdownBtn-${card.id}"
+                      data-bs-toggle="dropdown" aria-expanded="false"
+                      title="Edit">
+                <i class="fas fa-edit"></i>
+              </button>
+              <ul class="dropdown-menu"
+                  aria-labelledby="cardActionDropdownBtn-${card.id}"
+                  style="min-width: 160px;">
+                <li>
+                  <a class="dropdown-item text-danger" href="#"
+                      onclick="event.preventDefault(); event.stopPropagation(); archiveCard(${card.id});">
+                    <i class="fas fa-archive me-2"></i>Archive Card
+                  </a>
+                </li>
+              </ul>
+            </div>
+          ` : ''}
         </div>
       </div>
     `;
