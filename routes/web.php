@@ -67,6 +67,11 @@ Route::group(['middleware' => 'auth'], function () {
   Route::get('/boards/comments', [BoardsController::class, 'getComments'])->name('boards.comments.get');
   Route::post('/boards/comments', [BoardsController::class, 'createComment'])->name('boards.comments.store');
   
+  // Routes for comment replies and reactions
+  Route::post('/boards/comments/replies', [BoardsController::class, 'createReply'])->name('boards.comments.replies.store');
+  Route::post('/boards/comments/reactions', [BoardsController::class, 'addReaction'])->name('boards.comments.reactions.add');
+  Route::delete('/boards/comments/reactions', [BoardsController::class, 'removeReaction'])->name('boards.comments.reactions.remove');
+  
   // Route for mention autocomplete
   Route::get('/boards/members', [BoardsController::class, 'getMembersForMention'])->name('boards.members.mention');
 

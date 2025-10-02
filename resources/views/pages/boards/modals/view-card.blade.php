@@ -1,4 +1,4 @@
-{{-- View Card Modal --}}
+﻿{{-- View Card Modal --}}
 <div class="modal fade" id="viewCardModal" tabindex="-1" aria-labelledby="viewCardModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-xl" id="viewCardModalDialog">
         <div class="modal-content position-relative view-card-modal-content" id="viewCardModalContent">
@@ -274,41 +274,9 @@
 
                                 {{-- Comments and Activities Feed --}}
                                 <div class="comments-feed">
-                                    {{-- Example Comment Item --}}
-                                    <div class="comment-item">
-                                        <div class="d-flex align-items-start">
-                                            <div class="task-member-icon text-white rounded-circle d-flex align-items-center justify-content-center me-3"
-                                                style="width: 36px; height: 36px; font-size: 14px; font-weight: 600;">
-                                                J
-                                            </div>
-                                            <div class="flex-grow-1">
-                                                <div class="d-flex align-items-center mb-2">
-                                                    <span class="fw-bold me-2">Juan Kody Leondro</span>
-                                                    <small class="text-muted">05 July 2025, 19:00</small>
-                                                </div>
-                                                <div class="view-card-comment-bubble">
-                                                    <small>Oke sudah di kerjakan semuanya</small>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    {{-- Example Activity Item --}}
-                                    <div class="activity-item">
-                                        <div class="d-flex align-items-start">
-                                            <div class="activity-icon rounded-circle d-flex align-items-center justify-content-center me-3"
-                                                style="width: 36px; height: 36px; font-size: 12px;">
-                                                <i class="fas fa-plus"></i>
-                                            </div>
-                                            <div class="flex-grow-1">
-                                                <div class="activity-description">
-                                                    <small><strong>Juan Kody Leondro</strong> added this card to
-                                                        <strong>To Do</strong></small>
-                                                    <br>
-                                                    <small class="text-muted">05 July 2025, 16:00</small>
-                                                </div>
-                                            </div>
-                                        </div>
+                                    {{-- Dynamic content will be populated here by JavaScript --}}
+                                    <div class="text-center text-muted py-3" id="commentsLoadingPlaceholder">
+                                        <p class="mb-0">Loading comments...</p>
                                     </div>
                                 </div>
                             </div>
@@ -1413,6 +1381,391 @@
         transform: scale(1.1);
         box-shadow: 0 6px 16px rgba(32, 201, 151, 0.3);
         background: linear-gradient(135deg, #17a085, #138d75);
+    }
+
+    /* Comment Actions (Reply, Reactions) */
+    .comment-actions {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-top: 8px;
+        padding: 8px 0;
+    }
+
+    .comment-action-btn {
+        background: none;
+        border: none;
+        padding: 4px 8px;
+        border-radius: 12px;
+        font-size: 0.8rem;
+        color: #6c757d;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .comment-action-btn:hover {
+        background: rgba(32, 201, 151, 0.1);
+        color: #20c997;
+        transform: translateY(-1px);
+    }
+
+    .comment-action-btn.active {
+        background: rgba(32, 201, 151, 0.2);
+        color: #20c997;
+        font-weight: 600;
+    }
+
+    /* Reactions */
+    .comment-reactions {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        margin-top: 6px;
+        flex-wrap: wrap;
+        margin-bottom: 4px;
+    }
+
+    .reaction-item {
+        background: #f0f2f5;
+        border: 1px solid #e4e6ea;
+        border-radius: 12px;
+        padding: 2px 6px;
+        font-size: 0.75rem;
+        display: flex;
+        align-items: center;
+        gap: 3px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        user-select: none;
+        min-height: 18px;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+    }
+
+    .reaction-item:hover {
+        background: #e4e6ea;
+        border-color: #d0d7de;
+        transform: scale(1.05);
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+    }
+
+    .reaction-item.user-reacted {
+        background: #e3f2fd;
+        border-color: #2196f3;
+        color: #1976d2;
+        font-weight: 600;
+    }
+
+    .reaction-item.user-reacted:hover {
+        background: #bbdefb;
+        border-color: #1976d2;
+    }
+
+    .reaction-emoji {
+        font-size: 0.85rem;
+        line-height: 1;
+    }
+
+    .reaction-count {
+        font-size: 0.7rem;
+        color: #65676b;
+        font-weight: 500;
+        min-width: 8px;
+        text-align: center;
+    }
+
+    .reaction-item.user-reacted .reaction-count {
+        color: #1976d2;
+    }
+
+    /* Emoji Picker */
+    .emoji-picker {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        background: white;
+        border: 1px solid #e9ecef;
+        border-radius: 12px;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+        padding: 12px;
+        z-index: 1060;
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 8px;
+        min-width: 200px;
+    }
+
+    .emoji-option {
+        background: none;
+        border: none;
+        font-size: 1.2rem;
+        padding: 8px;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .emoji-option:hover {
+        background: rgba(32, 201, 151, 0.1);
+        transform: scale(1.1);
+    }
+
+    /* Reply Thread */
+    .reply-thread {
+        margin-left: 48px;
+        margin-top: 12px;
+        border-left: 2px solid rgba(32, 201, 151, 0.3);
+        padding-left: 16px;
+    }
+
+    .reply-item {
+        padding: 8px 0;
+        border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+    }
+
+    .reply-item:last-child {
+        border-bottom: none;
+    }
+
+    .reply-avatar {
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        object-fit: cover;
+    }
+
+    .reply-avatar.nested {
+        width: 20px;
+        height: 20px;
+    }
+
+    .reply-bubble {
+        background: #f8f9fa;
+        padding: 8px 12px;
+        border-radius: 8px;
+        font-size: 0.9rem;
+        margin-left: 8px;
+    }
+
+    .reply-bubble.nested {
+        background: #e9ecef;
+        padding: 6px 10px;
+        font-size: 0.85rem;
+    }
+
+    .reply-bubble strong {
+        color: #495057;
+        font-size: 0.85rem;
+    }
+
+    .reply-bubble p {
+        margin: 2px 0 4px 0;
+        color: #212529;
+    }
+
+    /* Nested replies styling */
+    .nested-replies {
+        border-left: 2px solid #dee2e6;
+        margin-top: 8px;
+        padding-left: 8px;
+    }
+
+    .reply-item.nested {
+        margin-top: 8px;
+        margin-bottom: 0;
+        border-bottom: none;
+    }
+
+    /* Reply actions */
+    .reply-actions {
+        display: flex;
+        gap: 8px;
+    }
+
+    .reply-to-reply-btn {
+        background: none;
+        border: none;
+        color: #6c757d;
+        font-size: 0.75rem;
+        padding: 2px 6px;
+        border-radius: 4px;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .reply-to-reply-btn:hover {
+        background: #e9ecef;
+        color: #495057;
+    }
+
+    .reply-form {
+        margin-top: 12px;
+        padding: 12px;
+        background: rgba(248, 249, 250, 0.8);
+        border-radius: 12px;
+        border: 1px solid #e9ecef;
+    }
+
+    .reply-form.nested {
+        margin-top: 8px;
+        padding: 8px;
+        background: rgba(233, 236, 239, 0.5);
+        border-radius: 8px;
+    }
+
+    /* Global reply form styling */
+    .reply-form.global-reply-form {
+        position: sticky;
+        bottom: 0;
+        background: white;
+        border: 2px solid #20c997;
+        box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.1);
+        z-index: 10;
+    }
+
+    /* Reply target indicator */
+    .reply-target-indicator {
+        background: #e3f2fd;
+        border: 1px solid #2196f3;
+        border-radius: 8px;
+        margin-bottom: 8px;
+        animation: fadeIn 0.3s ease;
+    }
+
+    .reply-target-info {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 12px;
+        font-size: 0.9rem;
+        color: #1976d2;
+    }
+
+    .reply-target-info i {
+        color: #2196f3;
+    }
+
+    .reply-target-close {
+        background: none;
+        border: none;
+        color: #757575;
+        cursor: pointer;
+        margin-left: auto;
+        padding: 4px;
+        border-radius: 50%;
+        transition: all 0.2s;
+    }
+
+    .reply-target-close:hover {
+        background: #e0e0e0;
+        color: #424242;
+    }
+
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(-10px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .reply-input {
+        width: 100%;
+        border: none;
+        background: white;
+        border-radius: 20px;
+        padding: 8px 16px;
+        font-size: 0.9rem;
+        outline: none;
+        resize: none;
+        min-height: 36px;
+        border: 1px solid #e9ecef;
+        transition: all 0.3s ease;
+    }
+
+    .reply-input:focus {
+        border-color: #20c997;
+        box-shadow: 0 0 0 3px rgba(32, 201, 151, 0.1);
+    }
+
+    .reply-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        margin-top: 8px;
+    }
+
+    .reply-btn {
+        padding: 6px 12px;
+        border: none;
+        border-radius: 16px;
+        font-size: 0.8rem;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .reply-btn-cancel {
+        background: #f8f9fa;
+        color: #6c757d;
+    }
+
+    .reply-btn-cancel:hover {
+        background: #e9ecef;
+    }
+
+    .reply-btn-submit {
+        background: #20c997;
+        color: white;
+    }
+
+    .reply-btn-submit:hover {
+        background: #17a085;
+        transform: translateY(-1px);
+    }
+
+    .reply-btn-submit:disabled {
+        background: #ced4da;
+        cursor: not-allowed;
+        transform: none;
+    }
+
+    /* Toggle Reply Form Animation */
+    .reply-form {
+        animation: slideDown 0.3s ease-out;
+        transform-origin: top;
+    }
+
+    @keyframes slideDown {
+        from {
+            opacity: 0;
+            transform: scaleY(0);
+        }
+        to {
+            opacity: 1;
+            transform: scaleY(1);
+        }
+    }
+
+    /* Hide/Show animations */
+    .hidden {
+        display: none !important;
+    }
+
+    .fade-in {
+        animation: fadeIn 0.3s ease-out;
+    }
+
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
     }
 </style>
 
@@ -3244,6 +3597,7 @@
             } else {
                 // Regular comment display
                 itemElement.className = 'comment-item mb-3';
+                itemElement.dataset.commentId = item.id; // Add comment ID for reply/reaction functionality
 
                 // Get user image - prioritize user.image, fall back to generated avatar
                 let userImage = '';
@@ -3270,7 +3624,71 @@
               </div>
               <div class="comment-bubble">
                 <p class="comment-content">${item.content}</p>
+                ${item.reactions && item.reactions.length > 0 ? `
+                  <div class="comment-reactions">
+                    ${item.reactions.map(reaction => `
+                      <div class="reaction-item ${reaction.user_reacted ? 'user-reacted' : ''}" data-emoji="${reaction.emoji}">
+                        <span class="reaction-emoji">${reaction.emoji}</span>
+                        <span class="reaction-count">${reaction.count}</span>
+                      </div>
+                    `).join('')}
+                  </div>
+                ` : ''}
               </div>
+              <div class="comment-actions">
+                <button class="comment-action-btn reaction-btn">
+                  <i class="far fa-smile"></i> React
+                </button>
+                <button class="comment-action-btn reply-btn">
+                  <i class="fas fa-reply"></i> Reply
+                </button>
+              </div>
+              ${item.replies && item.replies.length > 0 ? `
+                <div class="reply-thread">
+                  ${item.replies.map(reply => `
+                    <div class="reply-item" data-reply-id="${reply.id}">
+                      <div class="d-flex align-items-start">
+                        <img src="${reply.user?.image || '/assets/img/team-2.jpg'}" alt="${reply.user?.name || 'User'}" class="reply-avatar">
+                        <div class="flex-grow-1 ms-2">
+                          <div class="reply-bubble">
+                            <strong>${reply.user?.name || 'User'}</strong>
+                            <p>${reply.content}</p>
+                            <small class="text-muted">${new Date(reply.created_at).toLocaleString()}</small>
+                            <div class="reply-actions mt-1">
+                              <button class="reply-to-reply-btn" data-reply-id="${reply.id}" data-comment-id="${item.id}">
+                                <i class="fas fa-reply"></i> Reply
+                              </button>
+                            </div>
+                          </div>
+                          ${reply.child_replies && reply.child_replies.length > 0 ? `
+                            <div class="nested-replies ms-3">
+                              ${reply.child_replies.map(childReply => `
+                                <div class="reply-item nested" data-reply-id="${childReply.id}">
+                                  <div class="d-flex align-items-start">
+                                    <img src="${childReply.user?.image || '/assets/img/team-2.jpg'}" alt="${childReply.user?.name || 'User'}" class="reply-avatar nested">
+                                    <div class="flex-grow-1 ms-2">
+                                      <div class="reply-bubble nested">
+                                        <strong>${childReply.user?.name || 'User'}</strong>
+                                        <p>${childReply.content}</p>
+                                        <small class="text-muted">${new Date(childReply.created_at).toLocaleString()}</small>
+                                        <div class="reply-actions mt-1">
+                                          <button class="reply-to-reply-btn" data-reply-id="${childReply.id}" data-comment-id="${item.id}">
+                                            <i class="fas fa-reply"></i> Reply
+                                          </button>
+                                        </div>
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+                              `).join('')}
+                            </div>
+                          ` : ''}
+                        </div>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              ` : ''}
             </div>
           </div>
         `;
@@ -3383,6 +3801,7 @@
 
             const commentElement = document.createElement('div');
             commentElement.className = 'comment-item new-comment mb-3';
+            commentElement.dataset.commentId = comment.id; // Add comment ID
 
             // Format date
             const now = new Date();
@@ -3416,6 +3835,14 @@
             </div>
             <div class="comment-bubble">
               <p class="comment-content">${comment.content}</p>
+            </div>
+            <div class="comment-actions">
+              <button class="comment-action-btn reply-btn">
+                <i class="fas fa-reply"></i> Reply
+              </button>
+              <button class="comment-action-btn reaction-btn">
+                <i class="far fa-smile"></i> React
+              </button>
             </div>
           </div>
         </div>
@@ -3478,6 +3905,557 @@
         if (dropdown) {
             dropdown.hide();
         }
+    }
+
+    // Functions for Reply and Reactions System
+    
+    // Initialize reply and reaction system
+    function initializeReplyAndReactionSystem() {
+        // Add event delegation for comment actions
+        const commentsFeed = document.querySelector('.comments-feed');
+        if (!commentsFeed) return;
+
+        commentsFeed.addEventListener('click', function(e) {
+            console.log('Click detected on:', e.target);
+            if (e.target.closest('.reply-btn')) {
+                console.log('Reply button clicked');
+                handleReplyClick(e.target.closest('.reply-btn'));
+            } else if (e.target.closest('.reply-to-reply-btn')) {
+                console.log('Reply to reply button clicked');
+                handleReplyToReplyClick(e.target.closest('.reply-to-reply-btn'));
+            } else if (e.target.closest('.reaction-btn')) {
+                console.log('Reaction button clicked');
+                handleReactionClick(e.target.closest('.reaction-btn'));
+            } else if (e.target.closest('.emoji-option')) {
+                console.log('Emoji option clicked');
+                handleEmojiSelection(e.target.closest('.emoji-option'));
+            } else if (e.target.closest('.reaction-item')) {
+                console.log('Reaction item clicked');
+                handleReactionItemClick(e.target.closest('.reaction-item'));
+            }
+        });
+
+        // Handle reply form submission (including global form)
+        document.addEventListener('click', function(e) {
+            if (e.target.classList.contains('reply-btn-submit')) {
+                handleReplySubmit(e.target);
+            } else if (e.target.classList.contains('reply-btn-cancel')) {
+                handleReplyCancel(e.target);
+            }
+        });
+
+        // Handle Enter key in reply input (including global form)
+        document.addEventListener('keydown', function(e) {
+            if (e.target.classList.contains('reply-input') && e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                const submitBtn = e.target.closest('.reply-form').querySelector('.reply-btn-submit');
+                if (submitBtn && !submitBtn.disabled) {
+                    handleReplySubmit(submitBtn);
+                }
+            }
+        });
+    }
+
+    // Handle reply button click
+    function handleReplyClick(replyBtn) {
+        const commentItem = replyBtn.closest('.comment-item');
+        const commentId = commentItem.dataset.commentId;
+        
+        // Show single reply form and set target
+        showReplyForm(commentId, null, 'comment');
+    }
+
+    // Handle reply to reply button click
+    function handleReplyToReplyClick(replyToReplyBtn) {
+        const replyItem = replyToReplyBtn.closest('.reply-item');
+        const commentItem = replyToReplyBtn.closest('.comment-item');
+        const replyId = replyToReplyBtn.dataset.replyId;
+        const commentId = replyToReplyBtn.dataset.commentId;
+        
+        // Show single reply form and set target
+        showReplyForm(commentId, replyId, 'reply');
+    }
+
+    // Show single reply form with target information
+    function showReplyForm(commentId, replyId = null, type = 'comment') {
+        // Remove any existing reply forms
+        document.querySelectorAll('.reply-form').forEach(form => form.remove());
+        
+        // Remove any existing reply indicators
+        document.querySelectorAll('.reply-target-indicator').forEach(indicator => indicator.remove());
+        
+        // Get the comments feed container
+        const commentsFeed = document.querySelector('.comments-feed');
+        if (!commentsFeed) return;
+        
+        // Create reply target indicator
+        const targetIndicator = document.createElement('div');
+        targetIndicator.className = 'reply-target-indicator';
+        
+        let targetText = '';
+        if (type === 'comment') {
+            const commentItem = document.querySelector(`[data-comment-id="${commentId}"]`);
+            const authorName = commentItem.querySelector('.comment-author-name')?.textContent || 'Unknown';
+            targetText = `Replying to ${authorName}'s comment`;
+        } else {
+            const replyItem = document.querySelector(`[data-reply-id="${replyId}"]`);
+            const authorName = replyItem.querySelector('strong')?.textContent || 'Unknown';
+            targetText = `Replying to ${authorName}'s reply`;
+        }
+        
+        targetIndicator.innerHTML = `
+            <div class="reply-target-info">
+                <i class="fas fa-reply"></i>
+                <span>${targetText}</span>
+                <button class="reply-target-close" onclick="hideReplyForm()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+        `;
+        
+        // Create single reply form
+        const replyForm = document.createElement('div');
+        replyForm.className = 'reply-form global-reply-form';
+        replyForm.dataset.targetCommentId = commentId;
+        if (replyId) {
+            replyForm.dataset.targetReplyId = replyId;
+        }
+        
+        replyForm.innerHTML = `
+            <textarea class="reply-input" placeholder="Write a reply..." rows="2" autofocus></textarea>
+            <div class="reply-actions">
+                <button class="reply-btn reply-btn-cancel" onclick="hideReplyForm()">Cancel</button>
+                <button class="reply-btn reply-btn-submit" disabled>Reply</button>
+            </div>
+        `;
+        
+        // Add to the bottom of comments feed
+        commentsFeed.appendChild(targetIndicator);
+        commentsFeed.appendChild(replyForm);
+        
+        // Focus on input
+        const replyInput = replyForm.querySelector('.reply-input');
+        replyInput.focus();
+        
+        // Enable/disable submit button based on input
+        replyInput.addEventListener('input', function() {
+            const submitBtn = replyForm.querySelector('.reply-btn-submit');
+            submitBtn.disabled = !this.value.trim();
+        });
+        
+        // Scroll to reply form
+        replyForm.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    // Hide reply form
+    function hideReplyForm() {
+        document.querySelectorAll('.reply-form').forEach(form => form.remove());
+        document.querySelectorAll('.reply-target-indicator').forEach(indicator => indicator.remove());
+    }
+
+    // Make hideReplyForm globally accessible
+    window.hideReplyForm = hideReplyForm;
+
+    // Handle reaction button click (emoji picker)
+    function handleReactionClick(reactionBtn) {
+        // Remove any existing emoji picker
+        document.querySelectorAll('.emoji-picker').forEach(picker => picker.remove());
+
+        // Create emoji picker
+        const emojiPicker = document.createElement('div');
+        emojiPicker.className = 'emoji-picker';
+        
+        const emojis = ['👍', '❤️', '🤪', '🤬', '�', '🤮', '👏', '🎉', '😵‍💫', '👀', '🔥', '💯'];
+        
+        emojis.forEach(emoji => {
+            const emojiOption = document.createElement('button');
+            emojiOption.className = 'emoji-option';
+            emojiOption.textContent = emoji;
+            emojiOption.dataset.emoji = emoji;
+            emojiPicker.appendChild(emojiOption);
+        });
+
+        // Position relative to reaction button
+        reactionBtn.style.position = 'relative';
+        reactionBtn.appendChild(emojiPicker);
+
+        // Close picker when clicking outside
+        setTimeout(() => {
+            document.addEventListener('click', function closeEmojiPicker(e) {
+                if (!e.target.closest('.emoji-picker') && !e.target.closest('.reaction-btn')) {
+                    emojiPicker.remove();
+                    document.removeEventListener('click', closeEmojiPicker);
+                }
+            });
+        }, 100);
+    }
+
+    // Handle emoji selection
+    function handleEmojiSelection(emojiOption) {
+        const emoji = emojiOption.dataset.emoji;
+        const commentItem = emojiOption.closest('.comment-item');
+        const commentId = commentItem.dataset.commentId;
+
+        console.log('handleEmojiSelection called:', {emoji, commentId, commentItem});
+        console.log('Comment item dataset:', commentItem.dataset);
+        console.log('Window currentCardId:', window.currentCardId);
+
+        // Add reaction to backend
+        addReaction(commentId, emoji);
+
+        // Remove emoji picker
+        emojiOption.closest('.emoji-picker').remove();
+    }
+
+    // Handle clicking on existing reaction
+    function handleReactionItemClick(reactionItem) {
+        const emoji = reactionItem.dataset.emoji;
+        const commentId = reactionItem.closest('.comment-item').dataset.commentId;
+        
+        if (reactionItem.classList.contains('user-reacted')) {
+            // Remove reaction
+            removeReaction(commentId, emoji);
+        } else {
+            // Add reaction
+            addReaction(commentId, emoji);
+        }
+    }
+
+    // Handle reply form submission
+    function handleReplySubmit(submitBtn) {
+        const replyForm = submitBtn.closest('.reply-form');
+        const replyInput = replyForm.querySelector('.reply-input');
+        const content = replyInput.value.trim();
+        
+        if (!content) return;
+
+        // Get target information from the form
+        const targetCommentId = replyForm.dataset.targetCommentId;
+        const targetReplyId = replyForm.dataset.targetReplyId || null;
+
+        // Disable form during submission
+        replyInput.disabled = true;
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Sending...';
+
+        // Submit reply to backend
+        submitReply(targetCommentId, content, targetReplyId)
+            .then(reply => {
+                // Find the target comment item
+                const commentItem = document.querySelector(`[data-comment-id="${targetCommentId}"]`);
+                
+                if (targetReplyId) {
+                    // Handle nested reply
+                    addNestedReplyToUI(commentItem, reply, targetReplyId);
+                } else {
+                    // Handle regular reply
+                    addReplyToUI(commentItem, reply);
+                }
+                
+                // Hide reply form
+                hideReplyForm();
+                
+                // Show success message
+                if (window.notificationManager) {
+                    notificationManager.success('Reply added successfully');
+                }
+            })
+            .catch(error => {
+                console.error('Error submitting reply:', error);
+                
+                // Re-enable form
+                replyInput.disabled = false;
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Reply';
+                
+                // Show error message
+                if (window.notificationManager) {
+                    notificationManager.error('Failed to add reply');
+                }
+            });
+    }
+
+    // Handle reply form cancellation
+    function handleReplyCancel(cancelBtn) {
+        hideReplyForm();
+    }
+
+    // Add reaction to backend
+    function addReaction(commentId, emoji) {
+        const currentCardId = window.currentCardId;
+        console.log('addReaction called:', {commentId, emoji, currentCardId});
+        
+        if (!currentCardId || !commentId) {
+            console.error('Missing currentCardId or commentId:', {currentCardId, commentId});
+            if (window.notificationManager) {
+                notificationManager.error('Missing card or comment information');
+            }
+            return;
+        }
+
+        console.log('Sending reaction request...');
+        
+        // Check CSRF token
+        const csrfToken = document.querySelector('meta[name="csrf-token"]');
+        console.log('CSRF token element:', csrfToken);
+        console.log('CSRF token value:', csrfToken ? csrfToken.getAttribute('content') : 'NOT FOUND');
+        
+        // Show loading indicator
+        if (window.notificationManager) {
+            notificationManager.info('Adding reaction...');
+        }
+        
+        const requestBody = {
+            comment_id: commentId,
+            emoji: emoji
+        };
+        console.log('Request body:', requestBody);
+        
+        console.log('About to send fetch request to:', '/boards/comments/reactions');
+        console.log('Method: POST');
+        console.log('Headers:', {
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+        });
+        
+        const fetchPromise = fetch('/boards/comments/reactions', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+            },
+            body: JSON.stringify(requestBody)
+        });
+        
+        console.log('Fetch promise created:', fetchPromise);
+        
+        fetchPromise
+        .then(response => {
+            console.log('Reaction response status:', response.status);
+            console.log('Reaction response headers:', response.headers);
+            console.log('Full response object:', response);
+            
+            if (!response.ok) {
+                return response.text().then(text => {
+                    console.log('Error response body:', text);
+                    throw new Error(`HTTP error! status: ${response.status}, body: ${text}`);
+                });
+            }
+            return response.json();
+        })
+        .then(data => {
+            console.log('Reaction response data:', data);
+            if (data.success) {
+                updateReactionUI(commentId, emoji, data.reaction_data);
+                if (window.notificationManager) {
+                    notificationManager.success('Reaction added successfully');
+                }
+            } else {
+                console.error('Error adding reaction:', data.message);
+                if (window.notificationManager) {
+                    notificationManager.error(data.message || 'Failed to add reaction');
+                }
+            }
+        })
+        .catch(error => {
+            console.error('DETAILED ERROR in addReaction:', error);
+            console.error('Error stack:', error.stack);
+            console.error('Error name:', error.name);
+            console.error('Error message:', error.message);
+            
+            // Check if network error
+            if (!navigator.onLine) {
+                console.error('Network is offline');
+            }
+            
+            // Show user-friendly error
+            if (window.notificationManager) {
+                notificationManager.error('Network error: Failed to add reaction - ' + error.message);
+            }
+        });
+    }
+
+    // Remove reaction from backend
+    function removeReaction(commentId, emoji) {
+        const currentCardId = window.currentCardId;
+        if (!currentCardId || !commentId) return;
+
+        fetch('/boards/comments/reactions', {
+            method: 'DELETE',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+            },
+            body: JSON.stringify({
+                comment_id: commentId,
+                emoji: emoji
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                updateReactionUI(commentId, emoji, data.reaction_data);
+            } else {
+                console.error('Error removing reaction:', data.message);
+            }
+        })
+        .catch(error => console.error('Error removing reaction:', error));
+    }
+
+    // Submit reply to backend
+    function submitReply(parentCommentId, content, replyToReplyId = null) {
+        const currentCardId = window.currentCardId;
+        
+        const requestData = {
+            parent_comment_id: parentCommentId,
+            content: content
+        };
+        
+        if (replyToReplyId) {
+            requestData.reply_to_reply_id = replyToReplyId;
+        }
+        
+        return fetch('/boards/comments/replies', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+            },
+            body: JSON.stringify(requestData)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                return data.reply;
+            } else {
+                throw new Error(data.message || 'Failed to submit reply');
+            }
+        });
+    }
+
+    // Update reaction UI - simplified to use refreshComment
+    function updateReactionUI(commentId, emoji, reactionData) {
+        console.log('updateReactionUI called with:', commentId, emoji, reactionData);
+        
+        // Use the new refreshComment function instead
+        refreshComment(commentId);
+    }
+
+    // Add reply to UI
+    function addReplyToUI(commentItem, reply) {
+        let replyThread = commentItem.querySelector('.reply-thread');
+        if (!replyThread) {
+            replyThread = document.createElement('div');
+            replyThread.className = 'reply-thread';
+            commentItem.appendChild(replyThread);
+        }
+
+        const replyElement = document.createElement('div');
+        replyElement.className = 'reply-item fade-in';
+        replyElement.dataset.replyId = reply.id;
+
+        // Format time
+        const now = new Date();
+        const timeStr = now.toLocaleString('en-US', {
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: true
+        });
+
+        // Get user image
+        let userImage = '';
+        let userName = reply.user?.name || 'Unknown User';
+
+        if (reply.user?.image) {
+            userImage = `<img src="${reply.user.image}" alt="${userName}" class="comment-avatar" style="width: 32px; height: 32px;">`;
+        } else {
+            const initials = userName.split(' ').map(n => n.charAt(0).toUpperCase()).join('').substring(0, 2);
+            userImage = `<div class="comment-avatar-placeholder" style="width: 32px; height: 32px; font-size: 12px;">
+                ${initials}
+            </div>`;
+        }
+
+        replyElement.innerHTML = `
+            <div class="d-flex align-items-start">
+                <img src="${reply.user?.image || '/assets/img/team-2.jpg'}" alt="${userName}" class="reply-avatar">
+                <div class="flex-grow-1 ms-2">
+                    <div class="reply-bubble">
+                        <strong>${userName}</strong>
+                        <p>${reply.content}</p>
+                        <small class="text-muted">${timeStr}</small>
+                        <div class="reply-actions mt-1">
+                            <button class="reply-to-reply-btn" data-reply-id="${reply.id}" data-comment-id="${commentItem.dataset.commentId}">
+                                <i class="fas fa-reply"></i> Reply
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        replyThread.appendChild(replyElement);
+
+        // Scroll to new reply
+        replyElement.scrollIntoView({
+            behavior: 'smooth',
+            block: 'nearest'
+        });
+    }
+
+    // Add nested reply to UI
+    function addNestedReplyToUI(commentItem, reply, replyToReplyId) {
+        // Find the parent reply item
+        const parentReplyItem = commentItem.querySelector(`[data-reply-id="${replyToReplyId}"]`);
+        if (!parentReplyItem) return;
+
+        // Get or create nested replies container
+        let nestedReplies = parentReplyItem.querySelector('.nested-replies');
+        if (!nestedReplies) {
+            nestedReplies = document.createElement('div');
+            nestedReplies.className = 'nested-replies ms-3';
+            parentReplyItem.querySelector('.flex-grow-1').appendChild(nestedReplies);
+        }
+
+        // Create nested reply element
+        const nestedReplyElement = document.createElement('div');
+        nestedReplyElement.className = 'reply-item nested fade-in';
+        nestedReplyElement.dataset.replyId = reply.id;
+
+        // Format time
+        const now = new Date();
+        const timeStr = now.toLocaleString('en-US', {
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: true
+        });
+
+        const userName = reply.user?.name || 'Unknown User';
+
+        nestedReplyElement.innerHTML = `
+            <div class="d-flex align-items-start">
+                <img src="${reply.user?.image || '/assets/img/team-2.jpg'}" alt="${userName}" class="reply-avatar nested">
+                <div class="flex-grow-1 ms-2">
+                    <div class="reply-bubble nested">
+                        <strong>${userName}</strong>
+                        <p>${reply.content}</p>
+                        <small class="text-muted">${timeStr}</small>
+                        <div class="reply-actions mt-1">
+                            <button class="reply-to-reply-btn" data-reply-id="${reply.id}" data-comment-id="${commentItem.dataset.commentId}">
+                                <i class="fas fa-reply"></i> Reply
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        nestedReplies.appendChild(nestedReplyElement);
+
+        // Scroll to new nested reply
+        nestedReplyElement.scrollIntoView({
+            behavior: 'smooth',
+            block: 'nearest'
+        });
     }
 
     // Add smooth scroll animation to comments feed
@@ -3801,6 +4779,7 @@
         initializeViewAttachment();
         initializeCardAutoSave();
         initializeCommentSystem();
+        initializeReplyAndReactionSystem(); // Add reply and reaction system
         initializeScrollAnimations();
         initializeHoverEffects();
         initializeMentionSystem();
@@ -3912,4 +4891,89 @@
     .comment-content .mention {
         display: inline;
     }
+
+    // Function to refresh a single comment
+    function refreshComment(commentId) {
+        console.log('Refreshing comment:', commentId);
+        
+        const currentCardId = window.currentCardId || document.getElementById('cardTitle')?.getAttribute('data-card-id');
+        if (!currentCardId) return;
+
+        // Get comment element
+        const commentElement = document.querySelector(`.comment-item[data-comment-id="${commentId}"]`);
+        if (!commentElement) return;
+
+        // Fetch latest comment data
+        fetch(`/boards/card-data/${currentCardId}`, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success && data.data.comments) {
+                const updatedComment = data.data.comments.find(c => c.id == commentId);
+                if (updatedComment) {
+                    // Update reactions in the existing comment element
+                    updateCommentReactions(commentElement, updatedComment.reactions || []);
+                }
+            }
+        })
+        .catch(error => {
+            console.error('Error refreshing comment:', error);
+        });
+    }
+
+    // Function to update reactions display for a specific comment
+    function updateCommentReactions(commentElement, reactions) {
+        const commentBubble = commentElement.querySelector('.comment-bubble');
+        if (!commentBubble) return;
+
+        // Remove existing reactions container
+        const existingReactions = commentBubble.querySelector('.comment-reactions');
+        if (existingReactions) {
+            existingReactions.remove();
+        }
+
+        // Add new reactions if any
+        if (reactions && reactions.length > 0) {
+            const reactionsContainer = document.createElement('div');
+            reactionsContainer.className = 'comment-reactions';
+            
+            reactions.forEach(reaction => {
+                const reactionItem = document.createElement('div');
+                reactionItem.className = `reaction-item ${reaction.user_reacted ? 'user-reacted' : ''}`;
+                reactionItem.dataset.emoji = reaction.emoji;
+                
+                reactionItem.innerHTML = `
+                    <span class="reaction-emoji">${reaction.emoji}</span>
+                    <span class="reaction-count">${reaction.count}</span>
+                `;
+                
+                reactionsContainer.appendChild(reactionItem);
+            });
+
+            // Insert before comment actions
+            const commentContent = commentBubble.querySelector('.comment-content');
+            if (commentContent) {
+                commentContent.appendChild(reactionsContainer);
+            }
+        }
+    }
+
+    // Initialize the complete comment system when modal opens
+    document.addEventListener('DOMContentLoaded', function() {
+        // Initialize all comment-related functionality
+        if (typeof initializeCommentSystem === 'function') {
+            initializeCommentSystem();
+        }
+        if (typeof initializeReplyAndReactionSystem === 'function') {
+            initializeReplyAndReactionSystem();
+        }
+        if (typeof initializeMentionSystem === 'function') {
+            initializeMentionSystem();
+        }
+    });
 </style>

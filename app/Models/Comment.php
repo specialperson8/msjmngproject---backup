@@ -41,6 +41,30 @@ class Comment extends Model
   }
 
   /**
+   * Get the replies for this comment.
+   */
+  public function replies()
+  {
+    return $this->hasMany(CommentReply::class, 'parent_comment_id')
+                ->where('isactive', '1')
+                ->whereNull('reply_to_reply_id') // Only get top-level replies
+                ->with(['childReplies' => function($query) {
+                    $query->where('isactive', '1')
+                          ->with(['user', 'childReplies' => function($subQuery) {
+                              $subQuery->where('isactive', '1')->with('user');
+                          }]);
+                }]);
+  }
+
+  /**
+   * Get the reactions for this comment.
+   */
+  public function reactions()
+  {
+    return $this->hasMany(CommentReaction::class);
+  }
+
+  /**
    * Scope active comments.
    */
   public function scopeActive($query)
