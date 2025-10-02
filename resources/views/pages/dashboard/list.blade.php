@@ -229,24 +229,6 @@
                 <i class="fas fa-user-circle text-primary me-2"></i>
                 My Cards
               </h6>
-              <div class="dropdown">
-                <button class="btn btn-sm btn-outline-primary dropdown-toggle mb-0" type="button" id="cardsFilterDropdown" data-bs-toggle="dropdown" aria-expanded="false">
-                  <i class="fas fa-filter me-1"></i>
-                  All Boards
-                </button>
-                <ul class="dropdown-menu" aria-labelledby="cardsFilterDropdown">
-                  <li><a class="dropdown-item" href="javascript:void(0)" onclick="filterCards('all')">
-                    <i class="fas fa-th-large me-2"></i>All Boards
-                  </a></li>
-                  @if(isset($all_boards))
-                    @foreach($all_boards as $board)
-                      <li><a class="dropdown-item" href="javascript:void(0)" onclick="filterCards('{{ $board->id }}')">
-                        <i class="fas fa-columns me-2"></i>{{ $board->title }}
-                      </a></li>
-                    @endforeach
-                  @endif
-                </ul>
-              </div>
             </div>
           </div>
           <div class="table-responsive">
@@ -264,7 +246,7 @@
                   @foreach($user_cards as $card)
                     <tr data-board-id="{{ $card->board ? $card->board->id : '' }}" 
                         class="clickable-row cursor-pointer" 
-                        onclick="window.location.href='{{ url('/boards/show/' . ($card->board ? $card->board->id : '')) }}{{ $card->board ? '?card=' . $card->id : '' }}'">
+                        onclick="openCardModal({{ $card->id }})">
                       <td>
                         <div class="d-flex px-2 py-1">
                           <div class="d-flex flex-column justify-content-center">
@@ -333,6 +315,9 @@
     </div>
   </div>
 @endsection
+
+{{-- Include card modal for viewing cards --}}
+@include('pages.boards.modals.view-card')
 
 @push('js')
   <script src="./assets/js/plugins/chartjs.min.js"></script>
@@ -418,8 +403,8 @@
               // Get the current board ID from the active chart
               const currentBoardId = getCurrentBoardId();
               if (currentBoardId) {
-                // Navigate to the board using MSJ Framework routing pattern
-                window.location.href = `{{ url('/boards/show') }}/${currentBoardId}`;
+                // Navigate to the board using same pattern as boards list
+                window.location.href = `{{ url('boards/show') }}/${currentBoardId}`;
               }
             }
           },
@@ -503,6 +488,184 @@
       console.log('Filtering cards by board:', boardId);
     }
 
+    // Function to open card modal - Navigate to board first, then open modal
+    function openCardModal(cardId) {
+      // Try to navigate to boards page first, then find the specific board
+      window.location.href = `{{ url('boards') }}?auto_open_card=${cardId}`;
+    }
+
+    // Function to open card modal from dashboard using API
+    function openCardModalFromDashboard(cardId) {
+      // Check if modal exists
+      const modalElement = document.getElementById('viewCardModal');
+      if (!modalElement) {
+        console.error('Card modal not found');
+        navigateToBoard(cardId);
+        return;
+      }
+
+      const modal = new bootstrap.Modal(modalElement);
+
+      // Store current card ID globally
+      window.currentCardId = cardId;
+
+      // Show the modal first
+      modalElement.setAttribute('data-card-id', cardId);
+      modalElement.setAttribute('data-load-success', 'false');
+      modal.show();
+
+      // Show loading state
+      const loadingEl = document.getElementById('cardModalLoading');
+      const contentEl = document.getElementById('cardModalContent');
+      
+      if (loadingEl) loadingEl.classList.remove('d-none');
+      if (contentEl) contentEl.classList.add('loading');
+
+      // Reset form fields safely
+      const userEl = document.getElementById('cardUser');
+      const titleEl = document.getElementById('cardTitle');
+      const createdEl = document.getElementById('cardCreatedAt');
+      const dueEl = document.getElementById('cardDueDate');
+      
+      if (userEl) userEl.textContent = '';
+      if (titleEl) titleEl.value = '';
+      if (createdEl) createdEl.value = '';
+      if (dueEl) dueEl.value = '';
+
+      // Fetch card data from our new API endpoint
+      fetch(`{{ url('/api/cards') }}/${cardId}`, {
+        method: 'GET',
+        headers: {
+          'X-Requested-With': 'XMLHttpRequest',
+          'Content-Type': 'application/json',
+        }
+      })
+      .then(response => {
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        return response.json();
+      })
+      .then(data => {
+        if (data.success) {
+          const card = data.card;
+          
+          // Store card data globally
+          window.currentCardData = card;
+          window.currentCardCanEdit = card.can_edit;
+          window.currentUserId = data.current_user_id;
+
+          // Update modal with card data
+          populateCardModal(card);
+
+          // Hide loading state
+          if (loadingEl) loadingEl.classList.add('d-none');
+          if (contentEl) contentEl.classList.remove('loading');
+          modalElement.setAttribute('data-load-success', 'true');
+
+        } else {
+          throw new Error(data.message || 'Failed to load card data');
+        }
+      })
+      .catch(error => {
+        console.error('Error loading card:', error);
+        // Hide loading and close modal
+        if (loadingEl) loadingEl.classList.add('d-none');
+        modal.hide();
+        
+        // Show error message or fallback to navigation
+        alert('Unable to load card details. Redirecting to board...');
+        navigateToBoard(cardId);
+      });
+    }
+
+    // Function to populate modal with card data
+    function populateCardModal(card) {
+      // Update basic card info
+      document.getElementById('cardUser').textContent = card.list.board.title;
+      document.getElementById('cardTitle').value = card.title;
+      document.getElementById('cardCreatedAt').value = card.created_at ? new Date(card.created_at).toISOString().split('T')[0] : '';
+      document.getElementById('cardDueDate').value = card.due_date || '';
+
+      // Update priority
+      const priorityElement = document.getElementById('cardPriority');
+      if (priorityElement) {
+        priorityElement.textContent = card.priority_text;
+        priorityElement.style.background = card.priority_color;
+      }
+
+      // Update modal title
+      document.getElementById('viewCardModalLabel').textContent = `${card.title} - ${card.list.title}`;
+
+      // Set description if function exists
+      if (typeof window.showViewCardDescription === 'function') {
+        window.showViewCardDescription(card.description || '', card.can_edit);
+      } else {
+        // Simple fallback for description
+        const descElement = document.getElementById('cardDescription');
+        if (descElement) {
+          descElement.value = card.description || '';
+        }
+      }
+
+      // Safely handle member rendering
+      try {
+        if (typeof window.viewCardSelectedMembers !== 'undefined') {
+          window.viewCardSelectedMembers.length = 0;
+          if (card.users && Array.isArray(card.users)) {
+            card.users.forEach(user => {
+              window.viewCardSelectedMembers.push({
+                id: user.id,
+                name: user.name,
+                username: user.username,
+                email: user.email,
+                image: user.image
+              });
+            });
+          }
+          
+          if (typeof window.renderViewCardSelectedMembers === 'function') {
+            window.renderViewCardSelectedMembers();
+          }
+          if (typeof window.updateViewCardMemberHiddenInput === 'function') {
+            window.updateViewCardMemberHiddenInput();
+          }
+        }
+      } catch (e) {
+        console.log('Member rendering functions not available:', e);
+      }
+
+      // Safely handle attachments
+      try {
+        if (typeof window.viewCardAttachments !== 'undefined') {
+          window.viewCardAttachments = Array.isArray(card.attachments) ? card.attachments : [];
+        }
+        if (typeof window.renderViewCardAttachments === 'function') {
+          window.renderViewCardAttachments();
+        }
+      } catch (e) {
+        console.log('Attachment rendering functions not available:', e);
+      }
+    }
+
+    // Helper function to navigate to board with card
+    function navigateToBoard(cardId) {
+      const cardRow = document.querySelector(`tr[onclick*="${cardId}"]`);
+      const boardId = cardRow ? cardRow.getAttribute('data-board-id') : null;
+      
+      console.log('Card ID:', cardId);
+      console.log('Board ID:', boardId);
+      console.log('Card Row:', cardRow);
+      
+      if (boardId) {
+        const targetUrl = `{{ url('boards/show') }}/${boardId}?card=${cardId}`;
+        console.log('Navigating to:', targetUrl);
+        window.location.href = targetUrl;
+      } else {
+        console.error('Board ID not found for card:', cardId);
+      }
+    }
+
     // Initialize chart on page load
     document.addEventListener('DOMContentLoaded', function() {
       createChart();
@@ -535,6 +698,21 @@
           this.style.transform = 'scale(1) rotate(0deg)';
         });
       });
+
+      // Ensure modal is properly initialized
+      const viewCardModal = document.getElementById('viewCardModal');
+      if (viewCardModal) {
+        // Reset modal state on hide
+        viewCardModal.addEventListener('hidden.bs.modal', function () {
+          // Reset loading state
+          document.getElementById('cardModalLoading').classList.add('d-none');
+          document.getElementById('cardModalContent').classList.remove('loading');
+          
+          // Clear global variables
+          window.currentCardId = null;
+          window.currentCardData = null;
+        });
+      }
     });
   </script>
 
@@ -666,6 +844,21 @@
     .btn-outline-primary:hover {
       transform: translateY(-1px);
       box-shadow: 0 4px 15px rgba(23, 162, 184, 0.3);
+    }
+
+    /* Modal z-index fix for dashboard */
+    #viewCardModal {
+      z-index: 1055 !important;
+    }
+
+    #viewCardModal .modal-backdrop {
+      z-index: 1050 !important;
+    }
+
+    /* Loading state improvements */
+    #cardModalContent.loading {
+      opacity: 0.6;
+      pointer-events: none;
     }
   </style>
 @endpush

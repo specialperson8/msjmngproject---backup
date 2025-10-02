@@ -1703,7 +1703,13 @@
         // Get users data from board (same as card creation)
         let viewCardAvailableUsers = @json($available_users ?? []);
         let viewCardSelectedMembers = [];
-        const currentUserId = parseInt(@json($current_user_id));
+        
+        // Use current user ID from multiple possible sources:
+        // 1. From global variable (set by API response)
+        // 2. From Blade variable (set by controller)
+        // 3. Default to null if neither is available
+        const currentUserId = window.currentUserId || 
+                             (@json($current_user_id ?? null) ? parseInt(@json($current_user_id ?? null)) : null);
 
         // NEW: Get card creator user ID (passed from backend)
         let cardCreatorUserId = null;

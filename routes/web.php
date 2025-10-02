@@ -70,6 +70,9 @@ Route::group(['middleware' => 'auth'], function () {
   // Route for mention autocomplete
   Route::get('/boards/members', [BoardsController::class, 'getMembersForMention'])->name('boards.members.mention');
 
+  // Route for card modal from dashboard
+  Route::get('/api/cards/{id}', [BoardsController::class, 'getCardForModal'])->name('cards.modal');
+
   Route::get('/{page}', [PageController::class, 'index'])->name(''); // route list
   Route::post('/{page}', [PageController::class, 'index'])->name(''); // route store
   Route::get('/{page}/{action}', [PageController::class, 'index'])->name(''); // route show, add, edit

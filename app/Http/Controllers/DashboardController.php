@@ -151,7 +151,7 @@ class DashboardController extends Controller
 
     // Get user's cards
     if ($hasUserBoardAccess) {
-        $data['user_cards'] = Card::with(['board', 'list'])
+        $data['user_cards'] = Card::with(['board', 'list', 'activeUsers'])
             ->whereHas('board', function($query) use ($currentUsername) {
                 $query->where('boards.isactive', '1')
                       ->whereHas('users', function ($q) use ($currentUsername) {
@@ -163,7 +163,7 @@ class DashboardController extends Controller
             ->limit(10)
             ->get();
     } else {
-        $data['user_cards'] = Card::with(['board', 'list'])
+        $data['user_cards'] = Card::with(['board', 'list', 'activeUsers'])
             ->whereHas('board', function($query) use ($currentUsername) {
                 $query->where('boards.isactive', '1')
                       ->where('boards.user_create', $currentUsername); // Only boards created by user

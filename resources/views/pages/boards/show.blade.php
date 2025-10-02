@@ -2384,6 +2384,29 @@
             archiveDropdown();
             filterDropdown();
             memberDropdown();
+            
+            // Check if there's a card parameter in URL and auto-open modal
+            autoOpenCardModal();
         });
+
+        // Function to auto-open card modal if card parameter exists in URL
+        function autoOpenCardModal() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const cardId = urlParams.get('card');
+            
+            if (cardId) {
+                // Wait a bit for the page to fully load, then open the modal
+                setTimeout(() => {
+                    if (typeof openViewCardModal === 'function') {
+                        openViewCardModal(cardId);
+                        
+                        // Remove the card parameter from URL after opening modal
+                        const newUrl = new URL(window.location);
+                        newUrl.searchParams.delete('card');
+                        window.history.replaceState({}, '', newUrl);
+                    }
+                }, 500);
+            }
+        }
     </script>
 @endpush

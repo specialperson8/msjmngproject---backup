@@ -1876,6 +1876,7 @@ class BoardsController extends Controller
           'id' => $comment->id,
           'content' => NotificationsController::formatMentionsInContent($comment->content),
           'raw_content' => $comment->content,
+          'created_at' => $comment->created_at,
           'mentioned_users' => $mentionedUsers,
           'user' => [
             'id' => $comment->user ? $comment->user->id : $userId,
@@ -2275,6 +2276,182 @@ class BoardsController extends Controller
     } catch (\Exception $e) {
       Log::error('Error getting members for mention: ' . $e->getMessage());
       return response()->json([]);
+    }
+  }
+
+  /**
+   * Get card data for modal view from dashboard
+   */
+  public function getCardForModal(Request $request, $cardId)
+  {
+    try {
+      // Get current user using session
+      $currentUsername = session('username');
+      $user = User::find($currentUsername);
+      $userId = $user->id;
+
+      // Find the card and ensure user has access through board membership
+      $card = Card::with([
+        'list.board',
+        'users' => function ($query) {
+          $query->wherePivot('isactive', '1');
+        },
+        'comments' => function ($query) {
+          $query->with('user')
+            ->where('isactive', '1')
+            ->orderBy('created_at', 'desc');
+        },
+        'attachments',
+        'activities' => function ($query) {
+          $query->with('user')
+            ->where('isactive', '1')
+            ->orderBy('created_at', 'desc');
+        },
+      ])
+        ->whereHas('list.board.users', function ($query) use ($userId) {
+          $query->where('user_id', $userId)
+            ->where('board_user.isactive', '1');
+        })
+        ->findOrFail($cardId);
+
+      // Get current user's role in the board
+      $userRole = DB::table('board_user')
+        ->where('board_id', $card->list->board_id)
+        ->where('user_id', $userId)
+        ->where('isactive', '1')
+        ->value('role_in_board');
+
+      // Check if current user is the card creator
+      $cardCreatorUser = User::where('username', $card->user_create)->first();
+      $cardCreatorUserId = $cardCreatorUser ? $cardCreatorUser->id : null;
+      $isCardCreator = ($userId == $cardCreatorUserId);
+      $isAdmin = strtolower($userRole) === 'admin';
+
+      // Determine if user can edit card (admin or card creator)
+      $canEdit = $isAdmin || $isCardCreator;
+
+      // Determine priority based on due date
+      $priority = 'normal';
+      $priorityColor = '#1890FF';
+      $priorityText = 'NORMAL';
+
+      if ($card->due_date) {
+        $dueDate = \Carbon\Carbon::parse($card->due_date);
+        $now = \Carbon\Carbon::now();
+        $daysDiff = $now->diffInDays($dueDate, false);
+
+        if ($dueDate->isPast()) {
+          $priority = 'urgent';
+          $priorityColor = '#ff4d4f';
+          $priorityText = 'URGENT';
+        } elseif ($daysDiff <= 3) {
+          $priority = 'high';
+          $priorityColor = '#fa8c16';
+          $priorityText = 'HIGH';
+        } elseif ($daysDiff <= 7) {
+          $priority = 'medium';
+          $priorityColor = '#faad14';
+          $priorityText = 'MEDIUM';
+        }
+      }
+
+      // Get board members for assignments
+      $boardMembers = User::join('board_user', 'users.id', '=', 'board_user.user_id')
+        ->where('board_user.board_id', $card->list->board_id)
+        ->where('board_user.isactive', '1')
+        ->select([
+          'users.id',
+          'users.username',
+          'users.firstname',
+          'users.lastname',
+          'users.email',
+          'users.image',
+          'board_user.role_in_board'
+        ])
+        ->get();
+
+      return response()->json([
+        'success' => true,
+        'current_user_id' => $userId,
+        'card' => [
+          'id' => $card->id,
+          'title' => $card->title,
+          'description' => $card->description,
+          'due_date' => $card->due_date,
+          'created_at' => $card->created_at,
+          'updated_at' => $card->updated_at,
+          'priority' => $priority,
+          'priority_color' => $priorityColor,
+          'priority_text' => $priorityText,
+          'can_edit' => $canEdit,
+          'list' => [
+            'id' => $card->list->id,
+            'title' => $card->list->title,
+            'board' => [
+              'id' => $card->list->board->id,
+              'title' => $card->list->board->title
+            ]
+          ],
+          'users' => $card->users->map(function ($user) {
+            return [
+              'id' => $user->id,
+              'name' => trim($user->firstname . ' ' . $user->lastname),
+              'username' => $user->username,
+              'email' => $user->email,
+              'image' => $user->image ? asset('storage/' . $user->image) : asset('assets/img/team-2.jpg')
+            ];
+          }),
+          'comments' => $card->comments->map(function ($comment) {
+            return [
+              'id' => $comment->id,
+              'comment' => $comment->comment,
+              'created_at' => $comment->created_at->diffForHumans(),
+              'user' => [
+                'name' => $comment->user ? trim($comment->user->firstname . ' ' . $comment->user->lastname) : 'Unknown',
+                'image' => $comment->user && $comment->user->image ? asset('storage/' . $comment->user->image) : asset('assets/img/team-2.jpg')
+              ]
+            ];
+          }),
+          'attachments' => $card->attachments->map(function ($attachment) {
+            return [
+              'id' => $attachment->id,
+              'name' => $attachment->name,
+              'file_path' => asset('storage/' . $attachment->file_path),
+              'file_size' => $attachment->file_size,
+              'file_type' => $attachment->file_type,
+              'uploaded_at' => $attachment->created_at->diffForHumans()
+            ];
+          }),
+          'activities' => $card->activities->map(function ($activity) {
+            return [
+              'id' => $activity->id,
+              'description' => $activity->description,
+              'action' => $activity->action,
+              'created_at' => $activity->created_at->diffForHumans(),
+              'user' => [
+                'name' => $activity->user ? trim($activity->user->firstname . ' ' . $activity->user->lastname) : 'Unknown'
+              ]
+            ];
+          })
+        ],
+        'board_members' => $boardMembers->map(function ($member) {
+          return [
+            'id' => $member->id,
+            'name' => trim($member->firstname . ' ' . $member->lastname),
+            'username' => $member->username,
+            'email' => $member->email,
+            'image' => $member->image ? asset('storage/' . $member->image) : asset('assets/img/team-2.jpg'),
+            'role' => $member->role_in_board
+          ];
+        })
+      ]);
+
+    } catch (\Exception $e) {
+      Log::error('Error getting card for modal: ' . $e->getMessage());
+      return response()->json([
+        'success' => false,
+        'message' => 'Card not found or access denied'
+      ], 404);
     }
   }
 }
