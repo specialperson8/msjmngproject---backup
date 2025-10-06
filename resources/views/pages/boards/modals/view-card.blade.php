@@ -214,55 +214,62 @@
                         <div class="bg-light h-100 p-4 d-flex flex-column view-card-comments-section">
                             {{-- Comments Section --}}
                             <div class="mb-4 flex-grow-1">
-                                <div
-                                    class="comments-feed-header d-flex align-items-center justify-content-between mb-3">
-                                    <div class="d-flex align-items-center">
-                                        <h6 class="fw-bold mb-0 view-card-section-title">
-                                            <i class="bi bi-chat-left-text me-2" style="color: #20c997;"></i>
+                                <div class="comments-activities-section">
+                                    {{-- Header Section --}}
+                                    <div class="section-header">
+                                        <h6>
+                                            <i class="bi bi-chat-left-text"></i>
                                             Comments and Activities
                                         </h6>
-                                    </div>
-                                    <div class="d-flex align-items-center">
-                                        <div class="dropdown">
-                                            <button class="btn btn-outline-dark btn-sm dropdown-toggle" type="button"
-                                                id="filterDropdown" data-bs-toggle="dropdown" aria-expanded="false"
-                                                style="border-color: #20c997; color: #20c997;">
-                                                <i class="fas fa-filter me-1"></i>
-                                                <span id="filterText">All</span>
-                                            </button>
-                                            <ul class="dropdown-menu dropdown-menu-end"
-                                                aria-labelledby="filterDropdown">
-                                                <li><a class="dropdown-item" href="#"
-                                                        onclick="filterComments('all')">
-                                                        <i class="fas fa-list me-2"></i>All
-                                                    </a></li>
-                                                <li><a class="dropdown-item" href="#"
-                                                        onclick="filterComments('comments')">
-                                                        <i class="fas fa-comment me-2"></i>Comments
-                                                    </a></li>
-                                                <li><a class="dropdown-item" href="#"
-                                                        onclick="filterComments('activities')">
-                                                        <i class="fas fa-clock me-2"></i>Activities
-                                                    </a></li>
-                                            </ul>
+                                        <div class="filter-controls">
+                                            <div class="dropdown">
+                                                <button class="btn dropdown-toggle" type="button"
+                                                    id="filterDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                                                    <i class="fas fa-filter"></i>
+                                                    <span id="filterText">All</span>
+                                                </button>
+                                                <ul class="dropdown-menu dropdown-menu-end"
+                                                    aria-labelledby="filterDropdown">
+                                                    <li><a class="dropdown-item" href="#"
+                                                            onclick="filterComments('all')">
+                                                            <i class="fas fa-list"></i>All
+                                                        </a></li>
+                                                    <li><a class="dropdown-item" href="#"
+                                                            onclick="filterComments('comments')">
+                                                            <i class="fas fa-comment"></i>Comments
+                                                        </a></li>
+                                                    <li><a class="dropdown-item" href="#"
+                                                            onclick="filterComments('activities')">
+                                                            <i class="fas fa-clock"></i>Activities
+                                                        </a></li>
+                                                </ul>
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
-                                <div class="mb-3 position-relative" style="position: relative; z-index: 1;">
-                                    <div class="input-group"
-                                        style="display: flex; align-items: stretch; height: auto;">
-                                        <textarea id="comment-input" class="form-control view-card-form-input" placeholder="" rows="2"
-                                            style="border-radius: 20px 0 0 20px; resize: none; min-height: 38px; border-right: none; flex: 1; margin: 0; padding: 8px 12px;"></textarea>
-                                        <div id="addCommentBtn"
-                                            class="d-flex align-items-center justify-content-center"
-                                            style="background: linear-gradient(135deg, #20c997, #17a085) !important; border: none !important; color: white !important; border-radius: 0 50px 50px 0 !important; min-width: 50px; cursor: pointer; margin: 0; padding: 0;">
-                                            <i class="fas fa-paper-plane"
-                                                style="color: white !important; font-size: 14px;"></i>
+                                    
+                                    {{-- Comment Input Section --}}
+                                    <div class="comment-input-section">
+                                        {{-- Reply Indicator --}}
+                                        <div id="reply-indicator" class="reply-indicator d-none">
+                                            <div class="reply-indicator-content">
+                                                <i class="fas fa-reply"></i>
+                                                <span id="reply-indicator-text">Replying to...</span>
+                                                <button type="button" class="reply-indicator-close" onclick="clearReplyMode()">
+                                                    <i class="fas fa-times"></i>
+                                                </button>
+                                            </div>
                                         </div>
-                                    </div>
-                                    {{-- Mention Dropdown - positioned absolutely within this container --}}
-                                    <div id="mention-dropdown" class="mention-dropdown d-none"
-                                        style="position: absolute; top: 100%; left: 0; right: 0; z-index: 1060;">
+                                        
+                                        <div class="position-relative" style="z-index: 1;">
+                                            <div class="input-group">
+                                                <textarea id="comment-input" class="form-control" placeholder="Write a comment..." rows="2"></textarea>
+                                                <div id="addCommentBtn" class="send-btn">
+                                                    <i class="fas fa-paper-plane"></i>
+                                                </div>
+                                            </div>
+                                            {{-- Mention Dropdown - positioned absolutely within this container --}}
+                                            <div id="mention-dropdown" class="mention-dropdown d-none"
+                                                style="position: absolute; top: 100%; left: 0; right: 0; z-index: 1060;">
                                         <div class="mention-header">
                                             <small class="text-muted">Mention someone</small>
                                         </div>
@@ -272,11 +279,12 @@
                                     </div>
                                 </div>
 
-                                {{-- Comments and Activities Feed --}}
-                                <div class="comments-feed">
-                                    {{-- Dynamic content will be populated here by JavaScript --}}
-                                    <div class="text-center text-muted py-3" id="commentsLoadingPlaceholder">
-                                        <p class="mb-0">Loading comments...</p>
+                                    {{-- Comments and Activities Feed --}}
+                                    <div class="comments-feed">
+                                        {{-- Dynamic content will be populated here by JavaScript --}}
+                                        <div class="text-center text-muted py-3" id="commentsLoadingPlaceholder">
+                                            <p class="mb-0">Loading comments...</p>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -672,10 +680,290 @@
     }
 
     /* Enhanced Comments and Activities Section Styles */
+    .comments-activities-section {
+        border-radius: 12px;
+        border: 1px solid #e3f2fd;
+        background: linear-gradient(135deg, #ffffff 0%, #f8fdff 100%);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+        overflow: hidden;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        min-height: 600px;
+    }
+
+    .comments-activities-section .section-header {
+        background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+        border-bottom: 1px solid #e9ecef;
+        padding: 16px 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 60px;
+    }
+
+    .comments-activities-section .section-header h6 {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 600;
+        color: #2c3e50;
+        display: flex;
+        align-items: center;
+    }
+
+    .comments-activities-section .section-header h6 i {
+        margin-right: 8px;
+        font-size: 18px;
+        color: #20c997 !important;
+    }
+
+    .comments-activities-section .section-header .filter-controls {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .comments-activities-section .section-header .dropdown-toggle {
+        border: 1px solid #20c997;
+        background: transparent;
+        color: #20c997;
+        font-size: 13px;
+        font-weight: 500;
+        padding: 6px 12px;
+        border-radius: 6px;
+        transition: all 0.2s ease;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .comments-activities-section .section-header .dropdown-toggle:hover,
+    .comments-activities-section .section-header .dropdown-toggle:focus {
+        background: #20c997;
+        color: white;
+        border-color: #20c997;
+        box-shadow: 0 2px 6px rgba(32, 201, 151, 0.2);
+    }
+
+    .comments-activities-section .section-header .dropdown-toggle i {
+        font-size: 12px;
+    }
+
+    .comments-activities-section .section-header .dropdown-menu {
+        border: 1px solid #e9ecef;
+        border-radius: 8px;
+        padding: 4px 0;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        min-width: 140px;
+    }
+
+    .comments-activities-section .section-header .dropdown-item {
+        padding: 8px 16px;
+        font-size: 13px;
+        color: #495057;
+        transition: all 0.2s ease;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .comments-activities-section .section-header .dropdown-item:hover {
+        background: #f8f9fa;
+        color: #20c997;
+    }
+
+    .comments-activities-section .section-header .dropdown-item i {
+        font-size: 12px;
+        width: 16px;
+        text-align: center;
+    }
+
+    /* Comment Input Section */
+    .comments-activities-section .comment-input-section {
+        padding: 16px 20px;
+        background: #fff;
+        border-bottom: 1px solid #e9ecef;
+    }
+
+    .comments-activities-section .comment-input-section .input-group {
+        border-radius: 25px;
+        overflow: hidden;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        border: 1px solid #e9ecef;
+    }
+
+    .comments-activities-section .comment-input-section textarea {
+        border: none !important;
+        border-radius: 25px 0 0 25px !important;
+        padding: 12px 16px !important;
+        font-size: 14px;
+        resize: none;
+        background: #fff;
+        transition: all 0.2s ease;
+    }
+
+    .comments-activities-section .comment-input-section textarea:focus {
+        box-shadow: none !important;
+        border-color: transparent !important;
+        outline: none;
+    }
+
+    .comments-activities-section .comment-input-section .send-btn {
+        background: linear-gradient(135deg, #20c997, #17a085) !important;
+        border: none !important;
+        color: white !important;
+        border-radius: 0 25px 25px 0 !important;
+        min-width: 50px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .comments-activities-section .comment-input-section .send-btn:hover {
+        background: linear-gradient(135deg, #17a085, #138969) !important;
+        transform: translateY(-1px);
+    }
+
+    /* Mention Styling in Input */
+    .comments-activities-section .comment-input-section textarea.has-mention {
+        background: linear-gradient(135deg, #f8fffe 0%, #f0f9ff 100%);
+        border-color: #20c997;
+    }
+
+    /* Style for mention text in input */
+    .comments-activities-section .comment-input-section textarea {
+        font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    /* Reply Highlight Animation */
+    .comments-activities-section .comment-input-section textarea.reply-highlight {
+        background: linear-gradient(135deg, #e8f5e8 0%, #f0f9ff 100%);
+        border-color: #20c997;
+        box-shadow: 0 0 0 3px rgba(32, 201, 151, 0.1);
+    }
+
+    /* Reply Indicator */
+    .reply-indicator {
+        background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        padding: 8px 12px;
+        margin-bottom: 8px;
+        font-size: 0.85rem;
+        color: #495057;
+    }
+
+    .reply-indicator-content {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .reply-indicator-content i.fa-reply {
+        color: #20c997;
+        font-size: 0.8rem;
+    }
+
+    .reply-indicator-close {
+        background: none;
+        border: none;
+        color: #6c757d;
+        cursor: pointer;
+        padding: 2px 6px;
+        border-radius: 4px;
+        transition: all 0.2s ease;
+        margin-left: auto;
+    }
+
+    .reply-indicator-close:hover {
+        background: rgba(0, 0, 0, 0.1);
+        color: #495057;
+    }
+
+    /* Reply Indicator in Comments - WhatsApp Style */
+    .reply-indicator-comment {
+        background: rgba(32, 201, 151, 0.1);
+        border-left: 4px solid #20c997;
+        border-radius: 6px;
+        padding: 8px 12px;
+        margin: 4px 0 8px 0;
+        font-size: 0.8rem;
+        color: #495057;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        position: relative;
+    }
+
+    .reply-indicator-comment:hover {
+        background: rgba(32, 201, 151, 0.15);
+    }
+
+    .reply-indicator-comment .reply-author {
+        color: #20c997;
+        font-weight: 600;
+        font-size: 0.75rem;
+        margin-bottom: 2px;
+        display: block;
+    }
+
+    .reply-indicator-comment .reply-content {
+        color: #6c757d;
+        font-size: 0.75rem;
+        line-height: 1.3;
+        max-height: 40px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+    }
+
+    /* Highlight animation for referenced comment */
+    .comment-item.highlighted {
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        border-radius: 8px;
+        transition: all 0.3s ease;
+        animation: highlightPulse 1.5s ease-out;
+    }
+
+    @keyframes highlightPulse {
+        0% {
+            background: rgba(108, 117, 125, 0.3);
+            transform: scale(1.01);
+        }
+        50% {
+            background: rgba(108, 117, 125, 0.2);
+        }
+        100% {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            transform: scale(1);
+        }
+    }
+
+    /* Comments Feed */
+    .comments-activities-section .comments-feed {
+        padding: 20px;
+        flex: 1;
+        overflow-y: auto;
+        background: #fff;
+        min-height: 0;
+    }
     .view-card-comments-section {
         background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
         border-radius: 12px;
         box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.05);
+        height: 100% !important;
+        display: flex !important;
+        flex-direction: column !important;
+    }
+
+    .view-card-comments-section .mb-4.flex-grow-1 {
+        flex: 1 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        min-height: 0 !important;
     }
 
     /* Comments Feed Header */
@@ -747,7 +1035,31 @@
     }
 
     .comments-feed-header .dropdown-item:active {
-        background: #17a085;
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(-10px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .fade-in {
+        animation: fadeIn 0.3s ease-out;
+    }
         color: white;
     }
 
@@ -956,42 +1268,77 @@
         border-color: #007bff;
     }
 
-    .view-card-comment-bubble {
-        background: #f8f9fa;
-        border: 1px solid #e9ecef;
-        border-radius: 12px;
+    .comment-bubble {
+        background: #f0f2f5;
+        border-radius: 16px;
         padding: 12px 16px;
-        margin-top: 8px;
+        margin-top: 4px;
         position: relative;
+        max-width: calc(100% - 50px);
+        word-wrap: break-word;
     }
 
-    .view-card-comment-bubble::before {
-        content: '';
-        position: absolute;
-        top: -6px;
-        left: 16px;
-        width: 12px;
-        height: 12px;
-        background: #f8f9fa;
-        border: 1px solid #e9ecef;
-        border-bottom: none;
-        border-right: none;
-        transform: rotate(45deg);
+    .comment-content {
+        margin: 0;
+        color: #050505;
+        line-height: 1.4;
+        font-size: 0.95rem;
+    }
+
+    /* Comment author info styling */
+    .comment-author-info {
+        margin-bottom: 2px;
+    }
+
+    .comment-author-name {
+        color: #050505;
+        font-size: 0.85rem;
+        font-weight: 600;
+        margin: 0;
+        text-decoration: none;
+    }
+
+    .comment-author-name:hover {
+        text-decoration: underline;
+    }
+
+    .comment-timestamp {
+        color: #65676b;
+        font-size: 0.75rem;
+        margin-left: 8px;
+        font-weight: 400;
     }
 
     /* Avatar Styling */
-    .view-card-avatar {
+    .comment-avatar {
+        width: 36px;
+        height: 36px;
         border-radius: 50%;
-        border: 2px solid white;
-        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+        object-fit: cover;
+        border: 1px solid #e4e6ea;
+        background: #f0f2f5;
     }
 
-    .task-member-icon {
+    .comment-avatar-placeholder {
+        width: 36px;
+        height: 36px;
         border-radius: 50%;
-        border: 2px solid white;
-        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
-        background: linear-gradient(135deg, #007bff, #0056b3) !important;
+        background: linear-gradient(135deg, #1877f2, #166fe5);
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
         font-weight: 600;
+        font-size: 0.9rem;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        border: 1px solid #e4e6ea;
+        text-transform: uppercase;
+    }
+
+    .comment-avatar-placeholder:hover {
+        transform: scale(1.05);
+        box-shadow: 0 2px 8px rgba(24, 119, 242, 0.3);
     }
 
     /* Timestamp Styling */
@@ -1168,7 +1515,7 @@
     /* Responsive Design */
     @media (max-width: 768px) {
         .view-card-comments-section {
-            padding: 16px;
+            padding: 12px;
         }
 
         .comments-feed {
@@ -1177,36 +1524,36 @@
         }
 
         .comment-item {
-            padding: 12px 16px;
+            padding: 12px;
             border-radius: 12px;
         }
 
         .comment-bubble {
-            padding: 12px 16px;
-            border-radius: 12px;
+            padding: 10px 14px;
+            border-radius: 14px;
+            max-width: calc(100% - 45px);
         }
 
         .comment-bubble::before {
-            left: 16px;
-            width: 12px;
-            height: 12px;
-            top: -6px;
+            left: 14px;
+            width: 10px;
+            height: 10px;
+            top: -5px;
         }
 
         .comment-avatar,
         .comment-avatar-placeholder {
-            width: 36px !important;
-            height: 36px !important;
-            font-size: 14px !important;
+            width: 32px !important;
+            height: 32px !important;
+            font-size: 0.8rem !important;
         }
 
         .comment-author-name {
-            font-size: 0.85rem;
+            font-size: 0.8rem;
         }
 
         .comment-timestamp {
-            font-size: 0.75rem;
-            padding: 2px 6px;
+            font-size: 0.7rem;
         }
 
         .comment-content {
@@ -1224,12 +1571,112 @@
 
         .comments-feed-header .dropdown-toggle {
             font-size: 0.75rem;
-            padding: 4px 8px;
+            padding: 6px 12px;
             height: 32px;
             min-width: 70px;
         }
 
         .comments-feed-header .dropdown-menu {
+            font-size: 0.8rem;
+        }
+
+        .reply-thread {
+            margin-left: 36px;
+            padding-left: 10px;
+        }
+
+        .reply-avatar {
+            width: 24px;
+            height: 24px;
+        }
+
+        .reply-avatar.nested {
+            width: 20px;
+            height: 20px;
+        }
+
+        .reply-bubble {
+            padding: 6px 10px;
+            font-size: 0.85rem;
+        }
+
+        .reply-bubble.nested {
+            padding: 5px 8px;
+            font-size: 0.8rem;
+        }
+
+        .comment-actions {
+            gap: 6px;
+        }
+
+        .comment-action-btn {
+            padding: 4px 8px;
+            font-size: 0.75rem;
+        }
+
+        .reaction-item {
+            padding: 3px 6px;
+            font-size: 0.75rem;
+        }
+
+        .emoji-picker {
+            min-width: 160px;
+            grid-template-columns: repeat(5, 1fr);
+        }
+
+        .emoji-option {
+            width: 24px;
+            height: 24px;
+            font-size: 1rem;
+        }
+    }
+
+    /* Dark mode support */
+    @media (prefers-color-scheme: dark) {
+        .comment-bubble {
+            background: #3a3b3c;
+            color: #e4e6ea;
+        }
+
+        .reply-bubble {
+            background: #4e4f50;
+            color: #e4e6ea;
+        }
+
+        .reply-bubble.nested {
+            background: #5a5b5c;
+        }
+
+        .comment-author-name {
+            color: #e4e6ea;
+        }
+
+        .comment-timestamp {
+            color: #b0b3b8;
+        }
+
+        .comment-content {
+            color: #e4e6ea;
+        }
+
+        .reply-input {
+            background: #3a3b3c;
+            color: #e4e6ea;
+        }
+
+        .reply-input:focus {
+            background: #4e4f50;
+        }
+
+        .emoji-picker {
+            background: #242526;
+            border-color: #3a3b3c;
+        }
+
+        .emoji-option:hover {
+            background: #3a3b3c;
+        }
+    }
             min-width: 120px;
         }
 
@@ -1387,97 +1834,115 @@
     .comment-actions {
         display: flex;
         align-items: center;
-        gap: 12px;
+        gap: 8px;
         margin-top: 8px;
-        padding: 8px 0;
+        padding: 4px 0;
+        border-top: 1px solid rgba(0, 0, 0, 0.06);
+        padding-top: 8px;
     }
 
     .comment-action-btn {
         background: none;
         border: none;
-        padding: 4px 8px;
-        border-radius: 12px;
+        padding: 6px 12px;
+        border-radius: 16px;
         font-size: 0.8rem;
-        color: #6c757d;
+        color: #65676b;
         cursor: pointer;
         transition: all 0.2s ease;
         display: flex;
         align-items: center;
-        gap: 4px;
+        gap: 6px;
+        font-weight: 500;
+        min-height: 28px;
     }
 
     .comment-action-btn:hover {
+        background: rgba(0, 0, 0, 0.05);
+        color: #1c1e21;
+        transform: none;
+    }
+
+    .comment-action-btn.reply-btn:hover {
         background: rgba(32, 201, 151, 0.1);
         color: #20c997;
-        transform: translateY(-1px);
+    }
+
+    .comment-action-btn.reply-btn:hover i {
+        transform: scale(1.1);
+        transition: transform 0.2s ease;
     }
 
     .comment-action-btn.active {
-        background: rgba(32, 201, 151, 0.2);
-        color: #20c997;
+        background: rgba(24, 119, 242, 0.1);
+        color: #1877f2;
         font-weight: 600;
+    }
+
+    .comment-action-btn i {
+        font-size: 0.9rem;
     }
 
     /* Reactions */
     .comment-reactions {
         display: flex;
         align-items: center;
-        gap: 4px;
-        margin-top: 6px;
+        gap: 6px;
+        margin-top: 8px;
         flex-wrap: wrap;
         margin-bottom: 4px;
     }
 
     .reaction-item {
-        background: #f0f2f5;
-        border: 1px solid #e4e6ea;
-        border-radius: 12px;
-        padding: 2px 6px;
-        font-size: 0.75rem;
+        background: rgba(0, 0, 0, 0.05);
+        border: 1px solid rgba(0, 0, 0, 0.1);
+        border-radius: 14px;
+        padding: 4px 8px;
+        font-size: 0.8rem;
         display: flex;
         align-items: center;
-        gap: 3px;
+        gap: 4px;
         cursor: pointer;
         transition: all 0.2s ease;
         user-select: none;
-        min-height: 18px;
-        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+        min-height: 24px;
+        box-shadow: none;
     }
 
     .reaction-item:hover {
-        background: #e4e6ea;
-        border-color: #d0d7de;
-        transform: scale(1.05);
-        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+        background: rgba(0, 0, 0, 0.1);
+        border-color: rgba(0, 0, 0, 0.15);
+        transform: none;
+        box-shadow: none;
     }
 
     .reaction-item.user-reacted {
-        background: #e3f2fd;
-        border-color: #2196f3;
-        color: #1976d2;
+        background: rgba(24, 119, 242, 0.15);
+        border-color: #1877f2;
+        color: #1877f2;
         font-weight: 600;
     }
 
     .reaction-item.user-reacted:hover {
-        background: #bbdefb;
-        border-color: #1976d2;
+        background: rgba(24, 119, 242, 0.2);
+        border-color: #1877f2;
     }
 
     .reaction-emoji {
-        font-size: 0.85rem;
+        font-size: 1rem;
         line-height: 1;
     }
 
     .reaction-count {
-        font-size: 0.7rem;
+        font-size: 0.8rem;
         color: #65676b;
-        font-weight: 500;
-        min-width: 8px;
+        font-weight: 600;
+        min-width: 12px;
         text-align: center;
     }
 
     .reaction-item.user-reacted .reaction-count {
-        color: #1976d2;
+        color: #1877f2;
     }
 
     /* Emoji Picker */
@@ -1486,136 +1951,179 @@
         top: 100%;
         left: 0;
         background: white;
-        border: 1px solid #e9ecef;
-        border-radius: 12px;
-        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
-        padding: 12px;
+        border: 1px solid #dadde1;
+        border-radius: 8px;
+        box-shadow: 0 8px 16px rgba(0, 0, 0, 0.15);
+        padding: 8px;
         z-index: 1060;
         display: grid;
         grid-template-columns: repeat(6, 1fr);
-        gap: 8px;
-        min-width: 200px;
+        gap: 4px;
+        min-width: 180px;
+        animation: fadeInUp 0.2s ease-out;
     }
 
     .emoji-option {
         background: none;
         border: none;
-        font-size: 1.2rem;
-        padding: 8px;
-        border-radius: 8px;
+        font-size: 1.1rem;
+        padding: 6px;
+        border-radius: 6px;
         cursor: pointer;
-        transition: all 0.2s ease;
+        transition: all 0.15s ease;
         display: flex;
         align-items: center;
         justify-content: center;
+        width: 28px;
+        height: 28px;
     }
 
     .emoji-option:hover {
-        background: rgba(32, 201, 151, 0.1);
-        transform: scale(1.1);
+        background: #f2f3f5;
+        transform: scale(1.15);
     }
 
     /* Reply Thread */
     .reply-thread {
-        margin-left: 48px;
+        margin-left: 42px;
         margin-top: 12px;
-        border-left: 2px solid rgba(32, 201, 151, 0.3);
-        padding-left: 16px;
+        border-left: 2px solid #f0f2f5;
+        padding-left: 12px;
+        position: relative;
+    }
+
+    .reply-thread::before {
+        content: '';
+        position: absolute;
+        left: -2px;
+        top: 0;
+        width: 2px;
+        height: 20px;
+        background: #1877f2;
+        border-radius: 1px;
     }
 
     .reply-item {
         padding: 8px 0;
-        border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+        margin-bottom: 8px;
     }
 
     .reply-item:last-child {
-        border-bottom: none;
+        margin-bottom: 0;
     }
 
     .reply-avatar {
-        width: 24px;
-        height: 24px;
+        width: 28px;
+        height: 28px;
         border-radius: 50%;
         object-fit: cover;
+        border: 1px solid #e4e6ea;
     }
 
     .reply-avatar.nested {
-        width: 20px;
-        height: 20px;
+        width: 24px;
+        height: 24px;
     }
 
     .reply-bubble {
-        background: #f8f9fa;
+        background: #f0f2f5;
         padding: 8px 12px;
-        border-radius: 8px;
+        border-radius: 16px;
         font-size: 0.9rem;
         margin-left: 8px;
+        position: relative;
+        max-width: calc(100% - 40px);
     }
 
     .reply-bubble.nested {
-        background: #e9ecef;
+        background: #e4e6ea;
         padding: 6px 10px;
         font-size: 0.85rem;
+        border-radius: 12px;
     }
 
     .reply-bubble strong {
-        color: #495057;
+        color: #050505;
         font-size: 0.85rem;
+        font-weight: 600;
+        display: block;
+        margin-bottom: 2px;
     }
 
     .reply-bubble p {
-        margin: 2px 0 4px 0;
-        color: #212529;
+        margin: 0;
+        color: #050505;
+        line-height: 1.4;
+        word-wrap: break-word;
+    }
+
+    /* Reply timestamp styling */
+    .reply-bubble small {
+        color: #65676b;
+        font-size: 0.75rem;
+        margin-top: 4px;
+        display: block;
     }
 
     /* Nested replies styling */
     .nested-replies {
-        border-left: 2px solid #dee2e6;
+        border-left: 2px solid #e4e6ea;
         margin-top: 8px;
-        padding-left: 8px;
+        padding-left: 12px;
+        margin-left: 8px;
     }
 
     .reply-item.nested {
-        margin-top: 8px;
-        margin-bottom: 0;
-        border-bottom: none;
+        margin-top: 6px;
+        margin-bottom: 6px;
     }
 
     /* Reply actions */
     .reply-actions {
         display: flex;
-        gap: 8px;
+        gap: 12px;
+        margin-top: 4px;
+        padding: 2px 0;
     }
 
     .reply-to-reply-btn {
         background: none;
         border: none;
-        color: #6c757d;
+        color: #65676b;
         font-size: 0.75rem;
-        padding: 2px 6px;
-        border-radius: 4px;
+        padding: 4px 8px;
+        border-radius: 12px;
         cursor: pointer;
         transition: all 0.2s;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 4px;
     }
 
     .reply-to-reply-btn:hover {
-        background: #e9ecef;
-        color: #495057;
+        background: rgba(0, 0, 0, 0.05);
+        color: #1c1e21;
+    }
+
+    .reply-to-reply-btn i {
+        font-size: 0.7rem;
     }
 
     .reply-form {
-        margin-top: 12px;
-        padding: 12px;
-        background: rgba(248, 249, 250, 0.8);
-        border-radius: 12px;
-        border: 1px solid #e9ecef;
+        margin-top: 8px;
+        padding: 0;
+        background: transparent;
+        border: none;
+        border-radius: 0;
     }
 
     .reply-form.nested {
         margin-top: 8px;
-        padding: 8px;
-        background: rgba(233, 236, 239, 0.5);
-        border-radius: 8px;
+        padding: 0;
+        background: transparent;
+        border: none;
+        border-radius: 0;
     }
 
     /* Global reply form styling */
@@ -1623,15 +2131,18 @@
         position: sticky;
         bottom: 0;
         background: white;
-        border: 2px solid #20c997;
+        border: 2px solid #1877f2;
         box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.1);
         z-index: 10;
+        padding: 12px;
+        border-radius: 12px;
+        margin: 8px 0;
     }
 
     /* Reply target indicator */
     .reply-target-indicator {
         background: #e3f2fd;
-        border: 1px solid #2196f3;
+        border: 1px solid #1877f2;
         border-radius: 8px;
         margin-bottom: 8px;
         animation: fadeIn 0.3s ease;
@@ -1643,11 +2154,11 @@
         gap: 8px;
         padding: 8px 12px;
         font-size: 0.9rem;
-        color: #1976d2;
+        color: #1877f2;
     }
 
     .reply-target-info i {
-        color: #2196f3;
+        color: #1877f2;
     }
 
     .reply-target-close {
@@ -1666,34 +2177,23 @@
         color: #424242;
     }
 
-    @keyframes fadeIn {
-        from {
-            opacity: 0;
-            transform: translateY(-10px);
-        }
-        to {
-            opacity: 1;
-            transform: translateY(0);
-        }
-    }
-
     .reply-input {
         width: 100%;
         border: none;
-        background: white;
+        background: #f0f2f5;
         border-radius: 20px;
         padding: 8px 16px;
         font-size: 0.9rem;
         outline: none;
         resize: none;
         min-height: 36px;
-        border: 1px solid #e9ecef;
         transition: all 0.3s ease;
     }
 
     .reply-input:focus {
-        border-color: #20c997;
-        box-shadow: 0 0 0 3px rgba(32, 201, 151, 0.1);
+        background: white;
+        border: 1px solid #1877f2;
+        box-shadow: 0 0 0 2px rgba(24, 119, 242, 0.2);
     }
 
     .reply-actions {
@@ -1704,30 +2204,38 @@
     }
 
     .reply-btn {
-        padding: 6px 12px;
+        padding: 6px 16px;
         border: none;
-        border-radius: 16px;
+        border-radius: 20px;
         font-size: 0.8rem;
         cursor: pointer;
         transition: all 0.2s ease;
+        font-weight: 600;
     }
 
     .reply-btn-cancel {
-        background: #f8f9fa;
-        color: #6c757d;
+        background: #f0f2f5;
+        color: #65676b;
     }
 
     .reply-btn-cancel:hover {
-        background: #e9ecef;
+        background: #e4e6ea;
     }
 
     .reply-btn-submit {
-        background: #20c997;
+        background: #1877f2;
         color: white;
     }
 
     .reply-btn-submit:hover {
-        background: #17a085;
+        background: #166fe5;
+    }
+
+    .reply-btn-submit:disabled {
+        background: #e4e6ea;
+        color: #bcc0c4;
+        cursor: not-allowed;
+    }
         transform: translateY(-1px);
     }
 
@@ -3488,13 +3996,12 @@
             const commentElement = document.createElement('div');
             commentElement.className = 'comment-item mb-3';
 
-            // Format date
+            // Format date - standard readable format
             const createdAt = new Date(comment.created_at);
-            const timeStr = createdAt.toLocaleDateString('en-GB', {
-                day: '2-digit',
+            const timeStr = createdAt.toLocaleString('en-US', {
+                year: 'numeric',
                 month: 'short',
-                year: 'numeric'
-            }) + ', ' + createdAt.toLocaleTimeString('en-US', {
+                day: 'numeric',
                 hour: '2-digit',
                 minute: '2-digit',
                 hour12: true
@@ -3520,7 +4027,7 @@
           ${userImage}
           <div class="flex-grow-1 ms-3">
             <div class="comment-author-info">
-              <h6 class="comment-author-name">${userName}</h6>
+              <span class="comment-author-name">${userName}</span>
               <span class="comment-timestamp">${timeStr}</span>
             </div>
             <div class="comment-bubble">
@@ -3551,16 +4058,15 @@
             const itemElement = document.createElement('div');
             const isActivity = item.type === 'activity';
 
-            // Format date
+            // Format date - standard readable format
             const createdAt = new Date(item.created_at);
-            const timeStr = createdAt.toLocaleDateString('en-GB', {
-                day: '2-digit',
+            const timeStr = createdAt.toLocaleString('en-US', {
+                year: 'numeric',
                 month: 'short',
-                year: 'numeric'
-            }) + ', ' + createdAt.toLocaleTimeString('en-US', {
+                day: 'numeric',
                 hour: '2-digit',
                 minute: '2-digit',
-                hour12: false
+                hour12: true
             });
 
             if (isActivity) {
@@ -3614,14 +4120,38 @@
           </div>`;
                 }
 
+                // Check if this is a reply to another comment
+                let replyIndicatorHtml = '';
+                if (item.reply_to_comment_id && item.reply_to_author) {
+                    // Find the original comment in the items array to get its content
+                    const originalComment = items.find(i => i.id == item.reply_to_comment_id && i.type !== 'activity');
+                    let originalContent = 'Original comment';
+                    
+                    if (originalComment) {
+                        originalContent = originalComment.content || 'Original comment';
+                        // Limit content length for preview
+                        if (originalContent.length > 100) {
+                            originalContent = originalContent.substring(0, 100) + '...';
+                        }
+                    }
+                    
+                    replyIndicatorHtml = `
+                        <div class="reply-indicator-comment" onclick="highlightOriginalComment('${item.reply_to_comment_id}')">
+                            <div class="reply-author">${item.reply_to_author}</div>
+                            <div class="reply-content">${originalContent}</div>
+                        </div>
+                    `;
+                }
+
                 itemElement.innerHTML = `
           <div class="d-flex align-items-start">
             ${userImage}
             <div class="flex-grow-1 ms-3">
               <div class="comment-author-info">
-                <h6 class="comment-author-name">${userName}</h6>
+                <span class="comment-author-name">${userName}</span>
                 <span class="comment-timestamp">${timeStr}</span>
               </div>
+              ${replyIndicatorHtml}
               <div class="comment-bubble">
                 <p class="comment-content">${item.content}</p>
                 ${item.reactions && item.reactions.length > 0 ? `
@@ -3714,6 +4244,29 @@
             }
         });
 
+        // Add event listener for mention detection
+        commentInput.addEventListener('input', function(e) {
+            const value = e.target.value;
+            const hasMention = value.includes('@');
+            const replyIndicator = document.getElementById('reply-indicator');
+            
+            if (hasMention) {
+                e.target.classList.add('has-mention');
+                // Update placeholder to indicate reply mode
+                if (value.startsWith('@')) {
+                    e.target.placeholder = 'Write your reply...';
+                }
+            } else {
+                e.target.classList.remove('has-mention');
+                e.target.placeholder = 'Write a comment...';
+                
+                // Hide reply indicator if no mention exists
+                if (replyIndicator) {
+                    replyIndicator.classList.add('d-none');
+                }
+            }
+        });
+
         // Add event listener for button click
         if (addCommentBtn) {
             addCommentBtn.addEventListener('click', function() {
@@ -3754,16 +4307,24 @@
             commentInput.style.opacity = '0.6';
 
             // Send comment to server
+            const requestBody = {
+                card_id: currentCardId,
+                comment_content: content
+            };
+
+            // Add reply information if in reply mode
+            if (window.replyContext && window.replyContext.isReplyMode) {
+                requestBody.reply_to_comment_id = window.replyContext.commentId;
+                requestBody.reply_to_author = window.replyContext.authorName;
+            }
+
             fetch('/boards/comments', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
                         'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
                     },
-                    body: JSON.stringify({
-                        card_id: currentCardId,
-                        comment_content: content
-                    })
+                    body: JSON.stringify(requestBody)
                 })
                 .then(response => response.json())
                 .then(data => {
@@ -3775,6 +4336,9 @@
 
                         // Clear input
                         commentInput.value = '';
+                        
+                        // Clear reply mode if it was active
+                        clearReplyMode();
                     } else {
                         notificationManager.error('Error adding comment: ' + (data.message || 'Unknown error'));
                     }
@@ -3789,6 +4353,14 @@
                     commentInput.disabled = false;
                     commentInput.placeholder = 'Write a comment...';
                     commentInput.style.opacity = '1';
+                    commentInput.classList.remove('has-mention', 'reply-highlight');
+                    
+                    // Hide reply indicator
+                    const replyIndicator = document.getElementById('reply-indicator');
+                    if (replyIndicator) {
+                        replyIndicator.classList.add('d-none');
+                    }
+                    
                     if (addCommentBtn) {
                         addCommentBtn.disabled = false;
                         addCommentBtn.innerHTML = '<i class="fas fa-paper-plane"></i>';
@@ -3803,9 +4375,12 @@
             commentElement.className = 'comment-item new-comment mb-3';
             commentElement.dataset.commentId = comment.id; // Add comment ID
 
-            // Format date
+            // Format date - with full date and time
             const now = new Date();
             const timeStr = now.toLocaleString('en-US', {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric',
                 hour: '2-digit',
                 minute: '2-digit',
                 hour12: true
@@ -3825,14 +4400,41 @@
         </div>`;
             }
 
+            // Check if this is a reply to another comment
+            let replyIndicatorHtml = '';
+            if (comment.reply_to_comment_id && comment.reply_to_author) {
+                // Find the original comment to get its content
+                const originalComment = document.querySelector(`[data-comment-id="${comment.reply_to_comment_id}"]`);
+                let originalContent = 'Original comment';
+                
+                if (originalComment) {
+                    const contentElement = originalComment.querySelector('.comment-content');
+                    if (contentElement) {
+                        originalContent = contentElement.textContent.trim();
+                        // Limit content length for preview
+                        if (originalContent.length > 100) {
+                            originalContent = originalContent.substring(0, 100) + '...';
+                        }
+                    }
+                }
+                
+                replyIndicatorHtml = `
+                    <div class="reply-indicator-comment" onclick="highlightOriginalComment('${comment.reply_to_comment_id}')">
+                        <div class="reply-author">${comment.reply_to_author}</div>
+                        <div class="reply-content">${originalContent}</div>
+                    </div>
+                `;
+            }
+
             commentElement.innerHTML = `
         <div class="d-flex align-items-start">
           ${userImage}
           <div class="flex-grow-1 ms-3">
             <div class="comment-author-info">
-              <h6 class="comment-author-name">${userName}</h6>
+              <span class="comment-author-name">${userName}</span>
               <span class="comment-timestamp">${timeStr}</span>
             </div>
+            ${replyIndicatorHtml}
             <div class="comment-bubble">
               <p class="comment-content">${comment.content}</p>
             </div>
@@ -3848,10 +4450,10 @@
         </div>
       `;
 
-            // Insert at the top of comments feed (after the first placeholder comment if exists)
-            const firstComment = commentsFeed.querySelector('.comment-item');
-            if (firstComment) {
-                commentsFeed.insertBefore(commentElement, firstComment.nextSibling);
+            // Insert at the very top of comments feed, before any existing content
+            const firstChild = commentsFeed.firstChild;
+            if (firstChild) {
+                commentsFeed.insertBefore(commentElement, firstChild);
             } else {
                 commentsFeed.appendChild(commentElement);
             }
@@ -3861,11 +4463,8 @@
                 commentElement.classList.remove('new-comment');
             }, 2000);
 
-            // Scroll to new comment
-            commentElement.scrollIntoView({
-                behavior: 'smooth',
-                block: 'nearest'
-            });
+            // Scroll to new comment (scroll to top to show the new comment)
+            commentsFeed.scrollTop = 0;
         }
 
         // Make addComment function globally accessible
@@ -3961,9 +4560,140 @@
         const commentItem = replyBtn.closest('.comment-item');
         const commentId = commentItem.dataset.commentId;
         
-        // Show single reply form and set target
-        showReplyForm(commentId, null, 'comment');
+        // Get the author name from the comment
+        const authorNameElement = commentItem.querySelector('.comment-author-name');
+        const authorName = authorNameElement ? authorNameElement.textContent.trim() : 'Unknown';
+        
+        console.log('Reply to author:', authorName); // Debug log
+        
+        // Store reply context globally
+        window.replyContext = {
+            commentId: commentId,
+            authorName: authorName,
+            isReplyMode: true
+        };
+        
+        // Get the main comment input
+        const commentInput = document.getElementById('comment-input');
+        if (!commentInput) return;
+        
+        // Create mention text - simple format without quotes
+        const mentionText = `@${authorName} `;
+        
+        // Insert mention at the beginning of the input or current cursor position
+        const currentValue = commentInput.value;
+        const cursorPosition = commentInput.selectionStart || 0;
+        
+        // If input is empty or cursor is at start, add mention at beginning
+        if (currentValue.trim() === '' || cursorPosition === 0) {
+            commentInput.value = mentionText + currentValue;
+            commentInput.setSelectionRange(mentionText.length, mentionText.length);
+        } else {
+            // Insert mention at cursor position
+            const beforeCursor = currentValue.substring(0, cursorPosition);
+            const afterCursor = currentValue.substring(cursorPosition);
+            commentInput.value = beforeCursor + mentionText + afterCursor;
+            commentInput.setSelectionRange(cursorPosition + mentionText.length, cursorPosition + mentionText.length);
+        }
+        
+        // Focus on the comment input and scroll to it
+        commentInput.focus();
+        commentInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        
+        // Show reply indicator
+        const replyIndicator = document.getElementById('reply-indicator');
+        const replyIndicatorText = document.getElementById('reply-indicator-text');
+        if (replyIndicator && replyIndicatorText) {
+            replyIndicatorText.textContent = `Replying to ${authorName}`;
+            replyIndicator.classList.remove('d-none');
+        }
+        
+        // Update placeholder to indicate reply mode
+        commentInput.placeholder = `Write your reply...`;
+        
+        // Add visual feedback - highlight the input briefly
+        commentInput.classList.add('reply-highlight', 'has-mention');
+        
+        // Add brief animation to indicate reply action
+        const replyBtnIcon = replyBtn.querySelector('i');
+        if (replyBtnIcon) {
+            replyBtnIcon.style.transform = 'scale(1.2)';
+            replyBtnIcon.style.color = '#20c997';
+            setTimeout(() => {
+                replyBtnIcon.style.transform = '';
+                replyBtnIcon.style.color = '';
+            }, 200);
+        }
+        
+        setTimeout(() => {
+            commentInput.classList.remove('reply-highlight');
+            // Reset placeholder if input becomes empty
+            if (!commentInput.value.trim()) {
+                commentInput.placeholder = 'Write a comment...';
+            }
+        }, 1000);
     }
+
+    // Function to clear reply mode
+    function clearReplyMode() {
+        const commentInput = document.getElementById('comment-input');
+        const replyIndicator = document.getElementById('reply-indicator');
+        
+        // Clear reply context
+        window.replyContext = null;
+        
+        if (commentInput) {
+            // Clear mention text - handle @username format (including names with spaces)
+            const currentValue = commentInput.value;
+            // Match @name followed by space (supports names with spaces)
+            const mentionMatch = currentValue.match(/^@[^@\n]+?\s+/);
+            if (mentionMatch) {
+                commentInput.value = currentValue.replace(mentionMatch[0], '');
+            }
+            
+            // Reset styling and placeholder
+            commentInput.classList.remove('has-mention', 'reply-highlight');
+            commentInput.placeholder = 'Write a comment...';
+            commentInput.focus();
+        }
+        
+        if (replyIndicator) {
+            replyIndicator.classList.add('d-none');
+        }
+    }
+
+    // Make clearReplyMode globally accessible
+    window.clearReplyMode = clearReplyMode;
+
+    // Function to highlight original comment when reply reference is clicked
+    function highlightOriginalComment(commentId) {
+        const originalComment = document.querySelector(`[data-comment-id="${commentId}"]`);
+        
+        if (originalComment) {
+            // Remove any existing highlights
+            document.querySelectorAll('.comment-item.highlighted').forEach(el => {
+                el.classList.remove('highlighted');
+            });
+            
+            // Add highlight to the original comment
+            originalComment.classList.add('highlighted');
+            
+            // Scroll to the original comment
+            originalComment.scrollIntoView({ 
+                behavior: 'smooth', 
+                block: 'center',
+                inline: 'nearest'
+            });
+            
+            // Remove highlight after animation
+            setTimeout(() => {
+                originalComment.classList.remove('highlighted');
+            }, 2000);
+        }
+    }
+
+    // Make highlightOriginalComment globally accessible
+    window.highlightOriginalComment = highlightOriginalComment;
 
     // Handle reply to reply button click
     function handleReplyToReplyClick(replyToReplyBtn) {
@@ -4333,12 +5063,58 @@
         });
     }
 
-    // Update reaction UI - simplified to use refreshComment
+    // Update reaction UI - enhanced to properly display reactions
     function updateReactionUI(commentId, emoji, reactionData) {
         console.log('updateReactionUI called with:', commentId, emoji, reactionData);
         
-        // Use the new refreshComment function instead
-        refreshComment(commentId);
+        const commentItem = document.querySelector(`.comment-item[data-comment-id="${commentId}"]`);
+        if (!commentItem) {
+            console.error('Comment item not found for ID:', commentId);
+            return;
+        }
+        
+        const commentBubble = commentItem.querySelector('.comment-bubble');
+        if (!commentBubble) {
+            console.error('Comment bubble not found');
+            return;
+        }
+        
+        // Remove existing reactions container
+        let reactionsContainer = commentBubble.querySelector('.comment-reactions');
+        if (reactionsContainer) {
+            reactionsContainer.remove();
+        }
+        
+        // Create new reactions container if there's data
+        if (reactionData && Object.keys(reactionData).length > 0) {
+            reactionsContainer = document.createElement('div');
+            reactionsContainer.className = 'comment-reactions';
+            
+            // Build reactions from data
+            Object.keys(reactionData).forEach(emojiKey => {
+                const reaction = reactionData[emojiKey];
+                if (reaction.count > 0) {
+                    const reactionItem = document.createElement('div');
+                    reactionItem.className = `reaction-item ${reaction.user_reacted ? 'user-reacted' : ''}`;
+                    reactionItem.dataset.emoji = emojiKey;
+                    
+                    reactionItem.innerHTML = `
+                        <span class="reaction-emoji">${emojiKey}</span>
+                        <span class="reaction-count">${reaction.count}</span>
+                    `;
+                    
+                    reactionsContainer.appendChild(reactionItem);
+                }
+            });
+            
+            // Insert reactions container before comment actions
+            const commentActions = commentItem.querySelector('.comment-actions');
+            if (commentActions && reactionsContainer.children.length > 0) {
+                commentBubble.appendChild(reactionsContainer);
+            }
+        }
+        
+        console.log('Reaction UI updated successfully');
     }
 
     // Add reply to UI
@@ -4354,9 +5130,12 @@
         replyElement.className = 'reply-item fade-in';
         replyElement.dataset.replyId = reply.id;
 
-        // Format time
+        // Format time - with full date and time
         const now = new Date();
         const timeStr = now.toLocaleString('en-US', {
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric',
             hour: '2-digit',
             minute: '2-digit',
             hour12: true
@@ -4421,9 +5200,12 @@
         nestedReplyElement.className = 'reply-item nested fade-in';
         nestedReplyElement.dataset.replyId = reply.id;
 
-        // Format time
+        // Format time - with full date and time
         const now = new Date();
         const timeStr = now.toLocaleString('en-US', {
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric',
             hour: '2-digit',
             minute: '2-digit',
             hour12: true
@@ -4876,6 +5658,33 @@
 
     .modal-dialog {
         overflow: visible !important;
+        height: 95vh !important;
+        max-height: 95vh !important;
+    }
+
+    .modal-content {
+        height: 100% !important;
+        display: flex !important;
+        flex-direction: column !important;
+    }
+
+    .modal-body {
+        flex: 1 !important;
+        overflow: hidden !important;
+        display: flex !important;
+        flex-direction: column !important;
+    }
+
+    .modal-body .row {
+        flex: 1 !important;
+        margin: 0 !important;
+    }
+
+    .modal-body .row .col-md-7,
+    .modal-body .row .col-md-5 {
+        height: 100% !important;
+        display: flex !important;
+        flex-direction: column !important;
     }
 
     .mention-username {
@@ -4975,5 +5784,83 @@
         if (typeof initializeMentionSystem === 'function') {
             initializeMentionSystem();
         }
+        if (typeof initializeScrollAnimations === 'function') {
+            initializeScrollAnimations();
+        }
+        if (typeof initializeHoverEffects === 'function') {
+            initializeHoverEffects();
+        }
     });
+
+    // Re-initialize when new card is opened
+    function initializeCardCommentSystem(cardId) {
+        // Load comments and activities for the card
+        if (typeof loadCardCommentsAndActivities === 'function') {
+            loadCardCommentsAndActivities(cardId);
+        }
+        
+        // Reinitialize all systems
+        setTimeout(() => {
+            if (typeof initializeReplyAndReactionSystem === 'function') {
+                initializeReplyAndReactionSystem();
+            }
+        }, 100);
+    }
+
+    // Enhanced notification function for better user feedback
+    function showCommentNotification(type, message, duration = 3000) {
+        if (window.notificationManager) {
+            switch(type) {
+                case 'success':
+                    notificationManager.success(message);
+                    break;
+                case 'error':
+                    notificationManager.error(message);
+                    break;
+                case 'warning':
+                    notificationManager.warning(message);
+                    break;
+                case 'info':
+                    notificationManager.info(message);
+                    break;
+                default:
+                    notificationManager.info(message);
+            }
+        } else {
+            // Fallback notification system
+            const notification = document.createElement('div');
+            notification.className = `alert alert-${type} position-fixed`;
+            notification.style.cssText = `
+                top: 20px; 
+                right: 20px; 
+                z-index: 9999; 
+                max-width: 300px;
+                animation: slideInRight 0.3s ease-out;
+            `;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.style.animation = 'slideOutRight 0.3s ease-in';
+                setTimeout(() => notification.remove(), 300);
+            }, duration);
+        }
+    }
+
+    // Make notification function globally accessible
+    window.showCommentNotification = showCommentNotification;
+
+    // Add slide animations for fallback notifications
+    const styleSheet = document.createElement('style');
+    styleSheet.textContent = `
+        @keyframes slideInRight {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        @keyframes slideOutRight {
+            from { transform: translateX(0); opacity: 1; }
+            to { transform: translateX(100%); opacity: 0; }
+        }
+    `;
+    document.head.appendChild(styleSheet);
 </style>
