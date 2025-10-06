@@ -1,209 +1,209 @@
 @extends('layouts.app', ['class' => 'g-sidenav-show bg-gray-100'])
 
 @section('content')
-    @include('layouts.navbars.auth.topnav', ['title' => ''])
-    @include('components.search')
-    @include('components.kanban-alert')
-    <div class="container-fluid py-4">
-        <div class="row">
-            <div class="col-12">
-                <div class="board rounded-lg border-0">
-                    <div class="board-header px-4 py-3 border-0">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <h6 class="board-title-display {{ $current_user_role !== 'admin' ? 'non-draggable' : '' }}">
-                                {{ $board->title }}</h6>
-                            <input type="text" class="d-none board-title-input" value="{{ $board->title }}"
-                                data-board-id="{{ $board->id }}" onblur="updateBoardTitle(this)"
-                                onkeydown="handleBoardTitleKeydown(event, this)">
-                            <div class="action-buttons">
-                                <div class="archive-dropdown">
-                                    <button type="button" class="action-btn dropdown-toggle" title="Archive"
-                                        id="archiveDropdownBtn" data-bs-toggle="dropdown" aria-expanded="false">
-                                        <i class="fas fa-archive"></i>
-                                    </button>
-                                    {{-- Archive Dropdown --}}
-                                    <div class="dropdown-menu py-0" aria-labelledby="archiveDropdownBtn"
-                                        style="width: 350px;" data-bs-auto-close="outside">
-                                        <div class="dropdown-header text-center">
-                                            <h5 class="dropdown-title fw-bold mt-2">Archive</h5>
-                                        </div>
-                                        {{-- Archive Cards Menu --}}
-                                        <div class="dropdown-content p-3 pb-0 archive-cards-menu">
-                                            <div class="d-flex mb-3">
-                                                <input type="text" class="form-control" id="archiveSearchCard"
-                                                    placeholder="Search archived cards..">
-                                                <button type="button"
-                                                    class="btn btn-primary btn-sm ms-2 mt-3 px-3 py-2 flex-shrink-0"
-                                                    onclick="switchToLists()">Switch to lists</button>
-                                            </div>
-                                            @forelse($archived_cards as $card)
-                                                <div class="mb-3">
-                                                    <div class="archived-card" data-task-id="{{ $card->id }}"
-                                                        data-list-id="{{ $card->list_id }}">
-                                                        <div class="archived-card-content">
-                                                            <div class="task-user">{{ $card->user_create }}</div>
-                                                            <div class="task-title">{{ $card->title }}</div>
-                                                            <div class="archived-icon">
-                                                                <i class="fas fa-archive"></i><small
-                                                                    class="ms-2">Archived</small>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                    <div class="d-flex">
-                                                        <button class="archived-action-link me-2"
-                                                            onclick="restoreCard({{ $card->id }})">Restore</button>
-                                                        <button class="archived-action-link"
-                                                            onclick="deleteCard({{ $card->id }})">Delete</button>
-                                                    </div>
-                                                </div>
-                                            @empty
-                                                <p class="dropdown-label text-center py-2 text-muted">No archived cards</p>
-                                            @endforelse
-                                        </div>
-                                        {{-- Archive Lists Menu --}}
-                                        <div class="dropdown-content p-3 pb-0 archive-lists-menu d-none">
-                                            <div class="d-flex mb-3">
-                                                <input type="text" class="form-control" id="archiveSearchList"
-                                                    placeholder="Search archived lists..">
-                                                <button type="button"
-                                                    class="btn btn-primary btn-sm ms-2 mt-3 px-3 py-2 flex-shrink-0"
-                                                    onclick="switchToCards()">Switch to cards</button>
-                                            </div>
-                                            @forelse($archived_lists as $list)
-                                                <div class="mb-3">
-                                                    <div class="archived-list" data-list-id="{{ $list->id }}">
-                                                        <div class="archived-list-content d-flex justify-content-between">
-                                                            <div class="list-title">{{ $list->title }}</div>
-                                                            <div class="d-flex">
-                                                                <button
-                                                                    class="btn btn-outline-primary btn-sm ms-2 mt-3 px-3 py-2 flex-shrink-0"
-                                                                    onclick="restoreList({{ $list->id }})">
-                                                                    <i class="fas fa-redo me-2"></i>Restore
-                                                                </button>
-                                                                <button
-                                                                    class="btn btn-outline-danger btn-sm ms-2 mt-3 px-3 py-2 flex-shrink-0"
-                                                                    onclick="deleteList({{ $list->id }})">
-                                                                    <i class="fas fa-trash"></i>
-                                                                </button>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            @empty
-                                                <p class="dropdown-label text-center py-2 text-muted">No archived lists</p>
-                                            @endforelse
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="filter-dropdown">
-                                    <button type="button" class="action-btn dropdown-toggle" title="Filter"
-                                        id="filterDropdownBtn" data-bs-toggle="dropdown" aria-expanded="false">
-                                        <i class="fas fa-filter"></i>
-                                    </button>
-                                    <div class="dropdown-menu py-0" aria-labelledby="filterDropdownBtn"
-                                        style="width: 400px;" data-bs-auto-close="outside">
-                                        <div class="dropdown-header text-center">
-                                            <h5 class="dropdown-title fw-bold mt-2">
-                                                Filter
-                                            </h5>
-                                        </div>
-                                        <div class="dropdown-content p-3 pb-0">
-                                            <div class="mb-3">
-                                                <h6 class="dropdown-label text-dark mb-2">Keyword</h6>
-                                                <input type="text" class="form-control form-control" id="filterSearch"
-                                                    placeholder="Enter a keyword..">
-                                            </div>
-                                            <div class="mb-3">
-                                                <h6 class="dropdown-label text-dark mb-2">Due Date</h6>
-                                                <div class="custom-control custom-checkbox">
-                                                    <input class="custom-control-input" id="dueNextDay" type="checkbox">
-                                                    <label class="custom-control-label" for="dueNextDay"><i
-                                                            class="far fa-clock me-2"></i>Due in next day</label>
-                                                </div>
-                                                <div class="custom-control custom-checkbox">
-                                                    <input class="custom-control-input" id="dueNextWeek" type="checkbox">
-                                                    <label class="custom-control-label" for="dueNextWeek"><i
-                                                            class="far fa-clock me-2"></i>Due in next week</label>
-                                                </div>
-                                                <div class="custom-control custom-checkbox">
-                                                    <input class="custom-control-input" id="dueNextMonth"
-                                                        type="checkbox">
-                                                    <label class="custom-control-label" for="dueNextMonth"><i
-                                                            class="far fa-clock me-2"></i>Due in next month</label>
-                                                </div>
-                                            </div>
-                                            <div class="mb-3">
-                                                <h6 class="dropdown-label text-dark mb-2">Label</h6>
-                                                <div class="custom-control custom-checkbox">
-                                                    <input class="custom-control-input" id="labelUrgent" type="checkbox">
-                                                    <label class="custom-control-label" for="labelUrgent">
-                                                        <i class="far fa-clock me-2"></i>
-                                                        <span
-                                                            class="label-chip label-chip-urgent text-center">Urgent</span>
-                                                    </label>
-                                                </div>
-                                                <div class="custom-control custom-checkbox">
-                                                    <input class="custom-control-input" id="labelImportant"
-                                                        type="checkbox">
-                                                    <label class="custom-control-label" for="labelImportant">
-                                                        <i class="far fa-clock me-2"></i>
-                                                        <span
-                                                            class="label-chip label-chip-normal text-center">Normal</span>
-                                                    </label>
-                                                </div>
-                                            </div>
-                                            <div class="d-flex justify-content-between align-items-center mb-2 pt-2">
-                                                <small class="text-muted d-block mb-3" id="filterStatus">Use filters to narrow
-                                                    down cards</small>
-                                                <small class="text-primary d-none" id="filterCount"></small>
-                                                <div class="text-end">
-                                                    <button type="button" class="btn btn-sm btn-outline-secondary"
-                                                        onclick="clearAllFilters()">
-                                                        <i class="fas fa-times me-1"></i>Clear All
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="member-dropdown">
-                                    <button type="button" class="action-btn dropdown-toggle" title="Members"
-                                        id="membersDropdownBtn" data-bs-toggle="dropdown" aria-expanded="false">
-                                        <i class="fas fa-users"></i>
-                                    </button>
-                                    <div class="dropdown-menu py-0" aria-labelledby="membersDropdownBtn"
-                                        style="width: 400px;" data-bs-auto-close="outside">
-                                        <div class="dropdown-header text-center">
-                                            <h5 class="dropdown-title fw-bold mt-2">
-                                                Board Member
-                                            </h5>
-                                        </div>
-                                        <div class="dropdown-content p-3">
-                                            <div class="mb-3">
-                                                <input type="text" class="form-control form-control" id="memberSearch"
-                                                    placeholder="Search members">
-                                            </div>
-                                            <div class="mb-3">
-                                                <h6 class="dropdown-label text-dark mb-2">This board members</h6>
-                                                <div class="mb-2" id="boardMembers"></div>
-                                                <div>
-                                                    <h6 class="dropdown-label text-dark mb-2">All available users</h6>
-                                                    <div id="availableUsers" style="max-height: 200px; overflow-y: auto;">
-                                                        <p class="dropdown-label text-center py-2 text-muted">No more users
-                                                            available</p>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <input type="hidden" id="selectedMemberIds" name="selectedMemberIds"
-                                                value="">
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+  @include('layouts.navbars.auth.topnav', ['title' => ''])
+  @include('components.search')
+  @include('components.kanban-alert')
+  <div class="container-fluid py-4">
+    <div class="row">
+      <div class="col-12">
+        <div class="board rounded-lg border-0">
+          <div class="board-header px-4 py-3 border-0">
+            <div class="d-flex justify-content-between align-items-center">
+              <h6 class="board-title-display {{ $current_user_role !== 'admin' ? 'non-draggable' : '' }}">
+                {{ $board->title }}</h6>
+              <input type="text" class="d-none board-title-input" value="{{ $board->title }}"
+                     data-board-id="{{ $board->id }}" onblur="updateBoardTitle(this)"
+                     onkeydown="handleBoardTitleKeydown(event, this)">
+              <div class="action-buttons">
+                <div class="archive-dropdown">
+                  <button type="button" class="action-btn dropdown-toggle" title="Archive"
+                          id="archiveDropdownBtn" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="fas fa-archive"></i>
+                  </button>
+                  {{-- Archive Dropdown --}}
+                  <div class="dropdown-menu py-0" aria-labelledby="archiveDropdownBtn"
+                       style="width: 350px;" data-bs-auto-close="outside">
+                    <div class="dropdown-header text-center">
+                      <h5 class="dropdown-title fw-bold mt-2">Archive</h5>
                     </div>
-                    <div class="board-body p-0 {{ $board->image_path ?? 'bg-gradient-primary' }}">
-                        <div class="kanban-columns">
+                    {{-- Archive Cards Menu --}}
+                    <div class="dropdown-content p-3 pb-0 archive-cards-menu">
+                      <div class="d-flex mb-3">
+                        <input type="text" class="form-control" id="archiveSearchCard"
+                               placeholder="Search archived cards..">
+                        <button type="button"
+                                class="btn btn-primary btn-sm ms-2 mt-3 px-3 py-2 flex-shrink-0"
+                                onclick="switchToLists()">Switch to lists</button>
+                      </div>
+                      @forelse($archived_cards as $card)
+                        <div class="mb-3">
+                          <div class="archived-card" data-task-id="{{ $card->id }}"
+                               data-list-id="{{ $card->list_id }}">
+                            <div class="archived-card-content">
+                              <div class="task-user">{{ $card->user_create }}</div>
+                              <div class="task-title">{{ $card->title }}</div>
+                              <div class="archived-icon">
+                                <i class="fas fa-archive"></i><small
+                                       class="ms-2">Archived</small>
+                              </div>
+                            </div>
+                          </div>
+                          <div class="d-flex">
+                            <button class="archived-action-link me-2"
+                                    onclick="restoreCard({{ $card->id }})">Restore</button>
+                            <button class="archived-action-link"
+                                    onclick="deleteCard({{ $card->id }})">Delete</button>
+                          </div>
+                        </div>
+                      @empty
+                        <p class="dropdown-label text-center py-2 text-muted">No archived cards</p>
+                      @endforelse
+                    </div>
+                    {{-- Archive Lists Menu --}}
+                    <div class="dropdown-content p-3 pb-0 archive-lists-menu d-none">
+                      <div class="d-flex mb-3">
+                        <input type="text" class="form-control" id="archiveSearchList"
+                               placeholder="Search archived lists..">
+                        <button type="button"
+                                class="btn btn-primary btn-sm ms-2 mt-3 px-3 py-2 flex-shrink-0"
+                                onclick="switchToCards()">Switch to cards</button>
+                      </div>
+                      @forelse($archived_lists as $list)
+                        <div class="mb-3">
+                          <div class="archived-list" data-list-id="{{ $list->id }}">
+                            <div class="archived-list-content d-flex justify-content-between">
+                              <div class="list-title">{{ $list->title }}</div>
+                              <div class="d-flex">
+                                <button
+                                        class="btn btn-outline-primary btn-sm ms-2 mt-3 px-3 py-2 flex-shrink-0"
+                                        onclick="restoreList({{ $list->id }})">
+                                  <i class="fas fa-redo me-2"></i>Restore
+                                </button>
+                                <button
+                                        class="btn btn-outline-danger btn-sm ms-2 mt-3 px-3 py-2 flex-shrink-0"
+                                        onclick="deleteList({{ $list->id }})">
+                                  <i class="fas fa-trash"></i>
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      @empty
+                        <p class="dropdown-label text-center py-2 text-muted">No archived lists</p>
+                      @endforelse
+                    </div>
+                  </div>
+                </div>
+                <div class="filter-dropdown">
+                  <button type="button" class="action-btn dropdown-toggle" title="Filter"
+                          id="filterDropdownBtn" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="fas fa-filter"></i>
+                  </button>
+                  <div class="dropdown-menu py-0" aria-labelledby="filterDropdownBtn"
+                       style="width: 400px;" data-bs-auto-close="outside">
+                    <div class="dropdown-header text-center">
+                      <h5 class="dropdown-title fw-bold mt-2">
+                        Filter
+                      </h5>
+                    </div>
+                    <div class="dropdown-content p-3 pb-0">
+                      <div class="mb-3">
+                        <h6 class="dropdown-label text-dark mb-2">Keyword</h6>
+                        <input type="text" class="form-control form-control" id="filterSearch"
+                               placeholder="Enter a keyword..">
+                      </div>
+                      <div class="mb-3">
+                        <h6 class="dropdown-label text-dark mb-2">Due Date</h6>
+                        <div class="custom-control custom-checkbox">
+                          <input class="custom-control-input" id="dueNextDay" type="checkbox">
+                          <label class="custom-control-label" for="dueNextDay"><i
+                               class="far fa-clock me-2"></i>Due in next day</label>
+                        </div>
+                        <div class="custom-control custom-checkbox">
+                          <input class="custom-control-input" id="dueNextWeek" type="checkbox">
+                          <label class="custom-control-label" for="dueNextWeek"><i
+                               class="far fa-clock me-2"></i>Due in next week</label>
+                        </div>
+                        <div class="custom-control custom-checkbox">
+                          <input class="custom-control-input" id="dueNextMonth"
+                                 type="checkbox">
+                          <label class="custom-control-label" for="dueNextMonth"><i
+                               class="far fa-clock me-2"></i>Due in next month</label>
+                        </div>
+                      </div>
+                      <div class="mb-3">
+                        <h6 class="dropdown-label text-dark mb-2">Label</h6>
+                        <div class="custom-control custom-checkbox">
+                          <input class="custom-control-input" id="labelUrgent" type="checkbox">
+                          <label class="custom-control-label" for="labelUrgent">
+                            <i class="far fa-clock me-2"></i>
+                            <span
+                                  class="label-chip label-chip-urgent text-center">Urgent</span>
+                          </label>
+                        </div>
+                        <div class="custom-control custom-checkbox">
+                          <input class="custom-control-input" id="labelImportant"
+                                 type="checkbox">
+                          <label class="custom-control-label" for="labelImportant">
+                            <i class="far fa-clock me-2"></i>
+                            <span
+                                  class="label-chip label-chip-normal text-center">Normal</span>
+                          </label>
+                        </div>
+                      </div>
+                      <div class="d-flex justify-content-between align-items-center mb-2 pt-2">
+                        <small class="text-muted d-block mb-3" id="filterStatus">Use filters to narrow
+                          down cards</small>
+                        <small class="text-primary d-none" id="filterCount"></small>
+                        <div class="text-end">
+                          <button type="button" class="btn btn-sm btn-outline-secondary"
+                                  onclick="clearAllFilters()">
+                            <i class="fas fa-times me-1"></i>Clear All
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="member-dropdown">
+                  <button type="button" class="action-btn dropdown-toggle" title="Members"
+                          id="membersDropdownBtn" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="fas fa-users"></i>
+                  </button>
+                  <div class="dropdown-menu py-0" aria-labelledby="membersDropdownBtn"
+                       style="width: 400px;" data-bs-auto-close="outside">
+                    <div class="dropdown-header text-center">
+                      <h5 class="dropdown-title fw-bold mt-2">
+                        Board Member
+                      </h5>
+                    </div>
+                    <div class="dropdown-content p-3">
+                      <div class="mb-3">
+                        <input type="text" class="form-control form-control" id="memberSearch"
+                               placeholder="Search members">
+                      </div>
+                      <div class="mb-3">
+                        <h6 class="dropdown-label text-dark mb-2">This board members</h6>
+                        <div class="mb-2" id="boardMembers"></div>
+                        <div>
+                          <h6 class="dropdown-label text-dark mb-2">All available users</h6>
+                          <div id="availableUsers" style="max-height: 200px; overflow-y: auto;">
+                            <p class="dropdown-label text-center py-2 text-muted">No more users
+                              available</p>
+                          </div>
+                        </div>
+                      </div>
+                      <input type="hidden" id="selectedMemberIds" name="selectedMemberIds"
+                             value="">
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="board-body p-0 {{ $board->image_path ?? 'bg-gradient-primary' }}">
+            <div class="kanban-columns">
 
               {{-- Dynamic Lists from Database --}}
               @forelse($lists as $list)
@@ -245,800 +245,800 @@
                     <div id="list-{{ $list->id }}-cards" class="cards-container"
                          data-list-id="{{ $list->id }}">
 
-                                            {{-- Dynamic Cards for this List --}}
-                                            @foreach ($cards_by_list[$list->id] ?? [] as $card)
-                                                @php
-                                                    // Determine card border color based on due date
-                                                    $borderColor = 'blue';
-                                                    if ($card->due_date) {
-                                                        $dueDate = \Carbon\Carbon::parse($card->due_date);
-                                                        $now = \Carbon\Carbon::now();
-                                                        $daysUntilDue = $now->diffInDays($dueDate, false);
+                      {{-- Dynamic Cards for this List --}}
+                      @foreach ($cards_by_list[$list->id] ?? [] as $card)
+                        @php
+                          // Determine card border color based on due date
+                          $borderColor = 'blue';
+                          if ($card->due_date) {
+                              $dueDate = \Carbon\Carbon::parse($card->due_date);
+                              $now = \Carbon\Carbon::now();
+                              $daysUntilDue = $now->diffInDays($dueDate, false);
 
-                                                        // If due date is within 7 days from now (or overdue), make it red
-                                                        if ($daysUntilDue <= 7) {
-                                                            $borderColor = 'red';
-                                                        }
-                                                    }
+                              // If due date is within 7 days from now (or overdue), make it red
+                              if ($daysUntilDue <= 7) {
+                                  $borderColor = 'red';
+                              }
+                          }
 
-                                                    $isAdmin = $current_user_role === 'admin';
-                                                @endphp
+                          $isAdmin = $current_user_role === 'admin';
+                        @endphp
 
-                                                <div class="task-card {{ !$isAdmin ? 'no-drag' : '' }}"
-                                                    data-task-id="{{ $card->id }}"
-                                                    data-list-id="{{ $list->id }}">
-                                                    <div class="task-card-border task-card-border-{{ $borderColor }}">
-                                                    </div>
-                                                    <div class="task-card-content">
-                                                        <div class="task-user">{{ $card->user_create }}</div>
-                                                        <div class="task-title">{{ $card->title }}</div>
-                                                        <div class="task-bottom">
-                                                            @if ($card->due_date)
-                                                                <div class="task-date">
-                                                                    <i class="far fa-clock"></i>
-                                                                    <span class="created-date"
-                                                                        title="Created at">{{ \Carbon\Carbon::parse($card->created_at)->format('d M y') }}</span>
-                                                                    <span class="date-separator">·</span>
-                                                                    <span class="due-date"
-                                                                        title="Due date">{{ \Carbon\Carbon::parse($card->due_date)->format('d M y') }}</span>
-                                                                </div>
-                                                            @endif
-                                                            <div class="task-stats">
-                                                                @if (isset($card->comments_count) && $card->comments_count > 0)
-                                                                    <div class="task-stat-item">
-                                                                        <i class="far fa-comments"></i>
-                                                                        <span>{{ $card->comments_count }}</span>
-                                                                    </div>
-                                                                @endif
-                                                                @if (isset($card->attachments_count) && $card->attachments_count > 0)
-                                                                    <div class="task-stat-item">
-                                                                        <i class="fas fa-paperclip"></i>
-                                                                        <span>{{ $card->attachments_count }}</span>
-                                                                    </div>
-                                                                @endif
-                                                            </div>
-                                                        </div>
-                                                        @if ($isAdmin)
-                                                            <div class="card-action-dropdown dropdown dropstart"
-                                                                style="position: absolute; top: 10px; right: 10px;">
-                                                                <button class="card-edit-btn btn btn-link p-0 m-0"
-                                                                    type="button"
-                                                                    id="cardActionDropdownBtn-{{ $card->id }}"
-                                                                    data-bs-toggle="dropdown" aria-expanded="false"
-                                                                    title="Edit">
-                                                                    <i class="fas fa-edit"></i>
-                                                                </button>
-                                                                <ul class="dropdown-menu"
-                                                                    aria-labelledby="cardActionDropdownBtn-{{ $card->id }}"
-                                                                    style="min-width: 160px;">
-                                                                    <li>
-                                                                        <a class="dropdown-item text-danger"
-                                                                            href="#"
-                                                                            onclick="archiveCard({{ $card->id }}); event.stopPropagation();">
-                                                                            <i class="fas fa-archive me-2"></i>Archive Card
-                                                                        </a>
-                                                                    </li>
-                                                                    {-- Tambahkan opsi lain jika perlu --}}
-                                                                </ul>
-                                                            </div>
-                                                        @endif
-                                                    </div>
-                                                </div>
-                                            @endforeach
-
-                                            {{-- Add Card Button --}}
-                                            <div class="add-card" onclick="openCreateCardModal({{ $list->id }})">
-                                                <small class="add-card-text"><i class="fas fa-plus me-2"></i>Add new
-                                                    card</small>
-                                            </div>
-                                        </div>
-                                    </div>
+                        <div class="task-card {{ !$isAdmin ? 'no-drag' : '' }}"
+                             data-task-id="{{ $card->id }}"
+                             data-list-id="{{ $list->id }}">
+                          <div class="task-card-border task-card-border-{{ $borderColor }}">
+                          </div>
+                          <div class="task-card-content">
+                            <div class="task-user">{{ $card->user_create }}</div>
+                            <div class="task-title">{{ $card->title }}</div>
+                            <div class="task-bottom">
+                              @if ($card->due_date)
+                                <div class="task-date">
+                                  <i class="far fa-clock"></i>
+                                  <span class="created-date"
+                                        title="Created at">{{ \Carbon\Carbon::parse($card->created_at)->format('d M y') }}</span>
+                                  <span class="date-separator">·</span>
+                                  <span class="due-date"
+                                        title="Due date">{{ \Carbon\Carbon::parse($card->due_date)->format('d M y') }}</span>
                                 </div>
-                            @empty
-                            @endforelse
-
-                            {{-- Add New List Column (only for admins) --}}
-                            @if ($current_user_role === 'admin')
-                                <div class="kanban-column">
-                                    <div class="add-list" id="add-list-btn" onclick="addNewList()">
-                                        <div class="add-list-content">
-                                            <small class="add-list-text"><i class="fas fa-plus me-2"></i>Add another
-                                                list</small>
-                                        </div>
-                                    </div>
-                                    <div class="add-list-form" id="add-list-form" style="display: none;">
-                                        <div class="form-container">
-                                            <input type="text" id="list-title-input" class="list-title-input"
-                                                placeholder="Enter list title..." autocomplete="off">
-                                            <div class="form-actions">
-                                                <button type="button" class="btn-add-list" onclick="createNewList()">Add
-                                                    List</button>
-                                                <button type="button" class="btn-cancel-list"
-                                                    onclick="cancelAddList()">×</button>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
+                              @endif
+                              <div class="task-stats">
+                                @if (isset($card->comments_count) && $card->comments_count > 0)
+                                  <div class="task-stat-item">
+                                    <i class="far fa-comments"></i>
+                                    <span>{{ $card->comments_count }}</span>
+                                  </div>
+                                @endif
+                                @if (isset($card->attachments_count) && $card->attachments_count > 0)
+                                  <div class="task-stat-item">
+                                    <i class="fas fa-paperclip"></i>
+                                    <span>{{ $card->attachments_count }}</span>
+                                  </div>
+                                @endif
+                              </div>
+                            </div>
+                            @if ($isAdmin)
+                              <div class="card-action-dropdown dropdown dropstart"
+                                   style="position: absolute; top: 10px; right: 10px;">
+                                <button class="card-edit-btn btn btn-link p-0 m-0"
+                                        type="button"
+                                        id="cardActionDropdownBtn-{{ $card->id }}"
+                                        data-bs-toggle="dropdown" aria-expanded="false"
+                                        title="Edit">
+                                  <i class="fas fa-edit"></i>
+                                </button>
+                                <ul class="dropdown-menu"
+                                    aria-labelledby="cardActionDropdownBtn-{{ $card->id }}"
+                                    style="min-width: 160px;">
+                                  <li>
+                                    <a class="dropdown-item text-danger"
+                                       href="#"
+                                       onclick="archiveCard({{ $card->id }}); event.stopPropagation();">
+                                      <i class="fas fa-archive me-2"></i>Archive Card
+                                    </a>
+                                  </li>
+                                  {-- Tambahkan opsi lain jika perlu --}}
+                                </ul>
+                              </div>
                             @endif
+                          </div>
                         </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-    </div>
+                      @endforeach
 
-    @include('pages.boards.modals.add-card')
-    @include('pages.boards.modals.view-card')
+                      {{-- Add Card Button --}}
+                      <div class="add-card" onclick="openCreateCardModal({{ $list->id }})">
+                        <small class="add-card-text"><i class="fas fa-plus me-2"></i>Add new
+                          card</small>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              @empty
+              @endforelse
+
+              {{-- Add New List Column (only for admins) --}}
+              @if ($current_user_role === 'admin')
+                <div class="kanban-column">
+                  <div class="add-list" id="add-list-btn" onclick="addNewList()">
+                    <div class="add-list-content">
+                      <small class="add-list-text"><i class="fas fa-plus me-2"></i>Add another
+                        list</small>
+                    </div>
+                  </div>
+                  <div class="add-list-form" id="add-list-form" style="display: none;">
+                    <div class="form-container">
+                      <input type="text" id="list-title-input" class="list-title-input"
+                             placeholder="Enter list title..." autocomplete="off">
+                      <div class="form-actions">
+                        <button type="button" class="btn-add-list" onclick="createNewList()">Add
+                          List</button>
+                        <button type="button" class="btn-cancel-list"
+                                onclick="cancelAddList()">×</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              @endif
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  </div>
+
+  @include('pages.boards.modals.add-card')
+  @include('pages.boards.modals.view-card')
 @endsection
 
 @push('css')
-    <style>
-        :root {
-            --gray-900: #212529;
-            --gray-800: #32325d;
-            --gray-700: #525f7f;
-            --gray-600: #6c757d;
-            --gray-500: #adb5bd;
-            --gray-400: #ced4da;
-            --gray-300: #e3e3e3;
-            --gray-200: #e9ecef;
-            --gray-100: #f6f9fc;
-
-            --primary: #1e8c94;
-            --primary-dark: #1c747a;
-
-            --link: #0056b3;
-        }
-
-        .board {
-            overflow-x: auto;
-            scrollbar-color: rgba(52, 71, 103, 0.3) rgba(241, 243, 244, 0.4);
-        }
-
-        /* Main Board Styling - Rounded Container */
-        .board.rounded-lg {
-            border-radius: 15px !important;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-            border: none;
-            overflow: visible;
-            position: relative;
-            z-index: 1;
-        }
-
-        /* Board Header Equal Margins */
-        .board-header {
-            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
-            background: #fff;
-            border-top-left-radius: 15px;
-            border-top-right-radius: 15px;
-            position: relative;
-            z-index: 2;
-        }
-
-        /* Board Body - Handle overflow properly */
-        .board-body {
-            overflow-x: auto;
-            border-bottom-left-radius: 15px;
-            border-bottom-right-radius: 15px;
-            position: relative;
-            z-index: 1;
-            min-height: 100vh;
-        }
-
-        .board-header .d-flex {
-            height: 32px;
-            display: flex;
-            align-items: center;
-        }
-
-        .board-header h6 {
-            line-height: 1.2;
-            margin: 0;
-        }
-
-        /* Action Buttons Styling */
-        .action-buttons {
-            display: flex;
-            gap: 5px;
-            align-items: center;
-        }
-
-        .action-btn {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            width: 36px;
-            height: 36px;
-            border: 0px solid;
-            background: #ffffff;
-            border-radius: 8px;
-            font-size: 14px;
-            cursor: pointer;
-        }
-
-        .action-btn:hover {
-            background: var(--gray-100);
-            transition: all 0.2s ease;
-        }
-
-        .dropdown-header {
-            border-bottom: 1px solid var(--gray-300);
-            border-top-left-radius: 8px;
-            border-top-right-radius: 8px;
-        }
-
-        .dropdown-header .dropdown-title {
-            font-size: 16px;
-        }
-
-        .dropdown-label {
-            font-size: 14px;
-        }
-
-        .action-btn.dropdown-toggle::after {
-            display: none !important;
-        }
-
-        .action-btn.dropdown-open,
-        .action-btn.dropdown-open:hover {
-            background: var(--gray-100);
-        }
-
-        /* Kanban Board Styles */
-        .kanban-column {
-            flex-shrink: 0;
-            width: 320px;
-            position: relative;
-        }
-
-        .column-container {
-            background: var(--gray-100);
-            border-radius: 8px;
-            padding: 12px;
-            border: 1px solid var(--gray-200);
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-            height: fit-content;
-            display: flex;
-            flex-direction: column;
-            position: relative;
-            z-index: 1;
-            overflow: visible !important;
-        }
-
-        .column-header {
-            cursor: pointer;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 8px;
-            padding-bottom: 6px;
-            flex-shrink: 0;
-        }
-
-        .column-header.non-draggable {
-            cursor: default;
-        }
-
-        .column-title-display {
-            border: 1px solid transparent;
-            background: transparent;
-            font-size: 14px;
-            font-weight: 600;
-            color: var(--gray-900);
-            letter-spacing: 0.025em;
-            outline: none;
-            width: 100%;
-            border-radius: 6px;
-            margin: 1px 7px;
-        }
-
-        .column-title-input {
-            border: 1px solid transparent;
-            background: transparent;
-            font-size: 14px;
-            font-weight: 600;
-            color: var(--gray-900);
-            letter-spacing: 0.025em;
-            outline: none;
-            width: 100%;
-            border-radius: 6px;
-            box-sizing: border-box;
-            resize: none;
-            margin: 0 5px;
-        }
-
-        .column-title-input:focus {
-            border: 1px solid var(--primary);
-            background: #ffff;
-        }
-
-        /* Cards container grows with content */
-
-        .card-action-dropdown .dropdown-menu {
-            z-index: 99999 !important;
-            min-width: 160px;
-            font-size: 14px;
-            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
-            background: var(--gray-100);
-            border-radius: 8px;
-            border: 1px solid var(--gray-300);
-            transition: none !important;
-            animation: none !important;
-        }
-
-        .card-action-dropdown .dropdown-menu::before,
-        .card-action-dropdown .dropdown-menu::after {
-            display: none !important;
-            content: none !important;
-        }
-
-        .card-action-dropdown.dropstart .dropdown-menu {
-            top: 0 !important;
-            transform: translateY(-5px) !important;
-        }
-
-        .cards-container {
-            display: flex;
-            flex-direction: column;
-        }
-
-        .card-edit-btn {
-            position: absolute;
-            right: 0px;
-            background: #fff;
-            border: none;
-            color: var(--primary);
-            font-size: 16px;
-            cursor: pointer;
-            opacity: 0;
-            transition: opacity 0.2s;
-            z-index: 2;
-        }
-
-        .card-archive-btn {
-            position: absolute;
-            top: 40px;
-            right: 10px;
-            z-index: 3;
-        }
-
-        .board-title-display {
-            cursor: pointer;
-            border: 1px solid transparent;
-            background: transparent;
-            font-size: 16px;
-            font-weight: bolder;
-            color: var(--gray-900);
-            letter-spacing: 0.025em;
-            outline: none;
-            width: auto;
-            border-radius: 6px;
-        }
-
-        .board-title-display.non-draggable {
-            cursor: default;
-        }
-
-        .board-title-input {
-            border: 1px solid transparent;
-            background: transparent;
-            font-size: 16px;
-            font-weight: bolder;
-            color: var(--gray-900);
-            letter-spacing: 0.025em;
-            outline: none;
-            width: auto;
-            border-radius: 6px;
-            box-sizing: border-box;
-            resize: none;
-        }
-
-        .board-title-input:focus {
-            border: 1px solid var(--primary);
-            background: #fff;
-        }
-
-        .kanban-columns {
-            display: flex;
-            gap: 16px;
-            padding: 16px;
-            position: relative;
-            z-index: 1;
-            min-width: max-content;
-            overflow: visible !important;
-        }
-
-        .kanban-columns.dragging {
-            cursor: grabbing;
-        }
-
-        .add-card,
-        .add-list {
-            cursor: pointer;
-            border: 2px dashed var(--gray-400);
-            background-color: var(--gray-100);
-            border-radius: 8px;
-            text-align: center;
-            padding: 5px;
-            order: 999;
-        }
-
-        .add-card:hover,
-        .add-list:hover {
-            border-color: var(--gray-500);
-            transition: all 0.2s ease;
-        }
-
-        /* Task Card Design */
-        .task-card {
-            background: #ffffff;
-            border-radius: 8px;
-            overflow: hidden;
-            margin-bottom: 12px;
-            cursor: pointer;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-            position: relative;
-            order: 1;
-        }
-
-        .task-card:hover {
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-            transition: all 0.2s ease;
-        }
-
-        .task-card:hover .card-edit-btn {
-            opacity: 1;
-        }
-
-        .task-card-border {
-            height: 15px;
-            width: 100%;
-        }
-
-        .task-card-border-red {
-            background: #ff4d4f;
-        }
-
-        .task-card-border-blue {
-            background: #1890ff;
-        }
-
-        .task-card-border-green {
-            background: #52c41a;
-        }
-
-        .task-card-content {
-            padding: 16px;
-            position: relative;
-        }
-
-        .task-user {
-            font-size: 11px;
-            font-weight: 600;
-            color: var(--gray-700);
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            margin-bottom: 8px;
-        }
-
-        .task-title {
-            font-size: 14px;
-            font-weight: 500;
-            color: var(--gray-900);
-            line-height: 1.4;
-            margin-bottom: 16px;
-        }
-
-        .task-bottom {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        .task-date {
-            display: flex;
-            align-items: center;
-            font-size: 12px;
-            color: var(--gray-700);
-            gap: 6px;
-        }
-
-        .task-date .created-date {
-            color: var(--gray-700);
-            font-weight: 400;
-        }
-
-        .task-date .due-date {
-            color: var(--gray-700);
-            font-weight: 600;
-        }
-
-        .task-date .date-separator {
-            color: var(--gray-700);
-            margin: 0 2px;
-            font-size: 13px;
-            font-weight: bold;
-        }
-
-        .task-stats {
-            display: flex;
-            gap: 16px;
-        }
-
-        .task-stat-item {
-            display: flex;
-            align-items: center;
-            gap: 4px;
-            font-size: 12px;
-            color: var(--gray-700);
-        }
-
-        .task-stat-item i {
-            font-size: 11px;
-        }
-
-        /* Add List Form Styles */
-        .add-list-form {
-            min-width: 320px;
-            flex-shrink: 0;
-            width: 320px;
-        }
-
-        .form-container {
-            background: var(--gray-100);
-            border-radius: 8px;
-            padding: 10px;
-            border: 1px solid var(--gray-300);
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-        }
-
-        .list-title-input {
-            width: 100%;
-            padding: 4px 7px;
-            border: 2px solid var(--gray-300);
-            border-radius: 6px;
-            font-size: 14px;
-            font-weight: 500;
-            background: #ffffff;
-            margin-bottom: 12px;
-            outline: none;
-        }
-
-        .list-title-input:focus {
-            border-color: var(--primary);
-            box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.1);
-            transition: border-color 0.2s ease;
-        }
-
-        .form-actions {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .btn-add-list {
-            background: var(--primary);
-            color: white;
-            border: none;
-            padding: 8px 16px;
-            border-radius: 6px;
-            font-size: 14px;
-            font-weight: 500;
-            cursor: pointer;
-        }
-
-        .btn-add-list:hover {
-            background: var(--primary-dark);
-            transition: background-color 0.2s ease;
-        }
-
-        .btn-cancel-list {
-            background: var(--gray-100);
-            border: none;
-            width: 32px;
-            height: 32px;
-            border-radius: 6px;
-            font-size: 30px;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .btn-cancel-list:hover {
-            background: var(--gray-200);
-            transition: background-color 0.2s ease;
-        }
-
-        /* SortableJS Styles */
-        .sortable-ghost {
-            opacity: 0.4;
-            background: var(--gray-100);
-            border-radius: 8px;
-        }
-
-        .sortable-chosen {
-            z-index: 999;
-        }
-
-        .sortable-drag {
-            /*  */
-        }
-
-        .kanban-column.sortable-ghost {
-            height: fit-content;
-            min-height: unset;
-        }
-
-        .kanban-column.sortable-chosen {
-            height: fit-content;
-            min-height: unset;
-        }
-
-        /* Archived Card Styles */
-        .list-action-dropdown .dropdown-menu {
-            z-index: 99999 !important;
-            min-width: 160px;
-            font-size: 14px;
-            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
-            transition: none !important;
-            animation: none !important;
-        }
-
-        .list-action-dropdown .dropdown-menu::before,
-        .list-action-dropdown .dropdown-menu::after {
-            display: none !important;
-            content: none !important;
-        }
-
-        .list-action-dropdown.dropstart .dropdown-menu {
-            top: 0 !important;
-            transform: translateY(-20px) !important;
-        }
-
-        .archived-card {
-            background: var(--gray-100);
-            border-radius: 8px;
-            overflow: hidden;
-            margin-bottom: 4px;
-            cursor: pointer;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-            position: relative;
-            order: 1;
-        }
-
-        .archived-card:hover {
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-            transition: all 0.2s ease;
-        }
-
-        .archived-card-content {
-            padding: 16px;
-        }
-
-        .archived-action-link {
-            background: none;
-            border: none;
-            cursor: pointer;
-            padding: 0;
-            font-size: 14px;
-            margin-bottom: 10px;
-        }
-
-        .archived-action-link:hover {
-            color: var(--link);
-            text-decoration: underline;
-        }
-
-        .archived-list {
-            border-bottom: 1px solid rgba(0, 0, 0, 0.1);
-            padding-bottom: 10px;
-        }
-
-        .filter-dropdown .custom-control-label {
-            font-size: 14px;
-            font-weight: normal;
-        }
-
-
-
-        /* Filter button active state */
-        .action-btn.active-filter {
-            background-color: #1171ef !important;
-            color: white !important;
-            box-shadow: 0 0 0 2px rgba(17, 113, 239, 0.3) !important;
-        }
-
-        /* Custom checkbox styling for filters */
-        .filter-dropdown .custom-control-input:checked~.custom-control-label::before {
-            background-color: #1171ef;
-            border-color: #1171ef;
-        }
-
-        /* Animation for filtered cards */
-        .task-card {
-            transition: all 0.3s ease;
-        }
-
-        .task-card.filtered-out {
-            opacity: 0;
-            transform: scale(0.8);
-            pointer-events: none;
-        }
-
-        .label-chip {
-            display: inline-block;
-            padding: 2px 12px;
-            border-radius: 12px;
-            color: #fff;
-            font-size: 13px;
-            font-weight: 600;
-            margin-left: 4px;
-            width: 120px;
-        }
-
-        .label-chip-urgent {
-            background: #ff4d4f;
-        }
-
-        .label-chip-normal {
-            background: #1890ff;
-        }
-
-        .user-role-select {
-            cursor: pointer;
-            width: 100px;
-            font-size: 13px;
-            padding: 2px 16px;
-        }
-    </style>
+  <style>
+    :root {
+      --gray-900: #212529;
+      --gray-800: #32325d;
+      --gray-700: #525f7f;
+      --gray-600: #6c757d;
+      --gray-500: #adb5bd;
+      --gray-400: #ced4da;
+      --gray-300: #e3e3e3;
+      --gray-200: #e9ecef;
+      --gray-100: #f6f9fc;
+
+      --primary: #1e8c94;
+      --primary-dark: #1c747a;
+
+      --link: #0056b3;
+    }
+
+    .board {
+      overflow-x: auto;
+      scrollbar-color: rgba(52, 71, 103, 0.3) rgba(241, 243, 244, 0.4);
+    }
+
+    /* Main Board Styling - Rounded Container */
+    .board.rounded-lg {
+      border-radius: 15px !important;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+      border: none;
+      overflow: visible;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Board Header Equal Margins */
+    .board-header {
+      border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+      background: #fff;
+      border-top-left-radius: 15px;
+      border-top-right-radius: 15px;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* Board Body - Handle overflow properly */
+    .board-body {
+      overflow-x: auto;
+      border-bottom-left-radius: 15px;
+      border-bottom-right-radius: 15px;
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+    }
+
+    .board-header .d-flex {
+      height: 32px;
+      display: flex;
+      align-items: center;
+    }
+
+    .board-header h6 {
+      line-height: 1.2;
+      margin: 0;
+    }
+
+    /* Action Buttons Styling */
+    .action-buttons {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .action-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      border: 0px solid;
+      background: #ffffff;
+      border-radius: 8px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .action-btn:hover {
+      background: var(--gray-100);
+      transition: all 0.2s ease;
+    }
+
+    .dropdown-header {
+      border-bottom: 1px solid var(--gray-300);
+      border-top-left-radius: 8px;
+      border-top-right-radius: 8px;
+    }
+
+    .dropdown-header .dropdown-title {
+      font-size: 16px;
+    }
+
+    .dropdown-label {
+      font-size: 14px;
+    }
+
+    .action-btn.dropdown-toggle::after {
+      display: none !important;
+    }
+
+    .action-btn.dropdown-open,
+    .action-btn.dropdown-open:hover {
+      background: var(--gray-100);
+    }
+
+    /* Kanban Board Styles */
+    .kanban-column {
+      flex-shrink: 0;
+      width: 320px;
+      position: relative;
+    }
+
+    .column-container {
+      background: var(--gray-100);
+      border-radius: 8px;
+      padding: 12px;
+      border: 1px solid var(--gray-200);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      height: fit-content;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      z-index: 1;
+      overflow: visible !important;
+    }
+
+    .column-header {
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      padding-bottom: 6px;
+      flex-shrink: 0;
+    }
+
+    .column-header.non-draggable {
+      cursor: default;
+    }
+
+    .column-title-display {
+      border: 1px solid transparent;
+      background: transparent;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--gray-900);
+      letter-spacing: 0.025em;
+      outline: none;
+      width: 100%;
+      border-radius: 6px;
+      margin: 1px 7px;
+    }
+
+    .column-title-input {
+      border: 1px solid transparent;
+      background: transparent;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--gray-900);
+      letter-spacing: 0.025em;
+      outline: none;
+      width: 100%;
+      border-radius: 6px;
+      box-sizing: border-box;
+      resize: none;
+      margin: 0 5px;
+    }
+
+    .column-title-input:focus {
+      border: 1px solid var(--primary);
+      background: #ffff;
+    }
+
+    /* Cards container grows with content */
+
+    .card-action-dropdown .dropdown-menu {
+      z-index: 99999 !important;
+      min-width: 160px;
+      font-size: 14px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+      background: var(--gray-100);
+      border-radius: 8px;
+      border: 1px solid var(--gray-300);
+      transition: none !important;
+      animation: none !important;
+    }
+
+    .card-action-dropdown .dropdown-menu::before,
+    .card-action-dropdown .dropdown-menu::after {
+      display: none !important;
+      content: none !important;
+    }
+
+    .card-action-dropdown.dropstart .dropdown-menu {
+      top: 0 !important;
+      transform: translateY(-5px) !important;
+    }
+
+    .cards-container {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card-edit-btn {
+      position: absolute;
+      right: 0px;
+      background: #fff;
+      border: none;
+      color: var(--primary);
+      font-size: 16px;
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity 0.2s;
+      z-index: 2;
+    }
+
+    .card-archive-btn {
+      position: absolute;
+      top: 40px;
+      right: 10px;
+      z-index: 3;
+    }
+
+    .board-title-display {
+      cursor: pointer;
+      border: 1px solid transparent;
+      background: transparent;
+      font-size: 16px;
+      font-weight: bolder;
+      color: var(--gray-900);
+      letter-spacing: 0.025em;
+      outline: none;
+      width: auto;
+      border-radius: 6px;
+    }
+
+    .board-title-display.non-draggable {
+      cursor: default;
+    }
+
+    .board-title-input {
+      border: 1px solid transparent;
+      background: transparent;
+      font-size: 16px;
+      font-weight: bolder;
+      color: var(--gray-900);
+      letter-spacing: 0.025em;
+      outline: none;
+      width: auto;
+      border-radius: 6px;
+      box-sizing: border-box;
+      resize: none;
+    }
+
+    .board-title-input:focus {
+      border: 1px solid var(--primary);
+      background: #fff;
+    }
+
+    .kanban-columns {
+      display: flex;
+      gap: 16px;
+      padding: 16px;
+      position: relative;
+      z-index: 1;
+      min-width: max-content;
+      overflow: visible !important;
+    }
+
+    .kanban-columns.dragging {
+      cursor: grabbing;
+    }
+
+    .add-card,
+    .add-list {
+      cursor: pointer;
+      border: 2px dashed var(--gray-400);
+      background-color: var(--gray-100);
+      border-radius: 8px;
+      text-align: center;
+      padding: 5px;
+      order: 999;
+    }
+
+    .add-card:hover,
+    .add-list:hover {
+      border-color: var(--gray-500);
+      transition: all 0.2s ease;
+    }
+
+    /* Task Card Design */
+    .task-card {
+      background: #ffffff;
+      border-radius: 8px;
+      overflow: hidden;
+      margin-bottom: 12px;
+      cursor: pointer;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      position: relative;
+      order: 1;
+    }
+
+    .task-card:hover {
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+      transition: all 0.2s ease;
+    }
+
+    .task-card:hover .card-edit-btn {
+      opacity: 1;
+    }
+
+    .task-card-border {
+      height: 15px;
+      width: 100%;
+    }
+
+    .task-card-border-red {
+      background: #ff4d4f;
+    }
+
+    .task-card-border-blue {
+      background: #1890ff;
+    }
+
+    .task-card-border-green {
+      background: #52c41a;
+    }
+
+    .task-card-content {
+      padding: 16px;
+      position: relative;
+    }
+
+    .task-user {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--gray-700);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+    }
+
+    .task-title {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--gray-900);
+      line-height: 1.4;
+      margin-bottom: 16px;
+    }
+
+    .task-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .task-date {
+      display: flex;
+      align-items: center;
+      font-size: 12px;
+      color: var(--gray-700);
+      gap: 6px;
+    }
+
+    .task-date .created-date {
+      color: var(--gray-700);
+      font-weight: 400;
+    }
+
+    .task-date .due-date {
+      color: var(--gray-700);
+      font-weight: 600;
+    }
+
+    .task-date .date-separator {
+      color: var(--gray-700);
+      margin: 0 2px;
+      font-size: 13px;
+      font-weight: bold;
+    }
+
+    .task-stats {
+      display: flex;
+      gap: 16px;
+    }
+
+    .task-stat-item {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      color: var(--gray-700);
+    }
+
+    .task-stat-item i {
+      font-size: 11px;
+    }
+
+    /* Add List Form Styles */
+    .add-list-form {
+      min-width: 320px;
+      flex-shrink: 0;
+      width: 320px;
+    }
+
+    .form-container {
+      background: var(--gray-100);
+      border-radius: 8px;
+      padding: 10px;
+      border: 1px solid var(--gray-300);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+
+    .list-title-input {
+      width: 100%;
+      padding: 4px 7px;
+      border: 2px solid var(--gray-300);
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 500;
+      background: #ffffff;
+      margin-bottom: 12px;
+      outline: none;
+    }
+
+    .list-title-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.1);
+      transition: border-color 0.2s ease;
+    }
+
+    .form-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-add-list {
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .btn-add-list:hover {
+      background: var(--primary-dark);
+      transition: background-color 0.2s ease;
+    }
+
+    .btn-cancel-list {
+      background: var(--gray-100);
+      border: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      font-size: 30px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-cancel-list:hover {
+      background: var(--gray-200);
+      transition: background-color 0.2s ease;
+    }
+
+    /* SortableJS Styles */
+    .sortable-ghost {
+      opacity: 0.4;
+      background: var(--gray-100);
+      border-radius: 8px;
+    }
+
+    .sortable-chosen {
+      z-index: 999;
+    }
+
+    .sortable-drag {
+      /*  */
+    }
+
+    .kanban-column.sortable-ghost {
+      height: fit-content;
+      min-height: unset;
+    }
+
+    .kanban-column.sortable-chosen {
+      height: fit-content;
+      min-height: unset;
+    }
+
+    /* Archived Card Styles */
+    .list-action-dropdown .dropdown-menu {
+      z-index: 99999 !important;
+      min-width: 160px;
+      font-size: 14px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+      transition: none !important;
+      animation: none !important;
+    }
+
+    .list-action-dropdown .dropdown-menu::before,
+    .list-action-dropdown .dropdown-menu::after {
+      display: none !important;
+      content: none !important;
+    }
+
+    .list-action-dropdown.dropstart .dropdown-menu {
+      top: 0 !important;
+      transform: translateY(-20px) !important;
+    }
+
+    .archived-card {
+      background: var(--gray-100);
+      border-radius: 8px;
+      overflow: hidden;
+      margin-bottom: 4px;
+      cursor: pointer;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      position: relative;
+      order: 1;
+    }
+
+    .archived-card:hover {
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+      transition: all 0.2s ease;
+    }
+
+    .archived-card-content {
+      padding: 16px;
+    }
+
+    .archived-action-link {
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 0;
+      font-size: 14px;
+      margin-bottom: 10px;
+    }
+
+    .archived-action-link:hover {
+      color: var(--link);
+      text-decoration: underline;
+    }
+
+    .archived-list {
+      border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+      padding-bottom: 10px;
+    }
+
+    .filter-dropdown .custom-control-label {
+      font-size: 14px;
+      font-weight: normal;
+    }
+
+
+
+    /* Filter button active state */
+    .action-btn.active-filter {
+      background-color: #1171ef !important;
+      color: white !important;
+      box-shadow: 0 0 0 2px rgba(17, 113, 239, 0.3) !important;
+    }
+
+    /* Custom checkbox styling for filters */
+    .filter-dropdown .custom-control-input:checked~.custom-control-label::before {
+      background-color: #1171ef;
+      border-color: #1171ef;
+    }
+
+    /* Animation for filtered cards */
+    .task-card {
+      transition: all 0.3s ease;
+    }
+
+    .task-card.filtered-out {
+      opacity: 0;
+      transform: scale(0.8);
+      pointer-events: none;
+    }
+
+    .label-chip {
+      display: inline-block;
+      padding: 2px 12px;
+      border-radius: 12px;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      margin-left: 4px;
+      width: 120px;
+    }
+
+    .label-chip-urgent {
+      background: #ff4d4f;
+    }
+
+    .label-chip-normal {
+      background: #1890ff;
+    }
+
+    .user-role-select {
+      cursor: pointer;
+      width: 100px;
+      font-size: 13px;
+      padding: 2px 16px;
+    }
+  </style>
 @endpush
 
 @push('js')
-    <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
-    <script>
-        const BOARD_ID = {{ $board->id }};
-        const currentUserRole = '{{ $current_user_role }}';
-        const isAdmin = currentUserRole === 'admin';
+  <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+  <script>
+    const BOARD_ID = {{ $board->id }};
+    const currentUserRole = '{{ $current_user_role }}';
+    const isAdmin = currentUserRole === 'admin';
 
-        // Add new list function
-        function addNewList() {
-            const addListBtn = document.getElementById('add-list-btn');
-            const addListForm = document.getElementById('add-list-form');
-            const listTitleInput = document.getElementById('list-title-input');
+    // Add new list function
+    function addNewList() {
+      const addListBtn = document.getElementById('add-list-btn');
+      const addListForm = document.getElementById('add-list-form');
+      const listTitleInput = document.getElementById('list-title-input');
 
-            // Hide the add list button and show the form
-            addListBtn.style.display = 'none';
-            addListForm.style.display = 'block';
+      // Hide the add list button and show the form
+      addListBtn.style.display = 'none';
+      addListForm.style.display = 'block';
 
-            // Focus on the input field
-            setTimeout(() => {
-                listTitleInput.focus();
-            }, 100);
-        }
+      // Focus on the input field
+      setTimeout(() => {
+        listTitleInput.focus();
+      }, 100);
+    }
 
-        // Function to create a new list
-        function createNewList() {
-            const listTitleInput = document.getElementById('list-title-input');
-            const title = listTitleInput.value.trim();
+    // Function to create a new list
+    function createNewList() {
+      const listTitleInput = document.getElementById('list-title-input');
+      const title = listTitleInput.value.trim();
 
-            if (title === '') {
-                showAlert('danger', `Please enter a list title`);
-                listTitleInput.focus();
-                return;
-            }
+      if (title === '') {
+        showAlert('danger', `Please enter a list title`);
+        listTitleInput.focus();
+        return;
+      }
 
-            // Disable the button to prevent double submission
-            const addButton = document.querySelector('.btn-add-list');
-            addButton.disabled = true;
-            addButton.textContent = 'Creating...';
+      // Disable the button to prevent double submission
+      const addButton = document.querySelector('.btn-add-list');
+      addButton.disabled = true;
+      addButton.textContent = 'Creating...';
 
-            // Send AJAX request to create the list  
-            // Based on the routing pattern: /{page}/{action}/{id} becomes boards/store/{board_id}
-            const pathParts = window.location.pathname.split('/');
-            const boardId = pathParts[pathParts.length - 1]; // Get the board ID from URL
-            const createListUrl = '/boards'; // POST to /boards (which goes to store action)
+      // Send AJAX request to create the list  
+      // Based on the routing pattern: /{page}/{action}/{id} becomes boards/store/{board_id}
+      const pathParts = window.location.pathname.split('/');
+      const boardId = pathParts[pathParts.length - 1]; // Get the board ID from URL
+      const createListUrl = '/boards'; // POST to /boards (which goes to store action)
 
       fetch(createListUrl, {
           method: 'POST',
@@ -1063,27 +1063,27 @@
                     <p class="column-title-display">${data.list.title}</p>
                     <input type="text" class="d-none column-title-input column-title-edit" value="${data.list.title}" data-list-id="${data.list.id}" onblur="updateListTitle(this)" onkeydown="handleListTitleKeydown(event, this)">
                     ${isAdmin ? `
-                        <div class="list-action-dropdown dropdown dropstart">
-                          <button class="btn btn-link p-0 m-0" type="button"
-                                  id="listActionDropdownBtn-${data.list.id}"
-                                  data-bs-toggle="dropdown" aria-expanded="false"
-                                  style="font-size:18px;">
-                            <i class="fas fa-ellipsis-h"></i>
-                          </button>
-                          <ul class="dropdown-menu"
-                              aria-labelledby="listActionDropdownBtn-${data.list.id}"
-                              data-bs-popper="static" data-bs-offset="0,10">
-                            <li>
-                              <a class="dropdown-item text-danger" href="#"
-                                onclick="event.preventDefault(); event.stopPropagation(); archiveList(${data.list.id})">
-                                <i class="fas fa-archive me-2"></i>Archive List
-                              </a>
-                            </li>
-                          </ul>
-                        </div>
-                      ` : `
-                        <i class="fas fa-ellipsis-h"></i>
-                      `}
+                          <div class="list-action-dropdown dropdown dropstart">
+                            <button class="btn btn-link p-0 m-0" type="button"
+                                    id="listActionDropdownBtn-${data.list.id}"
+                                    data-bs-toggle="dropdown" aria-expanded="false"
+                                    style="font-size:18px;">
+                              <i class="fas fa-ellipsis-h"></i>
+                            </button>
+                            <ul class="dropdown-menu"
+                                aria-labelledby="listActionDropdownBtn-${data.list.id}"
+                                data-bs-popper="static" data-bs-offset="0,10">
+                              <li>
+                                <a class="dropdown-item text-danger" href="#"
+                                  onclick="event.preventDefault(); event.stopPropagation(); archiveList(${data.list.id})">
+                                  <i class="fas fa-archive me-2"></i>Archive List
+                                </a>
+                              </li>
+                            </ul>
+                          </div>
+                        ` : `
+                          <i class="fas fa-ellipsis-h"></i>
+                        `}
                   </div>
                   <div id="list-${data.list.id}-cards" class="cards-container" data-list-id="${data.list.id}">
                     <div class="add-card" onclick="openCreateCardModal(${data.list.id})">
@@ -1094,924 +1094,924 @@
               </div>
             `;
 
-                        // Insert the new column before the "Add List" column
-                        const addListColumn = document.querySelector('.kanban-column:last-child');
-                        addListColumn.insertAdjacentHTML('beforebegin', newColumnHTML);
+            // Insert the new column before the "Add List" column
+            const addListColumn = document.querySelector('.kanban-column:last-child');
+            addListColumn.insertAdjacentHTML('beforebegin', newColumnHTML);
 
-                        // Reset the form and show success
-                        cancelAddList();
-                        console.log('List created successfully:', data.list);
-                        showAlert('success', `List has been created successfully!`);
+            // Reset the form and show success
+            cancelAddList();
+            console.log('List created successfully:', data.list);
+            showAlert('success', `List has been created successfully!`);
 
-                        // Update the add list button text
-                        updateAddListButtonText();
+            // Update the add list button text
+            updateAddListButtonText();
 
-                        // Re-initialize sortable for the new list
-                        reinitializeSortableAfterListAdd();
+            // Re-initialize sortable for the new list
+            reinitializeSortableAfterListAdd();
 
-                        // Re-attach inline edit event listeners for new columns
-                        initializeInlineEditForColumns();
-                    } else {
-                        showAlert('danger', `Failed to create list: ${data.message || 'Unknown error'}`);
-                    }
-                })
-                .catch(error => {
-                    console.error('Error creating list:', error);
-                    showAlert('danger', `Error creating list. Please try again.`);
-                })
-                .finally(() => {
-                    // Re-enable the button
-                    addButton.disabled = false;
-                    addButton.textContent = 'Add List';
-                });
-        }
+            // Re-attach inline edit event listeners for new columns
+            initializeInlineEditForColumns();
+          } else {
+            showAlert('danger', `Failed to create list: ${data.message || 'Unknown error'}`);
+          }
+        })
+        .catch(error => {
+          console.error('Error creating list:', error);
+          showAlert('danger', `Error creating list. Please try again.`);
+        })
+        .finally(() => {
+          // Re-enable the button
+          addButton.disabled = false;
+          addButton.textContent = 'Add List';
+        });
+    }
 
-        // Function to cancel adding a new list
-        function cancelAddList() {
-            const addListBtn = document.getElementById('add-list-btn');
-            const addListForm = document.getElementById('add-list-form');
-            const listTitleInput = document.getElementById('list-title-input');
+    // Function to cancel adding a new list
+    function cancelAddList() {
+      const addListBtn = document.getElementById('add-list-btn');
+      const addListForm = document.getElementById('add-list-form');
+      const listTitleInput = document.getElementById('list-title-input');
 
-            // Clear the input
-            listTitleInput.value = '';
+      // Clear the input
+      listTitleInput.value = '';
 
-            // Hide the form and show the add button
-            addListForm.style.display = 'none';
-            addListBtn.style.display = 'block';
-        }
+      // Hide the form and show the add button
+      addListForm.style.display = 'none';
+      addListBtn.style.display = 'block';
+    }
 
-        // Handle click vs drag on column title input
-        document.addEventListener('DOMContentLoaded', function() {
-            document.querySelectorAll('.column-title-input').forEach(function(input) {
-                let isDragging = false;
-                let dragThreshold = 5; // px
-                let startX, startY, timer;
+    // Handle click vs drag on column title input
+    document.addEventListener('DOMContentLoaded', function() {
+      document.querySelectorAll('.column-title-input').forEach(function(input) {
+        let isDragging = false;
+        let dragThreshold = 5; // px
+        let startX, startY, timer;
 
-                input.addEventListener('mousedown', function(e) {
-                    isDragging = false;
-                    startX = e.clientX;
-                    startY = e.clientY;
+        input.addEventListener('mousedown', function(e) {
+          isDragging = false;
+          startX = e.clientX;
+          startY = e.clientY;
 
-                    // Only focus after mouseup if not dragging
-                    timer = setTimeout(() => {}, 200); // Optional: can use for long-press if needed
-                });
-
-                input.addEventListener('mousemove', function(e) {
-                    if (typeof startX === 'number' && typeof startY === 'number') {
-                        if (Math.abs(e.clientX - startX) > dragThreshold || Math.abs(e.clientY -
-                                startY) > dragThreshold) {
-                            isDragging = true;
-                        }
-                    }
-                });
-
-                input.addEventListener('mouseup', function(e) {
-                    clearTimeout(timer);
-                    if (!isDragging) {
-                        // Only focus if it was a click, not a drag
-                        input.focus();
-                    }
-                    isDragging = false;
-                    startX = startY = undefined;
-                });
-
-                // Prevent focusing on click if it was a drag
-                input.addEventListener('click', function(e) {
-                    if (isDragging) {
-                        e.preventDefault();
-                    }
-                });
-            });
+          // Only focus after mouseup if not dragging
+          timer = setTimeout(() => {}, 200); // Optional: can use for long-press if needed
         });
 
-        // Handle Enter key in the input field
-        document.addEventListener('DOMContentLoaded', function() {
-            const listTitleInput = document.getElementById('list-title-input');
+        input.addEventListener('mousemove', function(e) {
+          if (typeof startX === 'number' && typeof startY === 'number') {
+            if (Math.abs(e.clientX - startX) > dragThreshold || Math.abs(e.clientY -
+                startY) > dragThreshold) {
+              isDragging = true;
+            }
+          }
+        });
 
-            listTitleInput.addEventListener('keypress', function(e) {
-                if (e.key === 'Enter') {
-                    createNewList();
-                } else if (e.key === 'Escape') {
-                    cancelAddList();
-                }
-            });
+        input.addEventListener('mouseup', function(e) {
+          clearTimeout(timer);
+          if (!isDragging) {
+            // Only focus if it was a click, not a drag
+            input.focus();
+          }
+          isDragging = false;
+          startX = startY = undefined;
+        });
+
+        // Prevent focusing on click if it was a drag
+        input.addEventListener('click', function(e) {
+          if (isDragging) {
+            e.preventDefault();
+          }
+        });
+      });
+    });
+
+    // Handle Enter key in the input field
+    document.addEventListener('DOMContentLoaded', function() {
+      const listTitleInput = document.getElementById('list-title-input');
+
+      listTitleInput.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+          createNewList();
+        } else if (e.key === 'Escape') {
+          cancelAddList();
+        }
+      });
 
       // Update add list button text based on existing lists
       updateAddListButtonText();
     });
 
-        // Function to update the add list button text
-        function updateAddListButtonText() {
-            const addListText = document.querySelector('.add-list-text');
-            const existingLists = document.querySelectorAll('.kanban-column .column-container:not(.empty-board-message)');
+    // Function to update the add list button text
+    function updateAddListButtonText() {
+      const addListText = document.querySelector('.add-list-text');
+      const existingLists = document.querySelectorAll('.kanban-column .column-container:not(.empty-board-message)');
 
-            if (addListText) {
-                if (existingLists.length === 0) {
-                    addListText.innerHTML = '<i class="fas fa-plus me-2"></i>Add your first list';
-                } else {
-                    addListText.innerHTML = '<i class="fas fa-plus me-2"></i>Add another list';
-                }
-            }
+      if (addListText) {
+        if (existingLists.length === 0) {
+          addListText.innerHTML = '<i class="fas fa-plus me-2"></i>Add your first list';
+        } else {
+          addListText.innerHTML = '<i class="fas fa-plus me-2"></i>Add another list';
         }
+      }
+    }
 
-        // Task card click handler
-        document.addEventListener('click', function(e) {
-            // Jika klik tombol edit atau tombol archive, jangan buka modal
-            if (
-                e.target.classList.contains('card-edit-btn') ||
-                e.target.closest('.card-edit-btn') ||
-                e.target.classList.contains('card-archive-btn') ||
-                e.target.closest('.card-archive-btn')
-            ) {
-                return;
+    // Task card click handler
+    document.addEventListener('click', function(e) {
+      // Jika klik tombol edit atau tombol archive, jangan buka modal
+      if (
+        e.target.classList.contains('card-edit-btn') ||
+        e.target.closest('.card-edit-btn') ||
+        e.target.classList.contains('card-archive-btn') ||
+        e.target.closest('.card-archive-btn')
+      ) {
+        return;
+      }
+      // Sembunyikan semua archive btn saat klik di luar card
+      document.querySelectorAll('.card-archive-btn').forEach(function(btn) {
+        btn.classList.add('d-none');
+      });
+
+      const taskCard = e.target.closest('.task-card');
+      if (taskCard) {
+        const taskId = taskCard.dataset.taskId;
+        if (taskId) {
+          openViewCardModal(taskId);
+        }
+      }
+    });
+
+    // Initialize SortableJS for drag and drop
+    // Store Sortable instance for kanban columns globally
+    let kanbanColumnsSortable = null;
+
+    function initializeSortable() {
+      const cardContainers = document.querySelectorAll('.cards-container');
+
+      cardContainers.forEach(container => {
+        new Sortable(container, {
+          group: 'cards',
+          draggable: '.task-card',
+          ghostClass: 'sortable-ghost',
+          chosenClass: 'sortable-chosen',
+          dragClass: 'sortable-drag',
+          filter: '.add-card, .no-drag',
+          preventOnFilter: false,
+
+          // Keep add-card button at bottom during drag operations
+          onMove: function(evt, originalEvent) {
+            const addCard = evt.to.querySelector('.add-card');
+            if (addCard && evt.related !== addCard) {
+              evt.to.appendChild(addCard);
             }
-            // Sembunyikan semua archive btn saat klik di luar card
-            document.querySelectorAll('.card-archive-btn').forEach(function(btn) {
-                btn.classList.add('d-none');
+            return true;
+          },
+
+          onEnd: function(evt) {
+            const addCard = evt.to.querySelector('.add-card');
+            if (addCard) {
+              evt.to.appendChild(addCard);
+            }
+
+            const cardId = evt.item.dataset.taskId;
+            const oldListId = evt.from.dataset.listId;
+            const newListId = evt.to.dataset.listId;
+            const newPosition = evt.newIndex;
+
+            console.log('Card moved:', {
+              cardId: cardId,
+              fromList: oldListId,
+              toList: newListId,
+              newPosition: newPosition
             });
 
-            const taskCard = e.target.closest('.task-card');
-            if (taskCard) {
-                const taskId = taskCard.dataset.taskId;
-                if (taskId) {
-                    openViewCardModal(taskId);
-                }
+            updateCardPosition(cardId, newListId, newPosition);
+          }
+        });
+      });
+
+      const columnsContainer = document.querySelector('.kanban-columns');
+      if (columnsContainer) {
+        kanbanColumnsSortable = new Sortable(columnsContainer, {
+          group: 'lists',
+          draggable: '.kanban-column',
+          handle: '.column-header',
+          ghostClass: 'sortable-ghost',
+          chosenClass: 'sortable-chosen',
+          dragClass: 'sortable-drag',
+          filter: '.add-list-form, .add-list',
+          preventOnFilter: false,
+          disabled: !isAdmin,
+
+          onMove: function(evt, originalEvent) {
+            const addListBtn = evt.to.querySelector('.add-list');
+
+            if (addListBtn) {
+              const addListColumn = addListBtn.closest('.kanban-column');
+              if (evt.related === addListColumn && evt.willInsertAfter) {
+                return false;
+              }
+              if (!evt.related) {
+                return false;
+              }
             }
+
+            return true;
+          },
+
+          onEnd: function(evt) {
+            const movedColumn = evt.item;
+            const listId = movedColumn.getAttribute('data-list-id');
+            const newBoardId = movedColumn.closest('.kanban-columns').getAttribute(
+              'data-board-id') || movedColumn.getAttribute('data-board-id');
+
+            const allColumns = Array.from(evt.to.querySelectorAll('.kanban-column'));
+            const addListColumn = allColumns.find(col => col.querySelector('.add-list'));
+            const columnsWithoutAdd = allColumns.filter(col => col !== addListColumn);
+            const newPosition = columnsWithoutAdd.indexOf(movedColumn);
+
+            if (addListColumn && addListColumn.parentNode) {
+              addListColumn.parentNode.appendChild(addListColumn);
+            }
+
+            console.log('List moved:', {
+              listId: listId,
+              toBoard: newBoardId,
+              newPosition: newPosition
+            });
+
+            updateListPosition(listId, newBoardId, newPosition);
+          }
+        });
+      }
+    }
+
+    // Function to update card position via AJAX
+    function updateCardPosition(cardId, newListId, newPosition) {
+      console.log('Updating card position:', {
+        cardId: cardId,
+        newListId: newListId,
+        newPosition: newPosition
+      });
+
+      // Use the correct route pattern: /{page}/{action}
+      const updateUrl = '/boards/update';
+
+      fetch(updateUrl, {
+          method: 'PUT',
+          headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+          },
+          body: JSON.stringify({
+            card_id: cardId,
+            list_id: newListId,
+            position: newPosition,
+            action: 'move_card'
+          })
+        })
+        .then(response => {
+          console.log('Response status:', response.status);
+          return response.json();
+        })
+        .then(data => {
+          console.log('Server response:', data);
+          if (data.success) {
+            console.log('Card position updated successfully');
+          } else {
+            console.error('Failed to update card position:', data.message);
+            // Optionally reload the page or revert the change
+          }
+        })
+        .catch(error => {
+          console.error('Error updating card position:', error);
+          // Optionally reload the page or show error message
+        });
+    }
+
+    function updateListPosition(listId, boardId, newPosition) {
+      const updateUrl = '/boards/update';
+
+      fetch(updateUrl, {
+          method: 'PUT',
+          headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+          },
+          body: JSON.stringify({
+            action: 'move_list',
+            list_id: listId,
+            board_id: boardId,
+            position: newPosition
+          })
+        })
+        .then(response => response.json())
+        .then(data => {
+          if (data.success) {
+            console.log('List position updated successfully');
+          } else {
+            console.error('Failed to update list position:', data.message);
+            // Optionally revert UI or show error
+          }
+        })
+        .catch(error => {
+          console.error('Error updating list position:', error);
+          // Optionally revert UI or show error
+        });
+    }
+
+    // Inline edit for list title: toggle between <p> and <input>
+    function initializeInlineEditForColumns() {
+      document.querySelectorAll('.kanban-column').forEach(function(column) {
+        const p = column.querySelector('.column-title-display');
+        const input = column.querySelector('.column-title-edit');
+        if (!p || !input) return;
+
+        // Remove previous listeners to avoid duplicates
+        p.onclick = null;
+        input.onblur = null;
+        input.onclick = null;
+
+        // Only allow editing if user is admin
+        if (!isAdmin) {
+          p.style.cursor = 'default';
+          return;
+        }
+
+        // Show input, hide p, and disable drag
+        function activateEdit() {
+          p.classList.add('d-none');
+          input.classList.remove('d-none');
+          input.value = p.textContent;
+          input.focus();
+          input.select();
+          if (kanbanColumnsSortable) kanbanColumnsSortable.option('disabled', true);
+        }
+
+        // Show p, hide input, and re-enable drag
+        function deactivateEdit(save) {
+          input.classList.add('d-none');
+          p.classList.remove('d-none');
+          if (kanbanColumnsSortable) kanbanColumnsSortable.option('disabled', false);
+          if (save) {
+            const newTitle = input.value.trim();
+            if (newTitle && newTitle !== p.textContent) {
+              p.textContent = newTitle;
+              updateListTitle(input); // Save via AJAX
+            } else {
+              input.value = p.textContent;
+            }
+          } else {
+            input.value = p.textContent;
+          }
+        }
+
+        p.addEventListener('click', function(e) {
+          activateEdit();
         });
 
-        // Initialize SortableJS for drag and drop
-        // Store Sortable instance for kanban columns globally
-        let kanbanColumnsSortable = null;
-
-        function initializeSortable() {
-            const cardContainers = document.querySelectorAll('.cards-container');
-
-            cardContainers.forEach(container => {
-                new Sortable(container, {
-                    group: 'cards',
-                    draggable: '.task-card',
-                    ghostClass: 'sortable-ghost',
-                    chosenClass: 'sortable-chosen',
-                    dragClass: 'sortable-drag',
-                    filter: '.add-card, .no-drag',
-                    preventOnFilter: false,
-
-                    // Keep add-card button at bottom during drag operations
-                    onMove: function(evt, originalEvent) {
-                        const addCard = evt.to.querySelector('.add-card');
-                        if (addCard && evt.related !== addCard) {
-                            evt.to.appendChild(addCard);
-                        }
-                        return true;
-                    },
-
-                    onEnd: function(evt) {
-                        const addCard = evt.to.querySelector('.add-card');
-                        if (addCard) {
-                            evt.to.appendChild(addCard);
-                        }
-
-                        const cardId = evt.item.dataset.taskId;
-                        const oldListId = evt.from.dataset.listId;
-                        const newListId = evt.to.dataset.listId;
-                        const newPosition = evt.newIndex;
-
-                        console.log('Card moved:', {
-                            cardId: cardId,
-                            fromList: oldListId,
-                            toList: newListId,
-                            newPosition: newPosition
-                        });
-
-                        updateCardPosition(cardId, newListId, newPosition);
-                    }
-                });
-            });
-
-            const columnsContainer = document.querySelector('.kanban-columns');
-            if (columnsContainer) {
-                kanbanColumnsSortable = new Sortable(columnsContainer, {
-                    group: 'lists',
-                    draggable: '.kanban-column',
-                    handle: '.column-header',
-                    ghostClass: 'sortable-ghost',
-                    chosenClass: 'sortable-chosen',
-                    dragClass: 'sortable-drag',
-                    filter: '.add-list-form, .add-list',
-                    preventOnFilter: false,
-                    disabled: !isAdmin,
-
-                    onMove: function(evt, originalEvent) {
-                        const addListBtn = evt.to.querySelector('.add-list');
-
-                        if (addListBtn) {
-                            const addListColumn = addListBtn.closest('.kanban-column');
-                            if (evt.related === addListColumn && evt.willInsertAfter) {
-                                return false;
-                            }
-                            if (!evt.related) {
-                                return false;
-                            }
-                        }
-
-                        return true;
-                    },
-
-                    onEnd: function(evt) {
-                        const movedColumn = evt.item;
-                        const listId = movedColumn.getAttribute('data-list-id');
-                        const newBoardId = movedColumn.closest('.kanban-columns').getAttribute(
-                            'data-board-id') || movedColumn.getAttribute('data-board-id');
-
-                        const allColumns = Array.from(evt.to.querySelectorAll('.kanban-column'));
-                        const addListColumn = allColumns.find(col => col.querySelector('.add-list'));
-                        const columnsWithoutAdd = allColumns.filter(col => col !== addListColumn);
-                        const newPosition = columnsWithoutAdd.indexOf(movedColumn);
-
-                        if (addListColumn && addListColumn.parentNode) {
-                            addListColumn.parentNode.appendChild(addListColumn);
-                        }
-
-                        console.log('List moved:', {
-                            listId: listId,
-                            toBoard: newBoardId,
-                            newPosition: newPosition
-                        });
-
-                        updateListPosition(listId, newBoardId, newPosition);
-                    }
-                });
-            }
-        }
-
-        // Function to update card position via AJAX
-        function updateCardPosition(cardId, newListId, newPosition) {
-            console.log('Updating card position:', {
-                cardId: cardId,
-                newListId: newListId,
-                newPosition: newPosition
-            });
-
-            // Use the correct route pattern: /{page}/{action}
-            const updateUrl = '/boards/update';
-
-            fetch(updateUrl, {
-                    method: 'PUT',
-                    headers: {
-                        'X-Requested-With': 'XMLHttpRequest',
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-                    },
-                    body: JSON.stringify({
-                        card_id: cardId,
-                        list_id: newListId,
-                        position: newPosition,
-                        action: 'move_card'
-                    })
-                })
-                .then(response => {
-                    console.log('Response status:', response.status);
-                    return response.json();
-                })
-                .then(data => {
-                    console.log('Server response:', data);
-                    if (data.success) {
-                        console.log('Card position updated successfully');
-                    } else {
-                        console.error('Failed to update card position:', data.message);
-                        // Optionally reload the page or revert the change
-                    }
-                })
-                .catch(error => {
-                    console.error('Error updating card position:', error);
-                    // Optionally reload the page or show error message
-                });
-        }
-
-        function updateListPosition(listId, boardId, newPosition) {
-            const updateUrl = '/boards/update';
-
-            fetch(updateUrl, {
-                    method: 'PUT',
-                    headers: {
-                        'X-Requested-With': 'XMLHttpRequest',
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-                    },
-                    body: JSON.stringify({
-                        action: 'move_list',
-                        list_id: listId,
-                        board_id: boardId,
-                        position: newPosition
-                    })
-                })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        console.log('List position updated successfully');
-                    } else {
-                        console.error('Failed to update list position:', data.message);
-                        // Optionally revert UI or show error
-                    }
-                })
-                .catch(error => {
-                    console.error('Error updating list position:', error);
-                    // Optionally revert UI or show error
-                });
-        }
-
-        // Inline edit for list title: toggle between <p> and <input>
-        function initializeInlineEditForColumns() {
-            document.querySelectorAll('.kanban-column').forEach(function(column) {
-                const p = column.querySelector('.column-title-display');
-                const input = column.querySelector('.column-title-edit');
-                if (!p || !input) return;
-
-                // Remove previous listeners to avoid duplicates
-                p.onclick = null;
-                input.onblur = null;
-                input.onclick = null;
-
-                // Only allow editing if user is admin
-                if (!isAdmin) {
-                    p.style.cursor = 'default';
-                    return;
-                }
-
-                // Show input, hide p, and disable drag
-                function activateEdit() {
-                    p.classList.add('d-none');
-                    input.classList.remove('d-none');
-                    input.value = p.textContent;
-                    input.focus();
-                    input.select();
-                    if (kanbanColumnsSortable) kanbanColumnsSortable.option('disabled', true);
-                }
-
-                // Show p, hide input, and re-enable drag
-                function deactivateEdit(save) {
-                    input.classList.add('d-none');
-                    p.classList.remove('d-none');
-                    if (kanbanColumnsSortable) kanbanColumnsSortable.option('disabled', false);
-                    if (save) {
-                        const newTitle = input.value.trim();
-                        if (newTitle && newTitle !== p.textContent) {
-                            p.textContent = newTitle;
-                            updateListTitle(input); // Save via AJAX
-                        } else {
-                            input.value = p.textContent;
-                        }
-                    } else {
-                        input.value = p.textContent;
-                    }
-                }
-
-                p.addEventListener('click', function(e) {
-                    activateEdit();
-                });
-
-                input.addEventListener('blur', function(e) {
-                    deactivateEdit(true);
-                });
-
-                input.addEventListener('click', function(e) {
-                    e.stopPropagation();
-                });
-            });
-        }
-
-        // Handle Enter/Escape for list title input
-        function handleListTitleKeydown(event, inputElement) {
-            if (event.key === 'Enter') {
-                event.preventDefault();
-                inputElement.blur(); // triggers save
-            } else if (event.key === 'Escape') {
-                // Cancel edit, revert value
-                const column = inputElement.closest('.kanban-column');
-                const p = column.querySelector('.column-title-display');
-                inputElement.value = p.textContent;
-                inputElement.blur();
-            }
-        }
-
-        // Function to update list title
-        function updateListTitle(inputElement) {
-            const listId = inputElement.dataset.listId;
-            const newTitle = inputElement.value.trim();
-            const originalTitle = inputElement.defaultValue;
-
-            // If title hasn't changed or is empty, revert to original
-            if (newTitle === '' || newTitle === originalTitle) {
-                inputElement.value = originalTitle;
-                return;
-            }
-
-            // Disable input while updating
-            inputElement.disabled = true;
-
-            // Send AJAX request to update list title
-            // Use the correct route pattern: /{page}/{action}
-            const updateUrl = '/boards/update';
-
-            fetch(updateUrl, {
-                    method: 'PUT',
-                    headers: {
-                        'X-Requested-With': 'XMLHttpRequest',
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-                    },
-                    body: JSON.stringify({
-                        list_id: listId,
-                        title: newTitle,
-                        action: 'update_list_title'
-                    })
-                })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        console.log('List title updated successfully');
-                        showAlert('success', `List has been updated successfully!`);
-                        inputElement.defaultValue = newTitle; // Update the default value
-                    } else {
-                        console.error('Failed to update list title:', data.message);
-                        inputElement.value = originalTitle; // Revert on error
-                        showAlert('danger', `Failed to update list title: ${data.message || 'Unknown error'}`);
-                    }
-                })
-                .catch(error => {
-                    console.error('Error updating list title:', error);
-                    inputElement.value = originalTitle; // Revert on error
-                    showAlert('danger', `Error updating list title. Please try again.`);
-                })
-                .finally(() => {
-                    inputElement.disabled = false;
-                });
-        }
-
-        // Inline edit for board title: toggle between <h6> and <input>
-        document.addEventListener('DOMContentLoaded', function() {
-            const boardTitleDisplay = document.querySelector('.board-title-display');
-            const boardTitleInput = document.querySelector('.board-title-input');
-
-            if (!boardTitleDisplay || !boardTitleInput) return;
-
-            // Only allow editing if user is admin
-            if (!isAdmin) {
-                boardTitleDisplay.style.cursor = 'default';
-                return;
-            }
-
-            function activateBoardEdit() {
-                boardTitleDisplay.classList.add('d-none');
-                boardTitleInput.classList.remove('d-none');
-                boardTitleInput.value = boardTitleDisplay.textContent;
-                boardTitleInput.focus();
-                boardTitleInput.select();
-            }
-
-            function deactivateBoardEdit(save) {
-                boardTitleInput.classList.add('d-none');
-                boardTitleDisplay.classList.remove('d-none');
-                if (save) {
-                    const newTitle = boardTitleInput.value.trim();
-                    if (newTitle && newTitle !== boardTitleDisplay.textContent) {
-                        boardTitleDisplay.textContent = newTitle;
-                        updateBoardTitle(boardTitleInput); // Save via AJAX
-                    } else {
-                        boardTitleInput.value = boardTitleDisplay.textContent;
-                    }
-                } else {
-                    boardTitleInput.value = boardTitleDisplay.textContent;
-                }
-            }
-
-            boardTitleDisplay.addEventListener('click', function() {
-                activateBoardEdit();
-            });
-
-            boardTitleInput.addEventListener('blur', function() {
-                deactivateBoardEdit(true);
-            });
-
-            boardTitleInput.addEventListener('click', function(e) {
-                e.stopPropagation();
-            });
+        input.addEventListener('blur', function(e) {
+          deactivateEdit(true);
         });
 
-        // Handle Enter/Escape for board title input
-        function handleBoardTitleKeydown(event, inputElement) {
-            if (event.key === 'Enter') {
-                event.preventDefault();
-                inputElement.blur(); // triggers save
-            } else if (event.key === 'Escape') {
-                // Cancel edit, revert value
-                const display = document.querySelector('.board-title-display');
-                inputElement.value = display.textContent;
-                inputElement.blur();
-            }
+        input.addEventListener('click', function(e) {
+          e.stopPropagation();
+        });
+      });
+    }
+
+    // Handle Enter/Escape for list title input
+    function handleListTitleKeydown(event, inputElement) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        inputElement.blur(); // triggers save
+      } else if (event.key === 'Escape') {
+        // Cancel edit, revert value
+        const column = inputElement.closest('.kanban-column');
+        const p = column.querySelector('.column-title-display');
+        inputElement.value = p.textContent;
+        inputElement.blur();
+      }
+    }
+
+    // Function to update list title
+    function updateListTitle(inputElement) {
+      const listId = inputElement.dataset.listId;
+      const newTitle = inputElement.value.trim();
+      const originalTitle = inputElement.defaultValue;
+
+      // If title hasn't changed or is empty, revert to original
+      if (newTitle === '' || newTitle === originalTitle) {
+        inputElement.value = originalTitle;
+        return;
+      }
+
+      // Disable input while updating
+      inputElement.disabled = true;
+
+      // Send AJAX request to update list title
+      // Use the correct route pattern: /{page}/{action}
+      const updateUrl = '/boards/update';
+
+      fetch(updateUrl, {
+          method: 'PUT',
+          headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+          },
+          body: JSON.stringify({
+            list_id: listId,
+            title: newTitle,
+            action: 'update_list_title'
+          })
+        })
+        .then(response => response.json())
+        .then(data => {
+          if (data.success) {
+            console.log('List title updated successfully');
+            showAlert('success', `List has been updated successfully!`);
+            inputElement.defaultValue = newTitle; // Update the default value
+          } else {
+            console.error('Failed to update list title:', data.message);
+            inputElement.value = originalTitle; // Revert on error
+            showAlert('danger', `Failed to update list title: ${data.message || 'Unknown error'}`);
+          }
+        })
+        .catch(error => {
+          console.error('Error updating list title:', error);
+          inputElement.value = originalTitle; // Revert on error
+          showAlert('danger', `Error updating list title. Please try again.`);
+        })
+        .finally(() => {
+          inputElement.disabled = false;
+        });
+    }
+
+    // Inline edit for board title: toggle between <h6> and <input>
+    document.addEventListener('DOMContentLoaded', function() {
+      const boardTitleDisplay = document.querySelector('.board-title-display');
+      const boardTitleInput = document.querySelector('.board-title-input');
+
+      if (!boardTitleDisplay || !boardTitleInput) return;
+
+      // Only allow editing if user is admin
+      if (!isAdmin) {
+        boardTitleDisplay.style.cursor = 'default';
+        return;
+      }
+
+      function activateBoardEdit() {
+        boardTitleDisplay.classList.add('d-none');
+        boardTitleInput.classList.remove('d-none');
+        boardTitleInput.value = boardTitleDisplay.textContent;
+        boardTitleInput.focus();
+        boardTitleInput.select();
+      }
+
+      function deactivateBoardEdit(save) {
+        boardTitleInput.classList.add('d-none');
+        boardTitleDisplay.classList.remove('d-none');
+        if (save) {
+          const newTitle = boardTitleInput.value.trim();
+          if (newTitle && newTitle !== boardTitleDisplay.textContent) {
+            boardTitleDisplay.textContent = newTitle;
+            updateBoardTitle(boardTitleInput); // Save via AJAX
+          } else {
+            boardTitleInput.value = boardTitleDisplay.textContent;
+          }
+        } else {
+          boardTitleInput.value = boardTitleDisplay.textContent;
         }
+      }
 
-        // Function to update board title
-        function updateBoardTitle(inputElement) {
-            const boardId = inputElement.dataset.boardId;
-            const newTitle = inputElement.value.trim();
-            const originalTitle = inputElement.defaultValue;
+      boardTitleDisplay.addEventListener('click', function() {
+        activateBoardEdit();
+      });
 
-            if (newTitle === '' || newTitle === originalTitle) {
-                inputElement.value = originalTitle;
-                return;
+      boardTitleInput.addEventListener('blur', function() {
+        deactivateBoardEdit(true);
+      });
+
+      boardTitleInput.addEventListener('click', function(e) {
+        e.stopPropagation();
+      });
+    });
+
+    // Handle Enter/Escape for board title input
+    function handleBoardTitleKeydown(event, inputElement) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        inputElement.blur(); // triggers save
+      } else if (event.key === 'Escape') {
+        // Cancel edit, revert value
+        const display = document.querySelector('.board-title-display');
+        inputElement.value = display.textContent;
+        inputElement.blur();
+      }
+    }
+
+    // Function to update board title
+    function updateBoardTitle(inputElement) {
+      const boardId = inputElement.dataset.boardId;
+      const newTitle = inputElement.value.trim();
+      const originalTitle = inputElement.defaultValue;
+
+      if (newTitle === '' || newTitle === originalTitle) {
+        inputElement.value = originalTitle;
+        return;
+      }
+
+      inputElement.disabled = true;
+
+      fetch('/boards/update', {
+          method: 'PUT',
+          headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+          },
+          body: JSON.stringify({
+            board_id: boardId,
+            title: newTitle,
+            action: 'update_board_title'
+          })
+        })
+        .then(response => response.json())
+        .then(data => {
+          if (data.success) {
+            console.log('Board title updated successfully');
+            showAlert('success', `Board title has been updated successfully!`);
+            inputElement.defaultValue = newTitle;
+          } else {
+            console.error('Failed to update board title:', data.message);
+            inputElement.value = originalTitle;
+            showAlert('danger', `Failed to update board title: ${data.message || 'Unknown error'}`);
+          }
+        })
+        .catch(error => {
+          console.error('Error updating board title:', error);
+          inputElement.value = originalTitle;
+          showAlert('danger', `Error updating board title. Please try again.`);
+        })
+        .finally(() => {
+          inputElement.disabled = false;
+        });
+    }
+
+    // Re-initialize sortable after adding new lists
+    function reinitializeSortableAfterListAdd() {
+      setTimeout(() => {
+        initializeSortable();
+      }, 100);
+    }
+
+    // Archive dropdown logic
+    function archiveDropdown() {
+
+      // Prevent dropdown from closing on inner click
+      const dropdownMenu = document.querySelector('#archiveDropdownBtn + .dropdown-menu');
+      if (dropdownMenu) {
+        dropdownMenu.addEventListener('click', function(e) {
+          e.stopPropagation();
+        });
+      }
+    }
+
+    function toggleArchiveCardBtn(event, cardId) {
+      event.stopPropagation();
+      // Toggle tombol archive pada card yang dipilih
+      const archiveBtn = document.getElementById('archive-card-btn-' + cardId);
+      archiveBtn.classList.toggle('d-none');
+    }
+
+    function switchToLists() {
+      document.querySelector('.archive-cards-menu').classList.add('d-none');
+      document.querySelector('.archive-lists-menu').classList.remove('d-none');
+    }
+
+    function switchToCards() {
+      document.querySelector('.archive-lists-menu').classList.add('d-none');
+      document.querySelector('.archive-cards-menu').classList.remove('d-none');
+    }
+
+    function showArchiveCardBtn(cardId) {
+      // Sembunyikan semua archive btn lain
+      document.querySelectorAll('.card-archive-btn').forEach(function(btn) {
+        btn.classList.add('d-none');
+      });
+      // Tampilkan tombol archive pada card yang dipilih
+      document.getElementById('archive-card-btn-' + cardId).classList.remove('d-none');
+    }
+
+    function archiveCard(cardId) {
+      fetch('/archive/card', {
+        method: 'POST',
+        headers: {
+          'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          card_id: cardId
+        })
+      }).then(res => res.json()).then(data => {
+        if (data.success) location.reload();
+      });
+    }
+
+    function archiveList(listId) {
+      fetch('/archive/list', {
+        method: 'POST',
+        headers: {
+          'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          list_id: listId
+        })
+      }).then(res => res.json()).then(data => {
+        if (data.success) location.reload();
+      });
+    }
+
+    function restoreCard(cardId) {
+      fetch('/restore/card', {
+        method: 'POST',
+        headers: {
+          'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          card_id: cardId
+        })
+      }).then(res => res.json()).then(data => {
+        if (data.success) location.reload();
+      });
+    }
+
+    function deleteCard(cardId) {
+      fetch('/delete/card', {
+        method: 'DELETE',
+        headers: {
+          'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          card_id: cardId
+        })
+      }).then(res => res.json()).then(data => {
+        if (data.success) location.reload();
+      });
+    }
+
+    function restoreList(listId) {
+      fetch('/restore/list', {
+        method: 'POST',
+        headers: {
+          'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          list_id: listId
+        })
+      }).then(res => res.json()).then(data => {
+        if (data.success) location.reload();
+      });
+    }
+
+    function deleteList(listId) {
+      fetch('/delete/list', {
+        method: 'DELETE',
+        headers: {
+          'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          list_id: listId
+        })
+      }).then(res => res.json()).then(data => {
+        if (data.success) location.reload();
+      });
+    }
+
+    // Filter dropdown logic
+    function filterDropdown() {
+
+      // Prevent dropdown from closing on inner click
+      const filterMenu = document.querySelector('#filterDropdownBtn + .dropdown-menu');
+      if (filterMenu) {
+        filterMenu.addEventListener('click', function(e) {
+          e.stopPropagation();
+        });
+      }
+
+      // Get filter elements
+      const filterSearch = document.getElementById('filterSearch');
+      const dueNextDay = document.getElementById('dueNextDay');
+      const dueNextWeek = document.getElementById('dueNextWeek');
+      const dueNextMonth = document.getElementById('dueNextMonth');
+      const labelUrgent = document.getElementById('labelUrgent');
+      const labelImportant = document.getElementById('labelImportant');
+
+      // Add event listeners for filter changes
+      if (filterSearch) {
+        filterSearch.addEventListener('input', applyFilters);
+      }
+      if (dueNextDay) {
+        dueNextDay.addEventListener('change', applyFilters);
+      }
+      if (dueNextWeek) {
+        dueNextWeek.addEventListener('change', applyFilters);
+      }
+      if (dueNextMonth) {
+        dueNextMonth.addEventListener('change', applyFilters);
+      }
+      if (labelUrgent) {
+        labelUrgent.addEventListener('change', applyFilters);
+      }
+      if (labelImportant) {
+        labelImportant.addEventListener('change', applyFilters);
+      }
+
+      // Apply filters function
+      function applyFilters() {
+        const searchTerm = filterSearch ? filterSearch.value.toLowerCase().trim() : '';
+        const isDueNextDay = dueNextDay ? dueNextDay.checked : false;
+        const isDueNextWeek = dueNextWeek ? dueNextWeek.checked : false;
+        const isDueNextMonth = dueNextMonth ? dueNextMonth.checked : false;
+        const isLabelUrgent = labelUrgent ? labelUrgent.checked : false;
+        const isLabelImportant = labelImportant ? labelImportant.checked : false;
+
+        const allCards = document.querySelectorAll('.task-card');
+        let visibleCardCount = 0;
+
+        allCards.forEach(card => {
+          let shouldShow = true;
+
+          // Filter by keyword
+          if (searchTerm) {
+            const title = card.querySelector('.task-title')?.textContent.toLowerCase() || '';
+            const user = card.querySelector('.task-user')?.textContent.toLowerCase() || '';
+
+            if (!title.includes(searchTerm) && !user.includes(searchTerm)) {
+              shouldShow = false;
+            }
+          }
+
+          // Filter by due date
+          if (shouldShow && (isDueNextDay || isDueNextWeek || isDueNextMonth)) {
+            const dueDateElement = card.querySelector('.due-date');
+            let dueDateMatch = false;
+
+            if (dueDateElement) {
+              const dueDateText = dueDateElement.textContent.trim();
+              // Parse date format "d M y" (e.g., "15 Oct 24")
+              const dueDate = parseDateFromText(dueDateText);
+              const now = new Date();
+              now.setHours(0, 0, 0, 0); // Reset time for accurate day comparison
+
+              if (dueDate) {
+                const timeDiff = dueDate.getTime() - now.getTime();
+                const daysDiff = Math.ceil(timeDiff / (1000 * 3600 * 24));
+
+                if (isDueNextDay && daysDiff <= 1 && daysDiff >= 0) {
+                  dueDateMatch = true;
+                }
+                if (isDueNextWeek && daysDiff <= 7 && daysDiff >= 0) {
+                  dueDateMatch = true;
+                }
+                if (isDueNextMonth && daysDiff <= 30 && daysDiff >= 0) {
+                  dueDateMatch = true;
+                }
+              }
             }
 
-            inputElement.disabled = true;
+            if (!dueDateMatch) {
+              shouldShow = false;
+            }
+          }
 
-            fetch('/boards/update', {
-                    method: 'PUT',
-                    headers: {
-                        'X-Requested-With': 'XMLHttpRequest',
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-                    },
-                    body: JSON.stringify({
-                        board_id: boardId,
-                        title: newTitle,
-                        action: 'update_board_title'
-                    })
-                })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        console.log('Board title updated successfully');
-                        showAlert('success', `Board title has been updated successfully!`);
-                        inputElement.defaultValue = newTitle;
-                    } else {
-                        console.error('Failed to update board title:', data.message);
-                        inputElement.value = originalTitle;
-                        showAlert('danger', `Failed to update board title: ${data.message || 'Unknown error'}`);
-                    }
-                })
-                .catch(error => {
-                    console.error('Error updating board title:', error);
-                    inputElement.value = originalTitle;
-                    showAlert('danger', `Error updating board title. Please try again.`);
-                })
-                .finally(() => {
-                    inputElement.disabled = false;
-                });
-        }
+          // Filter by label/priority - using border color as indicator
+          if (shouldShow && (isLabelUrgent || isLabelImportant)) {
+            const cardBorder = card.querySelector('.task-card-border');
+            let labelMatch = false;
 
-        // Re-initialize sortable after adding new lists
-        function reinitializeSortableAfterListAdd() {
+            if (cardBorder) {
+              const borderClasses = cardBorder.className;
+
+              // Red border = Urgent/High priority
+              if (isLabelUrgent && borderClasses.includes('task-card-border-red')) {
+                labelMatch = true;
+              }
+              // Blue border = Normal/Medium priority
+              if (isLabelImportant && borderClasses.includes('task-card-border-blue')) {
+                labelMatch = true;
+              }
+            }
+
+            if (!labelMatch) {
+              shouldShow = false;
+            }
+          }
+
+          // Show/hide card with animation
+          if (shouldShow) {
+            card.style.display = '';
+            card.style.opacity = '1';
+            card.style.transform = 'scale(1)';
+            visibleCardCount++;
+          } else {
+            card.style.transition = 'all 0.3s ease';
+            card.style.opacity = '0';
+            card.style.transform = 'scale(0.8)';
             setTimeout(() => {
-                initializeSortable();
-            }, 100);
+              if (card.style.opacity === '0') {
+                card.style.display = 'none';
+              }
+            }, 300);
+          }
+        });
+
+        // Update filter button to show active state
+        updateFilterButtonState();
+
+        // Update filter status
+        updateFilterStatus(visibleCardCount, allCards.length);
+
+        console.log(`Filter applied: ${visibleCardCount} cards visible out of ${allCards.length} total`);
+      }
+
+      // Helper function to parse date from text format like "15 Oct 24"
+      function parseDateFromText(dateText) {
+        if (!dateText) return null;
+
+        const monthNames = {
+          'Jan': 0,
+          'Feb': 1,
+          'Mar': 2,
+          'Apr': 3,
+          'May': 4,
+          'Jun': 5,
+          'Jul': 6,
+          'Aug': 7,
+          'Sep': 8,
+          'Oct': 9,
+          'Nov': 10,
+          'Dec': 11
+        };
+
+        const parts = dateText.split(' ');
+        if (parts.length !== 3) return null;
+
+        const day = parseInt(parts[0]);
+        const monthName = parts[1];
+        const year = parseInt('20' + parts[2]); // Convert "24" to "2024"
+
+        if (monthNames.hasOwnProperty(monthName)) {
+          return new Date(year, monthNames[monthName], day);
         }
 
-        // Archive dropdown logic
-        function archiveDropdown() {
+        return null;
+      }
 
-            // Prevent dropdown from closing on inner click
-            const dropdownMenu = document.querySelector('#archiveDropdownBtn + .dropdown-menu');
-            if (dropdownMenu) {
-                dropdownMenu.addEventListener('click', function(e) {
-                    e.stopPropagation();
-                });
-            }
-        }
+      // Update filter button state
+      function updateFilterButtonState() {
+        const filterBtn = document.getElementById('filterDropdownBtn');
+        const hasActiveFilters = (
+          (filterSearch && filterSearch.value.trim()) ||
+          (dueNextDay && dueNextDay.checked) ||
+          (dueNextWeek && dueNextWeek.checked) ||
+          (dueNextMonth && dueNextMonth.checked) ||
+          (labelUrgent && labelUrgent.checked) ||
+          (labelImportant && labelImportant.checked)
+        );
 
-        function toggleArchiveCardBtn(event, cardId) {
-            event.stopPropagation();
-            // Toggle tombol archive pada card yang dipilih
-            const archiveBtn = document.getElementById('archive-card-btn-' + cardId);
-            archiveBtn.classList.toggle('d-none');
-        }
+        if (filterBtn) {
+          // Remove existing badge
+          const existingBadge = filterBtn.querySelector('.filter-badge');
+          if (existingBadge) {
+            existingBadge.remove();
+          }
 
-        function switchToLists() {
-            document.querySelector('.archive-cards-menu').classList.add('d-none');
-            document.querySelector('.archive-lists-menu').classList.remove('d-none');
-        }
+          if (hasActiveFilters) {
+            filterBtn.classList.add('active-filter');
+            filterBtn.style.background = '#1171ef';
+            filterBtn.style.color = 'white';
 
-        function switchToCards() {
-            document.querySelector('.archive-lists-menu').classList.add('d-none');
-            document.querySelector('.archive-cards-menu').classList.remove('d-none');
-        }
+            // Count active filters
+            let activeCount = 0;
+            if (filterSearch && filterSearch.value.trim()) activeCount++;
+            if (dueNextDay && dueNextDay.checked) activeCount++;
+            if (dueNextWeek && dueNextWeek.checked) activeCount++;
+            if (dueNextMonth && dueNextMonth.checked) activeCount++;
+            if (labelUrgent && labelUrgent.checked) activeCount++;
+            if (labelImportant && labelImportant.checked) activeCount++;
 
-        function showArchiveCardBtn(cardId) {
-            // Sembunyikan semua archive btn lain
-            document.querySelectorAll('.card-archive-btn').forEach(function(btn) {
-                btn.classList.add('d-none');
-            });
-            // Tampilkan tombol archive pada card yang dipilih
-            document.getElementById('archive-card-btn-' + cardId).classList.remove('d-none');
-        }
-
-        function archiveCard(cardId) {
-            fetch('/archive/card', {
-                method: 'POST',
-                headers: {
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({
-                    card_id: cardId
-                })
-            }).then(res => res.json()).then(data => {
-                if (data.success) location.reload();
-            });
-        }
-
-        function archiveList(listId) {
-            fetch('/archive/list', {
-                method: 'POST',
-                headers: {
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({
-                    list_id: listId
-                })
-            }).then(res => res.json()).then(data => {
-                if (data.success) location.reload();
-            });
-        }
-
-        function restoreCard(cardId) {
-            fetch('/restore/card', {
-                method: 'POST',
-                headers: {
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({
-                    card_id: cardId
-                })
-            }).then(res => res.json()).then(data => {
-                if (data.success) location.reload();
-            });
-        }
-
-        function deleteCard(cardId) {
-            fetch('/delete/card', {
-                method: 'DELETE',
-                headers: {
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({
-                    card_id: cardId
-                })
-            }).then(res => res.json()).then(data => {
-                if (data.success) location.reload();
-            });
-        }
-
-        function restoreList(listId) {
-            fetch('/restore/list', {
-                method: 'POST',
-                headers: {
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({
-                    list_id: listId
-                })
-            }).then(res => res.json()).then(data => {
-                if (data.success) location.reload();
-            });
-        }
-
-        function deleteList(listId) {
-            fetch('/delete/list', {
-                method: 'DELETE',
-                headers: {
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({
-                    list_id: listId
-                })
-            }).then(res => res.json()).then(data => {
-                if (data.success) location.reload();
-            });
-        }
-
-        // Filter dropdown logic
-        function filterDropdown() {
-
-            // Prevent dropdown from closing on inner click
-            const filterMenu = document.querySelector('#filterDropdownBtn + .dropdown-menu');
-            if (filterMenu) {
-                filterMenu.addEventListener('click', function(e) {
-                    e.stopPropagation();
-                });
-            }
-
-            // Get filter elements
-            const filterSearch = document.getElementById('filterSearch');
-            const dueNextDay = document.getElementById('dueNextDay');
-            const dueNextWeek = document.getElementById('dueNextWeek');
-            const dueNextMonth = document.getElementById('dueNextMonth');
-            const labelUrgent = document.getElementById('labelUrgent');
-            const labelImportant = document.getElementById('labelImportant');
-
-            // Add event listeners for filter changes
-            if (filterSearch) {
-                filterSearch.addEventListener('input', applyFilters);
-            }
-            if (dueNextDay) {
-                dueNextDay.addEventListener('change', applyFilters);
-            }
-            if (dueNextWeek) {
-                dueNextWeek.addEventListener('change', applyFilters);
-            }
-            if (dueNextMonth) {
-                dueNextMonth.addEventListener('change', applyFilters);
-            }
-            if (labelUrgent) {
-                labelUrgent.addEventListener('change', applyFilters);
-            }
-            if (labelImportant) {
-                labelImportant.addEventListener('change', applyFilters);
-            }
-
-            // Apply filters function
-            function applyFilters() {
-                const searchTerm = filterSearch ? filterSearch.value.toLowerCase().trim() : '';
-                const isDueNextDay = dueNextDay ? dueNextDay.checked : false;
-                const isDueNextWeek = dueNextWeek ? dueNextWeek.checked : false;
-                const isDueNextMonth = dueNextMonth ? dueNextMonth.checked : false;
-                const isLabelUrgent = labelUrgent ? labelUrgent.checked : false;
-                const isLabelImportant = labelImportant ? labelImportant.checked : false;
-
-                const allCards = document.querySelectorAll('.task-card');
-                let visibleCardCount = 0;
-
-                allCards.forEach(card => {
-                    let shouldShow = true;
-
-                    // Filter by keyword
-                    if (searchTerm) {
-                        const title = card.querySelector('.task-title')?.textContent.toLowerCase() || '';
-                        const user = card.querySelector('.task-user')?.textContent.toLowerCase() || '';
-
-                        if (!title.includes(searchTerm) && !user.includes(searchTerm)) {
-                            shouldShow = false;
-                        }
-                    }
-
-                    // Filter by due date
-                    if (shouldShow && (isDueNextDay || isDueNextWeek || isDueNextMonth)) {
-                        const dueDateElement = card.querySelector('.due-date');
-                        let dueDateMatch = false;
-
-                        if (dueDateElement) {
-                            const dueDateText = dueDateElement.textContent.trim();
-                            // Parse date format "d M y" (e.g., "15 Oct 24")
-                            const dueDate = parseDateFromText(dueDateText);
-                            const now = new Date();
-                            now.setHours(0, 0, 0, 0); // Reset time for accurate day comparison
-
-                            if (dueDate) {
-                                const timeDiff = dueDate.getTime() - now.getTime();
-                                const daysDiff = Math.ceil(timeDiff / (1000 * 3600 * 24));
-
-                                if (isDueNextDay && daysDiff <= 1 && daysDiff >= 0) {
-                                    dueDateMatch = true;
-                                }
-                                if (isDueNextWeek && daysDiff <= 7 && daysDiff >= 0) {
-                                    dueDateMatch = true;
-                                }
-                                if (isDueNextMonth && daysDiff <= 30 && daysDiff >= 0) {
-                                    dueDateMatch = true;
-                                }
-                            }
-                        }
-
-                        if (!dueDateMatch) {
-                            shouldShow = false;
-                        }
-                    }
-
-                    // Filter by label/priority - using border color as indicator
-                    if (shouldShow && (isLabelUrgent || isLabelImportant)) {
-                        const cardBorder = card.querySelector('.task-card-border');
-                        let labelMatch = false;
-
-                        if (cardBorder) {
-                            const borderClasses = cardBorder.className;
-
-                            // Red border = Urgent/High priority
-                            if (isLabelUrgent && borderClasses.includes('task-card-border-red')) {
-                                labelMatch = true;
-                            }
-                            // Blue border = Normal/Medium priority
-                            if (isLabelImportant && borderClasses.includes('task-card-border-blue')) {
-                                labelMatch = true;
-                            }
-                        }
-
-                        if (!labelMatch) {
-                            shouldShow = false;
-                        }
-                    }
-
-                    // Show/hide card with animation
-                    if (shouldShow) {
-                        card.style.display = '';
-                        card.style.opacity = '1';
-                        card.style.transform = 'scale(1)';
-                        visibleCardCount++;
-                    } else {
-                        card.style.transition = 'all 0.3s ease';
-                        card.style.opacity = '0';
-                        card.style.transform = 'scale(0.8)';
-                        setTimeout(() => {
-                            if (card.style.opacity === '0') {
-                                card.style.display = 'none';
-                            }
-                        }, 300);
-                    }
-                });
-
-                // Update filter button to show active state
-                updateFilterButtonState();
-
-                // Update filter status
-                updateFilterStatus(visibleCardCount, allCards.length);
-
-                console.log(`Filter applied: ${visibleCardCount} cards visible out of ${allCards.length} total`);
-            }
-
-            // Helper function to parse date from text format like "15 Oct 24"
-            function parseDateFromText(dateText) {
-                if (!dateText) return null;
-
-                const monthNames = {
-                    'Jan': 0,
-                    'Feb': 1,
-                    'Mar': 2,
-                    'Apr': 3,
-                    'May': 4,
-                    'Jun': 5,
-                    'Jul': 6,
-                    'Aug': 7,
-                    'Sep': 8,
-                    'Oct': 9,
-                    'Nov': 10,
-                    'Dec': 11
-                };
-
-                const parts = dateText.split(' ');
-                if (parts.length !== 3) return null;
-
-                const day = parseInt(parts[0]);
-                const monthName = parts[1];
-                const year = parseInt('20' + parts[2]); // Convert "24" to "2024"
-
-                if (monthNames.hasOwnProperty(monthName)) {
-                    return new Date(year, monthNames[monthName], day);
-                }
-
-                return null;
-            }
-
-            // Update filter button state
-            function updateFilterButtonState() {
-                const filterBtn = document.getElementById('filterDropdownBtn');
-                const hasActiveFilters = (
-                    (filterSearch && filterSearch.value.trim()) ||
-                    (dueNextDay && dueNextDay.checked) ||
-                    (dueNextWeek && dueNextWeek.checked) ||
-                    (dueNextMonth && dueNextMonth.checked) ||
-                    (labelUrgent && labelUrgent.checked) ||
-                    (labelImportant && labelImportant.checked)
-                );
-
-                if (filterBtn) {
-                    // Remove existing badge
-                    const existingBadge = filterBtn.querySelector('.filter-badge');
-                    if (existingBadge) {
-                        existingBadge.remove();
-                    }
-
-                    if (hasActiveFilters) {
-                        filterBtn.classList.add('active-filter');
-                        filterBtn.style.background = '#1171ef';
-                        filterBtn.style.color = 'white';
-
-                        // Count active filters
-                        let activeCount = 0;
-                        if (filterSearch && filterSearch.value.trim()) activeCount++;
-                        if (dueNextDay && dueNextDay.checked) activeCount++;
-                        if (dueNextWeek && dueNextWeek.checked) activeCount++;
-                        if (dueNextMonth && dueNextMonth.checked) activeCount++;
-                        if (labelUrgent && labelUrgent.checked) activeCount++;
-                        if (labelImportant && labelImportant.checked) activeCount++;
-
-                        // Add badge with count
-                        const badge = document.createElement('span');
-                        badge.className = 'filter-badge';
-                        badge.textContent = activeCount;
-                        badge.style.cssText = `
+            // Add badge with count
+            const badge = document.createElement('span');
+            badge.className = 'filter-badge';
+            badge.textContent = activeCount;
+            badge.style.cssText = `
                             position: absolute;
                             top: -5px;
                             right: -5px;
@@ -2027,120 +2027,120 @@
                             justify-content: center;
                             z-index: 10;
                         `;
-                        filterBtn.style.position = 'relative';
-                        filterBtn.appendChild(badge);
-                    } else {
-                        filterBtn.classList.remove('active-filter');
-                        filterBtn.style.background = '';
-                        filterBtn.style.color = '';
-                        filterBtn.style.position = '';
-                    }
-                }
+            filterBtn.style.position = 'relative';
+            filterBtn.appendChild(badge);
+          } else {
+            filterBtn.classList.remove('active-filter');
+            filterBtn.style.background = '';
+            filterBtn.style.color = '';
+            filterBtn.style.position = '';
+          }
+        }
+      }
+
+      // Clear all filters function
+      window.clearAllFilters = function() {
+        if (filterSearch) filterSearch.value = '';
+        if (dueNextDay) dueNextDay.checked = false;
+        if (dueNextWeek) dueNextWeek.checked = false;
+        if (dueNextMonth) dueNextMonth.checked = false;
+        if (labelUrgent) labelUrgent.checked = false;
+        if (labelImportant) labelImportant.checked = false;
+
+        applyFilters();
+      };
+
+      // Update filter status display
+      function updateFilterStatus(visibleCount, totalCount) {
+        const filterStatus = document.getElementById('filterStatus');
+        const filterCount = document.getElementById('filterCount');
+
+        if (filterStatus && filterCount) {
+          const hasActiveFilters = (
+            (filterSearch && filterSearch.value.trim()) ||
+            (dueNextDay && dueNextDay.checked) ||
+            (dueNextWeek && dueNextWeek.checked) ||
+            (dueNextMonth && dueNextMonth.checked) ||
+            (labelUrgent && labelUrgent.checked) ||
+            (labelImportant && labelImportant.checked)
+          );
+
+          if (hasActiveFilters) {
+            filterStatus.classList.add('d-none');
+            filterCount.classList.remove('d-none');
+
+            if (visibleCount === 0) {
+              filterCount.textContent = `No cards match your filters`;
+              filterCount.className = 'text-warning d-block mb-3';
+            } else if (visibleCount === totalCount) {
+              filterCount.textContent = `All ${totalCount} cards visible`;
+              filterCount.className = 'text-success d-block mb-3';
+            } else {
+              filterCount.textContent = `${visibleCount} of ${totalCount} cards visible`;
+              filterCount.className = 'text-primary d-block mb-3';
             }
+          } else {
+            filterStatus.classList.remove('d-none');
+            filterCount.classList.add('d-none');
+          }
+        }
+      }
 
-            // Clear all filters function
-            window.clearAllFilters = function() {
-                if (filterSearch) filterSearch.value = '';
-                if (dueNextDay) dueNextDay.checked = false;
-                if (dueNextWeek) dueNextWeek.checked = false;
-                if (dueNextMonth) dueNextMonth.checked = false;
-                if (labelUrgent) labelUrgent.checked = false;
-                if (labelImportant) labelImportant.checked = false;
+    }
 
-                applyFilters();
-            };
+    // Board member dropdown logic
+    function memberDropdown() {
 
-            // Update filter status display
-            function updateFilterStatus(visibleCount, totalCount) {
-                const filterStatus = document.getElementById('filterStatus');
-                const filterCount = document.getElementById('filterCount');
+      // Prevent dropdown from closing on inner click
+      const memberMenu = document.querySelector('#membersDropdownBtn + .dropdown-menu');
+      if (memberMenu) {
+        memberMenu.addEventListener('click', function(e) {
+          e.stopPropagation();
+        });
+      }
 
-                if (filterStatus && filterCount) {
-                    const hasActiveFilters = (
-                        (filterSearch && filterSearch.value.trim()) ||
-                        (dueNextDay && dueNextDay.checked) ||
-                        (dueNextWeek && dueNextWeek.checked) ||
-                        (dueNextMonth && dueNextMonth.checked) ||
-                        (labelUrgent && labelUrgent.checked) ||
-                        (labelImportant && labelImportant.checked)
-                    );
+      let availableUsers = @json($all_available_users ?? []);
+      let boardMembers = @json($board_users ?? []);
+      const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+      const boardOwner = @json($board_owner ?? '');
 
-                    if (hasActiveFilters) {
-                        filterStatus.classList.add('d-none');
-                        filterCount.classList.remove('d-none');
-
-                        if (visibleCount === 0) {
-                            filterCount.textContent = `No cards match your filters`;
-                            filterCount.className = 'text-warning d-block mb-3';
-                        } else if (visibleCount === totalCount) {
-                            filterCount.textContent = `All ${totalCount} cards visible`;
-                            filterCount.className = 'text-success d-block mb-3';
-                        } else {
-                            filterCount.textContent = `${visibleCount} of ${totalCount} cards visible`;
-                            filterCount.className = 'text-primary d-block mb-3';
-                        }
-                    } else {
-                        filterStatus.classList.remove('d-none');
-                        filterCount.classList.add('d-none');
-                    }
-                }
+      function ajaxMemberAction(action, payload, callback) {
+        fetch(`/boards/board-member`, {
+            method: 'POST',
+            headers: {
+              'X-Requested-With': 'XMLHttpRequest',
+              'Content-Type': 'application/json',
+              'X-CSRF-TOKEN': csrfToken
+            },
+            body: JSON.stringify({
+              action,
+              ...payload
+            })
+          })
+          .then(res => res.json())
+          .then(data => {
+            if (data.success) {
+              callback && callback(data);
+            } else {
+              showAlert('danger', data.message || `Action failed`);
             }
+          })
+          .catch(() => showAlert('danger', `Network error`));
+      }
 
+      function renderAvailableUsers() {
+        const container = document.getElementById('availableUsers');
+        // Filter out users who are already board members
+        const unselectedUsers = availableUsers.filter(user =>
+          !boardMembers.some(member => member.id === user.id)
+        );
+
+        if (unselectedUsers.length === 0) {
+          container.innerHTML = '<p class="dropdown-label text-muted text-center py-2">No users available</p>';
+          return;
         }
 
-        // Board member dropdown logic
-        function memberDropdown() {
-
-            // Prevent dropdown from closing on inner click
-            const memberMenu = document.querySelector('#membersDropdownBtn + .dropdown-menu');
-            if (memberMenu) {
-                memberMenu.addEventListener('click', function(e) {
-                    e.stopPropagation();
-                });
-            }
-
-            let availableUsers = @json($all_available_users ?? []);
-            let boardMembers = @json($board_users ?? []);
-            const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
-            const boardOwner = @json($board_owner ?? '');
-
-            function ajaxMemberAction(action, payload, callback) {
-                fetch(`/boards/board-member`, {
-                        method: 'POST',
-                        headers: {
-                            'X-Requested-With': 'XMLHttpRequest',
-                            'Content-Type': 'application/json',
-                            'X-CSRF-TOKEN': csrfToken
-                        },
-                        body: JSON.stringify({
-                            action,
-                            ...payload
-                        })
-                    })
-                    .then(res => res.json())
-                    .then(data => {
-                        if (data.success) {
-                            callback && callback(data);
-                        } else {
-                            showAlert('danger', data.message || `Action failed`);
-                        }
-                    })
-                    .catch(() => showAlert('danger', `Network error`));
-            }
-
-            function renderAvailableUsers() {
-                const container = document.getElementById('availableUsers');
-                // Filter out users who are already board members
-                const unselectedUsers = availableUsers.filter(user =>
-                    !boardMembers.some(member => member.id === user.id)
-                );
-
-                if (unselectedUsers.length === 0) {
-                    container.innerHTML = '<p class="dropdown-label text-muted text-center py-2">No users available</p>';
-                    return;
-                }
-
-                const userItems = unselectedUsers.map(user => `
+        const userItems = unselectedUsers.map(user => `
           <div class="user-item" data-user-id="${user.id}" style="cursor:pointer;">
             <img src="${user.image}" alt="${user.name}" class="user-avatar">
             <div class="user-info flex-grow-1">
@@ -2150,60 +2150,60 @@
           </div>
         `).join('');
 
-                container.innerHTML = userItems;
+        container.innerHTML = userItems;
 
-                // Add click handlers for the entire user-item div
-                container.querySelectorAll('.user-item').forEach(item => {
-                    item.addEventListener('click', function(e) {
-                        e.stopPropagation();
-                        const userId = parseInt(this.dataset.userId);
-                        const user = availableUsers.find(u => u.id === userId);
-                        if (user && !boardMembers.some(member => member.id === userId)) {
-                            ajaxMemberAction('add_board_member', {
-                                board_id: BOARD_ID,
-                                user_id: userId,
-                                role: 'Member'
-                            }, function() {
-                                // Make sure to include username when adding to boardMembers
-                                boardMembers.push({
-                                    ...user,
-                                    role: 'Member'
-                                });
-                                renderAvailableUsers();
-                                renderBoardMembers();
-                                updateHiddenInput();
-                            });
-                        }
-                    });
+        // Add click handlers for the entire user-item div
+        container.querySelectorAll('.user-item').forEach(item => {
+          item.addEventListener('click', function(e) {
+            e.stopPropagation();
+            const userId = parseInt(this.dataset.userId);
+            const user = availableUsers.find(u => u.id === userId);
+            if (user && !boardMembers.some(member => member.id === userId)) {
+              ajaxMemberAction('add_board_member', {
+                board_id: BOARD_ID,
+                user_id: userId,
+                role: 'Member'
+              }, function() {
+                // Make sure to include username when adding to boardMembers
+                boardMembers.push({
+                  ...user,
+                  role: 'Member'
                 });
+                renderAvailableUsers();
+                renderBoardMembers();
+                updateHiddenInput();
+              });
             }
+          });
+        });
+      }
 
-            function renderBoardMembers() {
-                const container = document.getElementById('boardMembers');
+      function renderBoardMembers() {
+        const container = document.getElementById('boardMembers');
 
-                if (boardMembers.length === 0) {
-                    container.innerHTML = '<p class="dropdown-label text-muted mb-0 text-center py-2">No members</p>';
-                    return;
-                }
+        if (boardMembers.length === 0) {
+          container.innerHTML = '<p class="dropdown-label text-muted mb-0 text-center py-2">No members</p>';
+          return;
+        }
 
-                const memberItems = boardMembers.map(member => {
+        const memberItems = boardMembers.map(member => {
 
-                    // Check if member is owner - ensure both values are strings for comparison
-                    const memberUsername = String(member.username || '');
-                    const ownerUsername = String(boardOwner || '');
-                    const isOwner = memberUsername === ownerUsername;
+          // Check if member is owner - ensure both values are strings for comparison
+          const memberUsername = String(member.username || '');
+          const ownerUsername = String(boardOwner || '');
+          const isOwner = memberUsername === ownerUsername;
 
-                    let roleLabel = isOwner ? 'Owner' : (member.role || 'Member');
-                    let dropdownDisabled = false;
+          let roleLabel = isOwner ? 'Owner' : (member.role || 'Member');
+          let dropdownDisabled = false;
 
-                    // Only admin can change roles, except for Owner
-                    if (isOwner) {
-                        dropdownDisabled = true;
-                    } else if (currentUserRole !== 'admin') {
-                        dropdownDisabled = true;
-                    }
+          // Only admin can change roles, except for Owner
+          if (isOwner) {
+            dropdownDisabled = true;
+          } else if (currentUserRole !== 'admin') {
+            dropdownDisabled = true;
+          }
 
-                    return `
+          return `
             <div class="selected-member-dropdown-item" data-user-id="${member.id}">
               <img src="${member.image}" alt="${member.name}" class="user-avatar">
               <div class="user-info flex-grow-1">
@@ -2221,192 +2221,192 @@
                 </button>
                 <ul class="dropdown-menu" style="width: 320px;">
                   ${isOwner ? `
-                                                                            <li>
-                                                                              <span class="dropdown-item px-3 py-2 text-muted">Owner</span>
-                                                                            </li>
-                                                                          ` : `
-                                                                            <li>
-                                                                              <a class="dropdown-item px-3 py-2 set-role-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Admin">Admin</a>
-                                                                            </li>
-                                                                            <li>
-                                                                              <a class="dropdown-item px-3 py-2 set-role-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Member">Member</a>
-                                                                            </li>
-                                                                            <li>
-                                                                              <a class="dropdown-item px-3 py-2 text-danger remove-board-member-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}">Remove from this board</a>
-                                                                            </li>
-                                                                          `}
+                    <li>
+                      <span class="dropdown-item px-3 py-2 text-muted">Owner</span>
+                    </li>
+                  ` : `
+                    <li>
+                      <a class="dropdown-item px-3 py-2 set-role-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Admin">Admin</a>
+                    </li>
+                    <li>
+                      <a class="dropdown-item px-3 py-2 set-role-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Member">Member</a>
+                    </li>
+                    <li>
+                      <a class="dropdown-item px-3 py-2 text-danger remove-board-member-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}">Remove from this board</a>
+                    </li>
+                  `}
                 </ul>
               </div>
             </div>
           `;
-                }).join('');
+        }).join('');
 
-                container.innerHTML = memberItems;
+        container.innerHTML = memberItems;
 
-                if (currentUserRole === 'admin') {
-                    container.querySelectorAll('.set-role-btn:not(.disabled)').forEach(btn => {
-                        btn.addEventListener('click', function(e) {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            const userId = parseInt(this.dataset.userId);
-                            const newRole = this.dataset.role;
-                            ajaxMemberAction('set_board_role', {
-                                board_id: BOARD_ID,
-                                user_id: userId,
-                                role: newRole
-                            }, function() {
-                                boardMembers = boardMembers.map(member =>
-                                    member.id === userId ? {
-                                        ...member,
-                                        role: newRole
-                                    } : member
-                                );
-                                renderBoardMembers();
-                                updateHiddenInput();
-                            });
-                        });
-                    });
-
-                    container.querySelectorAll('.remove-board-member-btn:not(.disabled)').forEach(btn => {
-                        btn.addEventListener('click', function(e) {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            const userId = parseInt(this.dataset.userId);
-                            ajaxMemberAction('remove_board_member', {
-                                board_id: BOARD_ID,
-                                user_id: userId
-                            }, function() {
-                                boardMembers = boardMembers.filter(member => member.id !== userId);
-                                renderAvailableUsers();
-                                renderBoardMembers();
-                                updateHiddenInput();
-                            });
-                        });
-                    });
-                }
-            }
-
-            function updateHiddenInput() {
-                const memberIds = boardMembers.map(member => member.id).join(',');
-                const input = document.getElementById('selectedMemberIds');
-                if (input) input.value = memberIds;
-            }
-
-            // Search/filter users
-            document.getElementById('memberSearch').addEventListener('input', function(e) {
-                const searchTerm = e.target.value.toLowerCase();
-                document.querySelectorAll('#availableUsers .user-item').forEach(item => {
-                    const userName = item.querySelector('.user-info h6').textContent.toLowerCase();
-                    item.style.display = userName.includes(searchTerm) ? 'flex' : 'none';
-                });
-                document.querySelectorAll('#boardMembers .selected-member-dropdown-item').forEach(item => {
-                    const userName = item.querySelector('.user-info h6').textContent.toLowerCase();
-                    item.style.display = userName.includes(searchTerm) ? 'flex' : 'none';
-                });
+        if (currentUserRole === 'admin') {
+          container.querySelectorAll('.set-role-btn:not(.disabled)').forEach(btn => {
+            btn.addEventListener('click', function(e) {
+              e.preventDefault();
+              e.stopPropagation();
+              const userId = parseInt(this.dataset.userId);
+              const newRole = this.dataset.role;
+              ajaxMemberAction('set_board_role', {
+                board_id: BOARD_ID,
+                user_id: userId,
+                role: newRole
+              }, function() {
+                boardMembers = boardMembers.map(member =>
+                  member.id === userId ? {
+                    ...member,
+                    role: newRole
+                  } : member
+                );
+                renderBoardMembers();
+                updateHiddenInput();
+              });
             });
+          });
 
-            // Initialize on dropdown show
-            const membersDropdown = document.getElementById('membersDropdownBtn');
-            if (membersDropdown) {
-                membersDropdown.addEventListener('shown.bs.dropdown', function() {
-                    renderAvailableUsers();
-                    renderBoardMembers();
-                });
-                membersDropdown.addEventListener('click', function() {
-                    setTimeout(() => {
-                        renderAvailableUsers();
-                        renderBoardMembers();
-                    }, 100);
-                });
-                const dropdownMenu = document.querySelector('#membersDropdownBtn + .dropdown-menu');
-                if (dropdownMenu) {
-                    dropdownMenu.addEventListener('click', function(e) {
-                        e.stopPropagation();
-                    });
-                }
-            }
+          container.querySelectorAll('.remove-board-member-btn:not(.disabled)').forEach(btn => {
+            btn.addEventListener('click', function(e) {
+              e.preventDefault();
+              e.stopPropagation();
+              const userId = parseInt(this.dataset.userId);
+              ajaxMemberAction('remove_board_member', {
+                board_id: BOARD_ID,
+                user_id: userId
+              }, function() {
+                boardMembers = boardMembers.filter(member => member.id !== userId);
+                renderAvailableUsers();
+                renderBoardMembers();
+                updateHiddenInput();
+              });
+            });
+          });
         }
+      }
 
-        // Grab to scroll for kanban columns
-        document.addEventListener('DOMContentLoaded', function() {
-            const board = document.querySelector('.board');
-            let isDown = false;
-            let startX;
-            let scrollLeft;
-            let isSortableDragging = false;
+      function updateHiddenInput() {
+        const memberIds = boardMembers.map(member => member.id).join(',');
+        const input = document.getElementById('selectedMemberIds');
+        if (input) input.value = memberIds;
+      }
 
-            document.addEventListener('sortable:start', function() {
-                isSortableDragging = true;
-            });
-            document.addEventListener('sortable:end', function() {
-                isSortableDragging = false;
-            });
-
-            board.addEventListener('mousedown', (e) => {
-                if (isSortableDragging) return;
-                // Prevent scroll-drag if clicking on a kanban-column or its children
-                let node = e.target;
-                let isColumnOrChild = false;
-                while (node && node !== board) {
-                    if (node.classList && node.classList.contains('kanban-column')) {
-                        isColumnOrChild = true;
-                        break;
-                    }
-                    node = node.parentNode;
-                }
-                if (isColumnOrChild) return;
-                isDown = true;
-                board.classList.add('dragging');
-                startX = e.pageX - board.offsetLeft;
-                scrollLeft = board.scrollLeft;
-            });
-            board.addEventListener('mouseleave', () => {
-                isDown = false;
-                board.classList.remove('dragging');
-            });
-            board.addEventListener('mouseup', () => {
-                isDown = false;
-                board.classList.remove('dragging');
-            });
-            board.addEventListener('mousemove', (e) => {
-                if (!isDown || isSortableDragging) return;
-                e.preventDefault();
-                const x = e.pageX - board.offsetLeft;
-                const walk = (x - startX) * 1.5; // scroll speed
-                board.scrollLeft = scrollLeft - walk;
-            });
+      // Search/filter users
+      document.getElementById('memberSearch').addEventListener('input', function(e) {
+        const searchTerm = e.target.value.toLowerCase();
+        document.querySelectorAll('#availableUsers .user-item').forEach(item => {
+          const userName = item.querySelector('.user-info h6').textContent.toLowerCase();
+          item.style.display = userName.includes(searchTerm) ? 'flex' : 'none';
         });
-
-        // Initialize everything on DOM load
-        document.addEventListener('DOMContentLoaded', function() {
-            initializeInlineEditForColumns();
-            initializeSortable();
-            archiveDropdown();
-            filterDropdown();
-            memberDropdown();
-            
-            // Check if there's a card parameter in URL and auto-open modal
-            autoOpenCardModal();
+        document.querySelectorAll('#boardMembers .selected-member-dropdown-item').forEach(item => {
+          const userName = item.querySelector('.user-info h6').textContent.toLowerCase();
+          item.style.display = userName.includes(searchTerm) ? 'flex' : 'none';
         });
+      });
 
-        // Function to auto-open card modal if card parameter exists in URL
-        function autoOpenCardModal() {
-            const urlParams = new URLSearchParams(window.location.search);
-            const cardId = urlParams.get('card');
-            
-            if (cardId) {
-                // Wait a bit for the page to fully load, then open the modal
-                setTimeout(() => {
-                    if (typeof openViewCardModal === 'function') {
-                        openViewCardModal(cardId);
-                        
-                        // Remove the card parameter from URL after opening modal
-                        const newUrl = new URL(window.location);
-                        newUrl.searchParams.delete('card');
-                        window.history.replaceState({}, '', newUrl);
-                    }
-                }, 500);
-            }
+      // Initialize on dropdown show
+      const membersDropdown = document.getElementById('membersDropdownBtn');
+      if (membersDropdown) {
+        membersDropdown.addEventListener('shown.bs.dropdown', function() {
+          renderAvailableUsers();
+          renderBoardMembers();
+        });
+        membersDropdown.addEventListener('click', function() {
+          setTimeout(() => {
+            renderAvailableUsers();
+            renderBoardMembers();
+          }, 100);
+        });
+        const dropdownMenu = document.querySelector('#membersDropdownBtn + .dropdown-menu');
+        if (dropdownMenu) {
+          dropdownMenu.addEventListener('click', function(e) {
+            e.stopPropagation();
+          });
         }
-    </script>
+      }
+    }
+
+    // Grab to scroll for kanban columns
+    document.addEventListener('DOMContentLoaded', function() {
+      const board = document.querySelector('.board');
+      let isDown = false;
+      let startX;
+      let scrollLeft;
+      let isSortableDragging = false;
+
+      document.addEventListener('sortable:start', function() {
+        isSortableDragging = true;
+      });
+      document.addEventListener('sortable:end', function() {
+        isSortableDragging = false;
+      });
+
+      board.addEventListener('mousedown', (e) => {
+        if (isSortableDragging) return;
+        // Prevent scroll-drag if clicking on a kanban-column or its children
+        let node = e.target;
+        let isColumnOrChild = false;
+        while (node && node !== board) {
+          if (node.classList && node.classList.contains('kanban-column')) {
+            isColumnOrChild = true;
+            break;
+          }
+          node = node.parentNode;
+        }
+        if (isColumnOrChild) return;
+        isDown = true;
+        board.classList.add('dragging');
+        startX = e.pageX - board.offsetLeft;
+        scrollLeft = board.scrollLeft;
+      });
+      board.addEventListener('mouseleave', () => {
+        isDown = false;
+        board.classList.remove('dragging');
+      });
+      board.addEventListener('mouseup', () => {
+        isDown = false;
+        board.classList.remove('dragging');
+      });
+      board.addEventListener('mousemove', (e) => {
+        if (!isDown || isSortableDragging) return;
+        e.preventDefault();
+        const x = e.pageX - board.offsetLeft;
+        const walk = (x - startX) * 1.5; // scroll speed
+        board.scrollLeft = scrollLeft - walk;
+      });
+    });
+
+    // Initialize everything on DOM load
+    document.addEventListener('DOMContentLoaded', function() {
+      initializeInlineEditForColumns();
+      initializeSortable();
+      archiveDropdown();
+      filterDropdown();
+      memberDropdown();
+
+      // Check if there's a card parameter in URL and auto-open modal
+      autoOpenCardModal();
+    });
+
+    // Function to auto-open card modal if card parameter exists in URL
+    function autoOpenCardModal() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const cardId = urlParams.get('card');
+
+      if (cardId) {
+        // Wait a bit for the page to fully load, then open the modal
+        setTimeout(() => {
+          if (typeof openViewCardModal === 'function') {
+            openViewCardModal(cardId);
+
+            // Remove the card parameter from URL after opening modal
+            const newUrl = new URL(window.location);
+            newUrl.searchParams.delete('card');
+            window.history.replaceState({}, '', newUrl);
+          }
+        }, 500);
+      }
+    }
+  </script>
 @endpush
