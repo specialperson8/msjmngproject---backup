@@ -14,6 +14,8 @@ class Comment extends Model
     'card_id',
     'user_id',
     'content',
+    'reply_to_comment_id',
+    'reply_to_author',
     'isactive',
     'user_create',
     'user_update'
