@@ -373,33 +373,11 @@ class BoardsController extends Controller
    */
   public function getCard(Request $request)
   {
-    try {
-      // Get current user using session (same pattern as other methods)
-      $currentUsername = session('username');
-      if (!$currentUsername) {
-        return response()->json([
-          'success' => false,
-          'message' => 'User session not found'
-        ], 401);
-      }
-
-      $user = User::find($currentUsername);
-      if (!$user) {
-        return response()->json([
-          'success' => false,
-          'message' => 'User not found'
-        ], 404);
-      }
-
-      $userId = $user->id;
-      $cardId = $request->get('card_id');
-
-      if (!$cardId) {
-        return response()->json([
-          'success' => false,
-          'message' => 'Card ID is required'
-        ], 400);
-      }
+    // Get current user using session (same pattern as other methods)
+    $currentUsername = session('username');
+    $user = User::find($currentUsername);
+    $userId = $user->id;
+    $cardId = $request->get('card_id');
 
     // Find the card and ensure user has access through board membership
     $card = Card::with([
@@ -572,14 +550,6 @@ class BoardsController extends Controller
         'days_until_due' => $card->due_date ? $daysUntilDue : null
       ]
     ]);
-
-    } catch (\Exception $e) {
-      \Log::error("Error in getCard: " . $e->getMessage());
-      return response()->json([
-        'success' => false,
-        'message' => 'Error loading card: ' . $e->getMessage()
-      ], 500);
-    }
   }
 
   /**
@@ -1826,18 +1796,15 @@ class BoardsController extends Controller
     $request->validate([
       'card_id' => 'required|integer|exists:cards,id',
       'comment_content' => 'required|string|max:1000',
-      'reply_to_comment_id' => 'nullable|integer|exists:comments,id',
-      'reply_to_author' => 'nullable|string|max:255',
     ]);
 
-      try {
+    try {
       $cardId = $request->get('card_id');
       $content = $request->get('comment_content');
-      $replyToCommentId = $request->get('reply_to_comment_id');
-      $replyToAuthor = $request->get('reply_to_author');
 
-      Log::info("Creating comment - Card ID: $cardId, User: $currentUsername, Content: " . substr($content, 0, 50) . 
-                ($replyToCommentId ? ", Reply to: $replyToCommentId" : ""));      // First, verify the card exists and get basic info
+      Log::info("Creating comment - Card ID: $cardId, User: $currentUsername, Content: " . substr($content, 0, 50));
+
+      // First, verify the card exists and get basic info
       $cardExists = Card::find($cardId);
       if (!$cardExists) {
         Log::warning("Card not found: $cardId");
@@ -1879,8 +1846,6 @@ class BoardsController extends Controller
         'card_id' => $cardId,
         'user_id' => $userId,
         'content' => $content,
-        'reply_to_comment_id' => $replyToCommentId,
-        'reply_to_author' => $replyToAuthor,
         'isactive' => '1',
         'user_create' => $currentUsername,
         'user_update' => $currentUsername,
@@ -1943,8 +1908,6 @@ class BoardsController extends Controller
           'id' => $comment->id,
           'content' => NotificationsController::formatMentionsInContent($comment->content),
           'raw_content' => $comment->content,
-          'reply_to_comment_id' => $comment->reply_to_comment_id,
-          'reply_to_author' => $comment->reply_to_author,
           'created_at' => $comment->created_at,
           'mentioned_users' => $mentionedUsers,
           'user' => [
