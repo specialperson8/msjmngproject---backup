@@ -249,7 +249,7 @@
                       </div>
                       <div>
                         <h6 class="dropdown-label  text-dark mb-2">Available board members</h6>
-                        <div id="viewCardAvailableUsers">
+                        <div id="viewCardAvailableUsers" style="max-height: 200px; overflow-y: auto;">
                           <p class="dropdown-label text-center py-2 text-muted">Loading
                             members...</p>
                         </div>
