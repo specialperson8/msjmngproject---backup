@@ -11,10 +11,10 @@
           <div class="board-header px-4 py-3 border-0">
             <div class="d-flex justify-content-between align-items-center">
               <h6 class="board-title-display {{ $current_user_role !== 'admin' ? 'non-draggable' : '' }}">
-                {{ $board->title }}</h6>
+                {{ $board->title }}
+              </h6>
               <input type="text" class="d-none board-title-input" value="{{ $board->title }}"
-                     data-board-id="{{ $board->id }}" onblur="updateBoardTitle(this)"
-                     onkeydown="handleBoardTitleKeydown(event, this)">
+                     data-board-id="{{ $board->id }}">
               <div class="action-buttons">
                 <div class="archive-dropdown">
                   <button type="button" class="action-btn dropdown-toggle" title="Archive"
@@ -1113,31 +1113,31 @@
                     <p class="column-title-display">${data.list.title}</p>
                     <input type="text" class="d-none column-title-input column-title-edit" value="${data.list.title}" data-list-id="${data.list.id}" onblur="updateListTitle(this)" onkeydown="handleListTitleKeydown(event, this)">
                     ${isAdmin ? `
-                      <div class="list-action-dropdown dropdown dropstart">
-                        <button class="list-action-btn" type="button"
-                                id="listActionDropdownBtn-${data.list.id}"
-                                data-bs-toggle="dropdown" aria-expanded="false">
+                          <div class="list-action-dropdown dropdown dropstart">
+                            <button class="list-action-btn" type="button"
+                                    id="listActionDropdownBtn-${data.list.id}"
+                                    data-bs-toggle="dropdown" aria-expanded="false">
+                              <i class="fas fa-ellipsis-h"></i>
+                            </button>
+                            <ul class="dropdown-menu"
+                                aria-labelledby="listActionDropdownBtn-${data.list.id}"
+                                data-bs-popper="static" data-bs-offset="0,10">
+                                <div class="dropdown-header text-center">
+                                  <h5 class="dropdown-title fw-bold">
+                                    List Actions
+                                  </h5>
+                                </div>
+                              <li class="mt-2">
+                                <a class="dropdown-item text-dark" href="#"
+                                  onclick="event.preventDefault(); event.stopPropagation(); archiveList(${data.list.id})">
+                                  <i class="fas fa-archive me-2"></i>Archive List
+                                </a>
+                              </li>
+                            </ul>
+                          </div>
+                        ` : `
                           <i class="fas fa-ellipsis-h"></i>
-                        </button>
-                        <ul class="dropdown-menu"
-                            aria-labelledby="listActionDropdownBtn-${data.list.id}"
-                            data-bs-popper="static" data-bs-offset="0,10">
-                            <div class="dropdown-header text-center">
-                              <h5 class="dropdown-title fw-bold">
-                                List Actions
-                              </h5>
-                            </div>
-                          <li class="mt-2">
-                            <a class="dropdown-item text-dark" href="#"
-                              onclick="event.preventDefault(); event.stopPropagation(); archiveList(${data.list.id})">
-                              <i class="fas fa-archive me-2"></i>Archive List
-                            </a>
-                          </li>
-                        </ul>
-                      </div>
-                    ` : `
-                      <i class="fas fa-ellipsis-h"></i>
-                    `}
+                        `}
                   </div>
                   <div id="list-${data.list.id}-cards" class="cards-container" data-list-id="${data.list.id}">
                     <div class="add-card" onclick="openCreateCardModal(${data.list.id})">
@@ -1618,7 +1618,7 @@
       function activateBoardEdit() {
         boardTitleDisplay.classList.add('d-none');
         boardTitleInput.classList.remove('d-none');
-        boardTitleInput.value = boardTitleDisplay.textContent;
+        boardTitleInput.value = boardTitleDisplay.textContent.trim();
         boardTitleInput.focus();
         boardTitleInput.select();
       }
@@ -2275,20 +2275,20 @@
                 </button>
                 <ul class="dropdown-menu" style="width: 320px;">
                   ${isOwner ? `
-                                <li>
-                                  <span class="dropdown-item px-3 py-2 text-muted">Owner</span>
-                                </li>
-                              ` : `
-                                <li>
-                                  <a class="dropdown-item px-3 py-2 set-role-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Admin">Admin</a>
-                                </li>
-                                <li>
-                                  <a class="dropdown-item px-3 py-2 set-role-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Member">Member</a>
-                                </li>
-                                <li>
-                                  <a class="dropdown-item px-3 py-2 text-danger remove-board-member-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}">Remove from this board</a>
-                                </li>
-                              `}
+                                    <li>
+                                      <span class="dropdown-item px-3 py-2 text-muted">Owner</span>
+                                    </li>
+                                  ` : `
+                                    <li>
+                                      <a class="dropdown-item px-3 py-2 set-role-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Admin">Admin</a>
+                                    </li>
+                                    <li>
+                                      <a class="dropdown-item px-3 py-2 set-role-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Member">Member</a>
+                                    </li>
+                                    <li>
+                                      <a class="dropdown-item px-3 py-2 text-danger remove-board-member-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}">Remove from this board</a>
+                                    </li>
+                                  `}
                 </ul>
               </div>
             </div>
