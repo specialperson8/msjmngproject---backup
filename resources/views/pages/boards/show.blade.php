@@ -318,7 +318,7 @@
                                       <i class="fas fa-archive me-2"></i>Archive Card
                                     </a>
                                   </li>
-                                  {-- Tambahkan opsi lain jika perlu --}}
+                                  {{-- Tambahkan opsi lain jika perlu --}}
                                 </ul>
                               </div>
                             @endif
