@@ -199,6 +199,23 @@
                     </div>
                   </div>
                 </div>
+                <div class="export-dropdown">
+                  <button type="button" class="action-btn dropdown-toggle" title="Export"
+                          id="exportDropdownBtn" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="fas fa-file-export"></i>
+                  </button>
+                  <div class="dropdown-menu py-0" aria-labelledby="exportDropdownBtn"
+                       style="width: 400px;" data-bs-auto-close="outside">
+                    <div class="dropdown-header text-center">
+                      <h5 class="dropdown-title fw-bold mt-2">
+                        Export Options
+                      </h5>
+                    </div>
+                    <div class="dropdown-content p-3">
+                      {{-- TODO: dropdown untuk export --}}
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -222,17 +239,21 @@
                       {{-- TODO: pindah penempatan list kalau ada opsi lain pada dropdown --}}
                       @if ($isAdmin)
                         <div class="list-action-dropdown dropdown dropstart">
-                          <button class="btn btn-link p-0 m-0" type="button"
+                          <button class="list-action-btn" type="button"
                                   id="listActionDropdownBtn-{{ $list->id }}"
-                                  data-bs-toggle="dropdown" aria-expanded="false"
-                                  style="font-size:18px;">
+                                  data-bs-toggle="dropdown" aria-expanded="false">
                             <i class="fas fa-ellipsis-h"></i>
                           </button>
-                          <ul class="dropdown-menu "
+                          <ul class="dropdown-menu"
                               aria-labelledby="listActionDropdownBtn-{{ $list->id }}"
                               data-bs-popper="static" data-bs-offset="0,10">
-                            <li>
-                              <a class="dropdown-item text-danger" href="#"
+                            <div class="dropdown-header text-center">
+                              <h5 class="dropdown-title fw-bold">
+                                List Actions
+                              </h5>
+                            </div>
+                            <li class="mt-2">
+                              <a class="dropdown-item text-dark" href="#"
                                  onclick="archiveList({{ $list->id }})">
                                 <i class="fas fa-archive me-2"></i>Archive List
                               </a>
@@ -301,7 +322,7 @@
                             @if ($isAdmin)
                               <div class="card-action-dropdown dropdown dropstart"
                                    style="position: absolute; top: 10px; right: 10px;">
-                                <button class="card-edit-btn btn btn-link p-0 m-0"
+                                <button class="card-action-btn"
                                         type="button"
                                         id="cardActionDropdownBtn-{{ $card->id }}"
                                         data-bs-toggle="dropdown" aria-expanded="false"
@@ -311,8 +332,13 @@
                                 <ul class="dropdown-menu"
                                     aria-labelledby="cardActionDropdownBtn-{{ $card->id }}"
                                     style="min-width: 160px;">
-                                  <li>
-                                    <a class="dropdown-item text-danger"
+                                  <div class="dropdown-header text-center">
+                                    <h5 class="dropdown-title fw-bold">
+                                      Card Actions
+                                    </h5>
+                                  </div>
+                                  <li class="mt-2">
+                                    <a class="dropdown-item text-dark"
                                        href="#"
                                        onclick="archiveCard({{ $card->id }}); event.stopPropagation();">
                                       <i class="fas fa-archive me-2"></i>Archive Card
@@ -462,6 +488,47 @@
       transition: all 0.2s ease;
     }
 
+    .list-action-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      border: 0px solid;
+      background: var(--gray-100);
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .list-action-btn:hover {
+      background: var(--gray-200);
+      transition: all 0.2s ease;
+    }
+
+    .card-action-btn {
+      position: absolute;
+      right: 0px;
+      background: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity 0.2s;
+      z-index: 2;
+    }
+
+    .task-card:hover .card-action-btn {
+      transition: all 0.2s ease;
+      opacity: 1;
+    }
+
+    .card-action-btn:hover {
+      background: var(--gray-100);
+      transition: all 0.2s ease;
+    }
+
     .dropdown-header {
       border-bottom: 1px solid var(--gray-300);
       border-top-left-radius: 8px;
@@ -469,7 +536,7 @@
     }
 
     .dropdown-header .dropdown-title {
-      font-size: 16px;
+      font-size: 14px;
     }
 
     .dropdown-label {
@@ -511,7 +578,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 8px;
+      margin-bottom: 4px;
       padding-bottom: 6px;
       flex-shrink: 0;
     }
@@ -557,10 +624,9 @@
 
     .card-action-dropdown .dropdown-menu {
       z-index: 99999 !important;
-      min-width: 160px;
+      width: 200px;
       font-size: 14px;
       box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
-      background: var(--gray-100);
       border-radius: 8px;
       border: 1px solid var(--gray-300);
       transition: none !important;
@@ -575,25 +641,12 @@
 
     .card-action-dropdown.dropstart .dropdown-menu {
       top: 0 !important;
-      transform: translateY(-5px) !important;
+      transform: translateY(-10px) !important;
     }
 
     .cards-container {
       display: flex;
       flex-direction: column;
-    }
-
-    .card-edit-btn {
-      position: absolute;
-      right: 0px;
-      background: #fff;
-      border: none;
-      color: var(--primary);
-      font-size: 16px;
-      cursor: pointer;
-      opacity: 0;
-      transition: opacity 0.2s;
-      z-index: 2;
     }
 
     .card-archive-btn {
@@ -674,7 +727,6 @@
     .task-card {
       background: #ffffff;
       border-radius: 8px;
-      overflow: hidden;
       margin-bottom: 12px;
       cursor: pointer;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
@@ -687,13 +739,11 @@
       transition: all 0.2s ease;
     }
 
-    .task-card:hover .card-edit-btn {
-      opacity: 1;
-    }
-
     .task-card-border {
       height: 15px;
       width: 100%;
+      border-top-left-radius: 8px;
+      border-top-right-radius: 8px;
     }
 
     .task-card-border-red {
@@ -879,7 +929,7 @@
     /* Archived Card Styles */
     .list-action-dropdown .dropdown-menu {
       z-index: 99999 !important;
-      min-width: 160px;
+      width: 200px;
       font-size: 14px;
       box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
       transition: none !important;
@@ -894,7 +944,7 @@
 
     .list-action-dropdown.dropstart .dropdown-menu {
       top: 0 !important;
-      transform: translateY(-20px) !important;
+      transform: translateY(-2px) !important;
     }
 
     .archived-card {
@@ -1063,27 +1113,31 @@
                     <p class="column-title-display">${data.list.title}</p>
                     <input type="text" class="d-none column-title-input column-title-edit" value="${data.list.title}" data-list-id="${data.list.id}" onblur="updateListTitle(this)" onkeydown="handleListTitleKeydown(event, this)">
                     ${isAdmin ? `
-                          <div class="list-action-dropdown dropdown dropstart">
-                            <button class="btn btn-link p-0 m-0" type="button"
-                                    id="listActionDropdownBtn-${data.list.id}"
-                                    data-bs-toggle="dropdown" aria-expanded="false"
-                                    style="font-size:18px;">
-                              <i class="fas fa-ellipsis-h"></i>
-                            </button>
-                            <ul class="dropdown-menu"
-                                aria-labelledby="listActionDropdownBtn-${data.list.id}"
-                                data-bs-popper="static" data-bs-offset="0,10">
-                              <li>
-                                <a class="dropdown-item text-danger" href="#"
-                                  onclick="event.preventDefault(); event.stopPropagation(); archiveList(${data.list.id})">
-                                  <i class="fas fa-archive me-2"></i>Archive List
-                                </a>
-                              </li>
-                            </ul>
-                          </div>
-                        ` : `
+                      <div class="list-action-dropdown dropdown dropstart">
+                        <button class="list-action-btn" type="button"
+                                id="listActionDropdownBtn-${data.list.id}"
+                                data-bs-toggle="dropdown" aria-expanded="false">
                           <i class="fas fa-ellipsis-h"></i>
-                        `}
+                        </button>
+                        <ul class="dropdown-menu"
+                            aria-labelledby="listActionDropdownBtn-${data.list.id}"
+                            data-bs-popper="static" data-bs-offset="0,10">
+                            <div class="dropdown-header text-center">
+                              <h5 class="dropdown-title fw-bold">
+                                List Actions
+                              </h5>
+                            </div>
+                          <li class="mt-2">
+                            <a class="dropdown-item text-dark" href="#"
+                              onclick="event.preventDefault(); event.stopPropagation(); archiveList(${data.list.id})">
+                              <i class="fas fa-archive me-2"></i>Archive List
+                            </a>
+                          </li>
+                        </ul>
+                      </div>
+                    ` : `
+                      <i class="fas fa-ellipsis-h"></i>
+                    `}
                   </div>
                   <div id="list-${data.list.id}-cards" class="cards-container" data-list-id="${data.list.id}">
                     <div class="add-card" onclick="openCreateCardModal(${data.list.id})">
@@ -1218,8 +1272,8 @@
     document.addEventListener('click', function(e) {
       // Jika klik tombol edit atau tombol archive, jangan buka modal
       if (
-        e.target.classList.contains('card-edit-btn') ||
-        e.target.closest('.card-edit-btn') ||
+        e.target.classList.contains('card-action-btn') ||
+        e.target.closest('.card-action-btn') ||
         e.target.classList.contains('card-archive-btn') ||
         e.target.closest('.card-archive-btn')
       ) {
@@ -2221,20 +2275,20 @@
                 </button>
                 <ul class="dropdown-menu" style="width: 320px;">
                   ${isOwner ? `
-                    <li>
-                      <span class="dropdown-item px-3 py-2 text-muted">Owner</span>
-                    </li>
-                  ` : `
-                    <li>
-                      <a class="dropdown-item px-3 py-2 set-role-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Admin">Admin</a>
-                    </li>
-                    <li>
-                      <a class="dropdown-item px-3 py-2 set-role-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Member">Member</a>
-                    </li>
-                    <li>
-                      <a class="dropdown-item px-3 py-2 text-danger remove-board-member-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}">Remove from this board</a>
-                    </li>
-                  `}
+                                <li>
+                                  <span class="dropdown-item px-3 py-2 text-muted">Owner</span>
+                                </li>
+                              ` : `
+                                <li>
+                                  <a class="dropdown-item px-3 py-2 set-role-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Admin">Admin</a>
+                                </li>
+                                <li>
+                                  <a class="dropdown-item px-3 py-2 set-role-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Member">Member</a>
+                                </li>
+                                <li>
+                                  <a class="dropdown-item px-3 py-2 text-danger remove-board-member-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}">Remove from this board</a>
+                                </li>
+                              `}
                 </ul>
               </div>
             </div>
@@ -2327,6 +2381,18 @@
       }
     }
 
+    function exportDropdown() {
+      // Prevent dropdown from closing on inner click
+      const exportMenu = document.querySelector('#exportDropdownBtn + .dropdown-menu');
+      if (exportMenu) {
+        exportMenu.addEventListener('click', function(e) {
+          e.stopPropagation();
+        });
+      }
+
+      // TODO: javascript untuk export
+    }
+
     // Grab to scroll for kanban columns
     document.addEventListener('DOMContentLoaded', function() {
       const board = document.querySelector('.board');
@@ -2384,6 +2450,7 @@
       archiveDropdown();
       filterDropdown();
       memberDropdown();
+      exportDropdown();
 
       // Check if there's a card parameter in URL and auto-open modal
       autoOpenCardModal();
