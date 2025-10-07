@@ -25,6 +25,72 @@
         </div>
         <div class="mb-4">
           <div class="d-flex justify-content-between align-items-center">
+            <label class="fw-bold mb-0">Custom Fields</label>
+            <div class="custom-field-dropdown">
+              <button type="button" class="btn btn-outline-primary btn-sm dropdown-toggle"
+                      id="cardCustomFieldDropdownBtn" data-bs-toggle="dropdown"
+                      aria-expanded="false">
+                <i class="fas fa-plus me-1"></i> Add
+              </button>
+              <div class="dropdown-menu py-0" aria-labelledby="cardCustomFieldDropdownBtn"
+                   style="width: 350px;" data-bs-auto-close="outside">
+                <div class="dropdown-header text-center">
+                  <h5 class="dropdown-title fw-bold mt-2">
+                    Custom Field
+                  </h5>
+                </div>
+                <div class="dropdown-content pb-0 p-3">
+                  <div class="mb-3">
+                    <h6 class="dropdown-label text-dark mb-2">Field Name</h6>
+                    <input type="text" class="form-control" id="cardCustomFieldName"
+                           placeholder="Add a field name..">
+                  </div>
+                  <div class="mb-3">
+                    <h6 class="dropdown-label text-dark mb-2">Field Type</h6>
+                    <select class="form-select" id="cardCustomFieldType">
+                      <option value="">Select type..</option>
+                      <option value="text">Text</option>
+                      <option value="number">Number</option>
+                      <option value="date">Date</option>
+                    </select>
+                  </div>
+                  <div class="d-flex justify-content-end gap-2 mt-3">
+                    <button type="button" class="btn btn-primary btn-sm" id="cardCreateCustomField">Create</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div id="cardCustomFieldsContainer"></div>
+
+          {{-- Edit Custom Field Dropdown --}}
+          <div id="cardEditCustomFieldDropdown" class="dropdown-menu py-0" style="width: 350px; display: none;">
+            <div class="dropdown-header text-center">
+              <h5 class="dropdown-title fw-bold mt-2">Edit Custom Field</h5>
+            </div>
+            <div class="dropdown-content pb-0 p-3">
+              <div class="mb-3">
+                <h6 class="dropdown-label text-dark mb-2">Field Name</h6>
+                <input type="text" class="form-control" id="cardEditCustomFieldName" placeholder="Enter field name">
+              </div>
+              <div class="mb-3">
+                <h6 class="dropdown-label text-dark mb-2">Field Type</h6>
+                <select class="form-select" id="cardEditCustomFieldType">
+                  <option value="">Select type..</option>
+                  <option value="text">Text</option>
+                  <option value="number">Number</option>
+                  <option value="date">Date</option>
+                </select>
+              </div>
+              <div class="d-flex justify-content-end gap-2 mt-3">
+                <button type="button" class="btn btn-secondary btn-sm" id="cardCancelEditCustomFieldBtn">Cancel</button>
+                <button type="button" class="btn btn-primary btn-sm" id="cardSaveEditCustomFieldBtn">Save</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="mb-4">
+          <div class="d-flex justify-content-between align-items-center">
             <label class="fw-bold mb-0">Attachments</label>
             <div class="attachment-dropdown">
               <button type="button" class="btn btn-outline-primary btn-sm mt-3 dropdown-toggle"
@@ -64,12 +130,7 @@
               </div>
             </div>
           </div>
-          <div id="attachmentsContainer">
-            <div class="text-center text-muted py-3">
-              <p class="mb-0">No attachments added yet</p>
-              <small>Click "Add" to attach files or links</small>
-            </div>
-          </div>
+          <div id="attachmentsContainer"></div>
           {{-- Edit links dropdown --}}
           <div id="editLinkDropdown" class="dropdown-menu" style="display:none; width:350px;">
             <div class="dropdown-header text-center">
@@ -132,12 +193,7 @@
             </div>
           </div>
           <div>
-            <div id="cardMembersContainer">
-              <div class="text-center text-muted py-3">
-                <p class="mb-0">No members added yet</p>
-                <small>Click "Add" to invite team members</small>
-              </div>
-            </div>
+            <div id="cardMembersContainer"></div>
           </div>
           <input type="hidden" id="cardSelectedMemberIds" name="view_card_member_ids" value="">
         </div>
@@ -510,19 +566,8 @@
     document.getElementById('cardDescriptionInput').value = '';
 
     // Reset members and attachments containers
-    document.getElementById('cardMembersContainer').innerHTML = `
-      <div class="text-center text-muted py-3">
-        <p class="mb-0">No members added yet</p>
-        <small>Click "Add" to invite team members</small>
-      </div>
-    `;
-
-    document.getElementById('attachmentsContainer').innerHTML = `
-      <div class="text-center text-muted py-3">
-        <p class="mb-0">No attachments added yet</p>
-        <small>Click "Add" to attach files</small>
-      </div>
-    `;
+    document.getElementById('cardMembersContainer').innerHTML = '';
+    document.getElementById('attachmentsContainer').innerHTML = '';
 
     modal.show();
   }
@@ -634,14 +679,8 @@
       const boardMembersContainer = document.getElementById('cardBoardMembers');
 
       if (cardSelectedMembers.length === 0) {
-        container.innerHTML = `
-          <div class="text-center text-muted py-3">
-            <p class="mb-0">No members added yet</p>
-            <small>Click "Add" to invite team members</small>
-          </div>
-        `;
-        boardMembersContainer.innerHTML =
-          '<p class="dropdown-label text-muted mb-0 text-center py-2">No members</p>';
+        container.innerHTML = '';
+        boardMembersContainer.innerHTML = '';
         return;
       }
 
@@ -728,13 +767,7 @@
       const attachmentsContainer = document.getElementById('attachmentsContainer');
 
       if (!cardAttachments.length) {
-        attachmentsContainer.innerHTML = `
-          <div class="text-center text-muted py-3">
-            <p class="mb-0">No attachments added yet</p>
-            <small>Click \"Add\" to attach files or links</small>
-          </div>
-        `;
-
+        attachmentsContainer.innerHTML = '';
         return;
       }
 
@@ -1041,6 +1074,309 @@
     renderCardAttachments();
   }
 
+  let cardCustomFields = [];
+
+  // Handles custom fields logic for create card modal
+  function initializeCustomField() {
+    // Prevent dropdown from closing when clicking inside it
+    const dropdownMenu = document.querySelector('#cardCustomFieldDropdownBtn + .dropdown-menu');
+    if (dropdownMenu) {
+      dropdownMenu.addEventListener('click', function(e) {
+        e.stopPropagation();
+      });
+    }
+
+    // Render custom fields in the container
+    function renderCardCustomFields() {
+      const fieldsContainer = document.getElementById('cardCustomFieldsContainer');
+
+      if (!cardCustomFields || cardCustomFields.length === 0) {
+        fieldsContainer.innerHTML = '';
+        return;
+      }
+
+      let html = cardCustomFields.map((field, idx) => {
+        return `
+        <div class="custom-field-item d-flex align-items-center mb-2 p-2 rounded">
+          <div class="flex-grow-1">
+            <div class="d-flex align-items-center mb-1">
+              <h6 class="custom-field-header fw-bold me-2">${field.name}</h6>
+            </div>
+            <div class="custom-field-value">
+              ${renderCardFieldInput(field, idx)}
+            </div>
+          </div>
+          <div class="custom-field-dropdown ms-2">
+            <button class="custom-field-action-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+              <i class="fas fa-ellipsis-h"></i>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+              <li><a class="dropdown-item edit-custom-field" href="#" data-idx="${idx}">Edit</a></li>
+              <li><a class="dropdown-item text-danger remove-custom-field" href="#" data-idx="${idx}">Remove</a></li>
+            </ul>
+          </div>
+        </div>
+      `;
+      }).join('');
+
+      fieldsContainer.innerHTML = html;
+
+      // Add event listeners for field inputs
+      attachCardFieldInputListeners();
+
+      // Add remove event listeners
+      fieldsContainer.querySelectorAll('.remove-custom-field').forEach(link => {
+        link.addEventListener('click', function(e) {
+          e.preventDefault();
+          const idx = parseInt(this.getAttribute('data-idx'));
+
+          if (confirm('Are you sure you want to remove this custom field?')) {
+            cardCustomFields.splice(idx, 1);
+            renderCardCustomFields();
+          }
+        });
+      });
+
+      // Add edit event listeners
+      fieldsContainer.querySelectorAll('.edit-custom-field').forEach(link => {
+        link.addEventListener('click', function(e) {
+          e.preventDefault();
+          const idx = parseInt(this.getAttribute('data-idx'));
+          const field = cardCustomFields[idx];
+
+          // Pre-fill fields
+          document.getElementById('cardEditCustomFieldName').value = field.name || '';
+          document.getElementById('cardEditCustomFieldType').value = field.type || '';
+
+          // Store index for saving
+          document.getElementById('cardEditCustomFieldDropdown').setAttribute('data-edit-idx', idx);
+
+          // Position dropdown under the ellipsis button
+          const dropdown = document.getElementById('cardEditCustomFieldDropdown');
+          const ellipsisBtn = this.closest('.custom-field-dropdown').querySelector('.custom-field-action-btn');
+          const rect = ellipsisBtn.getBoundingClientRect();
+
+          // Get modal scroll offset
+          const modalBody = document.querySelector('#createCardModal .modal-body');
+          const modalRect = modalBody.getBoundingClientRect();
+
+          // Calculate position relative to modal
+          dropdown.style.position = 'absolute';
+          dropdown.style.zIndex = '1070';
+          dropdown.style.top = `${rect.bottom - modalRect.top + modalBody.scrollTop}px`;
+          dropdown.style.left = `${rect.left - modalRect.left}px`;
+          dropdown.style.display = 'block';
+        });
+      });
+    }
+
+    // Render field input based on type
+    function renderCardFieldInput(field, idx) {
+      const value = field.value || '';
+
+      switch (field.type) {
+        case 'text':
+          return `<input type="text" class="form-control custom-field-input" 
+                     data-idx="${idx}" 
+                     value="${escapeCardHtml(value)}" 
+                     placeholder="Enter ${field.name.toLowerCase()}..">`;
+
+        case 'number':
+          return `<input type="number" class="form-control custom-field-input" 
+                     data-idx="${idx}" 
+                     value="${value}" 
+                     placeholder="Enter ${field.name.toLowerCase()}..">`;
+
+        case 'date':
+          return `<input type="date" class="form-control custom-field-input" 
+                     data-idx="${idx}" 
+                     value="${value}">`;
+
+        default:
+          return '';
+      }
+    }
+
+    // Attach listeners to field inputs
+    function attachCardFieldInputListeners() {
+      document.querySelectorAll('.custom-field-input').forEach(input => {
+        input.addEventListener('change', function(e) {
+          const idx = parseInt(this.getAttribute('data-idx'));
+          if (cardCustomFields[idx]) {
+            cardCustomFields[idx].value = this.value;
+          }
+        });
+      });
+    }
+
+    // Helper function to escape HTML
+    function escapeCardHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // Make render function globally accessible
+    window.renderCardCustomFields = renderCardCustomFields;
+
+    // Get dropdown instance
+    const dropdownBtn = document.getElementById('cardCustomFieldDropdownBtn');
+    if (!dropdownBtn) {
+      console.error('Custom field dropdown button not found');
+      return;
+    }
+
+    const dropdownInstance = bootstrap.Dropdown.getOrCreateInstance(dropdownBtn);
+
+    // Handle Create button click
+    const createBtn = document.getElementById('cardCreateCustomField');
+    if (createBtn) {
+      // Remove any existing listeners
+      const newCreateBtn = createBtn.cloneNode(true);
+      createBtn.parentNode.replaceChild(newCreateBtn, createBtn);
+
+      newCreateBtn.addEventListener('click', function() {
+        const nameInput = document.getElementById('cardCustomFieldName');
+        const typeSelect = document.getElementById('cardCustomFieldType');
+
+        const name = nameInput.value.trim();
+        const type = typeSelect.value;
+
+        // Validation
+        if (!name) {
+          showAlert('danger', 'Please enter a field name.');
+          return;
+        }
+
+        if (!type) {
+          showAlert('danger', 'Please select a field type.');
+          return;
+        }
+
+        // Check for duplicate field names
+        if (cardCustomFields.some(field => field.name.toLowerCase() === name.toLowerCase())) {
+          showAlert('danger', 'A field with this name already exists.');
+          return;
+        }
+
+        // Prepare the new field object
+        const newField = {
+          name: name,
+          type: type,
+          value: getCardDefaultValue(type),
+          createdAt: new Date()
+        };
+
+        // Add to local array
+        cardCustomFields.push(newField);
+
+        // Render and close dropdown
+        renderCardCustomFields();
+        dropdownInstance.hide();
+
+        // Reset fields
+        nameInput.value = '';
+        typeSelect.value = '';
+      });
+    }
+
+    // Get default value based on field type
+    function getCardDefaultValue(type) {
+      switch (type) {
+        case 'text':
+          return '';
+        case 'number':
+          return '';
+        case 'date':
+          return '';
+        default:
+          return '';
+      }
+    }
+
+    // Save edited field
+    const saveEditBtn = document.getElementById('cardSaveEditCustomFieldBtn');
+    if (saveEditBtn) {
+      // Remove any existing listeners
+      const newSaveEditBtn = saveEditBtn.cloneNode(true);
+      saveEditBtn.parentNode.replaceChild(newSaveEditBtn, saveEditBtn);
+
+      newSaveEditBtn.addEventListener('click', function() {
+        const dropdown = document.getElementById('cardEditCustomFieldDropdown');
+        const idx = parseInt(dropdown.getAttribute('data-edit-idx'));
+        const name = document.getElementById('cardEditCustomFieldName').value.trim();
+        const type = document.getElementById('cardEditCustomFieldType').value;
+
+        if (!name) {
+          showAlert('danger', 'Please enter a field name.');
+          return;
+        }
+
+        if (!type) {
+          showAlert('danger', 'Please select a field type.');
+          return;
+        }
+
+        // Check for duplicate names (excluding current field)
+        const duplicateExists = cardCustomFields.some((field, i) =>
+          i !== idx && field.name.toLowerCase() === name.toLowerCase()
+        );
+
+        if (duplicateExists) {
+          showAlert('danger', 'A field with this name already exists.');
+          return;
+        }
+
+        // Update field
+        cardCustomFields[idx].name = name;
+
+        // If type changed, reset value
+        if (cardCustomFields[idx].type !== type) {
+          cardCustomFields[idx].type = type;
+          cardCustomFields[idx].value = getCardDefaultValue(type);
+        }
+
+        // Re-render and hide dropdown
+        renderCardCustomFields();
+        dropdown.style.display = 'none';
+      });
+    }
+
+    // Cancel edit
+    const cancelEditBtn = document.getElementById('cardCancelEditCustomFieldBtn');
+    if (cancelEditBtn) {
+      // Remove any existing listeners
+      const newCancelEditBtn = cancelEditBtn.cloneNode(true);
+      cancelEditBtn.parentNode.replaceChild(newCancelEditBtn, cancelEditBtn);
+
+      newCancelEditBtn.addEventListener('click', function() {
+        document.getElementById('cardEditCustomFieldDropdown').style.display = 'none';
+      });
+    }
+
+    // Close edit dropdown when clicking outside
+    document.addEventListener('click', function(e) {
+      const dropdown = document.getElementById('cardEditCustomFieldDropdown');
+      if (dropdown && dropdown.style.display === 'block' &&
+        !dropdown.contains(e.target) &&
+        !e.target.classList.contains('edit-custom-field')) {
+        dropdown.style.display = 'none';
+      }
+    });
+
+    // Reset custom fields when modal closes
+    const createCardModal = document.getElementById('createCardModal');
+    if (createCardModal) {
+      createCardModal.addEventListener('hidden.bs.modal', function() {
+        cardCustomFields = [];
+        renderCardCustomFields();
+      });
+    }
+
+    // Initial render
+    renderCardCustomFields();
+  }
+
   function formatDate(dateStr) {
     if (!dateStr) return '';
     const d = new Date(dateStr);
@@ -1311,5 +1647,6 @@
   document.addEventListener("DOMContentLoaded", () => {
     initializeMemberSelection();
     initializeAttachment();
+    initializeCustomField();
   });
 </script>
