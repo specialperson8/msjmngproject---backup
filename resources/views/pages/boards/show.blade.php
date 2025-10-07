@@ -236,32 +236,42 @@
                              value="{{ $list->title }}" data-list-id="{{ $list->id }}"
                              onblur="updateListTitle(this)"
                              onkeydown="handleListTitleKeydown(event, this)">
-                      {{-- TODO: pindah penempatan list kalau ada opsi lain pada dropdown --}}
-                      @if ($isAdmin)
-                        <div class="list-action-dropdown dropdown dropstart">
-                          <button class="list-action-btn" type="button"
-                                  id="listActionDropdownBtn-{{ $list->id }}"
-                                  data-bs-toggle="dropdown" aria-expanded="false">
-                            <i class="fas fa-ellipsis-h"></i>
-                          </button>
-                          <ul class="dropdown-menu"
-                              aria-labelledby="listActionDropdownBtn-{{ $list->id }}"
-                              data-bs-popper="static" data-bs-offset="0,10">
-                            <div class="dropdown-header text-center">
-                              <h5 class="dropdown-title fw-bold">
-                                List Actions
-                              </h5>
-                            </div>
+                      <div class="list-action-dropdown dropdown dropstart">
+                        <button class="list-action-btn" type="button"
+                                id="listActionDropdownBtn-{{ $list->id }}"
+                                data-bs-toggle="dropdown" aria-expanded="false">
+                          <i class="fas fa-ellipsis-h"></i>
+                        </button>
+                        <ul class="dropdown-menu"
+                            aria-labelledby="listActionDropdownBtn-{{ $list->id }}"
+                            data-bs-popper="static" data-bs-offset="0,10">
+                          <div class="dropdown-header text-center">
+                            <h5 class="dropdown-title fw-bold">
+                              List Actions
+                            </h5>
+                          </div>
+                          @if ($isAdmin)
                             <li class="mt-2">
                               <a class="dropdown-item text-dark" href="#"
                                  onclick="archiveList({{ $list->id }})">
-                                <i class="fas fa-archive me-2"></i>Archive List
+                                <i class="fas fa-archive me-2"></i>Archive list
                               </a>
                             </li>
-                            {{-- Tambahkan opsi lain jika perlu --}}
-                          </ul>
-                        </div>
-                      @endif
+                            <li class="mt-2">
+                              <a class="dropdown-item text-dark" href="#"
+                                 onclick="">
+                                <i class="fas fa-arrows-alt me-2"></i>Move this list to another board
+                              </a>
+                            </li>
+                          @endif
+                          <li class="mt-2">
+                            <a class="dropdown-item text-dark" href="#"
+                               onclick="">
+                              <i class="fas fa-sort-amount-down me-2"></i></i>Sort list by..
+                            </a>
+                          </li>
+                        </ul>
+                      </div>
                     </div>
                     <div id="list-{{ $list->id }}-cards" class="cards-container"
                          data-list-id="{{ $list->id }}">
@@ -344,7 +354,6 @@
                                       <i class="fas fa-archive me-2"></i>Archive Card
                                     </a>
                                   </li>
-                                  {{-- Tambahkan opsi lain jika perlu --}}
                                 </ul>
                               </div>
                             @endif
@@ -929,7 +938,7 @@
     /* Archived Card Styles */
     .list-action-dropdown .dropdown-menu {
       z-index: 99999 !important;
-      width: 200px;
+      width: 250px;
       font-size: 14px;
       box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
       transition: none !important;
@@ -1113,31 +1122,31 @@
                     <p class="column-title-display">${data.list.title}</p>
                     <input type="text" class="d-none column-title-input column-title-edit" value="${data.list.title}" data-list-id="${data.list.id}" onblur="updateListTitle(this)" onkeydown="handleListTitleKeydown(event, this)">
                     ${isAdmin ? `
-                          <div class="list-action-dropdown dropdown dropstart">
-                            <button class="list-action-btn" type="button"
-                                    id="listActionDropdownBtn-${data.list.id}"
-                                    data-bs-toggle="dropdown" aria-expanded="false">
-                              <i class="fas fa-ellipsis-h"></i>
-                            </button>
-                            <ul class="dropdown-menu"
-                                aria-labelledby="listActionDropdownBtn-${data.list.id}"
-                                data-bs-popper="static" data-bs-offset="0,10">
-                                <div class="dropdown-header text-center">
-                                  <h5 class="dropdown-title fw-bold">
-                                    List Actions
-                                  </h5>
+                                <div class="list-action-dropdown dropdown dropstart">
+                                  <button class="list-action-btn" type="button"
+                                          id="listActionDropdownBtn-${data.list.id}"
+                                          data-bs-toggle="dropdown" aria-expanded="false">
+                                    <i class="fas fa-ellipsis-h"></i>
+                                  </button>
+                                  <ul class="dropdown-menu"
+                                      aria-labelledby="listActionDropdownBtn-${data.list.id}"
+                                      data-bs-popper="static" data-bs-offset="0,10">
+                                      <div class="dropdown-header text-center">
+                                        <h5 class="dropdown-title fw-bold">
+                                          List Actions
+                                        </h5>
+                                      </div>
+                                    <li class="mt-2">
+                                      <a class="dropdown-item text-dark" href="#"
+                                        onclick="event.preventDefault(); event.stopPropagation(); archiveList(${data.list.id})">
+                                        <i class="fas fa-archive me-2"></i>Archive List
+                                      </a>
+                                    </li>
+                                  </ul>
                                 </div>
-                              <li class="mt-2">
-                                <a class="dropdown-item text-dark" href="#"
-                                  onclick="event.preventDefault(); event.stopPropagation(); archiveList(${data.list.id})">
-                                  <i class="fas fa-archive me-2"></i>Archive List
-                                </a>
-                              </li>
-                            </ul>
-                          </div>
-                        ` : `
-                          <i class="fas fa-ellipsis-h"></i>
-                        `}
+                              ` : `
+                                <i class="fas fa-ellipsis-h"></i>
+                              `}
                   </div>
                   <div id="list-${data.list.id}-cards" class="cards-container" data-list-id="${data.list.id}">
                     <div class="add-card" onclick="openCreateCardModal(${data.list.id})">
@@ -2275,20 +2284,20 @@
                 </button>
                 <ul class="dropdown-menu" style="width: 320px;">
                   ${isOwner ? `
-                                    <li>
-                                      <span class="dropdown-item px-3 py-2 text-muted">Owner</span>
-                                    </li>
-                                  ` : `
-                                    <li>
-                                      <a class="dropdown-item px-3 py-2 set-role-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Admin">Admin</a>
-                                    </li>
-                                    <li>
-                                      <a class="dropdown-item px-3 py-2 set-role-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Member">Member</a>
-                                    </li>
-                                    <li>
-                                      <a class="dropdown-item px-3 py-2 text-danger remove-board-member-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}">Remove from this board</a>
-                                    </li>
-                                  `}
+                                          <li>
+                                            <span class="dropdown-item px-3 py-2 text-muted">Owner</span>
+                                          </li>
+                                        ` : `
+                                          <li>
+                                            <a class="dropdown-item px-3 py-2 set-role-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Admin">Admin</a>
+                                          </li>
+                                          <li>
+                                            <a class="dropdown-item px-3 py-2 set-role-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Member">Member</a>
+                                          </li>
+                                          <li>
+                                            <a class="dropdown-item px-3 py-2 text-danger remove-board-member-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}">Remove from this board</a>
+                                          </li>
+                                        `}
                 </ul>
               </div>
             </div>
