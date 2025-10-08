@@ -1445,13 +1445,13 @@
                   style="position: absolute; top: 10px; right: 10px;">
               <button class="card-action-btn"
                       type="button"
-                      id="cardActionDropdownBtn-{{ $card->id }}"
+                      id="cardActionDropdownBtn-${card.id}"
                       data-bs-toggle="dropdown" aria-expanded="false"
                       title="Edit">
                 <i class="fas fa-edit"></i>
               </button>
               <ul class="dropdown-menu"
-                  aria-labelledby="cardActionDropdownBtn-{{ $card->id }}"
+                  aria-labelledby="cardActionDropdownBtn-${card.id}"
                   style="min-width: 160px;">
                 <div class="dropdown-header text-center">
                   <h5 class="dropdown-title fw-bold">
@@ -1461,11 +1461,10 @@
                 <li class="mt-2">
                   <a class="dropdown-item text-dark"
                       href="#"
-                      onclick="archiveCard({{ $card->id }}); event.stopPropagation();">
+                      onclick="archiveCard(${card.id}); event.stopPropagation();">
                     <i class="fas fa-archive me-2"></i>Archive Card
                   </a>
                 </li>
-                {{-- Tambahkan opsi lain jika perlu --}}
               </ul>
             </div>
           ` : ''}
