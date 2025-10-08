@@ -1970,6 +1970,10 @@
     justify-content: center;
     margin-top: 35px;
   }
+
+  .custom-field-action-btn:hover {
+    background: var(--gray-200);
+  }
 </style>
 
 <script>
@@ -2836,6 +2840,10 @@
             if (window.updateCardAttachmentCount) {
               window.updateCardAttachmentCount(currentCardId, viewCardAttachments.length);
             }
+
+            // Close the dropdown after successful upload
+            dropdownInstance.hide();
+            
           } else {
             // Handle all error cases here
             const message = result.data.message || 'Unknown error';

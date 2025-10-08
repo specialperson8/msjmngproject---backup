@@ -1326,6 +1326,7 @@ class BoardsController extends Controller
               ]);
             }
           }
+          break;
 
         case 'custom_fields':
           // Validate custom fields structure

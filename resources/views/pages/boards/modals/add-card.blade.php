@@ -550,6 +550,23 @@
     font-size: 14px;
     margin-top: 4px;
   }
+
+  .custom-field-action-btn {
+    background: var(--gray-100);
+    width: 40px !important;
+    height: 32px !important;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 35px;
+  }
+
+  .custom-field-action-btn:hover {
+    background: var(--gray-200);
+  }
 </style>
 
 <script>
