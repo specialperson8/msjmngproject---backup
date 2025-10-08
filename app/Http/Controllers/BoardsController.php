@@ -2100,11 +2100,16 @@ class BoardsController extends Controller
     $request->validate([
       'card_id' => 'required|integer|exists:cards,id',
       'comment_content' => 'required|string|max:1000',
+      'original_message' => 'nullable|array',
+      'original_message.author' => 'nullable|string',
+      'original_message.content' => 'nullable|string',
+      'original_message.type' => 'nullable|string|in:comment,reply',
     ]);
 
     try {
       $cardId = $request->get('card_id');
       $content = $request->get('comment_content');
+      $originalMessage = $request->get('original_message');
 
       Log::info("Creating comment - Card ID: $cardId, User: $currentUsername, Content: " . substr($content, 0, 50));
 
@@ -2150,6 +2155,7 @@ class BoardsController extends Controller
         'card_id' => $cardId,
         'user_id' => $userId,
         'content' => $content,
+        'original_message' => $originalMessage,
         'isactive' => '1',
         'user_create' => $currentUsername,
         'user_update' => $currentUsername,
@@ -2212,6 +2218,7 @@ class BoardsController extends Controller
           'id' => $comment->id,
           'content' => NotificationsController::formatMentionsInContent($comment->content),
           'raw_content' => $comment->content,
+          'original_message' => $comment->original_message,
           'created_at' => $comment->created_at,
           'mentioned_users' => $mentionedUsers,
           'user' => [
@@ -2256,12 +2263,17 @@ class BoardsController extends Controller
       'parent_comment_id' => 'required|integer|exists:comments,id',
       'reply_to_reply_id' => 'nullable|integer|exists:comment_replies,id',
       'content' => 'required|string|max:1000',
+      'original_message' => 'nullable|array',
+      'original_message.author' => 'nullable|string',
+      'original_message.content' => 'nullable|string',
+      'original_message.type' => 'nullable|string|in:comment,reply',
     ]);
 
     try {
       $parentCommentId = $request->get('parent_comment_id');
       $replyToReplyId = $request->get('reply_to_reply_id');
       $content = $request->get('content');
+      $originalMessage = $request->get('original_message');
 
       // Get the parent comment with its card and board
       $parentComment = Comment::with(['card.list.board'])
@@ -2300,6 +2312,7 @@ class BoardsController extends Controller
         'card_id' => $cardId,
         'user_id' => $userId,
         'content' => $content,
+        'original_message' => $originalMessage,
         'isactive' => '1',
         'user_create' => $currentUsername,
         'user_update' => $currentUsername,
@@ -2335,6 +2348,7 @@ class BoardsController extends Controller
           'id' => $reply->id,
           'parent_comment_id' => $reply->parent_comment_id,
           'content' => $reply->content,
+          'original_message' => $reply->original_message,
           'created_at' => $reply->created_at,
           'user' => [
             'id' => $reply->user->id,
@@ -2624,5 +2638,203 @@ class BoardsController extends Controller
         'child_replies' => $this->mapChildReplies($childReply->childReplies)
       ];
     });
+  }
+
+  /**
+   * Manage board members (add, remove, set role)
+   */
+  public function manageBoardMember(Request $request)
+  {
+    try {
+      $action = $request->input('action'); // 'add', 'remove', 'set_role'
+      $boardId = $request->input('board_id');
+      $userId = $request->input('user_id');
+      $role = $request->input('role', 'member'); // default role is 'member'
+      
+      // Normalize role to match enum values
+      $role = strtolower($role); // Convert to lowercase to match enum values
+      
+      // Validate role
+      $validRoles = ['admin', 'member', 'viewer'];
+      if (!in_array($role, $validRoles)) {
+        $role = 'member'; // Default to member if invalid role provided
+      }
+
+      // Validate required fields
+      if (!$action || !$boardId || !$userId) {
+        return response()->json([
+          'success' => false,
+          'message' => 'Missing required fields: action, board_id, user_id'
+        ], 400);
+      }
+
+      // Check if board exists
+      $board = Board::find($boardId);
+      if (!$board) {
+        return response()->json([
+          'success' => false,
+          'message' => 'Board not found'
+        ], 404);
+      }
+
+      // Check if user exists
+      $user = User::where('id', $userId)->first();
+      if (!$user) {
+        return response()->json([
+          'success' => false,
+          'message' => 'User not found'
+        ], 404);
+      }
+
+      // Get current user
+      $currentUser = User::find(session('username'));
+      if (!$currentUser) {
+        return response()->json([
+          'success' => false,
+          'message' => 'Unauthorized'
+        ], 401);
+      }
+
+      // Check if current user has permission to manage board members
+      // (owner or admin can manage members)
+      $isOwner = $board->user_create === $currentUser->username;
+      $userRole = DB::table('board_user')
+        ->where('board_id', $boardId)
+        ->where('user_id', $currentUser->id)
+        ->where('isactive', '1')
+        ->value('role_in_board');
+      
+      $canManage = $isOwner || $userRole === 'admin';
+      
+      if (!$canManage) {
+        return response()->json([
+          'success' => false,
+          'message' => 'You do not have permission to manage board members'
+        ], 403);
+      }
+
+      switch ($action) {
+        case 'add':
+        case 'add_board_member':
+          // Check if user is already a member
+          $existingMember = DB::table('board_user')
+            ->where('board_id', $boardId)
+            ->where('user_id', $userId)
+            ->where('isactive', '1')
+            ->first();
+
+          if ($existingMember) {
+            return response()->json([
+              'success' => false,
+              'message' => 'User is already a member of this board'
+            ], 400);
+          }
+
+          // Add user to board
+          DB::table('board_user')->insert([
+            'board_id' => $boardId,
+            'user_id' => $userId,
+            'role_in_board' => $role,
+            'isactive' => '1',
+            'created_at' => now(),
+            'updated_at' => now()
+          ]);
+
+          // Log activity
+          Activity::create([
+            'board_id' => $boardId,
+            'user_id' => $currentUser->id,
+            'action' => 'member_added',
+            'description' => "added {$user->firstname} {$user->lastname} to the board",
+            'created_at' => now()
+          ]);
+
+          return response()->json([
+            'success' => true,
+            'message' => 'User added to board successfully',
+            'user' => [
+              'id' => $user->id,
+              'name' => trim($user->firstname . ' ' . $user->lastname),
+              'email' => $user->email,
+              'image' => $user->image ? asset('storage/' . $user->image) : asset('assets/img/team-2.jpg'),
+              'role' => $role
+            ]
+          ]);
+
+        case 'remove':
+        case 'remove_board_member':
+          // Cannot remove board owner
+          if ($board->user_create === $user->username) {
+            return response()->json([
+              'success' => false,
+              'message' => 'Cannot remove board owner'
+            ], 400);
+          }
+
+          // Remove user from board
+          DB::table('board_user')
+            ->where('board_id', $boardId)
+            ->where('user_id', $userId)
+            ->update(['isactive' => '0', 'updated_at' => now()]);
+
+          // Log activity
+          Activity::create([
+            'board_id' => $boardId,
+            'user_id' => $currentUser->id,
+            'action' => 'member_removed',
+            'description' => "removed {$user->firstname} {$user->lastname} from the board",
+            'created_at' => now()
+          ]);
+
+          return response()->json([
+            'success' => true,
+            'message' => 'User removed from board successfully'
+          ]);
+
+        case 'set_role':
+        case 'set_board_role':
+          // Cannot change role of board owner
+          if ($board->user_create === $user->username) {
+            return response()->json([
+              'success' => false,
+              'message' => 'Cannot change role of board owner'
+            ], 400);
+          }
+
+          // Update user role
+          DB::table('board_user')
+            ->where('board_id', $boardId)
+            ->where('user_id', $userId)
+            ->where('isactive', '1')
+            ->update(['role_in_board' => $role, 'updated_at' => now()]);
+
+          // Log activity
+          Activity::create([
+            'board_id' => $boardId,
+            'user_id' => $currentUser->id,
+            'action' => 'role_changed',
+            'description' => "changed {$user->firstname} {$user->lastname}'s role to {$role}",
+            'created_at' => now()
+          ]);
+
+          return response()->json([
+            'success' => true,
+            'message' => 'User role updated successfully'
+          ]);
+
+        default:
+          return response()->json([
+            'success' => false,
+            'message' => 'Invalid action. Allowed actions: add, remove, set_role'
+          ], 400);
+      }
+
+    } catch (\Exception $e) {
+      Log::error("Error managing board member: " . $e->getMessage());
+      return response()->json([
+        'success' => false,
+        'message' => 'Error managing board member: ' . $e->getMessage()
+      ], 500);
+    }
   }
 }

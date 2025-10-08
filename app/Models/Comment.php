@@ -14,6 +14,7 @@ class Comment extends Model
     'card_id',
     'user_id',
     'content',
+    'original_message',
     'isactive',
     'user_create',
     'user_update'
@@ -22,6 +23,7 @@ class Comment extends Model
   protected $casts = [
     'created_at' => 'datetime',
     'updated_at' => 'datetime',
+    'original_message' => 'array'
   ];
 
   /**
@@ -48,7 +50,7 @@ class Comment extends Model
     return $this->hasMany(CommentReply::class, 'parent_comment_id')
                 ->where('isactive', '1')
                 ->whereNull('reply_to_reply_id') // Only get top-level replies
-                ->with(['childReplies' => function($query) {
+                ->with(['user', 'childReplies' => function($query) {
                     $query->where('isactive', '1')
                           ->with(['user', 'childReplies' => function($subQuery) {
                               $subQuery->where('isactive', '1')->with('user');

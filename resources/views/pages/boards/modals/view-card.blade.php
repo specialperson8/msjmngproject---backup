@@ -304,6 +304,20 @@
                   </div>
                 </div>
                 <div class="mb-3 position-relative" style="position: relative; z-index: 1;">
+                  {{-- Reply Preview (WhatsApp-style) --}}
+                  <div id="reply-preview" class="reply-preview d-none mb-2">
+                    <div class="reply-preview-content">
+                      <div class="reply-preview-header">
+                        <i class="fas fa-reply me-2"></i>
+                        <span>Replying to <strong id="reply-to-user"></strong></span>
+                        <button type="button" class="btn-close-reply" onclick="closeReplyPreview()">
+                          <i class="fas fa-times"></i>
+                        </button>
+                      </div>
+                      <div class="reply-preview-text" id="reply-preview-text"></div>
+                    </div>
+                  </div>
+                  
                   <div class="input-group"
                        style="display: flex; align-items: stretch; height: auto;">
                     <textarea id="comment-input" class="form-control view-card-form-input" placeholder="" rows="2"
@@ -1636,6 +1650,57 @@
     border-bottom: none;
   }
 
+  /* WhatsApp-style Reply Preview */
+  .reply-preview {
+    background: #f8f9fa;
+    border: 1px solid #e9ecef;
+    border-radius: 8px;
+    margin-bottom: 8px;
+  }
+
+  .reply-preview-content {
+    padding: 8px 12px;
+  }
+
+  .reply-preview-header {
+    display: flex;
+    align-items: center;
+    font-size: 0.85rem;
+    color: #20c997;
+    margin-bottom: 4px;
+  }
+
+  .reply-preview-header strong {
+    color: #20c997;
+  }
+
+  .btn-close-reply {
+    background: none;
+    border: none;
+    color: #6c757d;
+    font-size: 12px;
+    margin-left: auto;
+    padding: 2px 4px;
+    cursor: pointer;
+  }
+
+  .btn-close-reply:hover {
+    color: #dc3545;
+  }
+
+  .reply-preview-text {
+    font-size: 0.8rem;
+    color: #6c757d;
+    background: #ffffff;
+    padding: 6px 8px;
+    border-radius: 4px;
+    border-left: 3px solid #20c997;
+    margin-top: 4px;
+    max-height: 60px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   /* Reply actions */
   .reply-actions {
     display: flex;
@@ -1974,6 +2039,226 @@
   .custom-field-action-btn:hover {
     background: var(--gray-200);
   }
+
+  /* Original message preview in replied messages */
+  .original-message-preview {
+    background: linear-gradient(135deg, #e3f2fd 0%, #f0f8ff 100%);
+    border: none;
+    border-left: 4px solid #1976d2;
+    padding: 12px 15px;
+    margin: 0 0 15px 0;
+    border-radius: 0 12px 12px 4px;
+    font-size: 13px;
+    position: relative;
+    box-shadow: 0 2px 6px rgba(25, 118, 210, 0.1);
+    transition: all 0.2s ease;
+  }
+
+  .original-message-preview:hover {
+    box-shadow: 0 3px 10px rgba(25, 118, 210, 0.15);
+    transform: translateX(2px);
+  }
+
+  .original-message-header {
+    display: flex;
+    align-items: center;
+    margin-bottom: 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid rgba(25, 118, 210, 0.15);
+  }
+
+  .original-message-header i {
+    font-size: 12px;
+    color: #1976d2;
+    background: rgba(25, 118, 210, 0.1);
+    padding: 4px;
+    border-radius: 50%;
+    width: 20px;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 8px;
+  }
+
+  .original-message-author {
+    color: #1976d2;
+    font-weight: 600;
+    font-size: 12px;
+    letter-spacing: 0.3px;
+  }
+
+  .original-message-text {
+    color: #0d47a1;
+    font-size: 13px;
+    line-height: 1.5;
+    word-wrap: break-word;
+    font-style: normal;
+    background: rgba(255, 255, 255, 0.6);
+    padding: 8px 12px;
+    border-radius: 8px;
+    margin-top: 6px;
+    border: 1px solid rgba(25, 118, 210, 0.1);
+    position: relative;
+  }
+
+  .original-message-text::before {
+    content: '"';
+    color: #1976d2;
+    font-size: 16px;
+    font-weight: bold;
+    position: absolute;
+    top: 2px;
+    left: 4px;
+    opacity: 0.5;
+  }
+
+  .original-message-text::after {
+    content: '"';
+    color: #1976d2;
+    font-size: 16px;
+    font-weight: bold;
+    position: absolute;
+    bottom: 2px;
+    right: 8px;
+    opacity: 0.5;
+  }
+
+  /* Global reply preview container */
+  .reply-preview-container {
+    margin-bottom: 10px;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  }
+
+  .reply-preview-container .reply-preview {
+    background-color: #e3f2fd;
+    border-left: 4px solid #2196f3;
+    margin: 0;
+    border-radius: 0;
+  }
+
+  .reply-preview-container .reply-preview-header {
+    background-color: #2196f3;
+    color: white;
+    padding: 6px 10px;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .reply-preview-container .reply-preview-author {
+    font-weight: 600;
+    margin-left: 5px;
+  }
+
+  .reply-preview-container .reply-preview-close {
+    background: none;
+    border: none;
+    color: white;
+    cursor: pointer;
+    padding: 2px 4px;
+    border-radius: 3px;
+    font-size: 12px;
+  }
+
+  .reply-preview-container .reply-preview-close:hover {
+    background-color: rgba(255,255,255,0.2);
+  }
+
+  .reply-preview-container .reply-preview-content {
+    padding: 8px 10px;
+    font-size: 13px;
+    color: #444;
+    line-height: 1.3;
+    word-wrap: break-word;
+  }
+
+  /* WhatsApp-style reply preview for comment input */
+  #reply-preview {
+    background: linear-gradient(135deg, #dcf8c6 0%, #c8e6c9 100%);
+    border: none;
+    border-left: 4px solid #4caf50;
+    border-radius: 12px 12px 4px 12px;
+    padding: 0;
+    margin-bottom: 12px;
+    box-shadow: 0 2px 8px rgba(76, 175, 80, 0.15);
+    overflow: hidden;
+    transition: all 0.2s ease;
+  }
+
+  #reply-preview:hover {
+    box-shadow: 0 4px 12px rgba(76, 175, 80, 0.2);
+    transform: translateY(-1px);
+  }
+
+  #reply-preview .reply-preview-content {
+    padding: 0;
+  }
+
+  #reply-preview .reply-preview-header {
+    background: linear-gradient(135deg, #4caf50, #43a047);
+    padding: 10px 15px;
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: white;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+  }
+
+  #reply-preview .reply-preview-header i {
+    color: white;
+    margin-right: 8px;
+    font-size: 11px;
+  }
+
+  #reply-preview .reply-preview-header span {
+    flex-grow: 1;
+    display: flex;
+    align-items: center;
+  }
+
+  #reply-preview .reply-preview-text {
+    padding: 12px 15px;
+    font-size: 13px;
+    color: #1b5e20;
+    line-height: 1.5;
+    background: rgba(255, 255, 255, 0.4);
+    font-style: normal;
+    border-top: 1px solid rgba(255, 255, 255, 0.3);
+    word-break: break-word;
+  }
+
+  .btn-close-reply {
+    background: rgba(255, 255, 255, 0.2);
+    border: none;
+    color: white;
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 50%;
+    width: 22px;
+    height: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+    backdrop-filter: blur(10px);
+  }
+
+  .btn-close-reply:hover {
+    background: rgba(255, 255, 255, 0.3);
+    transform: scale(1.1);
+  }
+
+  .btn-close-reply i {
+    font-size: 9px;
+    font-weight: bold;
+  }
 </style>
 
 <script>
@@ -1988,6 +2273,18 @@
     // Store current card ID globally
     currentCardId = taskId;
     window.currentCardId = taskId;
+
+    // Reset reply state when opening modal
+    if (typeof hideGlobalReplyPreview === 'function') {
+      hideGlobalReplyPreview();
+    }
+    
+    // Clear comment input
+    const commentInput = document.getElementById('comment-input');
+    if (commentInput) {
+      commentInput.value = '';
+      commentInput.placeholder = 'Write a comment...';
+    }
 
     if (taskId) {
       // Show the modal first
@@ -3414,6 +3711,65 @@
     hideCardModalLoading();
     const modalDialog = document.getElementById('viewCardModalDialog');
     modalDialog.classList.remove('modal-loading', 'modal-loaded');
+    
+    // Reset reply state
+    hideGlobalReplyPreview();
+    
+    // Clear comment input and draft
+    const commentInput = document.getElementById('comment-input');
+    const cardId = this.getAttribute('data-card-id');
+    if (commentInput) {
+      commentInput.value = '';
+      commentInput.placeholder = 'Write a comment...';
+    }
+    
+    // Clear comment draft from sessionStorage when modal closes
+    if (cardId) {
+      sessionStorage.removeItem(`commentDraft_${cardId}`);
+    }
+  });
+
+  // Reset reply state when modal is shown
+  document.getElementById('viewCardModal').addEventListener('show.bs.modal', function() {
+    // Reset reply state when opening modal
+    if (typeof hideGlobalReplyPreview === 'function') {
+      hideGlobalReplyPreview();
+    }
+    
+    // Clear comment input
+    const commentInput = document.getElementById('comment-input');
+    if (commentInput) {
+      commentInput.value = '';
+      commentInput.placeholder = 'Write a comment...';
+    }
+  });
+
+  // Restore reply state when modal content is loaded
+  document.getElementById('viewCardModal').addEventListener('shown.bs.modal', function() {
+    // Try to restore reply state from sessionStorage
+    const cardId = this.getAttribute('data-card-id');
+    if (cardId) {
+      const savedReplyData = sessionStorage.getItem(`replyData_${cardId}`);
+      if (savedReplyData) {
+        try {
+          const replyData = JSON.parse(savedReplyData);
+          // Restore the reply preview
+          if (typeof showGlobalReplyPreview === 'function') {
+            showGlobalReplyPreview(replyData);
+          }
+        } catch (e) {
+          // If parsing fails, remove the corrupted data
+          sessionStorage.removeItem(`replyData_${cardId}`);
+        }
+      }
+      
+      // Restore comment draft
+      const savedDraft = sessionStorage.getItem(`commentDraft_${cardId}`);
+      const commentInput = document.getElementById('comment-input');
+      if (savedDraft && commentInput && commentInput.value === '') {
+        commentInput.value = savedDraft;
+      }
+    }
   });
 
   // Auto-save function for view card members
@@ -3779,6 +4135,18 @@
       // Reset loading state
       document.getElementById('cardModalLoading').classList.add('d-none');
       document.getElementById('cardModalContent').classList.remove('loading');
+      
+      // Reset reply state
+      if (typeof hideGlobalReplyPreview === 'function') {
+        hideGlobalReplyPreview();
+      }
+      
+      // Clear comment input
+      const commentInput = document.getElementById('comment-input');
+      if (commentInput) {
+        commentInput.value = '';
+        commentInput.placeholder = 'Write a comment...';
+      }
     });
 
     // Save pending changes when modal is closing (only if data loaded successfully)
@@ -4167,6 +4535,29 @@
         </div>`;
       }
 
+      // Create original message preview for WhatsApp-style reply
+      let originalMessageHTML = '';
+      if (comment.original_message) {
+        const truncatedContent = comment.original_message.content.length > 100 
+          ? comment.original_message.content.substring(0, 100) + '...' 
+          : comment.original_message.content;
+        
+        originalMessageHTML = `
+          <div class="original-message-preview">
+            <div class="original-message-header">
+              <i class="fas fa-reply" style="color: #007bff; margin-right: 5px;"></i>
+              <small class="original-message-author">${comment.original_message.author}</small>
+            </div>
+            <div class="original-message-text">${truncatedContent}</div>
+          </div>
+        `;
+      }
+
+      // Determine if this is a reply (has original_message) to conditionally show React button
+      const isReply = comment.original_message ? true : false;
+      // Remove React button completely from all comments
+      const reactButton = '';
+
       commentElement.innerHTML = `
         <div class="d-flex align-items-start">
           ${userImage}
@@ -4176,7 +4567,14 @@
               <span class="comment-timestamp">${timeStr}</span>
             </div>
             <div class="comment-bubble">
+              ${originalMessageHTML}
               <p class="comment-content">${comment.content}</p>
+              <div class="comment-actions mt-2">
+                <button class="comment-action-btn reply-btn">
+                  <i class="fas fa-reply"></i> Reply
+                </button>
+              </div>
+              <div class="comment-reactions"></div>
             </div>
           </div>
         </div>
@@ -4266,6 +4664,29 @@
           </div>`;
         }
 
+        // Create original message preview for WhatsApp-style reply
+        let originalMessageHTML = '';
+        if (item.original_message) {
+          const truncatedContent = item.original_message.content.length > 100 
+            ? item.original_message.content.substring(0, 100) + '...' 
+            : item.original_message.content;
+          
+          originalMessageHTML = `
+            <div class="original-message-preview">
+              <div class="original-message-header">
+                <i class="fas fa-reply" style="color: #007bff; margin-right: 5px;"></i>
+                <small class="original-message-author">${item.original_message.author}</small>
+              </div>
+              <div class="original-message-text">${truncatedContent}</div>
+            </div>
+          `;
+        }
+
+        // Determine if this is a reply (has original_message) to conditionally show React button
+        const isReply = item.original_message ? true : false;
+        // Remove React button completely from all comments
+        const reactButton = '';
+
         itemElement.innerHTML = `
           <div class="d-flex align-items-start">
             ${userImage}
@@ -4275,22 +4696,10 @@
                 <span class="comment-timestamp">${timeStr}</span>
               </div>
               <div class="comment-bubble">
+                ${originalMessageHTML}
                 <p class="comment-content">${item.content}</p>
-                ${item.reactions && item.reactions.length > 0 ? `
-                  <div class="comment-reactions">
-                    ${item.reactions.map(reaction => `
-                      <div class="reaction-item ${reaction.user_reacted ? 'user-reacted' : ''}" data-emoji="${reaction.emoji}">
-                        <span class="reaction-emoji">${reaction.emoji}</span>
-                        <span class="reaction-count">${reaction.count}</span>
-                      </div>
-                    `).join('')}
-                  </div>
-                ` : ''}
               </div>
               <div class="comment-actions">
-                <button class="comment-action-btn reaction-btn">
-                  <i class="far fa-smile"></i> React
-                </button>
                 <button class="comment-action-btn reply-btn">
                   <i class="fas fa-reply"></i> Reply
                 </button>
@@ -4358,6 +4767,23 @@
 
     if (!commentInput || !commentsFeed) return;
 
+    // Auto-save comment input to sessionStorage
+    commentInput.addEventListener('input', function() {
+      const cardId = document.getElementById('viewCardModal').getAttribute('data-card-id');
+      if (cardId) {
+        sessionStorage.setItem(`commentDraft_${cardId}`, this.value);
+      }
+    });
+
+    // Restore comment draft when modal loads
+    const cardId = document.getElementById('viewCardModal').getAttribute('data-card-id');
+    if (cardId) {
+      const savedDraft = sessionStorage.getItem(`commentDraft_${cardId}`);
+      if (savedDraft && commentInput.value === '') {
+        commentInput.value = savedDraft;
+      }
+    }
+
     // Add event listener for Enter key and button click
     commentInput.addEventListener('keydown', function(e) {
       if (e.key === 'Enter' && !e.shiftKey) {
@@ -4405,6 +4831,22 @@
       // Add visual feedback
       commentInput.style.opacity = '0.6';
 
+      // Check if this is a reply
+      const replyData = window.currentReplyData;
+      const requestData = {
+        card_id: currentCardId,
+        comment_content: content
+      };
+
+      // Add original message data if this is a reply
+      if (replyData) {
+        requestData.original_message = {
+          author: replyData.authorName,
+          content: replyData.content,
+          type: replyData.type || 'comment'
+        };
+      }
+
       // Send comment to server
       fetch('/boards/comments', {
           method: 'POST',
@@ -4412,21 +4854,29 @@
             'Content-Type': 'application/json',
             'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
           },
-          body: JSON.stringify({
-            card_id: currentCardId,
-            comment_content: content
-          })
+          body: JSON.stringify(requestData)
         })
         .then(response => response.json())
         .then(data => {
           if (data.success) {
             notificationManager.success('Comment added successfully');
 
-            // Add comment to UI
-            addCommentToUI(data.comment);
+            // Add comment to UI (now with original message preview if it's a reply)
+            addCommentToTop(data.comment);
 
             // Clear input
             commentInput.value = '';
+            
+            // Clear comment draft from sessionStorage
+            const cardId = document.getElementById('viewCardModal').getAttribute('data-card-id');
+            if (cardId) {
+              sessionStorage.removeItem(`commentDraft_${cardId}`);
+            }
+            
+            // Hide reply preview if this was a reply
+            if (replyData) {
+              hideGlobalReplyPreview();
+            }
           } else {
             notificationManager.error('Error adding comment: ' + (data.message || 'Unknown error'));
           }
@@ -4491,9 +4941,6 @@
             <div class="comment-actions">
               <button class="comment-action-btn reply-btn">
                 <i class="fas fa-reply"></i> Reply
-              </button>
-              <button class="comment-action-btn reaction-btn">
-                <i class="far fa-smile"></i> React
               </button>
             </div>
           </div>
@@ -4575,9 +5022,6 @@
       } else if (e.target.closest('.reply-to-reply-btn')) {
         console.log('Reply to reply button clicked');
         handleReplyToReplyClick(e.target.closest('.reply-to-reply-btn'));
-      } else if (e.target.closest('.reaction-btn')) {
-        console.log('Reaction button clicked');
-        handleReactionClick(e.target.closest('.reaction-btn'));
       } else if (e.target.closest('.emoji-option')) {
         console.log('Emoji option clicked');
         handleEmojiSelection(e.target.closest('.emoji-option'));
@@ -4585,6 +5029,7 @@
         console.log('Reaction item clicked');
         handleReactionItemClick(e.target.closest('.reaction-item'));
       }
+      // Removed reaction button functionality
     });
 
     // Handle reply form submission (including global form)
@@ -4612,9 +5057,27 @@
   function handleReplyClick(replyBtn) {
     const commentItem = replyBtn.closest('.comment-item');
     const commentId = commentItem.dataset.commentId;
+    
+    // Get original comment data for preview
+    const authorName = commentItem.querySelector('.comment-author-name')?.textContent || 'Unknown';
+    const commentContent = commentItem.querySelector('.comment-content')?.textContent || '';
+    const commentTime = commentItem.querySelector('.comment-time')?.textContent || '';
 
-    // Show single reply form and set target
-    showReplyForm(commentId, null, 'comment');
+    // Show reply preview in global comment form
+    showGlobalReplyPreview({
+      authorName: authorName,
+      content: commentContent,
+      time: commentTime,
+      type: 'comment',
+      targetCommentId: commentId
+    });
+
+    // Focus on the global comment input
+    const commentInput = document.getElementById('comment-input');
+    if (commentInput) {
+      commentInput.focus();
+      commentInput.placeholder = 'Write a reply...';
+    }
   }
 
   // Handle reply to reply button click
@@ -4624,12 +5087,41 @@
     const replyId = replyToReplyBtn.dataset.replyId;
     const commentId = replyToReplyBtn.dataset.commentId;
 
+    // Get original reply data for preview
+    const authorName = replyItem.querySelector('strong')?.textContent || 'Unknown';
+    const replyContent = replyItem.querySelector('.reply-text')?.textContent || '';
+    const replyTime = replyItem.querySelector('.reply-time')?.textContent || '';
+
     // Show single reply form and set target
-    showReplyForm(commentId, replyId, 'reply');
+    showReplyForm(commentId, replyId, 'reply', {
+      authorName: authorName,
+      content: replyContent,
+      time: replyTime,
+      type: 'reply'
+    });
   }
 
-  // Show single reply form with target information
-  function showReplyForm(commentId, replyId = null, type = 'comment') {
+  // Show single reply form with target information (DEPRECATED - now using global comment form)
+  function showReplyForm(commentId, replyId = null, type = 'comment', originalData = null) {
+    // Redirect to global reply preview instead
+    if (originalData) {
+      showGlobalReplyPreview({
+        authorName: originalData.authorName,
+        content: originalData.content,
+        time: originalData.time,
+        type: originalData.type,
+        targetCommentId: commentId,
+        targetReplyId: replyId
+      });
+      
+      // Focus on the global comment input
+      const commentInput = document.getElementById('comment-input');
+      if (commentInput) {
+        commentInput.focus();
+        commentInput.placeholder = 'Write a reply...';
+      }
+    }
+    return; // Exit early, don't create separate reply form
     // Remove any existing reply forms
     document.querySelectorAll('.reply-form').forEach(form => form.remove());
 
@@ -4665,6 +5157,27 @@
             </div>
         `;
 
+    // Create WhatsApp-style reply preview HTML
+    let replyPreviewHTML = '';
+    if (originalData) {
+      const truncatedContent = originalData.content.length > 100 
+        ? originalData.content.substring(0, 100) + '...' 
+        : originalData.content;
+      
+      replyPreviewHTML = `
+        <div class="reply-preview" id="replyPreview">
+          <div class="reply-preview-header">
+            <i class="fas fa-reply"></i>
+            <span class="reply-preview-author">${originalData.authorName}</span>
+            <button class="reply-preview-close" onclick="hideReplyPreview()">
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+          <div class="reply-preview-content">${truncatedContent}</div>
+        </div>
+      `;
+    }
+
     // Create single reply form
     const replyForm = document.createElement('div');
     replyForm.className = 'reply-form global-reply-form';
@@ -4674,6 +5187,7 @@
     }
 
     replyForm.innerHTML = `
+            ${replyPreviewHTML}
             <textarea class="reply-input" placeholder="Write a reply..." rows="2" autofocus></textarea>
             <div class="reply-actions">
                 <button class="reply-btn reply-btn-cancel" onclick="hideReplyForm()">Cancel</button>
@@ -4708,8 +5222,87 @@
     document.querySelectorAll('.reply-target-indicator').forEach(indicator => indicator.remove());
   }
 
-  // Make hideReplyForm globally accessible
+  // Hide reply preview (WhatsApp-style)
+  function hideReplyPreview() {
+    const replyPreview = document.getElementById('replyPreview');
+    if (replyPreview) {
+      replyPreview.style.display = 'none';
+    }
+  }
+
+  // Show global reply preview in main comment form
+  function showGlobalReplyPreview(originalData) {
+    const replyPreview = document.getElementById('reply-preview');
+    const replyToUser = document.getElementById('reply-to-user');
+    const replyPreviewText = document.getElementById('reply-preview-text');
+    
+    if (!replyPreview) return;
+
+    // Update preview content
+    if (replyToUser) {
+      replyToUser.textContent = originalData.authorName;
+    }
+    
+    if (replyPreviewText) {
+      const truncatedContent = originalData.content.length > 100 
+        ? originalData.content.substring(0, 100) + '...' 
+        : originalData.content;
+      replyPreviewText.textContent = truncatedContent;
+    }
+
+    // Store reply data for later use
+    window.currentReplyData = originalData;
+    
+    // Save to sessionStorage for persistence across page refreshes
+    const cardId = document.getElementById('viewCardModal').getAttribute('data-card-id');
+    if (cardId) {
+      sessionStorage.setItem(`replyData_${cardId}`, JSON.stringify(originalData));
+    }
+
+    // Show the preview
+    replyPreview.classList.remove('d-none');
+    
+    // Update comment input placeholder
+    const commentInput = document.getElementById('comment-input');
+    if (commentInput) {
+      commentInput.placeholder = `Reply to ${originalData.authorName}...`;
+      commentInput.focus();
+    }
+  }
+
+  // Hide global reply preview
+  function hideGlobalReplyPreview() {
+    const replyPreview = document.getElementById('reply-preview');
+    if (replyPreview) {
+      replyPreview.classList.add('d-none');
+    }
+    
+    // Clear reply data
+    window.currentReplyData = null;
+    
+    // Clear sessionStorage
+    const cardId = document.getElementById('viewCardModal').getAttribute('data-card-id');
+    if (cardId) {
+      sessionStorage.removeItem(`replyData_${cardId}`);
+    }
+    
+    // Reset comment input placeholder
+    const commentInput = document.getElementById('comment-input');
+    if (commentInput) {
+      commentInput.placeholder = 'Write a comment...';
+    }
+  }
+
+  // Function to close reply preview (called by onclick in HTML)
+  function closeReplyPreview() {
+    hideGlobalReplyPreview();
+  }
+
+  // Make functions globally accessible
   window.hideReplyForm = hideReplyForm;
+  window.hideReplyPreview = hideReplyPreview;
+  window.hideGlobalReplyPreview = hideGlobalReplyPreview;
+  window.closeReplyPreview = closeReplyPreview;
 
   // Handle reaction button click (emoji picker)
   function handleReactionClick(reactionBtn) {
@@ -4737,7 +5330,7 @@
     // Close picker when clicking outside
     setTimeout(() => {
       document.addEventListener('click', function closeEmojiPicker(e) {
-        if (!e.target.closest('.emoji-picker') && !e.target.closest('.reaction-btn')) {
+        if (!e.target.closest('.emoji-picker')) {
           emojiPicker.remove();
           document.removeEventListener('click', closeEmojiPicker);
         }
@@ -4792,24 +5385,31 @@
     const targetCommentId = replyForm.dataset.targetCommentId;
     const targetReplyId = replyForm.dataset.targetReplyId || null;
 
+    // Get reply preview data for WhatsApp-style reply
+    const replyPreview = replyForm.querySelector('.reply-preview');
+    let originalMessageData = null;
+    
+    if (replyPreview) {
+      const authorName = replyPreview.querySelector('.reply-preview-author')?.textContent || '';
+      const originalContent = replyPreview.querySelector('.reply-preview-content')?.textContent || '';
+      
+      originalMessageData = {
+        author: authorName,
+        content: originalContent,
+        type: targetReplyId ? 'reply' : 'comment'
+      };
+    }
+
     // Disable form during submission
     replyInput.disabled = true;
     submitBtn.disabled = true;
     submitBtn.textContent = 'Sending...';
 
-    // Submit reply to backend
-    submitReply(targetCommentId, content, targetReplyId)
-      .then(reply => {
-        // Find the target comment item
-        const commentItem = document.querySelector(`[data-comment-id="${targetCommentId}"]`);
-
-        if (targetReplyId) {
-          // Handle nested reply
-          addNestedReplyToUI(commentItem, reply, targetReplyId);
-        } else {
-          // Handle regular reply
-          addReplyToUI(commentItem, reply);
-        }
+    // Submit reply to backend as new comment
+    submitReplyAsComment(content, originalMessageData)
+      .then(newComment => {
+        // Add new comment to top of comments list (WhatsApp style)
+        addCommentToTop(newComment);
 
         // Hide reply form
         hideReplyForm();
@@ -4968,8 +5568,40 @@
       .catch(error => console.error('Error removing reaction:', error));
   }
 
+  // Submit reply as new comment (WhatsApp style)
+  function submitReplyAsComment(content, originalMessageData = null) {
+    const currentCardId = window.currentCardId;
+
+    const requestData = {
+      card_id: currentCardId,
+      content: content
+    };
+
+    // Add original message data for WhatsApp-style reply
+    if (originalMessageData) {
+      requestData.original_message = originalMessageData;
+    }
+
+    return fetch('/boards/comments', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+        },
+        body: JSON.stringify(requestData)
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          return data.comment;
+        } else {
+          throw new Error(data.message || 'Failed to submit reply as comment');
+        }
+      });
+  }
+
   // Submit reply to backend
-  function submitReply(parentCommentId, content, replyToReplyId = null) {
+  function submitReply(parentCommentId, content, replyToReplyId = null, originalMessageData = null) {
     const currentCardId = window.currentCardId;
 
     const requestData = {
@@ -4979,6 +5611,11 @@
 
     if (replyToReplyId) {
       requestData.reply_to_reply_id = replyToReplyId;
+    }
+
+    // Add original message data for WhatsApp-style reply
+    if (originalMessageData) {
+      requestData.original_message = originalMessageData;
     }
 
     return fetch('/boards/comments/replies', {
@@ -5005,6 +5642,83 @@
 
     // Use the new refreshComment function instead
     refreshComment(commentId);
+  }
+
+  // Add new comment to top of comments feed (WhatsApp style)
+  function addCommentToTop(comment) {
+    const commentsFeed = document.querySelector('.comments-feed');
+    if (!commentsFeed) return;
+
+    const commentElement = document.createElement('div');
+    commentElement.className = 'comment-item fade-in';
+    commentElement.dataset.commentId = comment.id;
+
+    // Format time
+    const now = new Date();
+    const timeStr = now.toLocaleString('en-US', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+      month: '2-digit',
+      day: '2-digit',
+      year: 'numeric'
+    });
+
+    const userName = comment.user?.name || 'Unknown User';
+
+    // Create original message preview for WhatsApp-style reply
+    let originalMessageHTML = '';
+    if (comment.original_message) {
+      const truncatedContent = comment.original_message.content.length > 100 
+        ? comment.original_message.content.substring(0, 100) + '...' 
+        : comment.original_message.content;
+      
+      originalMessageHTML = `
+        <div class="original-message-preview">
+          <div class="original-message-header">
+            <i class="fas fa-reply" style="color: #007bff; margin-right: 5px;"></i>
+            <small class="original-message-author">${comment.original_message.author}</small>
+          </div>
+          <div class="original-message-text">${truncatedContent}</div>
+        </div>
+      `;
+    }
+
+    // Determine if this is a reply (has original_message) to conditionally show React button
+    const isReply = comment.original_message ? true : false;
+    // Remove React button completely from all comments
+    const reactButton = '';
+
+    commentElement.innerHTML = `
+      <div class="d-flex align-items-start">
+        <img src="${comment.user?.image || '/assets/img/team-2.jpg'}" alt="${userName}" class="comment-avatar">
+        <div class="flex-grow-1 ms-3">
+          <div class="comment-bubble">
+            <div class="comment-header d-flex justify-content-between align-items-center mb-2">
+              <strong class="comment-author-name">${userName}</strong>
+              <small class="comment-time text-muted">${timeStr}</small>
+            </div>
+            ${originalMessageHTML}
+            <div class="comment-content">${comment.content}</div>
+            <div class="comment-actions mt-2">
+              <button class="comment-action-btn reply-btn">
+                <i class="fas fa-reply"></i> Reply
+              </button>
+            </div>
+            <div class="comment-reactions"></div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    // Insert at the top of comments feed
+    commentsFeed.insertBefore(commentElement, commentsFeed.firstChild);
+
+    // Scroll to new comment
+    commentElement.scrollIntoView({
+      behavior: 'smooth',
+      block: 'nearest'
+    });
   }
 
   // Add reply to UI
@@ -5041,12 +5755,31 @@
             </div>`;
     }
 
+    // Create original message preview for WhatsApp-style reply
+    let originalMessageHTML = '';
+    if (reply.original_message) {
+      const truncatedContent = reply.original_message.content.length > 80 
+        ? reply.original_message.content.substring(0, 80) + '...' 
+        : reply.original_message.content;
+      
+      originalMessageHTML = `
+        <div class="original-message-preview">
+          <div class="original-message-bar"></div>
+          <div class="original-message-content">
+            <small class="original-message-author">${reply.original_message.author}</small>
+            <div class="original-message-text">${truncatedContent}</div>
+          </div>
+        </div>
+      `;
+    }
+
     replyElement.innerHTML = `
             <div class="d-flex align-items-start">
                 <img src="${reply.user?.image || '/assets/img/team-2.jpg'}" alt="${userName}" class="reply-avatar">
                 <div class="flex-grow-1 ms-2">
                     <div class="reply-bubble">
                         <strong>${userName}</strong>
+                        ${originalMessageHTML}
                         <p>${reply.content}</p>
                         <small class="text-muted">${timeStr}</small>
                         <div class="reply-actions mt-1">
@@ -5097,12 +5830,31 @@
 
     const userName = reply.user?.name || 'Unknown User';
 
+    // Create original message preview for WhatsApp-style reply
+    let originalMessageHTML = '';
+    if (reply.original_message) {
+      const truncatedContent = reply.original_message.content.length > 80 
+        ? reply.original_message.content.substring(0, 80) + '...' 
+        : reply.original_message.content;
+      
+      originalMessageHTML = `
+        <div class="original-message-preview">
+          <div class="original-message-bar"></div>
+          <div class="original-message-content">
+            <small class="original-message-author">${reply.original_message.author}</small>
+            <div class="original-message-text">${truncatedContent}</div>
+          </div>
+        </div>
+      `;
+    }
+
     nestedReplyElement.innerHTML = `
             <div class="d-flex align-items-start">
                 <img src="${reply.user?.image || '/assets/img/team-2.jpg'}" alt="${userName}" class="reply-avatar nested">
                 <div class="flex-grow-1 ms-2">
                     <div class="reply-bubble nested">
                         <strong>${userName}</strong>
+                        ${originalMessageHTML}
                         <p>${reply.content}</p>
                         <small class="text-muted">${timeStr}</small>
                         <div class="reply-actions mt-1">
@@ -5542,6 +6294,25 @@
 
     if (typeof initializeMentionSystem === 'function') {
       initializeMentionSystem();
+    }
+    
+    // Reset reply state on page load
+    if (typeof hideGlobalReplyPreview === 'function') {
+      hideGlobalReplyPreview();
+    }
+  });
+
+  // Reset reply state before page unload (refresh/close)
+  window.addEventListener('beforeunload', function() {
+    if (typeof hideGlobalReplyPreview === 'function') {
+      hideGlobalReplyPreview();
+    }
+    
+    // Clear comment input
+    const commentInput = document.getElementById('comment-input');
+    if (commentInput) {
+      commentInput.value = '';
+      commentInput.placeholder = 'Write a comment...';
     }
   });
 

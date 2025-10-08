@@ -15,9 +15,14 @@ class CommentReply extends Model
         'card_id',
         'user_id',
         'content',
+        'original_message',
         'isactive',
         'user_create',
         'user_update'
+    ];
+
+    protected $casts = [
+        'original_message' => 'array'
     ];
 
     public function parentComment()
