@@ -12,6 +12,7 @@ use App\Models\Comment;
 use App\Models\CommentReply;
 use App\Models\CommentReaction;
 use App\Models\User;
+use App\Models\CustomField;
 use App\Http\Controllers\NotificationsController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -391,6 +392,10 @@ class BoardsController extends Controller
           ->orderBy('created_at', 'desc');
       },
       'attachments',
+      'customFields' => function ($query) {
+        $query->where('isactive', '1')
+          ->orderBy('created_at', 'asc');
+      },
       'activities' => function ($query) {
         $query->with('user')
           ->where('isactive', '1')
@@ -481,7 +486,7 @@ class BoardsController extends Controller
               'reactions' => $comment->reactions->groupBy('emoji')->map(function ($reactions, $emoji) {
                 $currentUserId = auth()->user()->id ?? session('userId');
                 $userReacted = $reactions->contains('user_id', $currentUserId);
-                
+
                 return [
                   'emoji' => $emoji,
                   'count' => $reactions->count(),
@@ -510,6 +515,17 @@ class BoardsController extends Controller
               'created_at' => $att->created_at->format('Y-m-d H:i'),
             ];
           }),
+        'custom_fields' => $card->customFields
+          ->where('isactive', '1')
+          ->map(function ($field) {
+            return [
+              'id' => $field->id,
+              'name' => $field->name,
+              'type' => $field->type,
+              'value' => $field->value,
+              'created_at' => $field->created_at->format('Y-m-d H:i'),
+            ];
+          })->values(),
         'activities' => $card->activities
           ->where('isactive', '1')
           ->map(function ($activity) {
@@ -767,6 +783,7 @@ class BoardsController extends Controller
         'member_ids' => 'nullable|string',
         'attachments.*' => 'file|max:10240',
         'attachment_links.*' => 'nullable|max:500',
+        'custom_fields' => 'nullable|json',
       ]);
     } catch (\Illuminate\Validation\ValidationException $e) {
       return response()->json([
@@ -889,6 +906,46 @@ class BoardsController extends Controller
         }
       }
 
+      // Handle custom fields (if any)
+      if ($request->has('custom_fields')) {
+        $customFieldsJson = $request->input('custom_fields');
+        $customFields = json_decode($customFieldsJson, true);
+
+        if (is_array($customFields) && !empty($customFields)) {
+          foreach ($customFields as $field) {
+            // Validate field structure
+            if (isset($field['name']) && isset($field['type'])) {
+              // Create custom field
+              CustomField::create([
+                'card_id' => $card->id,
+                'name' => $field['name'],
+                'type' => $field['type'],
+                'value' => $field['value'] ?? '',
+                'isactive' => '1',
+                'user_create' => $currentUsername,
+                'user_update' => $currentUsername,
+              ]);
+
+              // Create activity log for custom field
+              Activity::create([
+                'card_id' => $card->id,
+                'user_id' => $userId,
+                'action' => 'add_custom_field',
+                'description' => "Added custom field: {$field['name']}",
+                'data' => json_encode([
+                  'field_name' => $field['name'],
+                  'field_type' => $field['type'],
+                  'field_value' => $field['value'] ?? ''
+                ]),
+                'user_create' => $currentUsername,
+                'user_update' => $currentUsername,
+                'isactive' => '1'
+              ]);
+            }
+          }
+        }
+      }
+
       // Create notification for card creation
       $cardNotificationResult = NotificationsController::createNotification(
         $userId,
@@ -897,9 +954,6 @@ class BoardsController extends Controller
         $list->board_id,
         $card->id
       );
-
-      // Note: Removed notification to other board members to avoid confusion
-      // Only the card creator should receive the card_created notification
 
       // Determine card border color based on due date
       $borderColor = 'blue';
@@ -913,8 +967,6 @@ class BoardsController extends Controller
           $borderColor = 'red';
         }
       }
-
-      // Note: Removed createCardActivity call to avoid duplication since NotificationsController already logs to activities table
 
       return response()->json([
         'success' => true,
@@ -939,7 +991,6 @@ class BoardsController extends Controller
       ], 500);
     }
   }
-
 
   /**
    * Update board title
@@ -1067,7 +1118,7 @@ class BoardsController extends Controller
     // Validate input
     $request->validate([
       'card_id' => 'required|integer|exists:cards,id',
-      'field' => 'required|string|in:title,description,due_date,members,attachments',
+      'field' => 'required|string|in:title,description,due_date,members,attachments,custom_fields',
       'value' => 'nullable',
     ]);
 
@@ -1275,6 +1326,68 @@ class BoardsController extends Controller
               ]);
             }
           }
+
+        case 'custom_fields':
+          // Validate custom fields structure
+          if (!is_array($value)) {
+            return response()->json([
+              'success' => false,
+              'message' => 'Custom fields must be an array',
+            ], 400);
+          }
+
+          // Get existing custom fields
+          $existingCustomFields = $card->customFields()
+            ->where('isactive', '1')
+            ->get()
+            ->keyBy('id');
+
+          $processedIds = [];
+
+          foreach ($value as $field) {
+            // Validate required fields for new custom field
+            if (!isset($field['name']) || !isset($field['type'])) {
+              continue;
+            }
+
+            // If custom field has an ID, update existing one
+            if (isset($field['id']) && $field['id']) {
+              $customFieldId = $field['id'];
+              $processedIds[] = $customFieldId;
+
+              $existingField = $existingCustomFields->get($customFieldId);
+              if ($existingField) {
+                $existingField->update([
+                  'field_name' => $field['name'],
+                  'field_type' => $field['type'],
+                  'field_value' => $field['value'] ?? null,
+                  'user_update' => $currentUsername,
+                ]);
+              }
+            }
+            // Create new custom field
+            else {
+              $newCustomField = $card->customFields()->create([
+                'field_name' => $field['name'],
+                'field_type' => $field['type'],
+                'field_value' => $field['value'] ?? null,
+                'isactive' => '1',
+                'user_create' => $currentUsername,
+                'user_update' => $currentUsername,
+              ]);
+              $processedIds[] = $newCustomField->id;
+            }
+          }
+
+          // Mark removed custom fields as inactive (soft delete)
+          foreach ($existingCustomFields as $id => $customField) {
+            if (!in_array($id, $processedIds)) {
+              $customField->update([
+                'isactive' => '0',
+                'user_update' => $currentUsername,
+              ]);
+            }
+          }
           break;
       }
 
@@ -1303,6 +1416,196 @@ class BoardsController extends Controller
       return response()->json([
         'success' => false,
         'message' => 'Error updating card: ' . $e->getMessage(),
+      ], 500);
+    }
+  }
+
+  /**
+   * Create a new custom field for a card
+   */
+  public function storeCustomField(Request $request)
+  {
+
+    try {
+      // Validate the request
+      $validated = $request->validate([
+        'card_id' => 'required|exists:cards,id',
+        'name' => 'required|string|max:255',
+        'type' => 'required|in:text,number,date',
+        'value' => 'nullable|string'
+      ]);
+
+      // Get current user
+      $currentUsername = session('username');
+      $user = User::find($currentUsername);
+      $userId = $user->id;
+
+      // Check if user has access to this card
+      $card = Card::whereHas('list.board.users', function ($query) use ($currentUsername) {
+        $query->where('username', $currentUsername)
+          ->where('board_user.isactive', '1');
+      })->findOrFail($validated['card_id']);
+
+      // Create the custom field
+      $customField = new CustomField();
+      $customField->card_id = $validated['card_id'];
+      $customField->name = $validated['name'];
+      $customField->type = $validated['type'];
+      $customField->value = $validated['value'] ?? '';
+      $customField->isactive = '1';
+      $customField->user_create = $currentUsername;
+      $customField->user_update = $currentUsername;
+      $customField->save();
+
+      // Create activity log
+      Activity::create([
+        'card_id' => $validated['card_id'],
+        'user_id' => $userId,
+        'action' => 'add_custom_field',
+        'description' => "Added custom field: {$validated['name']}",
+        'data' => json_encode([
+          'field_name' => $validated['name'],
+          'field_type' => $validated['type']
+        ]),
+        'user_create' => $currentUsername,
+        'user_update' => $currentUsername,
+        'isactive' => '1'
+      ]);
+
+      return response()->json([
+        'success' => true,
+        'message' => 'Custom field added successfully',
+        'custom_field' => [
+          'id' => $customField->id,
+          'name' => $customField->name,
+          'type' => $customField->type,
+          'value' => $customField->value,
+          'created_at' => $customField->created_at->format('Y-m-d H:i')
+        ]
+      ]);
+    } catch (\Illuminate\Validation\ValidationException $e) {
+      return response()->json([
+        'success' => false,
+        'message' => 'Validation error: ' . implode(', ', $e->validator->errors()->all())
+      ], 422);
+    } catch (\Exception $e) {
+      Log::error('Error creating custom field: ' . $e->getMessage());
+      return response()->json([
+        'success' => false,
+        'message' => 'Error adding custom field: ' . $e->getMessage()
+      ], 500);
+    }
+  }
+
+  /**
+   * Update an existing custom field
+   */
+  public function updateCustomField(Request $request, $fieldId)
+  {
+    try {
+      // Validate the request
+      $validated = $request->validate([
+        'name' => 'sometimes|string|max:255',
+        'type' => 'sometimes|in:text,number,date',
+        'value' => 'nullable|string'
+      ]);
+
+      // Get current user
+      $currentUsername = session('username');
+
+      // Find the custom field and check access
+      $customField = CustomField::whereHas('card.list.board.users', function ($query) use ($currentUsername) {
+        $query->where('username', $currentUsername)
+          ->where('board_user.isactive', '1');
+      })->findOrFail($fieldId);
+
+      // Update fields
+      if (isset($validated['name'])) {
+        $customField->name = $validated['name'];
+      }
+      if (isset($validated['type'])) {
+        $customField->type = $validated['type'];
+        // Reset value if type changed
+        $customField->value = '';
+      }
+      if (isset($validated['value'])) {
+        $customField->value = $validated['value'];
+      }
+
+      $customField->user_update = $currentUsername;
+      $customField->save();
+
+      return response()->json([
+        'success' => true,
+        'message' => 'Custom field updated successfully',
+        'custom_field' => [
+          'id' => $customField->id,
+          'name' => $customField->name,
+          'type' => $customField->type,
+          'value' => $customField->value,
+          'created_at' => $customField->created_at->format('Y-m-d H:i')
+        ]
+      ]);
+    } catch (\Illuminate\Validation\ValidationException $e) {
+      return response()->json([
+        'success' => false,
+        'message' => 'Validation error: ' . implode(', ', $e->validator->errors()->all())
+      ], 422);
+    } catch (\Exception $e) {
+      Log::error('Error updating custom field: ' . $e->getMessage());
+      return response()->json([
+        'success' => false,
+        'message' => 'Error updating custom field: ' . $e->getMessage()
+      ], 500);
+    }
+  }
+
+  /**
+   * Delete (soft delete) a custom field
+   */
+  public function deleteCustomField(Request $request, $fieldId)
+  {
+    try {
+      // Get current user
+      $currentUsername = session('username');
+      $user = User::find($currentUsername);
+      $userId = $user->id;
+
+      // Find the custom field and check access
+      $customField = CustomField::whereHas('card.list.board.users', function ($query) use ($currentUsername) {
+        $query->where('username', $currentUsername)
+          ->where('board_user.isactive', '1');
+      })->findOrFail($fieldId);
+
+      // Soft delete by setting isactive to 0
+      $customField->isactive = '0';
+      $customField->user_update = $currentUsername;
+      $customField->save();
+
+      // Create activity log
+      Activity::create([
+        'card_id' => $customField->card_id,
+        'user_id' => $userId,
+        'action' => 'remove_custom_field',
+        'description' => "Removed custom field: {$customField->name}",
+        'data' => json_encode([
+          'field_name' => $customField->name,
+          'field_type' => $customField->type
+        ]),
+        'user_create' => $currentUsername,
+        'user_update' => $currentUsername,
+        'isactive' => '1'
+      ]);
+
+      return response()->json([
+        'success' => true,
+        'message' => 'Custom field removed successfully'
+      ]);
+    } catch (\Exception $e) {
+      Log::error('Error deleting custom field: ' . $e->getMessage());
+      return response()->json([
+        'success' => false,
+        'message' => 'Error removing custom field: ' . $e->getMessage()
       ], 500);
     }
   }
@@ -2114,7 +2417,7 @@ class BoardsController extends Controller
       if ($existingReaction) {
         // Remove existing reaction (toggle off)
         $existingReaction->delete();
-        
+
         // Get updated reaction data
         $reactionData = CommentReaction::where('comment_id', $commentId)
           ->with('user')

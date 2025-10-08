@@ -1999,7 +1999,6 @@
       // Reset form fields to empty state to prevent showing old data
       document.getElementById('cardUser').textContent = '';
       document.getElementById('cardTitle').value = '';
-
       document.getElementById('cardCreatedAt').value = '';
       document.getElementById('cardDueDate').value = '';
 
@@ -2029,7 +2028,6 @@
             // Store card data globally
             currentCardData = card;
             window.currentCardData = card;
-
             window.currentCardCanEdit = card.can_edit;
 
             // Show/hide edit controls based on permissions
@@ -2052,8 +2050,6 @@
                 titleInput.style.cursor = 'text';
               }
             }
-
-            // FIXME: fix supaya compatible dengan summernote
 
             const dueDateInput = document.getElementById('cardDueDate');
             if (dueDateInput) {
@@ -2085,8 +2081,7 @@
             document.getElementById('cardTitle').setAttribute('data-card-id', taskId);
             document.getElementById('cardDescriptionDisplay').innerHTML = card.description || '';
             document.getElementById('cardDescriptionDisplay').setAttribute('data-original-description',
-              card
-              .description || '');
+              card.description || '');
             document.getElementById('cardCreatedAt').value = card.created_at;
             document.getElementById('cardDueDate').value = card.due_date || '';
 
@@ -2144,6 +2139,69 @@
             // Render attachments in modal
             if (typeof window.renderViewCardAttachments === 'function') {
               window.renderViewCardAttachments();
+            }
+
+            // Load custom fields from backend
+            if (typeof viewCardCustomFields !== 'undefined') {
+              viewCardCustomFields.length = 0; // Clear existing array
+
+              if (card.custom_fields && Array.isArray(card.custom_fields)) {
+                console.log('Loading custom fields from database:', card.custom_fields);
+                card.custom_fields.forEach(field => {
+                  viewCardCustomFields.push({
+                    id: field.id,
+                    name: field.name,
+                    type: field.type,
+                    value: field.value,
+                    createdAt: field.created_at
+                  });
+                });
+              }
+            } else {
+              // Initialize if doesn't exist
+              window.viewCardCustomFields = Array.isArray(card.custom_fields) ?
+                card.custom_fields.map(field => ({
+                  id: field.id,
+                  name: field.name,
+                  type: field.type,
+                  value: field.value,
+                  createdAt: field.created_at
+                })) : [];
+            }
+
+            console.log('Custom fields loaded:', viewCardCustomFields);
+
+            // Render custom fields using existing function
+            if (typeof window.renderViewCardCustomFields === 'function') {
+              window.renderViewCardCustomFields();
+            }
+
+            // Show/hide add custom field button based on permissions
+            const addCustomFieldBtn = document.getElementById('viewCustomFieldDropdownBtn');
+            if (addCustomFieldBtn) {
+              addCustomFieldBtn.style.display = card.can_edit ? 'inline-block' : 'none';
+            }
+
+            // Disable/enable custom field inputs based on permissions
+            const customFieldInputs = document.querySelectorAll('.custom-field-input');
+            customFieldInputs.forEach(input => {
+              if (!card.can_edit) {
+                input.readOnly = true;
+                input.style.cursor = 'default';
+                input.style.backgroundColor = '#f8f9fa';
+              } else {
+                input.readOnly = false;
+                input.style.cursor = 'text';
+                input.style.backgroundColor = '';
+              }
+            });
+
+            // Hide action buttons (edit/remove) if user cannot edit
+            if (!card.can_edit) {
+              const customFieldActions = document.querySelectorAll('.custom-field-action-btn');
+              customFieldActions.forEach(btn => {
+                btn.style.display = 'none';
+              });
             }
 
             console.log('Card data loaded successfully:', card);
@@ -2943,11 +3001,35 @@
         link.addEventListener('click', function(e) {
           e.preventDefault();
           const idx = parseInt(this.getAttribute('data-idx'));
+          const field = viewCardCustomFields[idx];
 
           if (confirm('Are you sure you want to remove this custom field?')) {
+            // Remove from local array
             viewCardCustomFields.splice(idx, 1);
             renderViewCardCustomFields();
-            autoSaveViewCardCustomFields();
+
+            // Delete from backend if it has an ID
+            if (field.id) {
+              fetch(`/cards/custom-fields/${field.id}`, {
+                  method: 'DELETE',
+                  headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                  }
+                })
+                .then(response => response.json())
+                .then(data => {
+                  if (data.success) {
+                    showAlert('success', 'Custom field removed successfully');
+                  } else {
+                    showAlert('danger', 'Failed to remove custom field: ' + (data.message || 'Unknown error'));
+                  }
+                })
+                .catch(error => {
+                  showAlert('danger', 'Error removing custom field: ' + error.message);
+                });
+            }
           }
         });
       });
@@ -3018,8 +3100,15 @@
         input.addEventListener('change', function(e) {
           const idx = parseInt(this.getAttribute('data-idx'));
           if (viewCardCustomFields[idx]) {
-            viewCardCustomFields[idx].value = this.value;
-            autoSaveViewCardCustomFields();
+            const newValue = this.value;
+            viewCardCustomFields[idx].value = newValue;
+
+            // Auto-save the value change
+            if (viewCardCustomFields[idx].id) {
+              autoSaveViewCardCustomFields(viewCardCustomFields[idx].id, {
+                value: newValue
+              });
+            }
           }
         });
       });
@@ -3079,39 +3168,44 @@
       // Add to local array first
       viewCardCustomFields.push(newField);
 
-      // TODO: Send to backend
-      // fetch('/boards/update', {
-      //   method: 'PUT',
-      //   headers: {
-      //     'X-Requested-With': 'XMLHttpRequest',
-      //     'Content-Type': 'application/json',
-      //     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-      //   },
-      //   body: JSON.stringify({
-      //     action: 'update_card',
-      //     card_id: currentCardId,
-      //     field: 'custom_fields',
-      //     value: viewCardCustomFields
-      //   })
-      // })
-      // .then(response => response.json())
-      // .then(data => {
-      //   if (data.success) {
-      //     renderViewCardCustomFields();
-      //     dropdownInstance.hide();
-      //     
-      //     // Reset fields
-      //     nameInput.value = '';
-      //     typeSelect.value = '';
-      //   } else {
-      //     showAlert('danger', 'Failed to add custom field: ' + (data.message || 'Unknown error'));
-      //     viewCardCustomFields.pop();
-      //   }
-      // })
-      // .catch(error => {
-      //   showAlert('danger', 'Error adding custom field: ' + error.message);
-      //   viewCardCustomFields.pop();
-      // });
+      fetch('/cards/custom-fields', {
+          method: 'POST',
+          headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+          },
+          body: JSON.stringify({
+            card_id: currentCardId,
+            name: name,
+            type: type,
+            value: getDefaultValue(type)
+          })
+        })
+        .then(response => response.json())
+        .then(data => {
+          if (data.success) {
+            // Update the field with the ID from backend
+            const lastField = viewCardCustomFields[viewCardCustomFields.length - 1];
+            lastField.id = data.custom_field.id;
+
+            renderViewCardCustomFields();
+            dropdownInstance.hide();
+
+            // Reset fields
+            nameInput.value = '';
+            typeSelect.value = '';
+
+            showAlert('success', 'Custom field added successfully');
+          } else {
+            showAlert('danger', 'Failed to add custom field: ' + (data.message || 'Unknown error'));
+            viewCardCustomFields.pop();
+          }
+        })
+        .catch(error => {
+          showAlert('danger', 'Error adding custom field: ' + error.message);
+          viewCardCustomFields.pop();
+        });
 
       // For now, just render locally
       renderViewCardCustomFields();
@@ -3136,38 +3230,36 @@
       }
     }
 
-    // Auto-save function (placeholder for backend integration)
-    function autoSaveViewCardCustomFields() {
+    // Auto-save function 
+    function autoSaveViewCardCustomFields(fieldId = null, updateData = null) {
       const currentCardId = document.getElementById('viewCardModal').getAttribute('data-card-id');
 
-      // TODO: Implement debounced save to backend
-      // fetch('/boards/update', {
-      //   method: 'PUT',
-      //   headers: {
-      //     'X-Requested-With': 'XMLHttpRequest',
-      //     'Content-Type': 'application/json',
-      //     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-      //   },
-      //   body: JSON.stringify({
-      //     action: 'update_card',
-      //     card_id: currentCardId,
-      //     field: 'custom_fields',
-      //     value: viewCardCustomFields
-      //   })
-      // })
-      // .then(response => response.json())
-      // .then(data => {
-      //   if (!data.success) {
-      //     console.error('Failed to auto-save custom fields');
-      //   }
-      // })
-      // .catch(error => {
-      //   console.error('Error auto-saving custom fields:', error);
-      // });
-
-      console.log('Auto-saving custom fields:', viewCardCustomFields);
+      if (fieldId && updateData) {
+        // Update specific field
+        fetch(`/cards/custom-fields/${fieldId}`, {
+            method: 'PUT',
+            headers: {
+              'X-Requested-With': 'XMLHttpRequest',
+              'Content-Type': 'application/json',
+              'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+            },
+            body: JSON.stringify(updateData)
+          })
+          .then(response => response.json())
+          .then(data => {
+            if (data.success) {
+              console.log('Custom field updated successfully');
+            } else {
+              showAlert('danger', 'Failed to update custom field: ' + (data.message || 'Unknown error'));
+            }
+          })
+          .catch(error => {
+            showAlert('danger', 'Error updating custom field: ' + error.message);
+          });
+      }
     }
 
+    // Save edited field
     // Save edited field
     document.getElementById('viewSaveEditCustomFieldBtn')?.addEventListener('click', function() {
       const dropdown = document.getElementById('viewEditCustomFieldDropdown');
@@ -3195,19 +3287,32 @@
         return;
       }
 
-      // Update field
-      viewCardCustomFields[idx].name = name;
+      const field = viewCardCustomFields[idx];
+      const typeChanged = field.type !== type;
+
+      // Update local field
+      field.name = name;
+
+      // Prepare update data
+      const updateData = {
+        name: name
+      };
 
       // If type changed, reset value
-      if (viewCardCustomFields[idx].type !== type) {
-        viewCardCustomFields[idx].type = type;
-        viewCardCustomFields[idx].value = getDefaultValue(type);
+      if (typeChanged) {
+        field.type = type;
+        field.value = getDefaultValue(type);
+        updateData.type = type;
       }
 
-      // Re-render and hide dropdown
+      // Re-render
       renderViewCardCustomFields();
       dropdown.style.display = 'none';
-      autoSaveViewCardCustomFields();
+
+      // Auto-save to backend
+      if (field.id) {
+        autoSaveViewCardCustomFields(field.id, updateData);
+      }
     });
 
     // Cancel edit

@@ -31,7 +31,7 @@ Route::group(['middleware' => 'auth'], function () {
   Route::post('logout', [LoginController::class, 'logout'])->name('logout');
 
   // Test route for search API
-  Route::get('/test-search', function() {
+  Route::get('/test-search', function () {
     return view('test-search');
   })->name('test.search');
 
@@ -66,17 +66,22 @@ Route::group(['middleware' => 'auth'], function () {
   // Special routes for comments
   Route::get('/boards/comments', [BoardsController::class, 'getComments'])->name('boards.comments.get');
   Route::post('/boards/comments', [BoardsController::class, 'createComment'])->name('boards.comments.store');
-  
+
   // Routes for comment replies and reactions
   Route::post('/boards/comments/replies', [BoardsController::class, 'createReply'])->name('boards.comments.replies.store');
   Route::post('/boards/comments/reactions', [BoardsController::class, 'addReaction'])->name('boards.comments.reactions.add');
   Route::delete('/boards/comments/reactions', [BoardsController::class, 'removeReaction'])->name('boards.comments.reactions.remove');
-  
+
   // Route for mention autocomplete
   Route::get('/boards/members', [BoardsController::class, 'getMembersForMention'])->name('boards.members.mention');
 
   // Route for card modal from dashboard
   Route::get('/api/cards/{id}', [BoardsController::class, 'getCardForModal'])->name('cards.modal');
+
+  // Custom Fields Routes
+  Route::post('/cards/custom-fields', [BoardsController::class, 'storeCustomField'])->name('cards.custom-fields.store');
+  Route::put('/cards/custom-fields/{fieldId}', [BoardsController::class, 'updateCustomField'])->name('cards.custom-fields.update');
+  Route::delete('/cards/custom-fields/{fieldId}', [BoardsController::class, 'deleteCustomField'])->name('cards.custom-fields.delete');
 
   Route::get('/{page}', [PageController::class, 'index'])->name(''); // route list
   Route::post('/{page}', [PageController::class, 'index'])->name(''); // route store

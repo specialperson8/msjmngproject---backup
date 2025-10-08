@@ -1494,6 +1494,11 @@
     formData.append('description', description || '');
     formData.append('member_ids', memberIds || '');
 
+    // Add custom fields data
+    if (cardCustomFields && cardCustomFields.length > 0) {
+      formData.append('custom_fields', JSON.stringify(cardCustomFields));
+    }
+
     cardAttachments.forEach(att => {
       if (att.file) {
         formData.append('attachments[]', att.file);

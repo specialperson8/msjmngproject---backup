@@ -1071,7 +1071,7 @@
     document.addEventListener('DOMContentLoaded', function() {
       const urlParams = new URLSearchParams(window.location.search);
       const autoOpenCardId = urlParams.get('auto_open_card');
-      
+
       if (autoOpenCardId) {
         // Find the board that contains this card
         findBoardForCard(autoOpenCardId);
@@ -1082,33 +1082,33 @@
     function findBoardForCard(cardId) {
       // Make API call to get card info
       fetch(`{{ url('/api/cards') }}/${cardId}`, {
-        method: 'GET',
-        headers: {
-          'X-Requested-With': 'XMLHttpRequest',
-          'Content-Type': 'application/json',
-        }
-      })
-      .then(response => response.json())
-      .then(data => {
-        if (data.success && data.card && data.card.list && data.card.list.board) {
-          const boardId = data.card.list.board.id;
-          // Navigate to the board with card parameter
-          window.location.href = `{{ url('boards/show') }}/${boardId}?card=${cardId}`;
-        } else {
-          console.error('Could not find board for card:', cardId);
+          method: 'GET',
+          headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+            'Content-Type': 'application/json',
+          }
+        })
+        .then(response => response.json())
+        .then(data => {
+          if (data.success && data.card && data.card.list && data.card.list.board) {
+            const boardId = data.card.list.board.id;
+            // Navigate to the board with card parameter
+            window.location.href = `{{ url('boards/show') }}/${boardId}?card=${cardId}`;
+          } else {
+            console.error('Could not find board for card:', cardId);
+            // Remove the parameter from URL
+            const newUrl = new URL(window.location);
+            newUrl.searchParams.delete('auto_open_card');
+            window.history.replaceState({}, '', newUrl);
+          }
+        })
+        .catch(error => {
+          console.error('Error finding board for card:', error);
           // Remove the parameter from URL
           const newUrl = new URL(window.location);
           newUrl.searchParams.delete('auto_open_card');
           window.history.replaceState({}, '', newUrl);
-        }
-      })
-      .catch(error => {
-        console.error('Error finding board for card:', error);
-        // Remove the parameter from URL
-        const newUrl = new URL(window.location);
-        newUrl.searchParams.delete('auto_open_card');
-        window.history.replaceState({}, '', newUrl);
-      });
+        });
     }
   </script>
 @endpush
