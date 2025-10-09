@@ -2468,7 +2468,8 @@
     // Function to auto-open card modal if card parameter exists in URL
     function autoOpenCardModal() {
       const urlParams = new URLSearchParams(window.location.search);
-      const cardId = urlParams.get('card');
+      // Check both 'card' and 'auto_open_card' parameters
+      const cardId = urlParams.get('card') || urlParams.get('auto_open_card');
 
       if (cardId) {
         // Wait a bit for the page to fully load, then open the modal
@@ -2479,6 +2480,7 @@
             // Remove the card parameter from URL after opening modal
             const newUrl = new URL(window.location);
             newUrl.searchParams.delete('card');
+            newUrl.searchParams.delete('auto_open_card');
             window.history.replaceState({}, '', newUrl);
           }
         }, 500);
