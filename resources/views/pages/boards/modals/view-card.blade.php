@@ -269,22 +269,17 @@
             <div class="bg-light h-100 p-4 d-flex flex-column view-card-comments-section">
               {{-- Comments Section --}}
               <div class="mb-4 flex-grow-1">
-                <div
-                     class="comments-feed-header d-flex align-items-center justify-content-between mb-3">
-                  <div class="d-flex align-items-center">
-                    <h6 class="fw-bold mb-0 view-card-section-title">
-                      <i class="bi bi-chat-left-text me-2" style="color: #20c997;"></i>
-                      Comments and Activities
-                    </h6>
-                  </div>
-                  <div class="d-flex align-items-center">
-                    <div class="dropdown">
-                      <button class="btn btn-outline-dark btn-sm dropdown-toggle" type="button"
-                              id="filterDropdown" data-bs-toggle="dropdown" aria-expanded="false"
-                              style="border-color: #20c997; color: #20c997;">
-                        <i class="fas fa-filter me-1"></i>
-                        <span id="filterText">All</span>
-                      </button>
+                <div class="comments-feed-header">
+                  <h6 class="fw-bold mb-0 view-card-section-title">
+                    <i class="bi bi-chat-left-text"></i>
+                    Comments and Activities
+                  </h6>
+                  <div class="dropdown">
+                    <button class="btn btn-outline-dark btn-sm dropdown-toggle" type="button"
+                            id="filterDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                      <i class="fas fa-filter"></i>
+                      <span id="filterText">All</span>
+                    </button>
                       <ul class="dropdown-menu dropdown-menu-end"
                           aria-labelledby="filterDropdown">
                         <li><a class="dropdown-item" href="#"
@@ -300,7 +295,6 @@
                             <i class="fas fa-clock me-2"></i>Activities
                           </a></li>
                       </ul>
-                    </div>
                   </div>
                 </div>
                 <div class="mb-3 position-relative" style="position: relative; z-index: 1;">
@@ -749,80 +743,131 @@
 
   /* Comments Feed Header */
   .comments-feed-header {
-    border-bottom: 2px solid rgba(32, 201, 151, 0.1);
-    padding-bottom: 16px;
+    border-bottom: none;
+    padding-bottom: 20px;
     margin-bottom: 20px !important;
-    align-items: flex-start;
+    align-items: center !important;
+    display: flex !important;
+    justify-content: space-between !important;
+    position: relative;
+  }
+
+  .comments-feed-header::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #17a2b8 0%, #17a2b8 60%, rgba(23, 162, 184, 0.1) 100%);
+    border-radius: 2px;
   }
 
   .view-card-section-title {
-    color: #495057;
-    font-size: 1.1rem;
-    line-height: 1.2;
+    color: #2d3748;
+    font-size: 1.125rem;
+    line-height: 1;
     margin: 0;
-  }
-
-  /* Filter Dropdown Styling */
-  .comments-feed-header .dropdown-toggle {
-    font-size: 0.8rem;
-    padding: 8px 14px;
-    border-radius: 20px;
-    font-weight: 500;
-    transition: all 0.3s ease;
-    border: 1px solid #20c997;
-    color: #20c997;
-    background: white;
-    height: 36px;
+    margin-left: -25px !important;
+    margin-top: -4px !important;
+    font-weight: 700;
     display: flex;
     align-items: center;
-    min-width: 80px;
+    gap: 10px;
+    letter-spacing: -0.2px;
+    position: relative;
+  }
+
+  .view-card-section-title i {
+    color: #17a2b8;
+    font-size: 1.2rem;
+  }
+
+  /* Filter Dropdown Styling - Modern Teal Button */
+  .comments-feed-header .dropdown-toggle {
+    font-size: 0.875rem;
+    padding: 10px 18px;
+    border-radius: 8px !important;
+    font-weight: 600;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    border: none;
+    color: white;
+    background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);
+    height: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 110px;
+    line-height: 1;
+    box-shadow: 0 2px 8px rgba(23, 162, 184, 0.25);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .comments-feed-header .dropdown-toggle::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+    transition: left 0.5s ease;
+  }
+
+  .comments-feed-header .dropdown-toggle:hover::before {
+    left: 100%;
   }
 
   .comments-feed-header .dropdown-toggle:hover,
   .comments-feed-header .dropdown-toggle:focus {
-    background: #20c997;
-    color: white;
-    border-color: #20c997;
-    transform: translateY(-1px);
-    box-shadow: 0 4px 8px rgba(32, 201, 151, 0.2);
+    background: linear-gradient(135deg, #138496 0%, #0f6674 100%);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(23, 162, 184, 0.35);
+  }
+
+  .comments-feed-header .dropdown-toggle:active {
+    transform: translateY(0);
+    box-shadow: 0 2px 6px rgba(23, 162, 184, 0.3);
   }
 
   .comments-feed-header .dropdown-toggle::after {
-    margin-left: 8px;
+    margin-left: 6px;
   }
 
   .comments-feed-header .dropdown-menu {
-    border: 1px solid #20c997;
-    border-radius: 12px;
-    box-shadow: 0 4px 12px rgba(32, 201, 151, 0.15);
-    padding: 8px 0;
-    min-width: 140px;
+    border: 2px solid #17a2b8;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(23, 162, 184, 0.2);
+    padding: 8px;
+    min-width: 150px;
     animation: fadeInUp 0.3s ease-out;
   }
 
   .comments-feed-header .dropdown-item {
-    padding: 8px 16px;
-    font-size: 0.85rem;
-    color: #20c997;
+    padding: 10px 16px;
+    font-size: 0.875rem;
+    color: #17a2b8;
     transition: all 0.2s ease;
-    border-radius: 0;
+    border-radius: 6px;
+    font-weight: 500;
   }
 
   .comments-feed-header .dropdown-item:hover {
-    background: #20c997;
+    background: #17a2b8;
     color: white;
-    border-radius: 8px;
-    margin: 0 4px;
+    transform: translateX(4px);
   }
 
   .comments-feed-header .dropdown-item:active {
-    background: #17a085;
+    background: #138496;
     color: white;
   }
 
   .comments-feed-header .dropdown-item i {
-    width: 16px;
+    width: 18px;
     text-align: center;
+    margin-right: 8px;
   }
 
   .view-card-section-title {
@@ -833,16 +878,7 @@
     margin-bottom: 16px;
   }
 
-  .view-card-section-title::after {
-    content: '';
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    width: 40px;
-    height: 3px;
-    background: linear-gradient(90deg, #007bff, #17a2b8);
-    border-radius: 2px;
-  }
+
 
   /* Comment Input Styling - Enhanced */
   .view-card-comments-section .input-group {
@@ -1650,55 +1686,82 @@
     border-bottom: none;
   }
 
-  /* WhatsApp-style Reply Preview */
+  /* Modern Teal Reply Preview */
   .reply-preview {
-    background: #f8f9fa;
-    border: 1px solid #e9ecef;
-    border-radius: 8px;
-    margin-bottom: 8px;
+    background: white;
+    border: 1px solid rgba(23, 162, 184, 0.2);
+    border-radius: 12px;
+    margin-bottom: 10px;
+    box-shadow: 0 2px 8px rgba(23, 162, 184, 0.1);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    overflow: hidden;
+  }
+
+  .reply-preview:hover {
+    box-shadow: 0 4px 12px rgba(23, 162, 184, 0.15);
+    transform: translateY(-1px);
   }
 
   .reply-preview-content {
-    padding: 8px 12px;
+    padding: 0;
   }
 
   .reply-preview-header {
     display: flex;
     align-items: center;
-    font-size: 0.85rem;
-    color: #20c997;
-    margin-bottom: 4px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: white;
+    background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);
+    padding: 10px 16px;
+    margin-bottom: 0;
+  }
+
+  .reply-preview-header i {
+    color: white;
+    font-size: 0.9rem;
+    margin-right: 8px;
   }
 
   .reply-preview-header strong {
-    color: #20c997;
+    color: white;
+    font-weight: 700;
   }
 
   .btn-close-reply {
-    background: none;
+    background: rgba(255, 255, 255, 0.2);
     border: none;
-    color: #6c757d;
-    font-size: 12px;
+    color: white;
+    font-size: 11px;
     margin-left: auto;
-    padding: 2px 4px;
+    padding: 4px 8px;
+    border-radius: 50%;
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     cursor: pointer;
+    transition: all 0.2s ease;
   }
 
   .btn-close-reply:hover {
-    color: #dc3545;
+    background: rgba(255, 255, 255, 0.3);
+    transform: rotate(90deg);
   }
 
   .reply-preview-text {
-    font-size: 0.8rem;
-    color: #6c757d;
-    background: #ffffff;
-    padding: 6px 8px;
-    border-radius: 4px;
-    border-left: 3px solid #20c997;
-    margin-top: 4px;
+    font-size: 0.813rem;
+    color: #2d3748;
+    background: rgba(23, 162, 184, 0.08);
+    padding: 12px 16px;
+    border-radius: 0;
+    border-left: 4px solid #17a2b8;
+    margin-top: 0;
     max-height: 60px;
     overflow: hidden;
     text-overflow: ellipsis;
+    line-height: 1.5;
   }
 
   /* Reply actions */
@@ -2178,20 +2241,19 @@
 
   /* WhatsApp-style reply preview for comment input */
   #reply-preview {
-    background: linear-gradient(135deg, #dcf8c6 0%, #c8e6c9 100%);
-    border: none;
-    border-left: 4px solid #4caf50;
-    border-radius: 12px 12px 4px 12px;
+    background: white;
+    border: 1px solid rgba(23, 162, 184, 0.2);
+    border-radius: 12px;
     padding: 0;
     margin-bottom: 12px;
-    box-shadow: 0 2px 8px rgba(76, 175, 80, 0.15);
+    box-shadow: 0 2px 8px rgba(23, 162, 184, 0.15);
     overflow: hidden;
-    transition: all 0.2s ease;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   #reply-preview:hover {
-    box-shadow: 0 4px 12px rgba(76, 175, 80, 0.2);
-    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(23, 162, 184, 0.2);
+    transform: translateY(-2px);
   }
 
   #reply-preview .reply-preview-content {
@@ -2199,13 +2261,13 @@
   }
 
   #reply-preview .reply-preview-header {
-    background: linear-gradient(135deg, #4caf50, #43a047);
-    padding: 10px 15px;
+    background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);
+    padding: 12px 16px;
     border: none;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    font-size: 12px;
+    font-size: 0.875rem;
     color: white;
     font-weight: 600;
     letter-spacing: 0.3px;
@@ -2214,23 +2276,24 @@
   #reply-preview .reply-preview-header i {
     color: white;
     margin-right: 8px;
-    font-size: 11px;
+    font-size: 0.9rem;
   }
 
   #reply-preview .reply-preview-header span {
     flex-grow: 1;
     display: flex;
     align-items: center;
+    color: white;
   }
 
   #reply-preview .reply-preview-text {
-    padding: 12px 15px;
-    font-size: 13px;
-    color: #1b5e20;
+    padding: 12px 16px;
+    font-size: 0.813rem;
+    color: #2d3748;
     line-height: 1.5;
-    background: rgba(255, 255, 255, 0.4);
+    background: rgba(23, 162, 184, 0.08);
     font-style: normal;
-    border-top: 1px solid rgba(255, 255, 255, 0.3);
+    border-left: 4px solid #17a2b8;
     word-break: break-word;
   }
 
@@ -2241,22 +2304,21 @@
     cursor: pointer;
     padding: 4px;
     border-radius: 50%;
-    width: 22px;
-    height: 22px;
+    width: 24px;
+    height: 24px;
     display: flex;
     align-items: center;
     justify-content: center;
     transition: all 0.2s ease;
-    backdrop-filter: blur(10px);
   }
 
   .btn-close-reply:hover {
     background: rgba(255, 255, 255, 0.3);
-    transform: scale(1.1);
+    transform: rotate(90deg) scale(1.1);
   }
 
   .btn-close-reply i {
-    font-size: 9px;
+    font-size: 11px;
     font-weight: bold;
   }
 </style>
