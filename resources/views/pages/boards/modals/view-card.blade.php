@@ -1,5 +1,5 @@
-﻿{{-- View Card Modal --}}
-<div class="modal fade" id="viewCardModal" tabindex="-1" aria-labelledby="viewCardModalLabel" aria-hidden="true">
+﻿{{-- View Card Modal - Version 3.0 Updated Reply System --}}
+<div class="modal fade" id="viewCardModal" tabindex="-1" aria-labelledby="viewCardModalLabel" aria-hidden="true" data-modal-version="3.0">
   <div class="modal-dialog modal-dialog-centered modal-xl" id="viewCardModalDialog">
     <div class="modal-content position-relative view-card-modal-content" id="viewCardModalContent">
       {{-- Loading Overlay - Covers entire modal --}}
@@ -1906,8 +1906,7 @@
   }
 
   .reply-btn-submit {
-    background: #20c997;
-    color: white;
+    display: none; /* Hide REPLY button completely */
   }
 
   .reply-btn-submit:hover {
@@ -2324,11 +2323,16 @@
 </style>
 
 <script>
+  // VERSION 3.0 - Updated Reply System with Visual Indicators
+  console.log('🚀 VIEW-CARD MODAL SCRIPT LOADED - VERSION 3.0');
+  console.log('⏰ Loaded at:', new Date().toLocaleString());
+  
   let currentCardId = null;
   let currentCardData = null;
 
   // Function to open the view card modal
   function openViewCardModal(taskId = null) {
+    console.log('🔓 Opening modal for card:', taskId);
     const modal = new bootstrap.Modal(document.getElementById('viewCardModal'));
     const modalElement = document.getElementById('viewCardModal');
 
@@ -4438,16 +4442,21 @@
         content: formatActivityDescription(activity)
       }));
 
-      // Format comments for display  
-      const formattedComments = comments.map(comment => ({
-        ...comment,
-        type: 'comment'
-      }));
+      // Format comments for display - PRESERVE replies structure
+      const formattedComments = comments.map(comment => {
+        console.log('Comment with replies:', comment.id, comment.replies); // Debug log
+        return {
+          ...comment,
+          type: 'comment',
+          replies: comment.replies || [] // Ensure replies array exists
+        };
+      });
 
       // Combine and sort by created_at
       const combinedItems = [...formattedComments, ...formattedActivities]
         .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
 
+      console.log('Combined items with replies:', combinedItems); // Debug log
       displayCommentsAndActivities(combinedItems);
     } else {
       // Fallback to separate API call for comments only
@@ -4648,6 +4657,10 @@
 
   // Function to display comments and activities in the UI
   function displayCommentsAndActivities(items) {
+    console.log('🔥 displayCommentsAndActivities CALLED - Version 2.0');
+    console.log('📝 Items received:', items);
+    console.log('💬 Items with replies:', items.filter(i => i.replies && i.replies.length > 0));
+    
     const commentsFeed = document.querySelector('.comments-feed');
     if (!commentsFeed) return;
 
@@ -4726,20 +4739,24 @@
           </div>`;
         }
 
-        // Create original message preview for WhatsApp-style reply
+        // Create original message preview for WhatsApp-style reply with better visual (more compact)
         let originalMessageHTML = '';
+        let replyIndent = '';
         if (item.original_message) {
-          const truncatedContent = item.original_message.content.length > 100 
-            ? item.original_message.content.substring(0, 100) + '...' 
+          const truncatedContent = item.original_message.content.length > 80 
+            ? item.original_message.content.substring(0, 80) + '...' 
             : item.original_message.content;
           
+          // Add compact indent for replies
+          replyIndent = 'style="margin-left: 20px; padding-left: 10px; border-left: 2px solid #17a2b8;"';
+          
           originalMessageHTML = `
-            <div class="original-message-preview">
-              <div class="original-message-header">
-                <i class="fas fa-reply" style="color: #007bff; margin-right: 5px;"></i>
-                <small class="original-message-author">${item.original_message.author}</small>
+            <div class="original-message-preview" style="background: linear-gradient(135deg, rgba(23, 162, 184, 0.05) 0%, rgba(23, 162, 184, 0.02) 100%); border-left: 3px solid #17a2b8; padding: 6px 8px; margin-bottom: 6px; border-radius: 6px;">
+              <div class="original-message-header" style="margin-bottom: 3px;">
+                <i class="fas fa-reply" style="color: #17a2b8; margin-right: 4px; font-size: 0.7rem;"></i>
+                <small class="original-message-author" style="font-weight: 600; color: #17a2b8; font-size: 0.75rem;">Replying to ${item.original_message.author}</small>
               </div>
-              <div class="original-message-text">${truncatedContent}</div>
+              <div class="original-message-text" style="font-size: 0.75rem; color: #6c757d; font-style: italic; padding-left: 15px; line-height: 1.3;">"${truncatedContent}"</div>
             </div>
           `;
         }
@@ -4750,14 +4767,14 @@
         const reactButton = '';
 
         itemElement.innerHTML = `
-          <div class="d-flex align-items-start">
+          <div class="d-flex align-items-start" ${replyIndent}>
             ${userImage}
             <div class="flex-grow-1 ms-3">
               <div class="comment-author-info">
                 <h6 class="comment-author-name">${userName}</h6>
                 <span class="comment-timestamp">${timeStr}</span>
               </div>
-              <div class="comment-bubble">
+              <div class="comment-bubble" style="${item.original_message ? 'background: #f8f9fa;' : ''}">
                 ${originalMessageHTML}
                 <p class="comment-content">${item.content}</p>
               </div>
@@ -4766,52 +4783,110 @@
                   <i class="fas fa-reply"></i> Reply
                 </button>
               </div>
-              ${item.replies && item.replies.length > 0 ? `
-                <div class="reply-thread">
-                  ${item.replies.map(reply => `
-                    <div class="reply-item" data-reply-id="${reply.id}">
-                      <div class="d-flex align-items-start">
-                        <img src="${reply.user?.image || '/assets/img/team-2.jpg'}" alt="${reply.user?.name || 'User'}" class="reply-avatar">
-                        <div class="flex-grow-1 ms-2">
-                          <div class="reply-bubble">
-                            <strong>${reply.user?.name || 'User'}</strong>
-                            <p>${reply.content}</p>
-                            <small class="text-muted">${new Date(reply.created_at).toLocaleString()}</small>
-                            <div class="reply-actions mt-1">
-                              <button class="reply-to-reply-btn" data-reply-id="${reply.id}" data-comment-id="${item.id}">
-                                <i class="fas fa-reply"></i> Reply
-                              </button>
+              ${(() => {
+                console.log('Rendering comment ID:', item.id, 'Replies:', item.replies); // Debug log
+                return item.replies && item.replies.length > 0 ? `
+                <div class="reply-thread mt-2" style="border-left: 2px solid #17a2b8; padding-left: 10px; margin-left: 10px; background: linear-gradient(to right, rgba(23, 162, 184, 0.03), transparent);">
+                  <div class="mb-1" style="display: flex; align-items: center; gap: 6px;">
+                    <span class="badge" style="background: linear-gradient(135deg, #17a2b8 0%, #138496 100%); font-size: 0.65rem; padding: 2px 6px;">
+                      <i class="fas fa-comments me-1"></i>${item.replies.length} ${item.replies.length === 1 ? 'Reply' : 'Replies'}
+                    </span>
+                  </div>
+                  ${item.replies.map(reply => {
+                    const replyDate = new Date(reply.created_at);
+                    const replyDay = String(replyDate.getDate()).padStart(2, '0');
+                    const replyMonth = String(replyDate.getMonth() + 1).padStart(2, '0');
+                    const replyYear = replyDate.getFullYear();
+                    const replyHours = String(replyDate.getHours()).padStart(2, '0');
+                    const replyMinutes = String(replyDate.getMinutes()).padStart(2, '0');
+                    const replyTimeStr = `${replyDay}/${replyMonth}/${replyYear}, ${replyHours}:${replyMinutes}`;
+                    
+                    // Get reply user avatar
+                    let replyAvatar = '';
+                    if (reply.user?.image) {
+                      replyAvatar = reply.user.image;
+                    } else {
+                      replyAvatar = '/assets/img/team-2.jpg';
+                    }
+                    
+                    return `
+                      <div class="reply-item mb-1" data-reply-id="${reply.id}" style="position: relative;">
+                        <div class="d-flex align-items-start" style="background: white; border-radius: 8px; padding: 6px 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); border-left: 2px solid #17a2b8;">
+                          <i class="fas fa-corner-down-right" style="color: #17a2b8; margin-right: 6px; margin-top: 4px; font-size: 0.7rem;"></i>
+                          <img src="${replyAvatar}" alt="${reply.user?.name || 'User'}" class="reply-avatar" style="width: 26px; height: 26px; border-radius: 50%; object-fit: cover; border: 1.5px solid #17a2b8;">
+                          <div class="flex-grow-1 ms-2">
+                            <div class="reply-bubble">
+                              <div class="d-flex justify-content-between align-items-start mb-0">
+                                <strong style="font-size: 0.8rem; color: #2d3748;">
+                                  ${reply.user?.name || 'User'}
+                                </strong>
+                                <small class="text-muted" style="font-size: 0.7rem;">${replyTimeStr}</small>
+                              </div>
+                              <p style="margin: 4px 0 4px 0; font-size: 0.8rem; color: #4a5568; line-height: 1.3;">${reply.content}</p>
+                              <div class="reply-actions" style="margin-top: 2px;">
+                                <button class="reply-to-reply-btn btn btn-sm btn-link p-0" data-reply-id="${reply.id}" data-comment-id="${item.id}" style="font-size: 0.7rem; color: #17a2b8; text-decoration: none;">
+                                  <i class="fas fa-reply me-1"></i> Reply
+                                </button>
+                              </div>
                             </div>
-                          </div>
-                          ${reply.child_replies && reply.child_replies.length > 0 ? `
-                            <div class="nested-replies ms-3">
-                              ${reply.child_replies.map(childReply => `
-                                <div class="reply-item nested" data-reply-id="${childReply.id}">
-                                  <div class="d-flex align-items-start">
-                                    <img src="${childReply.user?.image || '/assets/img/team-2.jpg'}" alt="${childReply.user?.name || 'User'}" class="reply-avatar nested">
-                                    <div class="flex-grow-1 ms-2">
-                                      <div class="reply-bubble nested">
-                                        <strong>${childReply.user?.name || 'User'}</strong>
-                                        <p>${childReply.content}</p>
-                                        <small class="text-muted">${new Date(childReply.created_at).toLocaleString()}</small>
-                                        <div class="reply-actions mt-1">
-                                          <button class="reply-to-reply-btn" data-reply-id="${childReply.id}" data-comment-id="${item.id}">
-                                            <i class="fas fa-reply"></i> Reply
-                                          </button>
+                            ${reply.child_replies && reply.child_replies.length > 0 ? `
+                              <div class="nested-replies ms-2 mt-1" style="border-left: 1.5px dashed #17a2b8; padding-left: 8px; margin-top: 6px;">
+                                <div class="mb-1">
+                                  <span class="badge bg-secondary" style="font-size: 0.6rem; padding: 1px 5px;">
+                                    <i class="fas fa-level-down-alt me-1"></i>${reply.child_replies.length} Nested ${reply.child_replies.length === 1 ? 'Reply' : 'Replies'}
+                                  </span>
+                                </div>
+                                ${reply.child_replies.map(childReply => {
+                                  const childDate = new Date(childReply.created_at);
+                                  const childDay = String(childDate.getDate()).padStart(2, '0');
+                                  const childMonth = String(childDate.getMonth() + 1).padStart(2, '0');
+                                  const childYear = childDate.getFullYear();
+                                  const childHours = String(childDate.getHours()).padStart(2, '0');
+                                  const childMinutes = String(childDate.getMinutes()).padStart(2, '0');
+                                  const childTimeStr = `${childDay}/${childMonth}/${childYear}, ${childHours}:${childMinutes}`;
+                                  
+                                  let childAvatar = '';
+                                  if (childReply.user?.image) {
+                                    childAvatar = childReply.user.image;
+                                  } else {
+                                    childAvatar = '/assets/img/team-2.jpg';
+                                  }
+                                  
+                                  return `
+                                    <div class="reply-item nested mb-1" data-reply-id="${childReply.id}">
+                                      <div class="d-flex align-items-start" style="background: #f8f9fa; border-radius: 6px; padding: 5px 6px; border-left: 1.5px solid #6c757d;">
+                                        <i class="fas fa-level-down-alt" style="color: #6c757d; margin-right: 4px; margin-top: 3px; font-size: 0.65rem;"></i>
+                                        <img src="${childAvatar}" alt="${childReply.user?.name || 'User'}" class="reply-avatar nested" style="width: 22px; height: 22px; border-radius: 50%; object-fit: cover; border: 1px solid #6c757d;">
+                                        <div class="flex-grow-1 ms-1">
+                                          <div class="reply-bubble nested">
+                                            <div class="d-flex justify-content-between align-items-start mb-0">
+                                              <strong style="font-size: 0.75rem; color: #2d3748;">
+                                                ${childReply.user?.name || 'User'}
+                                              </strong>
+                                              <small class="text-muted" style="font-size: 0.65rem;">${childTimeStr}</small>
+                                            </div>
+                                            <p style="margin: 3px 0 3px 0; font-size: 0.75rem; color: #4a5568; line-height: 1.2;">${childReply.content}</p>
+                                            <div class="reply-actions" style="margin-top: 2px;">
+                                              <button class="reply-to-reply-btn btn btn-sm btn-link p-0" data-reply-id="${childReply.id}" data-comment-id="${item.id}" style="font-size: 0.65rem; color: #6c757d; text-decoration: none;">
+                                                <i class="fas fa-reply me-1"></i> Reply
+                                              </button>
+                                            </div>
+                                          </div>
                                         </div>
                                       </div>
                                     </div>
-                                  </div>
-                                </div>
-                              `).join('')}
-                            </div>
-                          ` : ''}
+                                  `;
+                                }).join('')}
+                              </div>
+                            ` : ''}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  `).join('')}
+                    `;
+                  }).join('')}
                 </div>
-              ` : ''}
+              ` : '';
+              })() /* Close IIFE */}
             </div>
           </div>
         `;
