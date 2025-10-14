@@ -462,6 +462,7 @@ class BoardsController extends Controller
               'id' => $comment->id,
               'content' => NotificationsController::formatMentionsInContent($comment->content),
               'raw_content' => $comment->content,
+              'original_message' => $comment->original_message, // Include original_message for reply context
               'created_at' => $comment->created_at,
               'user_create' => $comment->user_create,
               'user' => $comment->user ? [
