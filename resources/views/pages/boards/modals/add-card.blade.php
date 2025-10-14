@@ -11,12 +11,12 @@
       </div>
       <div class="modal-body">
         <div class="mb-4">
-          <label class="fw-bold mb-2">Card Title <span class="text-danger">*</span></label>
+          <label class="fw-bold mb-2">Card title <span class="text-danger">*</span></label>
           <input type="text" class="form-control" id="cardTitleInput"
                  placeholder="Enter card title here...">
         </div>
         <div class="mb-4">
-          <label class="fw-bold mb-2">Due Date <span class="text-danger">*</span></label>
+          <label class="fw-bold mb-2">Due date <span class="text-danger">*</span></label>
           <input type="date" class="form-control" id="cardDueDateInput">
         </div>
         <div class="mb-4">
@@ -25,7 +25,7 @@
         </div>
         <div class="mb-4">
           <div class="d-flex justify-content-between align-items-center">
-            <label class="fw-bold mb-0">Custom Fields</label>
+            <label class="fw-bold mb-0">Custom fields</label>
             <div class="custom-field-dropdown">
               <button type="button" class="btn btn-outline-primary btn-sm dropdown-toggle"
                       id="cardCustomFieldDropdownBtn" data-bs-toggle="dropdown"
@@ -41,12 +41,12 @@
                 </div>
                 <div class="dropdown-content pb-0 p-3">
                   <div class="mb-3">
-                    <h6 class="dropdown-label text-dark mb-2">Field Name</h6>
+                    <h6 class="dropdown-label text-dark mb-2">Field name</h6>
                     <input type="text" class="form-control" id="cardCustomFieldName"
                            placeholder="Add a field name..">
                   </div>
                   <div class="mb-3">
-                    <h6 class="dropdown-label text-dark mb-2">Field Type</h6>
+                    <h6 class="dropdown-label text-dark mb-2">Field type</h6>
                     <select class="form-select" id="cardCustomFieldType">
                       <option value="">Select type..</option>
                       <option value="text">Text</option>
@@ -70,11 +70,11 @@
             </div>
             <div class="dropdown-content pb-0 p-3">
               <div class="mb-3">
-                <h6 class="dropdown-label text-dark mb-2">Field Name</h6>
+                <h6 class="dropdown-label text-dark mb-2">Field name</h6>
                 <input type="text" class="form-control" id="cardEditCustomFieldName" placeholder="Enter field name">
               </div>
               <div class="mb-3">
-                <h6 class="dropdown-label text-dark mb-2">Field Type</h6>
+                <h6 class="dropdown-label text-dark mb-2">Field type</h6>
                 <select class="form-select" id="cardEditCustomFieldType">
                   <option value="">Select type..</option>
                   <option value="text">Text</option>
@@ -157,7 +157,7 @@
         </div>
         <div class="mb-4">
           <div class="d-flex justify-content-between align-items-center">
-            <label class="fw-bold mb-0">Team Members</label>
+            <label class="fw-bold mb-0">Team members</label>
             <div class="member-dropdown">
               <button type="button" class="btn btn-outline-primary btn-sm mt-3 dropdown-toggle"
                       id="cardMembersDropdownBtn" data-bs-toggle="dropdown" aria-expanded="false">
@@ -200,7 +200,7 @@
       </div>
       <div class="modal-footer border-0">
         <button type="button" class="btn bg-primary text-white w-100 fw-bold" id="createCardBtn" onclick="createCard()">
-          <i class="fas fa-check me-1"></i> Create Card
+          <i class="fas fa-check me-1"></i> Create card
         </button>
       </div>
     </div>

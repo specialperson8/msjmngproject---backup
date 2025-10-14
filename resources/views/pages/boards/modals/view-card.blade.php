@@ -30,26 +30,26 @@
             </div>
             <div class="mb-4">
               <h5 class="w-bold ms-1 mb-2 text-uppercase" id="cardUser">User</h5>
-              <textarea class="view-card-title-input mb-2" rows="2" id="cardTitle">Card Title</textarea>
+              <textarea class="view-card-title-input mb-2" rows="2" id="cardTitle">Card title</textarea>
             </div>
             <div class="mb-4">
               <div class="row">
                 <div class="col-md-4">
-                  <label class="fw-bold mb-2">Created At</label>
+                  <label class="fw-bold mb-2">Created at</label>
                   <div class="input-group">
                     <input type="date" class="form-control view-card-form-input"
                            id="cardCreatedAt" disabled>
                   </div>
                 </div>
                 <div class="col-md-4">
-                  <label class="fw-bold mb-2">Due Date</label>
+                  <label class="fw-bold mb-2">Due date</label>
                   <div class="input-group">
                     <input type="date" class="form-control view-card-form-input"
                            id="cardDueDate">
                   </div>
                 </div>
                 <div class="col-md-4">
-                  <label class="fw-bold mb-2">Set Reminder</label>
+                  <label class="fw-bold mb-2">Set reminder</label>
                   <div class="reminder-dropdown">
                     <button
                             class="btn btn-outline-primary btn-sm dropdown-toggle w-100 view-card-action-btn"
@@ -82,7 +82,7 @@
             </div>
             <div class="mb-4">
               <div class="d-flex justify-content-between align-items-center">
-                <label class="fw-bold mb-0">Custom Fields</label>
+                <label class="fw-bold mb-0">Custom fields</label>
                 <div class="custom-field-dropdown">
                   <button type="button" class="btn btn-outline-primary btn-sm dropdown-toggle"
                           id="viewCustomFieldDropdownBtn" data-bs-toggle="dropdown"
@@ -98,12 +98,12 @@
                     </div>
                     <div class="dropdown-content pb-0 p-3">
                       <div class="mb-3">
-                        <h6 class="dropdown-label text-dark mb-2">Field Name</h6>
+                        <h6 class="dropdown-label text-dark mb-2">Field name</h6>
                         <input type="text" class="form-control" id="viewCustomFieldName"
                                placeholder="Add a field name..">
                       </div>
                       <div class="mb-3">
-                        <h6 class="dropdown-label text-dark mb-2">Field Type</h6>
+                        <h6 class="dropdown-label text-dark mb-2">Field type</h6>
                         <select class="form-select" id="viewCustomFieldType">
                           <option value="">Select type..</option>
                           <option value="text">Text</option>
@@ -127,11 +127,11 @@
                 </div>
                 <div class="dropdown-content pb-0 p-3">
                   <div class="mb-3">
-                    <h6 class="dropdown-label text-dark mb-2">Field Name</h6>
+                    <h6 class="dropdown-label text-dark mb-2">Field name</h6>
                     <input type="text" class="form-control" id="viewEditCustomFieldName" placeholder="Enter field name">
                   </div>
                   <div class="mb-3">
-                    <h6 class="dropdown-label text-dark mb-2">Field Type</h6>
+                    <h6 class="dropdown-label text-dark mb-2">Field type</h6>
                     <select class="form-select" id="viewEditCustomFieldType">
                       <option value="">Select type..</option>
                       <option value="text">Text</option>
@@ -221,7 +221,7 @@
             </div>
             <div class="mb-4">
               <div class="d-flex justify-content-between align-items-center">
-                <label class="fw-bold mb-0">Team Members</label>
+                <label class="fw-bold mb-0">Team members</label>
                 <div class="member-dropdown">
                   <button type="button" class="btn btn-outline-primary btn-sm mt-3 dropdown-toggle"
                           id="viewCardMembersDropdownBtn" data-bs-toggle="dropdown"

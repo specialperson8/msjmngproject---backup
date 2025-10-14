@@ -114,7 +114,7 @@
                                placeholder="Enter a keyword..">
                       </div>
                       <div class="mb-3">
-                        <h6 class="dropdown-label text-dark mb-2">Due Date</h6>
+                        <h6 class="dropdown-label text-dark mb-2">Due date</h6>
                         <div class="custom-control custom-checkbox">
                           <input class="custom-control-input" id="dueNextDay" type="checkbox">
                           <label class="custom-control-label" for="dueNextDay"><i
@@ -212,7 +212,41 @@
                       </h5>
                     </div>
                     <div class="dropdown-content p-3">
-                      {{-- TODO: dropdown untuk export --}}
+                      <div class="mb-3">
+                        <h6 class="dropdown-label text-dark mb-2">Export format</h6>
+                        <div class="custom-control custom-radio mt-2">
+                          <input class="custom-control-input" id="exportExcel" type="radio" name="exportFormat" value="excel" checked>
+                          <label class="custom-control-label" for="exportExcel">
+                            <i class="fas fa-file-excel me-2 text-success"></i>Excel spreadsheet
+                          </label>
+                        </div>
+                        <div class="custom-control custom-radio mb-2">
+                          <input class="custom-control-input" id="exportPDF" type="radio" name="exportFormat" value="pdf">
+                          <label class="custom-control-label" for="exportPDF">
+                            <i class="fas fa-file-pdf me-2 text-danger"></i>PDF document
+                          </label>
+                        </div>
+                      </div>
+                      <div class="mb-3">
+                        <h6 class="dropdown-label text-dark mb-2">Created at</h6>
+                        <div class="row">
+                          <div class="col-6">
+                            <input type="date" class="form-control form-control-sm" id="exportDateFrom" placeholder="From">
+                          </div>
+                          <div class="col-6">
+                            <input type="date" class="form-control form-control-sm" id="exportDateTo" placeholder="To">
+                          </div>
+                        </div>
+                        <small class="text-muted d-block mt-1">Leave empty to export all dates</small>
+                      </div>
+                      <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                        <small class="text-muted mt-2">Board: <strong>{{ $board->title }}</strong></small>
+                        <div class="text-end">
+                          <button type="button" class="btn btn-sm btn-primary mt-4" id="exportBoardBtn">
+                            <i class="fas fa-download me-1"></i>Export
+                          </button>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -1000,7 +1034,10 @@
       font-weight: normal;
     }
 
-
+    .export-dropdown .custom-control-label {
+      font-size: 14px;
+      font-weight: normal;
+    }
 
     /* Filter button active state */
     .action-btn.active-filter {
@@ -2399,7 +2436,151 @@
         });
       }
 
-      // TODO: javascript untuk export
+      // Get export elements
+      const exportBtn = document.getElementById('exportBoardBtn');
+      const exportFormatRadios = document.querySelectorAll('input[name="exportFormat"]');
+      const exportDateFrom = document.getElementById('exportDateFrom');
+      const exportDateTo = document.getElementById('exportDateTo');
+
+      // Handle export button click
+      if (exportBtn) {
+        exportBtn.addEventListener('click', function() {
+          // Get selected format
+          let selectedFormat = 'excel';
+          exportFormatRadios.forEach(radio => {
+            if (radio.checked) {
+              selectedFormat = radio.value;
+            }
+          });
+
+          // Validate that a format is selected
+          if (!selectedFormat) {
+            showAlert('warning', 'Please select an export format');
+            return;
+          }
+
+          // Gather export options
+          const exportOptions = {
+            format: selectedFormat,
+            board_id: BOARD_ID,
+            date_from: exportDateFrom ? exportDateFrom.value : '',
+            date_to: exportDateTo ? exportDateTo.value : ''
+          };
+
+          // Validate date range
+          if (exportOptions.date_from && exportOptions.date_to) {
+            const fromDate = new Date(exportOptions.date_from);
+            const toDate = new Date(exportOptions.date_to);
+            
+            if (fromDate > toDate) {
+              showAlert('warning', 'Start date must be before end date');
+              return;
+            }
+          }
+
+          // Disable button and show loading
+          exportBtn.disabled = true;
+          const originalText = exportBtn.innerHTML;
+          exportBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Exporting...';
+
+          // Send export request
+          fetch('/boards/export', {
+              method: 'POST',
+              headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+              },
+              body: JSON.stringify(exportOptions)
+            })
+            .then(response => {
+              if (!response.ok) {
+                throw new Error('Export failed');
+              }
+              
+              // Get filename from Content-Disposition header if available
+              const contentDisposition = response.headers.get('Content-Disposition');
+              
+              // Set default filename based on format
+              let fileExtension = 'xlsx'; // Excel format
+              if (selectedFormat === 'pdf') {
+                fileExtension = 'pdf';
+              } else if (selectedFormat === 'excel') {
+                fileExtension = 'xlsx';
+              }
+              
+              let filename = `board_${BOARD_ID}_export.${fileExtension}`;
+              
+              if (contentDisposition) {
+                const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+                if (filenameMatch && filenameMatch[1]) {
+                  filename = filenameMatch[1].replace(/['"]/g, '');
+                }
+              }
+
+              return response.blob().then(blob => ({
+                blob,
+                filename
+              }));
+            })
+            .then(({
+              blob,
+              filename
+            }) => {
+              // Create download link
+              const url = window.URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.style.display = 'none';
+              a.href = url;
+              a.download = filename;
+              document.body.appendChild(a);
+              a.click();
+              window.URL.revokeObjectURL(url);
+              document.body.removeChild(a);
+
+              // Show success message
+              const formatName = selectedFormat === 'excel' ? 'Excel' : 'PDF';
+              showAlert('success', `Board exported successfully as ${formatName}`);
+
+              // Close dropdown
+              const dropdownToggle = document.getElementById('exportDropdownBtn');
+              if (dropdownToggle) {
+                const bsDropdown = bootstrap.Dropdown.getInstance(dropdownToggle);
+                if (bsDropdown) {
+                  bsDropdown.hide();
+                }
+              }
+            })
+            .catch(error => {
+              console.error('Export error:', error);
+              showAlert('danger', 'Failed to export board. Please try again.');
+            })
+            .finally(() => {
+              // Re-enable button
+              exportBtn.disabled = false;
+              exportBtn.innerHTML = originalText;
+            });
+        });
+      }
+
+      // Add visual feedback for date range selection
+      if (exportDateFrom && exportDateTo) {
+        const updateDateRangeStyle = function() {
+          const fromValue = exportDateFrom.value;
+          const toValue = exportDateTo.value;
+          
+          if (fromValue || toValue) {
+            exportDateFrom.style.borderColor = '#1171ef';
+            exportDateTo.style.borderColor = '#1171ef';
+          } else {
+            exportDateFrom.style.borderColor = '';
+            exportDateTo.style.borderColor = '';
+          }
+        };
+
+        exportDateFrom.addEventListener('change', updateDateRangeStyle);
+        exportDateTo.addEventListener('change', updateDateRangeStyle);
+      }
     }
 
     // Grab to scroll for kanban columns

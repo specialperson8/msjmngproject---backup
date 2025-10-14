@@ -83,6 +83,9 @@ Route::group(['middleware' => 'auth'], function () {
   Route::put('/cards/custom-fields/{fieldId}', [BoardsController::class, 'updateCustomField'])->name('cards.custom-fields.update');
   Route::delete('/cards/custom-fields/{fieldId}', [BoardsController::class, 'deleteCustomField'])->name('cards.custom-fields.delete');
 
+  // Board Export Route
+  Route::post('/boards/export', [BoardsController::class, 'export'])->name('boards.export');
+
   Route::get('/{page}', [PageController::class, 'index'])->name(''); // route list
   Route::post('/{page}', [PageController::class, 'index'])->name(''); // route store
   Route::get('/{page}/{action}', [PageController::class, 'index'])->name(''); // route show, add, edit

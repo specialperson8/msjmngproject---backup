@@ -2227,7 +2227,7 @@ class BoardsController extends Controller
             'image' => $comment->user && $comment->user->image ? asset('storage/' . $comment->user->image) : asset('assets/img/team-2.jpg')
           ],
           'user_create' => $currentUsername,
-          'created_at' => $comment->created_at->format('Y-m-d H:i:s')
+          'created_date' => $comment->created_at->format('Y-m-d H:i:s')
         ]
       ]);
     } catch (\Exception $e) {
@@ -2835,6 +2835,317 @@ class BoardsController extends Controller
         'success' => false,
         'message' => 'Error managing board member: ' . $e->getMessage()
       ], 500);
+    }
+  }
+
+  /**
+   * Export board data to Excel or PDF
+   */
+  public function export(Request $request)
+  {
+    try {
+      // Get current user
+      $currentUsername = session('username');
+      $user = User::find($currentUsername);
+      $userId = $user->id;
+
+      // Validate request
+      $request->validate([
+        'format' => 'required|in:excel,pdf',
+        'board_id' => 'required|integer|exists:boards,id',
+        'date_from' => 'nullable|date',
+        'date_to' => 'nullable|date|after_or_equal:date_from',
+      ]);
+
+      $boardId = $request->input('board_id');
+      $format = $request->input('format');
+      $dateFrom = $request->input('date_from');
+      $dateTo = $request->input('date_to');
+
+      // Get user's role in this board
+      $userRole = DB::table('board_user')
+        ->where('board_id', $boardId)
+        ->where('user_id', $userId)
+        ->where('isactive', '1')
+        ->value('role_in_board');
+
+      if (!$userRole) {
+        return response()->json([
+          'success' => false,
+          'message' => 'You do not have access to this board'
+        ], 403);
+      }
+
+      $isAdmin = strtolower($userRole) === 'admin';
+
+      // Verify user has access to this board and load cards based on role
+      $board = Board::whereHas('users', function ($query) use ($userId) {
+        $query->where('users.id', $userId);
+      })->with(['lists.cards' => function ($query) use ($dateFrom, $dateTo, $isAdmin, $userId) {
+        $query->where('cards.isactive', '1');
+        
+        // If not admin, only show cards the user is assigned to
+        if (!$isAdmin) {
+          $query->whereHas('users', function ($q) use ($userId) {
+            $q->where('user_id', $userId)
+              ->where('card_user.isactive', '1');
+          });
+        }
+        
+        // Apply date filter if provided
+        if ($dateFrom) {
+          $query->whereDate('cards.created_at', '>=', $dateFrom);
+        }
+        if ($dateTo) {
+          $query->whereDate('cards.created_at', '<=', $dateTo);
+        }
+        
+        $query->orderBy('position');
+      }])->findOrFail($boardId);
+
+      // Get all unique custom field names across cards the user can see
+      $allCustomFieldNames = CustomField::whereHas('card.list', function ($query) use ($boardId) {
+        $query->where('board_id', $boardId);
+      })
+        ->whereHas('card', function ($query) use ($isAdmin, $userId) {
+          $query->where('isactive', '1');
+          
+          // If not admin, only include custom fields from cards the user is assigned to
+          if (!$isAdmin) {
+            $query->whereHas('users', function ($q) use ($userId) {
+              $q->where('user_id', $userId)
+                ->where('card_user.isactive', '1');
+            });
+          }
+        })
+        ->where('isactive', '1')
+        ->distinct()
+        ->pluck('name')
+        ->toArray();
+
+      // Sort custom field names alphabetically for consistent column order
+      sort($allCustomFieldNames);
+
+      // Prepare export data
+      $exportData = [];
+      
+      foreach ($board->lists as $list) {
+        foreach ($list->cards as $card) {
+          // Get custom fields for this card
+          $customFieldsMap = [];
+          foreach ($card->customFields()->where('isactive', '1')->get() as $field) {
+            $customFieldsMap[$field->name] = $field->value;
+          }
+
+          // Build row data
+          $rowData = [
+            'List' => $list->title,
+            'Card Title' => $card->title,
+            'Description' => strip_tags($card->description ?? ''),
+            'Created By' => $card->user_create,
+            'Created Date' => $card->created_at ? $card->created_at->format('Y-m-d H:i:s') : '',
+            'Due Date' => $card->due_date ? $card->due_date->format('Y-m-d') : '',
+            'Status' => $card->isactive == '1' ? 'Active' : 'Archived',
+          ];
+
+          // Add custom fields as columns (empty if card doesn't have that field)
+          foreach ($allCustomFieldNames as $fieldName) {
+            $rowData[$fieldName] = $customFieldsMap[$fieldName] ?? '';
+          }
+
+          $exportData[] = $rowData;
+        }
+      }
+
+      // Generate file based on format
+      if ($format === 'excel') {
+        return $this->exportToExcel($exportData, $board);
+      } else {
+        return $this->exportToPDF($exportData, $board);
+      }
+
+    } catch (\Illuminate\Validation\ValidationException $e) {
+      return response()->json([
+        'success' => false,
+        'message' => 'Validation error',
+        'errors' => $e->errors()
+      ], 422);
+    } catch (\Exception $e) {
+      Log::error("Error exporting board: " . $e->getMessage());
+      return response()->json([
+        'success' => false,
+        'message' => 'Error exporting board: ' . $e->getMessage()
+      ], 500);
+    }
+  }
+
+  /**
+   * Export data to Excel format (.xlsx)
+   */
+  private function exportToExcel($data, $board)
+  {
+    $filename = 'board_' . $board->id . '_export_' . date('Y-m-d_His') . '.xlsx';
+    
+    try {
+      // Create new Spreadsheet object
+      $spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
+      $sheet = $spreadsheet->getActiveSheet();
+      
+      // Set sheet title
+      $sheet->setTitle('Board Export');
+      
+      if (!empty($data)) {
+        // Get headers from first row
+        $headers = array_keys($data[0]);
+        
+        // Helper function to convert column index (1-based) to letter
+        $getColumnLetter = function($index) {
+          $letter = '';
+          while ($index > 0) {
+            $index--;
+            $letter = chr(65 + ($index % 26)) . $letter;
+            $index = intdiv($index, 26);
+          }
+          return $letter;
+        };
+        
+        // Write headers
+        $colIndex = 1;
+        foreach ($headers as $header) {
+          $colLetter = $getColumnLetter($colIndex);
+          $sheet->setCellValue($colLetter . '1', $header);
+          $colIndex++;
+        }
+        
+        // Style header row
+        $headerStyle = [
+          'font' => [
+            'bold' => true,
+            'size' => 12,
+            'color' => ['rgb' => 'FFFFFF']
+          ],
+          'fill' => [
+            'fillType' => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID,
+            'startColor' => ['rgb' => '4472C4']
+          ],
+          'alignment' => [
+            'horizontal' => \PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER,
+            'vertical' => \PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER,
+          ],
+        ];
+        $lastColIndex = count($headers);
+        $lastCol = $getColumnLetter($lastColIndex);
+        $sheet->getStyle('A1:' . $lastCol . '1')->applyFromArray($headerStyle);
+        
+        // Write data rows
+        $row = 2;
+        foreach ($data as $rowData) {
+          $colIndex = 1;
+          foreach ($rowData as $value) {
+            $colLetter = $getColumnLetter($colIndex);
+            $sheet->setCellValue($colLetter . $row, $value);
+            $colIndex++;
+          }
+          $row++;
+        }
+        
+        // Auto-size columns
+        for ($colIndex = 1; $colIndex <= $lastColIndex; $colIndex++) {
+          $colLetter = $getColumnLetter($colIndex);
+          $sheet->getColumnDimension($colLetter)->setAutoSize(true);
+        }
+        
+        // Add borders to all data
+        $styleArray = [
+          'borders' => [
+            'allBorders' => [
+              'borderStyle' => \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN,
+              'color' => ['rgb' => '000000'],
+            ],
+          ],
+        ];
+        $sheet->getStyle('A1:' . $lastCol . ($row - 1))->applyFromArray($styleArray);
+        
+        // Freeze header row
+        $sheet->freezePane('A2');
+      }
+      
+      // Create writer and save to output
+      $writer = new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet);
+      
+      // Set headers for download
+      header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      header('Content-Disposition: attachment; filename="' . $filename . '"');
+      header('Cache-Control: max-age=0');
+      
+      // Write to output
+      $writer->save('php://output');
+      exit;
+      
+    } catch (\Exception $e) {
+      Log::error("Error generating Excel file: " . $e->getMessage());
+      throw $e;
+    }
+  }
+
+  /**
+   * Export data to PDF format
+   */
+  private function exportToPDF($data, $board)
+  {
+    // You'll need to have mpdf installed (which you already have based on vendor folder)
+    
+    $filename = 'board_' . $board->id . '_export_' . date('Y-m-d_His') . '.pdf';
+    
+    try {
+      $mpdf = new \Mpdf\Mpdf([
+        'mode' => 'utf-8',
+        'format' => 'A4-L', // Landscape for better table display
+        'margin_left' => 10,
+        'margin_right' => 10,
+        'margin_top' => 10,
+        'margin_bottom' => 10,
+      ]);
+
+      // Build HTML table
+      $html = '<h1 style="text-align: center;">Board Export: ' . htmlspecialchars($board->title) . '</h1>';
+      $html .= '<p style="text-align: center; color: #666;">Generated: ' . date('Y-m-d H:i:s') . '</p>';
+      $html .= '<table border="1" cellpadding="5" cellspacing="0" style="width: 100%; border-collapse: collapse; font-size: 10px;">';
+      
+      if (!empty($data)) {
+        // Table headers
+        $html .= '<thead><tr style="background-color: #f0f0f0;">';
+        foreach (array_keys($data[0]) as $header) {
+          $html .= '<th style="text-align: left; font-weight: bold;">' . htmlspecialchars($header) . '</th>';
+        }
+        $html .= '</tr></thead>';
+        
+        // Table body
+        $html .= '<tbody>';
+        foreach ($data as $row) {
+          $html .= '<tr>';
+          foreach ($row as $cell) {
+            $html .= '<td>' . htmlspecialchars($cell) . '</td>';
+          }
+          $html .= '</tr>';
+        }
+        $html .= '</tbody>';
+      } else {
+        $html .= '<tr><td colspan="100%" style="text-align: center; padding: 20px;">No data to export</td></tr>';
+      }
+      
+      $html .= '</table>';
+
+      $mpdf->WriteHTML($html);
+      
+      return response($mpdf->Output($filename, 'S'), 200, [
+        'Content-Type' => 'application/pdf',
+        'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+      ]);
+
+    } catch (\Exception $e) {
+      Log::error("Error generating PDF: " . $e->getMessage());
+      throw $e;
     }
   }
 }
