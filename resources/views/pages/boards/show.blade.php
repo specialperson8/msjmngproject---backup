@@ -1371,12 +1371,27 @@
                                                       List Actions
                                                     </h5>
                                                   </div>
-                                                <li class="mt-2">
-                                                  <a class="dropdown-item text-dark" href="#"
-                                                    onclick="event.preventDefault(); event.stopPropagation(); archiveList(${data.list.id})">
-                                                    <i class="fas fa-archive me-2"></i>Archive List
-                                                  </a>
-                                                </li>
+                                                @if ($isAdmin)
+                                                        <li class="mt-2">
+                                                            <a class="dropdown-item text-dark" href="#"
+                                                                onclick="archiveList({{ $list->id }})">
+                                                                <i class="fas fa-archive me-2"></i>Archive list
+                                                            </a>
+                                                        </li>
+                                                        <li class="mt-2">
+                                                            <a class="dropdown-item text-dark" href="#"
+                                                                onclick="">
+                                                                <i class="fas fa-arrows-alt me-2"></i>Move this list to
+                                                                another board
+                                                            </a>
+                                                        </li>
+                                                    @endif
+                                                    <li class="mt-2">
+                                                        <a class="dropdown-item text-dark" href="#"
+                                                            onclick="event.preventDefault(); event.stopPropagation(); openSortListModal({{ $list->id }})">
+                                                            <i class="fas fa-sort-amount-down me-2"></i></i>Sort list by..
+                                                        </a>
+                                                    </li>
                                               </ul>
                                             </div>
                                           ` : `
