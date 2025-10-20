@@ -1469,61 +1469,47 @@
                     if (data.success) {
                         // Create new column HTML
                         const newColumnHTML = `
-              <div class="kanban-column" data-list-id="${data.list.id}" data-board-id="${data.list.board_id}">
-                <div class="column-container">
-                  <div class="column-header">
-                    <p class="column-title-display">${data.list.title}</p>
-                    <input type="text" class="d-none column-title-input column-title-edit" value="${data.list.title}" data-list-id="${data.list.id}" onblur="updateListTitle(this)" onkeydown="handleListTitleKeydown(event, this)">
-                    ${isAdmin ? `
-                                                        <div class="list-action-dropdown dropdown dropstart">
-                                                          <button class="list-action-btn" type="button"
-                                                                  id="listActionDropdownBtn-${data.list.id}"
-                                                                  data-bs-toggle="dropdown" aria-expanded="false">
-                                                            <i class="fas fa-ellipsis-h"></i>
-                                                          </button>
-                                                          <ul class="dropdown-menu"
-                                                              aria-labelledby="listActionDropdownBtn-${data.list.id}"
-                                                              data-bs-popper="static" data-bs-offset="0,10">
-                                                              <div class="dropdown-header text-center">
-                                                                <h5 class="dropdown-title fw-bold">
-                                                                  List Actions
-                                                                </h5>
-                                                              </div>
-                                                            @if ($isAdmin)
-                                                                    <li class="mt-2">
-                                                                        <a class="dropdown-item text-dark" href="#"
-                                                                            onclick="archiveList({{ $list->id }})">
-                                                                            <i class="fas fa-archive me-2"></i>Archive list
-                                                                        </a>
-                                                                    </li>
-                                                                    <li class="mt-2">
-                                                                        <a class="dropdown-item text-dark" href="#"
-                                                                            onclick="">
-                                                                            <i class="fas fa-arrows-alt me-2"></i>Move this list to
-                                                                            another board
-                                                                        </a>
-                                                                    </li>
-                                                                @endif
-                                                                <li class="mt-2">
-                                                                    <a class="dropdown-item text-dark" href="#"
-                                                                        onclick="event.preventDefault(); event.stopPropagation(); openSortListModal({{ $list->id }})">
-                                                                        <i class="fas fa-sort-amount-down me-2"></i></i>Sort list by..
-                                                                    </a>
-                                                                </li>
-                                                          </ul>
-                                                        </div>
-                                                      ` : `
-                                                        <i class="fas fa-ellipsis-h"></i>
-                                                      `}
+  <div class="kanban-column" data-list-id="${data.list.id}" data-board-id="${data.list.board_id}">
+    <div class="column-container">
+      <div class="column-header${isAdmin ? '' : ' non-draggable'}">
+        <p class="column-title-display">${data.list.title}</p>
+        <input type="text" class="d-none column-title-input column-title-edit" value="${data.list.title}" data-list-id="${data.list.id}" onblur="updateListTitle(this)" onkeydown="handleListTitleKeydown(event, this)">
+        ${isAdmin ? `
+              <div class="list-action-dropdown dropdown dropstart">
+                <button class="list-action-btn" type="button" id="listActionDropdownBtn-${data.list.id}" data-bs-toggle="dropdown" aria-expanded="false">
+                  <i class="fas fa-ellipsis-h"></i>
+                </button>
+                <ul class="dropdown-menu" aria-labelledby="listActionDropdownBtn-${data.list.id}" data-bs-popper="static" data-bs-offset="0,10">
+                  <div class="dropdown-header text-center">
+                    <h5 class="dropdown-title fw-bold">List Actions</h5>
                   </div>
-                  <div id="list-${data.list.id}-cards" class="cards-container" data-list-id="${data.list.id}">
-                    <div class="add-card" onclick="openCreateCardModal(${data.list.id})">
-                      <small class="add-card-text"><i class="fas fa-plus me-2"></i>Add new card</small>
-                    </div>
-                  </div>
-                </div>
+                  <li class="mt-2">
+                    <a class="dropdown-item text-dark" href="#" onclick="archiveList(${data.list.id}); event.preventDefault();">
+                      <i class="fas fa-archive me-2"></i>Archive list
+                    </a>
+                  </li>
+                  <li class="mt-2">
+                    <a class="dropdown-item text-dark" href="#" onclick="openMoveListModal(${data.list.id}); event.preventDefault();">
+                      <i class="fas fa-arrows-alt me-2"></i>Move this list to another board
+                    </a>
+                  </li>
+                  <li class="mt-2">
+                    <a class="dropdown-item text-dark" href="#" onclick="event.preventDefault(); event.stopPropagation(); openSortListModal(${data.list.id})">
+                      <i class="fas fa-sort-amount-down me-2"></i>Sort list by..
+                    </a>
+                  </li>
+                </ul>
               </div>
-            `;
+            ` : ``}
+      </div>
+      <div id="list-${data.list.id}-cards" class="cards-container" data-list-id="${data.list.id}">
+        <div class="add-card" onclick="openCreateCardModal(${data.list.id})">
+          <small class="add-card-text"><i class="fas fa-plus me-2"></i>Add new card</small>
+        </div>
+      </div>
+    </div>
+  </div>
+`;
 
                         // Insert the new column before the "Add List" column
                         const addListColumn = document.querySelector('.kanban-column:last-child');
@@ -2652,20 +2638,20 @@
                 </button>
                 <ul class="dropdown-menu" style="width: 320px;">
                   ${isOwner ? `
-                                                                  <li>
-                                                                    <span class="dropdown-item px-3 py-2 text-muted">Owner</span>
-                                                                  </li>
-                                                                ` : `
-                                                                  <li>
-                                                                    <a class="dropdown-item px-3 py-2 set-role-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Admin">Admin</a>
-                                                                  </li>
-                                                                  <li>
-                                                                    <a class="dropdown-item px-3 py-2 set-role-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Member">Member</a>
-                                                                  </li>
-                                                                  <li>
-                                                                    <a class="dropdown-item px-3 py-2 text-danger remove-board-member-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}">Remove from this board</a>
-                                                                  </li>
-                                                                `}
+                                                                      <li>
+                                                                        <span class="dropdown-item px-3 py-2 text-muted">Owner</span>
+                                                                      </li>
+                                                                    ` : `
+                                                                      <li>
+                                                                        <a class="dropdown-item px-3 py-2 set-role-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Admin">Admin</a>
+                                                                      </li>
+                                                                      <li>
+                                                                        <a class="dropdown-item px-3 py-2 set-role-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Member">Member</a>
+                                                                      </li>
+                                                                      <li>
+                                                                        <a class="dropdown-item px-3 py-2 text-danger remove-board-member-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}">Remove from this board</a>
+                                                                      </li>
+                                                                    `}
                 </ul>
               </div>
             </div>

@@ -67,9 +67,31 @@
                                                                     $borderColor = 'red';
                                                                 }
                                                             }
+                                                            // Samakan dengan board
+                                                            $priority =
+                                                                $borderColor === 'red'
+                                                                    ? 2
+                                                                    : ($borderColor === 'blue'
+                                                                        ? 1
+                                                                        : 0);
+                                                            // Fallback counts
+                                                            $attCount =
+                                                                $card->attachments_count ??
+                                                                (isset($card->attachments)
+                                                                    ? $card->attachments->count()
+                                                                    : 0);
+                                                            $comCount =
+                                                                $card->comments_count ??
+                                                                (isset($card->comments) ? $card->comments->count() : 0);
                                                         @endphp
                                                         <div class="task-card" data-task-id="{{ $card->id }}"
-                                                            onclick="viewCard({{ $card->id }})">
+                                                            onclick="viewCard({{ $card->id }})"
+                                                            data-title="{{ Str::lower($card->title) }}"
+                                                            data-created-at="{{ \Carbon\Carbon::parse($card->created_at)->timestamp }}"
+                                                            data-due-date="{{ $card->due_date ? \Carbon\Carbon::parse($card->due_date)->timestamp : '' }}"
+                                                            data-comments-count="{{ $comCount }}"
+                                                            data-attachments-count="{{ $attCount }}"
+                                                            data-priority="{{ $priority }}">
                                                             <div
                                                                 class="task-card-border task-card-border-{{ $borderColor }}">
                                                             </div>
@@ -80,20 +102,26 @@
                                                                     @if ($card->due_date)
                                                                         <div class="task-date">
                                                                             <i class="far fa-clock"></i>
-                                                                            <span>{{ \Carbon\Carbon::parse($card->due_date)->format('d M y') }}</span>
+                                                                            <span class="created-date" title="Created at">
+                                                                                {{ \Carbon\Carbon::parse($card->created_at)->format('d M y') }}
+                                                                            </span>
+                                                                            <span class="date-separator">·</span>
+                                                                            <span class="due-date" title="Due date">
+                                                                                {{ \Carbon\Carbon::parse($card->due_date)->format('d M y') }}
+                                                                            </span>
                                                                         </div>
                                                                     @endif
                                                                     <div class="task-stats">
-                                                                        @if (isset($card->comments_count) && $card->comments_count > 0)
+                                                                        @if ($comCount > 0)
                                                                             <div class="task-stat-item">
                                                                                 <i class="far fa-comments"></i>
-                                                                                <span>{{ $card->comments_count }}</span>
+                                                                                <span>{{ $comCount }}</span>
                                                                             </div>
                                                                         @endif
-                                                                        @if (isset($card->attachments_count) && $card->attachments_count > 0)
+                                                                        @if ($attCount > 0)
                                                                             <div class="task-stat-item">
                                                                                 <i class="fas fa-paperclip"></i>
-                                                                                <span>{{ $card->attachments_count }}</span>
+                                                                                <span>{{ $attCount }}</span>
                                                                             </div>
                                                                         @endif
                                                                     </div>
@@ -306,7 +334,31 @@
             display: flex;
             align-items: center;
             font-size: 12px;
+            color: #6c757d;
+            gap: 6px;
+        }
+
+        .task-date .created-date {
+            color: #6c757d;
+            font-weight: 400;
+        }
+
+        .task-date .due-date {
+            color: #6c757d;
+            font-weight: 600;
+        }
+
+        .task-date .date-separator {
+            color: #6c757d;
+            margin: 0 2px;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        .task-title-attachment-icon {
             color: #8C8C8C;
+            margin-right: 6px;
+            font-size: 12px;
         }
 
         .task-date i {
