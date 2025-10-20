@@ -3149,4 +3149,69 @@ class BoardsController extends Controller
       throw $e;
     }
   }
+
+  /**
+   * Get members for mention system
+   * Returns users that are members of the specified board or all users if no board specified
+   */
+  public function getMembersForMention(Request $request)
+  {
+    try {
+      $query = $request->input('query', '');
+      $boardId = $request->input('board_id');
+
+      // Start building the user query
+      $usersQuery = User::query()
+        ->select('id', 'firstname', 'lastname', 'username', 'email', 'image')
+        ->where('isactive', '1');
+
+      // If board ID is provided, filter by board members
+      if ($boardId) {
+        $usersQuery->whereHas('boards', function ($q) use ($boardId) {
+          $q->where('boards.id', $boardId)
+            ->where('board_user.isactive', '1');
+        });
+      }
+
+      // If search query is provided, filter by name, username, or email
+      if (!empty($query)) {
+        $usersQuery->where(function ($q) use ($query) {
+          $q->where('username', 'LIKE', "%{$query}%")
+            ->orWhere('firstname', 'LIKE', "%{$query}%")
+            ->orWhere('lastname', 'LIKE', "%{$query}%")
+            ->orWhere('email', 'LIKE', "%{$query}%");
+        });
+      }
+
+      // Get users and limit to 10 results
+      $users = $usersQuery->limit(10)->get();
+
+      // Format user data
+      $formattedUsers = $users->map(function ($user) {
+        $fullName = trim(($user->firstname ?? '') . ' ' . ($user->lastname ?? ''));
+        return [
+          'id' => $user->id,
+          'name' => $fullName ?: $user->username,
+          'username' => $user->username ?? explode('@', $user->email ?? '')[0],
+          'email' => $user->email,
+          'image' => $user->image ? asset('storage/' . $user->image) : null,
+          'avatar' => $user->image ? asset('storage/' . $user->image) : asset('img/default-avatar.png'),
+        ];
+      });
+
+      return response()->json([
+        'success' => true,
+        'users' => $formattedUsers
+      ]);
+
+    } catch (\Exception $e) {
+      Log::error('Error fetching members for mention: ' . $e->getMessage());
+      Log::error($e->getTraceAsString());
+      
+      return response()->json([
+        'success' => false,
+        'message' => 'Error fetching members: ' . $e->getMessage()
+      ], 500);
+    }
+  }
 }
