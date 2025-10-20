@@ -5267,24 +5267,35 @@
     commentElement.className = 'comment-item fade-in';
     commentElement.dataset.commentId = comment.id;
 
-    // Format time
+    // Format time to match server-side format (DD MMM YYYY, HH:MM)
     const now = new Date();
-    const timeStr = now.toLocaleString('en-US', {
+    const timeStr = now.toLocaleDateString('en-GB', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric'
+    }) + ', ' + now.toLocaleTimeString('en-US', {
       hour: '2-digit',
       minute: '2-digit',
-      hour12: true,
-      month: '2-digit',
-      day: '2-digit',
-      year: 'numeric'
+      hour12: false
     });
 
     const userName = comment.user?.name || 'Unknown User';
 
+    // Get user image - prioritize user.image, fall back to generated avatar
+    let userImage = '';
+    if (comment.user?.image) {
+      userImage = `<img src="${comment.user.image}" alt="${userName}" class="comment-avatar">`;
+    } else {
+      // Generate colored avatar with initials
+      const initials = userName.split(' ').map(n => n.charAt(0).toUpperCase()).join('').substring(0, 2);
+      userImage = `<div class="comment-avatar-placeholder">${initials}</div>`;
+    }
+
     // Create original message preview for WhatsApp-style reply
     let originalMessageHTML = '';
     if (comment.original_message) {
-      const truncatedContent = comment.original_message.content.length > 100 ?
-        comment.original_message.content.substring(0, 100) + '...' :
+      const truncatedContent = comment.original_message.content.length > 80 ?
+        comment.original_message.content.substring(0, 80) + '...' :
         comment.original_message.content;
 
       originalMessageHTML = `
@@ -5298,28 +5309,22 @@
       `;
     }
 
-    // Determine if this is a reply (has original_message) to conditionally show React button
-    const isReply = comment.original_message ? true : false;
-    // Remove React button completely from all comments
-    const reactButton = '';
-
     commentElement.innerHTML = `
       <div class="d-flex align-items-start">
-        <img src="${comment.user?.image || '/assets/img/team-2.jpg'}" alt="${userName}" class="comment-avatar">
+        ${userImage}
         <div class="flex-grow-1 ms-3">
+          <div class="comment-author-info">
+            <h6 class="comment-author-name">${userName}</h6>
+            <span class="comment-timestamp">${timeStr}</span>
+          </div>
           <div class="comment-bubble">
-            <div class="comment-header d-flex justify-content-between align-items-center mb-2">
-              <strong class="comment-author-name">${userName}</strong>
-              <small class="comment-time text-muted">${timeStr}</small>
-            </div>
             ${originalMessageHTML}
-            <div class="comment-content">${comment.content}</div>
-            <div class="comment-actions mt-2">
-              <button class="comment-action-btn reply-btn">
-                <i class="fas fa-reply"></i> Reply
-              </button>
-            </div>
-            <div class="comment-reactions"></div>
+            <p class="comment-content">${comment.content}</p>
+          </div>
+          <div class="comment-actions">
+            <button class="comment-action-btn reply-btn">
+              <i class="fas fa-reply"></i> Reply
+            </button>
           </div>
         </div>
       </div>
