@@ -267,6 +267,18 @@ class BoardsController extends Controller
 
     $data['archived_lists'] = $board->lists()->where('lists.isactive', '0')->get();
 
+    // Tambah daftar board lain yang bisa dijadikan target pemindahan (user sebagai admin), exclude current board
+    $adminBoards = Board::active()
+      ->where('id', '!=', $id)
+      ->whereHas('users', function ($q) use ($userId) {
+        $q->where('user_id', $userId)
+          ->where('board_user.isactive', '1')
+          ->where('board_user.role_in_board', 'admin');
+      })
+      ->orderBy('title', 'asc')
+      ->get(['id', 'title']);
+    $data['movable_boards'] = $adminBoards;
+
     return view($data['url'], $data);
   }
 

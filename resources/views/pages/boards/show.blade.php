@@ -301,9 +301,18 @@
                                                                 <i class="fas fa-archive me-2"></i>Archive list
                                                             </a>
                                                         </li>
+
+                                                        @php
+                                                            $hasMovable =
+                                                                isset($movable_boards) && $movable_boards->count() > 0;
+                                                        @endphp
+
                                                         <li class="mt-2">
-                                                            <a class="dropdown-item text-dark" href="#"
-                                                                onclick="">
+                                                            <a class="dropdown-item text-dark {{ $hasMovable ? '' : 'disabled' }}"
+                                                                href="#"
+                                                                onclick="{{ $hasMovable ? 'openMoveListModal(' . $list->id . ')' : 'event.preventDefault();' }}"
+                                                                aria-disabled="{{ $hasMovable ? 'false' : 'true' }}"
+                                                                style="{{ $hasMovable ? '' : 'opacity:0.6; pointer-events:none;' }}">
                                                                 <i class="fas fa-arrows-alt me-2"></i>Move this list to
                                                                 another board
                                                             </a>
@@ -503,6 +512,37 @@
                         data-bs-dismiss="modal">Batal</button>
                     <button type="button" class="btn btn-sm btn-primary"
                         onclick="applySortFromModal()">Terapkan</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Move List Modal -->
+    <div class="modal fade" id="moveListModal" tabindex="-1" aria-labelledby="moveListModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-sm modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header py-2">
+                    <h6 class="modal-title" id="moveListModalLabel">Move list to another board</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body pt-2">
+                    <div class="mb-2">
+                        <label class="form-label mb-1">Destination board</label>
+                        <select id="moveListBoardSelect" class="form-select form-select-sm">
+                            @forelse ($movable_boards ?? [] as $mb)
+                                <option value="{{ $mb->id }}">{{ $mb->title }}</option>
+                            @empty
+                                <option value="" disabled>No available boards</option>
+                            @endforelse
+                        </select>
+                        <small class="text-muted d-block mt-1">The list will be placed at the end.</small>
+                    </div>
+                </div>
+                <div class="modal-footer py-2">
+                    <button type="button" class="btn btn-sm btn-outline-secondary"
+                        data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-sm btn-primary" id="confirmMoveListBtn"
+                        onclick="submitMoveList()">Move</button>
                 </div>
             </div>
         </div>
@@ -1220,7 +1260,7 @@
                         return parseInt(ds.createdAt || '0', 10);
                     case 'due_date': {
                         const v = ds.dueDate ? parseInt(ds.dueDate, 10) : Number
-                        .POSITIVE_INFINITY; // null due last for asc
+                            .POSITIVE_INFINITY; // null due last for asc
                         return v;
                     }
                     case 'comments':
@@ -1296,6 +1336,84 @@
         }
         // ===================== END SORT LIST BY =====================
 
+        // ======================= MOVE LIST TO ANOTHER BOARD =======================
+        let CURRENT_MOVE_LIST_ID = null;
+
+        function openMoveListModal(listId) {
+            CURRENT_MOVE_LIST_ID = listId;
+
+            const boardSelect = document.getElementById('moveListBoardSelect');
+            const moveBtn = document.getElementById('confirmMoveListBtn');
+
+            // Disable move when no target board
+            if (!boardSelect || boardSelect.options.length === 0 || (boardSelect.options.length === 1 && boardSelect
+                    .options[0].disabled)) {
+                if (moveBtn) moveBtn.disabled = true;
+            } else {
+                if (moveBtn) moveBtn.disabled = false;
+            }
+
+            const modalEl = document.getElementById('moveListModal');
+            const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+            modal.show();
+        }
+
+        function submitMoveList() {
+            const boardSelect = document.getElementById('moveListBoardSelect');
+            if (!CURRENT_MOVE_LIST_ID) return;
+
+            const targetBoardId = boardSelect?.value;
+            if (!targetBoardId) {
+                showAlert && showAlert('warning', 'Please select destination board');
+                return;
+            }
+
+            const btn = document.getElementById('confirmMoveListBtn');
+            const originalHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Moving...';
+
+            // Gunakan posisi sangat besar agar otomatis di-append di akhir
+            const payload = {
+                action: 'move_list',
+                list_id: CURRENT_MOVE_LIST_ID,
+                board_id: parseInt(targetBoardId, 10),
+                position: 9999
+            };
+
+            fetch('/boards/update', {
+                    method: 'PUT',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                    },
+                    body: JSON.stringify(payload)
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (data?.success) {
+                        showAlert && showAlert('success', 'List moved successfully');
+                        // Tutup modal lalu reload untuk sinkronisasi UI
+                        const modalEl = document.getElementById('moveListModal');
+                        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+                        modal.hide();
+                        setTimeout(() => window.location.reload(), 400);
+                    } else {
+                        throw new Error(data?.message || 'Failed to move list');
+                    }
+                })
+                .catch(err => {
+                    console.error(err);
+                    showAlert && showAlert('danger', err.message || 'Failed to move list');
+                })
+                .finally(() => {
+                    btn.disabled = false;
+                    btn.innerHTML = originalHtml;
+                });
+        }
+        // ===================== END MOVE LIST =====================
+
         // Add new list function
         function addNewList() {
             const addListBtn = document.getElementById('add-list-btn');
@@ -1357,46 +1475,46 @@
                     <p class="column-title-display">${data.list.title}</p>
                     <input type="text" class="d-none column-title-input column-title-edit" value="${data.list.title}" data-list-id="${data.list.id}" onblur="updateListTitle(this)" onkeydown="handleListTitleKeydown(event, this)">
                     ${isAdmin ? `
-                                            <div class="list-action-dropdown dropdown dropstart">
-                                              <button class="list-action-btn" type="button"
-                                                      id="listActionDropdownBtn-${data.list.id}"
-                                                      data-bs-toggle="dropdown" aria-expanded="false">
-                                                <i class="fas fa-ellipsis-h"></i>
-                                              </button>
-                                              <ul class="dropdown-menu"
-                                                  aria-labelledby="listActionDropdownBtn-${data.list.id}"
-                                                  data-bs-popper="static" data-bs-offset="0,10">
-                                                  <div class="dropdown-header text-center">
-                                                    <h5 class="dropdown-title fw-bold">
-                                                      List Actions
-                                                    </h5>
-                                                  </div>
-                                                @if ($isAdmin)
-                                                        <li class="mt-2">
-                                                            <a class="dropdown-item text-dark" href="#"
-                                                                onclick="archiveList({{ $list->id }})">
-                                                                <i class="fas fa-archive me-2"></i>Archive list
-                                                            </a>
-                                                        </li>
-                                                        <li class="mt-2">
-                                                            <a class="dropdown-item text-dark" href="#"
-                                                                onclick="">
-                                                                <i class="fas fa-arrows-alt me-2"></i>Move this list to
-                                                                another board
-                                                            </a>
-                                                        </li>
-                                                    @endif
-                                                    <li class="mt-2">
-                                                        <a class="dropdown-item text-dark" href="#"
-                                                            onclick="event.preventDefault(); event.stopPropagation(); openSortListModal({{ $list->id }})">
-                                                            <i class="fas fa-sort-amount-down me-2"></i></i>Sort list by..
-                                                        </a>
-                                                    </li>
-                                              </ul>
-                                            </div>
-                                          ` : `
-                                            <i class="fas fa-ellipsis-h"></i>
-                                          `}
+                                                        <div class="list-action-dropdown dropdown dropstart">
+                                                          <button class="list-action-btn" type="button"
+                                                                  id="listActionDropdownBtn-${data.list.id}"
+                                                                  data-bs-toggle="dropdown" aria-expanded="false">
+                                                            <i class="fas fa-ellipsis-h"></i>
+                                                          </button>
+                                                          <ul class="dropdown-menu"
+                                                              aria-labelledby="listActionDropdownBtn-${data.list.id}"
+                                                              data-bs-popper="static" data-bs-offset="0,10">
+                                                              <div class="dropdown-header text-center">
+                                                                <h5 class="dropdown-title fw-bold">
+                                                                  List Actions
+                                                                </h5>
+                                                              </div>
+                                                            @if ($isAdmin)
+                                                                    <li class="mt-2">
+                                                                        <a class="dropdown-item text-dark" href="#"
+                                                                            onclick="archiveList({{ $list->id }})">
+                                                                            <i class="fas fa-archive me-2"></i>Archive list
+                                                                        </a>
+                                                                    </li>
+                                                                    <li class="mt-2">
+                                                                        <a class="dropdown-item text-dark" href="#"
+                                                                            onclick="">
+                                                                            <i class="fas fa-arrows-alt me-2"></i>Move this list to
+                                                                            another board
+                                                                        </a>
+                                                                    </li>
+                                                                @endif
+                                                                <li class="mt-2">
+                                                                    <a class="dropdown-item text-dark" href="#"
+                                                                        onclick="event.preventDefault(); event.stopPropagation(); openSortListModal({{ $list->id }})">
+                                                                        <i class="fas fa-sort-amount-down me-2"></i></i>Sort list by..
+                                                                    </a>
+                                                                </li>
+                                                          </ul>
+                                                        </div>
+                                                      ` : `
+                                                        <i class="fas fa-ellipsis-h"></i>
+                                                      `}
                   </div>
                   <div id="list-${data.list.id}-cards" class="cards-container" data-list-id="${data.list.id}">
                     <div class="add-card" onclick="openCreateCardModal(${data.list.id})">
@@ -2534,20 +2652,20 @@
                 </button>
                 <ul class="dropdown-menu" style="width: 320px;">
                   ${isOwner ? `
-                                                      <li>
-                                                        <span class="dropdown-item px-3 py-2 text-muted">Owner</span>
-                                                      </li>
-                                                    ` : `
-                                                      <li>
-                                                        <a class="dropdown-item px-3 py-2 set-role-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Admin">Admin</a>
-                                                      </li>
-                                                      <li>
-                                                        <a class="dropdown-item px-3 py-2 set-role-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Member">Member</a>
-                                                      </li>
-                                                      <li>
-                                                        <a class="dropdown-item px-3 py-2 text-danger remove-board-member-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}">Remove from this board</a>
-                                                      </li>
-                                                    `}
+                                                                  <li>
+                                                                    <span class="dropdown-item px-3 py-2 text-muted">Owner</span>
+                                                                  </li>
+                                                                ` : `
+                                                                  <li>
+                                                                    <a class="dropdown-item px-3 py-2 set-role-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Admin">Admin</a>
+                                                                  </li>
+                                                                  <li>
+                                                                    <a class="dropdown-item px-3 py-2 set-role-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Member">Member</a>
+                                                                  </li>
+                                                                  <li>
+                                                                    <a class="dropdown-item px-3 py-2 text-danger remove-board-member-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}">Remove from this board</a>
+                                                                  </li>
+                                                                `}
                 </ul>
               </div>
             </div>
