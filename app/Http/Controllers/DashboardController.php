@@ -57,13 +57,17 @@ class DashboardController extends Controller
             ->count();
     }
     
-    // Count cards from accessible boards
+    // Count cards from accessible boards (only from active lists)
     if ($hasUserBoardAccess) {
         $data['total_cards'] = Card::whereHas('board', function($query) use ($currentUsername) {
                 $query->where('boards.isactive', '1')
                       ->whereHas('users', function ($q) use ($currentUsername) {
                           $q->where('users.id', $currentUsername)->where('board_user.isactive', '1');
                       });
+            })
+            ->whereHas('list', function($query) {
+                // Only count cards from active lists
+                $query->where('lists.isactive', '1');
             })
             ->where('cards.isactive', '1')
             ->count();
@@ -72,17 +76,25 @@ class DashboardController extends Controller
                 $query->where('boards.isactive', '1')
                       ->where('boards.user_create', $currentUsername); // Only boards created by user
             })
+            ->whereHas('list', function($query) {
+                // Only count cards from active lists
+                $query->where('lists.isactive', '1');
+            })
             ->where('cards.isactive', '1')
             ->count();
     }
     
-    // Get overdue cards
+    // Get overdue cards (only from active lists)
     if ($hasUserBoardAccess) {
         $data['overdue_cards'] = Card::whereHas('board', function($query) use ($currentUsername) {
                 $query->where('boards.isactive', '1')
                       ->whereHas('users', function ($q) use ($currentUsername) {
                           $q->where('users.id', $currentUsername)->where('board_user.isactive', '1');
                       });
+            })
+            ->whereHas('list', function($query) {
+                // Only count cards from active lists
+                $query->where('lists.isactive', '1');
             })
             ->where('cards.isactive', '1')
             ->whereNotNull('due_date')
@@ -97,6 +109,10 @@ class DashboardController extends Controller
                           $q->where('users.id', $currentUsername)->where('board_user.isactive', '1');
                       });
             })
+            ->whereHas('list', function($query) {
+                // Only count cards from active lists
+                $query->where('lists.isactive', '1');
+            })
             ->where('cards.isactive', '1')
             ->whereNotNull('due_date')
             ->where('due_date', '<', now()->format('Y-m-d'))
@@ -107,6 +123,10 @@ class DashboardController extends Controller
                 $query->where('boards.isactive', '1')
                       ->where('boards.user_create', $currentUsername); // Only boards created by user
             })
+            ->whereHas('list', function($query) {
+                // Only count cards from active lists
+                $query->where('lists.isactive', '1');
+            })
             ->where('cards.isactive', '1')
             ->whereNotNull('due_date')
             ->where('due_date', '<', now()->format('Y-m-d'))
@@ -116,6 +136,10 @@ class DashboardController extends Controller
             ->whereHas('board', function($query) use ($currentUsername) {
                 $query->where('boards.isactive', '1')
                       ->where('boards.user_create', $currentUsername); // Only boards created by user
+            })
+            ->whereHas('list', function($query) {
+                // Only count cards from active lists
+                $query->where('lists.isactive', '1');
             })
             ->where('cards.isactive', '1')
             ->whereNotNull('due_date')
@@ -149,7 +173,7 @@ class DashboardController extends Controller
             ->get();
     }
 
-    // Get user's cards
+    // Get user's cards (only from active lists)
     if ($hasUserBoardAccess) {
         $data['user_cards'] = Card::with(['board', 'list', 'activeUsers'])
             ->whereHas('board', function($query) use ($currentUsername) {
@@ -157,6 +181,10 @@ class DashboardController extends Controller
                       ->whereHas('users', function ($q) use ($currentUsername) {
                           $q->where('users.id', $currentUsername)->where('board_user.isactive', '1');
                       });
+            })
+            ->whereHas('list', function($query) {
+                // Only get cards from active lists
+                $query->where('lists.isactive', '1');
             })
             ->where('cards.isactive', '1')
             ->orderBy('created_at', 'desc')
@@ -167,6 +195,10 @@ class DashboardController extends Controller
             ->whereHas('board', function($query) use ($currentUsername) {
                 $query->where('boards.isactive', '1')
                       ->where('boards.user_create', $currentUsername); // Only boards created by user
+            })
+            ->whereHas('list', function($query) {
+                // Only get cards from active lists
+                $query->where('lists.isactive', '1');
             })
             ->where('cards.isactive', '1')
             ->orderBy('created_at', 'desc')
@@ -180,7 +212,11 @@ class DashboardController extends Controller
             ->whereHas('users', function ($q) use ($currentUsername) {
                 $q->where('users.id', $currentUsername)->where('board_user.isactive', '1');
             })
-            ->with(['lists.cards' => function($query) {
+            ->with(['lists' => function($query) {
+                // Only get active lists (not archived)
+                $query->where('lists.isactive', '1')->orderBy('position');
+            }, 'lists.cards' => function($query) {
+                // Only get active cards (not archived)
                 $query->where('cards.isactive', '1');
             }])
             ->get();
@@ -194,7 +230,11 @@ class DashboardController extends Controller
     } else {
         $boards = Board::where('boards.isactive', '1')
             ->where('boards.user_create', $currentUsername) // Only boards created by user
-            ->with(['lists.cards' => function($query) {
+            ->with(['lists' => function($query) {
+                // Only get active lists (not archived)
+                $query->where('lists.isactive', '1')->orderBy('position');
+            }, 'lists.cards' => function($query) {
+                // Only get active cards (not archived)
                 $query->where('cards.isactive', '1');
             }])
             ->get();
@@ -205,12 +245,15 @@ class DashboardController extends Controller
             ->get();
     }
 
-    // Generate chart data
+    // Generate chart data (only include active lists and active cards)
     $data['chart_data'] = [];
     foreach ($boards as $board) {
         $listData = [];
         foreach ($board->lists as $list) {
-            $listData[$list->title] = $list->cards->count();
+            // Only count if list is active
+            if ($list->isactive == '1') {
+                $listData[$list->title] = $list->cards->count();
+            }
         }
         $data['chart_data'][$board->id] = [
             'title' => $board->title,

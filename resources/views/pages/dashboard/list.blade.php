@@ -79,16 +79,18 @@
               <div class="dropdown">
                 <button class="btn btn-sm btn-outline-primary dropdown-toggle mb-0" type="button" id="chartFilterDropdown" data-bs-toggle="dropdown" aria-expanded="false">
                   <i class="fas fa-filter me-1"></i>
-                  @if(isset($all_boards) && $all_boards->count() > 0)
-                    {{ $all_boards->first()->title }}
-                  @else
-                    All Boards
-                  @endif
+                  <span id="current-board-title">
+                    @if(isset($all_boards) && $all_boards->count() > 0)
+                      {{ $all_boards->first()->title }}
+                    @else
+                      All Boards
+                    @endif
+                  </span>
                 </button>
                 <ul class="dropdown-menu" aria-labelledby="chartFilterDropdown">
                   @if(isset($all_boards))
                     @foreach($all_boards as $board)
-                      <li><a class="dropdown-item" href="javascript:void(0)" onclick="filterChart('{{ $board->id }}')">
+                      <li><a class="dropdown-item" href="javascript:void(0)" onclick="filterChart('{{ $board->id }}', '{{ $board->title }}')">
                         <i class="fas fa-columns me-2"></i>{{ $board->title }}
                       </a></li>
                     @endforeach
@@ -611,7 +613,7 @@
               tooltipContent += '<div style="color: #999; font-style: italic; text-align: center; padding: 10px 0;">No cards in this list</div>';
             }
             
-            tooltipContent += '<div style="margin-top: 10px; padding-top: 8px; border-top: 1px solid #e9ecef; color: #999; font-size: 11px; text-align: center;">� Click chart to view board</div>';
+            tooltipContent += '<div style="margin-top: 10px; padding-top: 8px; border-top: 1px solid #e9ecef; color: #999; font-size: 11px; text-align: center;">👆 Double-click chart to open board</div>';
             tooltipContent += '</div>';
             
             return tooltipContent;
@@ -807,12 +809,12 @@
         return;
       }
 
-      // Handle click event to navigate to board
-      myChart.on('click', function(params) {
+      // Handle double-click event to navigate to board
+      myChart.on('dblclick', function(params) {
         if (params.componentType === 'series') {
           const boardId = getCurrentBoardId();
           if (boardId) {
-            console.log('Navigating to board:', boardId);
+            console.log('Double-click detected - Navigating to board:', boardId);
             window.location.href = `{{ url('boards/show') }}/${boardId}`;
           }
         }
@@ -934,13 +936,18 @@
     }
 
     // Filter chart function
-    function filterChart(boardId) {
-      const board = allBoards.find(b => b.id == boardId);
-      const boardTitle = board ? board.title : 'Unknown Board';
+    function filterChart(boardId, boardTitle) {
+      // If boardTitle not provided, find it from allBoards
+      if (!boardTitle) {
+        const board = allBoards.find(b => b.id == boardId);
+        boardTitle = board ? board.title : 'Unknown Board';
+      }
 
       // Update dropdown text with icon
-      const dropdownBtn = document.getElementById('chartFilterDropdown');
-      dropdownBtn.innerHTML = '<i class="fas fa-filter me-1"></i>' + boardTitle;
+      const currentBoardTitle = document.getElementById('current-board-title');
+      if (currentBoardTitle) {
+        currentBoardTitle.textContent = boardTitle;
+      }
       
       // Add loading animation
       const chartDom = document.getElementById('chart-bars');
