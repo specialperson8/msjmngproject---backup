@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Activity;
 use App\Models\User;
+use App\Models\Card;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -624,8 +625,8 @@ class NotificationsController extends Controller
                 return $notifiedUsers;
             }
 
-            $card = \App\Models\Card::with(['users', 'user'])->find($cardId);
-            $author = \App\Models\User::find($authorId);
+            $card = Card::with(['users', 'user'])->find($cardId);
+            $author = User::find($authorId);
             
             if (!$card || !$author) {
                 return $notifiedUsers;
@@ -640,7 +641,7 @@ class NotificationsController extends Controller
                 
                 if ($user && $user->id !== $authorId) {
                     // Check if user has access to the board
-                    $hasAccess = \App\Models\User::whereHas('boards', function ($query) use ($boardId) {
+                    $hasAccess = User::whereHas('boards', function ($query) use ($boardId) {
                         $query->where('board_id', $boardId)
                               ->where('board_user.isactive', '1');
                     })->where('id', $user->id)->exists();
@@ -725,16 +726,16 @@ class NotificationsController extends Controller
     private static function findUserByMention($mention)
     {
         // Try to find by username first
-        $user = \App\Models\User::where('username', $mention)->first();
+        $user = User::where('username', $mention)->first();
         
         if (!$user) {
             // Try to find by email prefix (before @)
-            $user = \App\Models\User::where('email', 'like', $mention . '@%')->first();
+            $user = User::where('email', 'like', $mention . '@%')->first();
         }
         
         if (!$user) {
             // Try to find by first name or last name
-            $user = \App\Models\User::where(function($query) use ($mention) {
+            $user = User::where(function($query) use ($mention) {
                 $query->where('firstname', 'like', '%' . $mention . '%')
                       ->orWhere('lastname', 'like', '%' . $mention . '%');
             })->first();
