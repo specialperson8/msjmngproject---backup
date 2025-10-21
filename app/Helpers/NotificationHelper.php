@@ -196,4 +196,30 @@ class NotificationHelper
 
         return $formatted;
     }
+
+    /**
+     * Format notification description with HTML formatting but keep the actor name
+     * 
+     * @param string $description The raw description from database (already includes actor name)
+     * @return string Formatted HTML description
+     */
+    public static function formatDescriptionWithoutRemovingActor($description)
+    {
+        if (!$description) {
+            return $description;
+        }
+
+        // Pattern 1: Bold quoted text and remove the quotes
+        // Example: John Doe updated card title "Old Title" to "New Title"
+        // Result: John Doe updated card title <strong>Old Title</strong> to <strong>New Title</strong>
+        $formatted = preg_replace('/"([^"]+)"/', '<strong>$1</strong>', $description);
+
+        // Pattern 2: Bold dates
+        // Example: set due date for card Title to Oct 21, 2025
+        // Result: set due date for card Title to <strong>Oct 21, 2025</strong>
+        $formatted = preg_replace('/\b([A-Z][a-z]{2} \d{1,2}, \d{4})\b/', '<strong>$1</strong>', $formatted);
+
+        return $formatted;
+    }
 }
+

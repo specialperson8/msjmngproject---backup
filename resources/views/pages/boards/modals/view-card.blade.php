@@ -3417,6 +3417,8 @@
           .then(data => {
             if (data.success) {
               console.log('Custom field updated successfully');
+              // Reload activities to show the new activity
+              reloadCardActivities(currentCardId);
             } else {
               showAlert('danger', 'Failed to update custom field: ' + (data.message ||
                 'Unknown error'));
@@ -4307,9 +4309,10 @@
   function formatActivityDescription(activity) {
     // Use the description from the database if available (already formatted by NotificationHelper)
     if (activity.description) {
+      // Get the username to prepend
       const username = activity.user ? activity.user.name : activity.user_create;
-      // The description has been formatted (quotes to bold) and actor name removed
-      // We need to prepend the username back
+      // The description doesn't include username anymore (for consistency)
+      // Prepend it here
       return `${username} ${activity.description}`;
     }
 

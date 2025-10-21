@@ -554,31 +554,41 @@ class BoardsController extends Controller
           })->values(),
         'activities' => $card->activities
           ->where('isactive', '1')
-          ->map(function ($activity) {
+          ->groupBy(function ($activity) {
+            // Group by action + description + created_at + user_create to eliminate duplicate notifications
+            // This ensures we only show one activity per unique action, not one per recipient
+            return $activity->action . '|' . $activity->description . '|' . $activity->created_at->timestamp . '|' . $activity->user_create;
+          })
+          ->map(function ($group) {
+            // Take the first activity from each group (they're all the same action, just different recipients)
+            $activity = $group->first();
+            
             // Parse data if it's a JSON string
             $data = $activity->data ?? '{}';
             if (is_string($data)) {
               $data = json_decode($data, true) ?? [];
             }
 
-            // Get actor for formatting
-            $actor = $activity->user ?? null;
+            // Format the description (convert quotes to bold)
+            // Description no longer contains username, so no need to remove it
+            $formattedDescription = \App\Helpers\NotificationHelper::formatDescriptionWithoutRemovingActor($activity->description);
 
             return [
               'id' => $activity->id,
               'action' => $activity->action,
-              'description' => \App\Helpers\NotificationHelper::formatDescription($activity->description, $actor),
+              'description' => $formattedDescription,
               'data' => $data,
               'created_at' => $activity->created_at,
               'user_create' => $activity->user_create,
-              'user' => $actor ? [
-                'id' => $actor->id,
-                'name' => trim($actor->firstname . ' ' . $actor->lastname),
-                'email' => $actor->email,
-                'image' => $actor->image ? asset('storage/' . $actor->image) : asset('assets/img/team-2.jpg')
+              'user' => $activity->actor ? [
+                'id' => $activity->actor->id,
+                'name' => trim($activity->actor->firstname . ' ' . $activity->actor->lastname),
+                'email' => $activity->actor->email,
+                'image' => $activity->actor->image ? asset('storage/' . $activity->actor->image) : asset('assets/img/team-2.jpg')
               ] : null
             ];
-          }),
+          })
+          ->values(), // Reset array keys after groupBy
         'members' => $card->users->map(function ($user) {
           return [
             'id' => $user->id,
@@ -1493,28 +1503,28 @@ class BoardsController extends Controller
         $description = '';
         switch ($field) {
           case 'title':
-            $description = $user->firstname . ' ' . $user->lastname . ' updated card title "' . $oldValue . '" to "' . $value . '"';
+            $description = 'updated card title "' . $oldValue . '" to "' . $value . '"';
             break;
           case 'description':
-            $description = $user->firstname . ' ' . $user->lastname . ' updated card "' . $card->title . '" description';
+            $description = 'updated card "' . $card->title . '" description';
             break;
           case 'due_date':
             if ($value) {
-              $description = $user->firstname . ' ' . $user->lastname . ' set due date for card "' . $card->title . '" to ' . date('M d, Y', strtotime($value));
+              $description = 'set due date for card "' . $card->title . '" to ' . date('M d, Y', strtotime($value));
             } else {
-              $description = $user->firstname . ' ' . $user->lastname . ' removed due date from card "' . $card->title . '"';
+              $description = 'removed due date from card "' . $card->title . '"';
             }
             break;
           case 'custom_fields':
-            $description = $user->firstname . ' ' . $user->lastname . ' updated custom fields on card "' . $card->title . '"';
+            $description = 'updated custom fields on card "' . $card->title . '"';
             break;
           case 'attachments':
             // Note: attachments are handled separately in the uploadAttachment method
             // This case shouldn't normally be reached, but keeping it for completeness
-            $description = $user->firstname . ' ' . $user->lastname . ' updated attachments on card "' . $card->title . '"';
+            $description = 'updated attachments on card "' . $card->title . '"';
             break;
           default:
-            $description = $user->firstname . ' ' . $user->lastname . ' updated card "' . $card->title . '" (' . $field . ')';
+            $description = 'updated card "' . $card->title . '" (' . $field . ')';
             break;
         }
 
@@ -1613,7 +1623,7 @@ class BoardsController extends Controller
           NotificationsController::createNotification(
             $memberId,
             'card_updated',
-            $user->firstname . ' ' . $user->lastname . ' added custom field "' . $validated['name'] . '" to card "' . $card->title . '"',
+            'added custom field "' . $validated['name'] . '" to card "' . $card->title . '"',
             $boardId,
             $card->id,
             [
@@ -1714,7 +1724,7 @@ class BoardsController extends Controller
         NotificationsController::createNotification(
           $memberId,
           'card_updated',
-          $user->firstname . ' ' . $user->lastname . ' updated custom field "' . $oldFieldName . '" on card "' . $card->title . '"',
+          'updated custom field "' . $oldFieldName . '" on card "' . $card->title . '"',
           $boardId,
           $card->id,
           [
@@ -1796,7 +1806,7 @@ class BoardsController extends Controller
         NotificationsController::createNotification(
           $memberId,
           'card_updated',
-          $user->firstname . ' ' . $user->lastname . ' removed custom field "' . $fieldName . '" from card "' . $card->title . '"',
+          'removed custom field "' . $fieldName . '" from card "' . $card->title . '"',
           $boardId,
           $card->id,
           [
@@ -2474,7 +2484,7 @@ class BoardsController extends Controller
           NotificationsController::createNotification(
             $memberId,
             'comment_added',
-            $user->firstname . ' ' . $user->lastname . ' commented on card "' . $card->title . '"',
+            'commented on card "' . $card->title . '"',
             $boardId,
             $card->id
           );
