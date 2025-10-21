@@ -256,14 +256,22 @@ class BoardsController extends Controller
       ->first();
     $data['current_user_role'] = $currentUserBoardPivot ? strtolower($currentUserBoardPivot->role_in_board) : null;
 
-    // Filter archived cards to only show cards the user is a member of
-    $data['archived_cards'] = $board->cards()
-      ->where('cards.isactive', '0')
-      ->whereHas('users', function ($query) use ($userId) {
-        $query->where('user_id', $userId)
-          ->where('card_user.isactive', '1');
-      })
-      ->get();
+
+
+    // Archived cards: admin melihat semua, non-admin hanya kartu yang dia jadi member
+    if ($isAdmin) {
+      $data['archived_cards'] = $board->cards()
+        ->where('cards.isactive', '0')
+        ->get();
+    } else {
+      $data['archived_cards'] = $board->cards()
+        ->where('cards.isactive', '0')
+        ->whereHas('users', function ($query) use ($userId) {
+          $query->where('user_id', $userId)
+            ->where('card_user.isactive', '1');
+        })
+        ->get();
+    }
 
     $data['archived_lists'] = $board->lists()->where('lists.isactive', '0')->get();
 
