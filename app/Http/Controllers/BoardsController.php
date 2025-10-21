@@ -1038,11 +1038,29 @@ class BoardsController extends Controller
       ], 403);
     }
 
+    // Store old title for notification
+    $oldTitle = $board->title;
+
     // Update the board title
     $board->update([
       'title' => $newTitle,
       'user_update' => $currentUsername,
     ]);
+
+    // Notify all board members (excluding the person who updated it)
+    $boardMembers = User::whereHas('boards', function ($query) use ($boardId) {
+      $query->where('board_id', $boardId)
+        ->where('board_user.isactive', '1');
+    })->where('id', '!=', $userId)->get();
+
+    foreach ($boardMembers as $member) {
+      NotificationsController::createNotification(
+        $member->id,
+        'board_updated',
+        "updated board title from \"{$oldTitle}\" to \"{$newTitle}\"",
+        $boardId
+      );
+    }
 
     return response()->json([
       'success' => true,
@@ -1093,11 +1111,29 @@ class BoardsController extends Controller
       ], 403);
     }
 
+    // Store old title for notification
+    $oldTitle = $list->title;
+
     // Update the list title
     $list->update([
       'title' => $newTitle,
       'user_update' => $currentUsername,
     ]);
+
+    // Notify all board members (excluding the person who updated it)
+    $boardMembers = User::whereHas('boards', function ($query) use ($list) {
+      $query->where('board_id', $list->board_id)
+        ->where('board_user.isactive', '1');
+    })->where('id', '!=', $userId)->get();
+
+    foreach ($boardMembers as $member) {
+      NotificationsController::createNotification(
+        $member->id,
+        'list_updated',
+        "updated list title from \"{$oldTitle}\" to \"{$newTitle}\"",
+        $list->board_id
+      );
+    }
 
     return response()->json([
       'success' => true,
@@ -2036,8 +2072,8 @@ class BoardsController extends Controller
       'position' => 'required|integer|min:0',
     ]);
 
-    // Find the list and ensure user has access
-    $list = BoardList::whereHas('board.users', function ($query) use ($userId) {
+    // Find the list and ensure user has access (load with board relationship)
+    $list = BoardList::with('board')->whereHas('board.users', function ($query) use ($userId) {
       $query->where('user_id', $userId)
         ->where('board_user.isactive', '1');
     })->findOrFail($listId);
@@ -2048,7 +2084,14 @@ class BoardsController extends Controller
         ->where('board_user.isactive', '1');
     })->findOrFail($newBoardId);
 
-    // Check if user is admin of this board
+    // Store old board info BEFORE any changes
+    $oldBoardId = (int)$list->board_id;
+    $oldBoardTitle = $list->board->title;
+    
+    // Cast new board ID to int for proper comparison
+    $newBoardId = (int)$newBoardId;
+
+    // Check if user is admin of the target board
     $userRole = DB::table('board_user')
       ->where('board_id', $newBoardId)
       ->where('user_id', $userId)
@@ -2063,10 +2106,7 @@ class BoardsController extends Controller
       ], 403);
     }
 
-    $oldBoardId = $list->board_id;
-    $oldBoard = $list->board;
-
-    // Remove the list from its old board (if moving between boards)
+    // Update the list's board (if moving between boards)
     $list->board_id = $newBoardId;
     $list->user_update = $currentUsername;
     $list->position = -1;
@@ -2087,34 +2127,77 @@ class BoardsController extends Controller
       $l->update(['position' => $index + 1]);
     }
 
-    // Create notification for list move - notify other board members (excluding the person who moved it)
+    // Create notification for list move - notify board admins (excluding the person who moved it)
     if ($oldBoardId !== $newBoardId) {
-      // Moving between different boards - notify target board members
-      $targetBoardMembers = User::whereHas('boards', function ($query) use ($newBoardId) {
-        $query->where('board_id', $newBoardId)
-          ->where('board_user.isactive', '1');
-      })->where('id', '!=', $userId)->get();
-
-      foreach ($targetBoardMembers as $member) {
+      // Moving between different boards
+      
+      // Get source board admins (where list moved FROM)
+      $sourceBoardAdminIds = DB::table('board_user')
+        ->where('board_id', $oldBoardId)
+        ->where('role_in_board', 'admin')
+        ->where('isactive', '1')
+        ->where('user_id', '!=', $userId)
+        ->pluck('user_id');
+      
+      // Get destination board admins (where list moved TO)
+      $targetBoardAdminIds = DB::table('board_user')
+        ->where('board_id', $newBoardId)
+        ->where('role_in_board', 'admin')
+        ->where('isactive', '1')
+        ->where('user_id', '!=', $userId)
+        ->pluck('user_id');
+      
+      // Find admins who belong to BOTH boards
+      $bothBoardAdmins = $sourceBoardAdminIds->intersect($targetBoardAdminIds);
+      
+      // Find admins only in source board
+      $onlySourceAdmins = $sourceBoardAdminIds->diff($targetBoardAdminIds);
+      
+      // Find admins only in destination board
+      $onlyTargetAdmins = $targetBoardAdminIds->diff($sourceBoardAdminIds);
+      
+      // Notify admins who are in BOTH boards (send single notification to new board)
+      foreach ($bothBoardAdmins as $adminId) {
         NotificationsController::createNotification(
-          $member->id,
+          $adminId,
           'list_moved',
-          $user->firstname . ' ' . $user->lastname . ' moved list "' . $list->title . '" from board "' . $oldBoard->title . '" to this board',
+          "moved list \"{$list->title}\" from \"{$oldBoardTitle}\" to \"{$targetBoard->title}\"",
+          $newBoardId
+        );
+      }
+      
+      // Notify admins ONLY in source board
+      foreach ($onlySourceAdmins as $adminId) {
+        NotificationsController::createNotification(
+          $adminId,
+          'list_moved',
+          "moved list \"{$list->title}\" from \"{$oldBoardTitle}\" to \"{$targetBoard->title}\"",
+          $oldBoardId
+        );
+      }
+      
+      // Notify admins ONLY in destination board
+      foreach ($onlyTargetAdmins as $adminId) {
+        NotificationsController::createNotification(
+          $adminId,
+          'list_moved',
+          "moved list \"{$list->title}\" from \"{$oldBoardTitle}\" to \"{$targetBoard->title}\"",
           $newBoardId
         );
       }
     } else {
-      // Moving within the same board (position change) - notify board members
-      $boardMembers = User::whereHas('boards', function ($query) use ($newBoardId) {
+      // Moving within the same board (position change) - notify board admins
+      $boardAdmins = User::whereHas('boards', function ($query) use ($newBoardId) {
         $query->where('board_id', $newBoardId)
+          ->where('board_user.role_in_board', 'admin')
           ->where('board_user.isactive', '1');
       })->where('id', '!=', $userId)->get();
 
-      foreach ($boardMembers as $member) {
+      foreach ($boardAdmins as $admin) {
         NotificationsController::createNotification(
-          $member->id,
+          $admin->id,
           'list_reordered',
-          $user->firstname . ' ' . $user->lastname . ' reordered list "' . $list->title . '" in board "' . $targetBoard->title . '"',
+          "reordered list \"{$list->title}\"",
           $newBoardId
         );
       }

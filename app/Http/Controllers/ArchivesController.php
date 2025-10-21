@@ -383,13 +383,16 @@ class ArchivesController extends Controller
     // Archive Card
     public function archiveCard(Request $request)
     {
-        $card = \App\Models\Card::findOrFail($request->get('card_id'));
+        $card = \App\Models\Card::with('list')->findOrFail($request->get('card_id'));
         $card->isactive = '0';
         $card->save();
 
         // Get current user
         $currentUsername = session('username');
         $currentUser = User::where('username', $currentUsername)->first();
+        
+        // Get board_id from the card's list
+        $boardId = $card->list->board_id;
         
         // Create notification for card members and board admins (excluding current user)
         $description = "archived card \"{$card->title}\"";
@@ -398,8 +401,8 @@ class ArchivesController extends Controller
         $cardMembers = $card->users()->wherePivot('isactive', '1')->get();
         
         // Get board admins
-        $boardAdmins = User::whereHas('boards', function ($query) use ($card) {
-            $query->where('board_id', $card->board_id)
+        $boardAdmins = User::whereHas('boards', function ($query) use ($boardId) {
+            $query->where('board_id', $boardId)
                 ->where('board_user.role_in_board', 'admin')
                 ->where('board_user.isactive', '1');
         })->get();
@@ -414,7 +417,7 @@ class ArchivesController extends Controller
                     $recipient->id,
                     'archive_card',
                     $description,
-                    $card->board_id,
+                    $boardId,
                     $card->id
                 );
             }
@@ -426,13 +429,16 @@ class ArchivesController extends Controller
     // Restore Card
     public function restoreCard(Request $request)
     {
-        $card = \App\Models\Card::findOrFail($request->get('card_id'));
+        $card = \App\Models\Card::with('list')->findOrFail($request->get('card_id'));
         $card->isactive = '1';
         $card->save();
 
         // Get current user
         $currentUsername = session('username');
         $currentUser = User::where('username', $currentUsername)->first();
+        
+        // Get board_id from the card's list
+        $boardId = $card->list->board_id;
         
         // Create notification for card members and board admins (excluding current user)
         $description = "restored card \"{$card->title}\"";
@@ -441,8 +447,8 @@ class ArchivesController extends Controller
         $cardMembers = $card->users()->wherePivot('isactive', '1')->get();
         
         // Get board admins
-        $boardAdmins = User::whereHas('boards', function ($query) use ($card) {
-            $query->where('board_id', $card->board_id)
+        $boardAdmins = User::whereHas('boards', function ($query) use ($boardId) {
+            $query->where('board_id', $boardId)
                 ->where('board_user.role_in_board', 'admin')
                 ->where('board_user.isactive', '1');
         })->get();
@@ -457,7 +463,7 @@ class ArchivesController extends Controller
                     $recipient->id,
                     'restore_card',
                     $description,
-                    $card->board_id,
+                    $boardId,
                     $card->id
                 );
             }
@@ -469,11 +475,11 @@ class ArchivesController extends Controller
     // Delete Card Permanently
     public function deleteCard(Request $request)
     {
-        $card = \App\Models\Card::findOrFail($request->get('card_id'));
+        $card = \App\Models\Card::with('list')->findOrFail($request->get('card_id'));
         
         // Store card details before deletion
         $cardTitle = $card->title;
-        $cardBoardId = $card->board_id;
+        $cardBoardId = $card->list->board_id;
         $cardId = $card->id;
         
         // Get current user
