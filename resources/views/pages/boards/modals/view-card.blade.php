@@ -4081,181 +4081,6 @@
     });
   }
 
-  // NotificationManager class for handling notifications
-  class NotificationManager {
-    constructor() {
-      this.notifications = [];
-      this.container = null;
-      this.init();
-    }
-
-    init() {
-      this.createContainer();
-      this.bindEvents();
-    }
-
-    createContainer() {
-      if (this.container) return;
-
-      this.container = document.createElement('div');
-      this.container.id = 'notification-container';
-      this.container.style.cssText = `
-        position: fixed;
-        top: 20px;
-        right: 20px;
-        z-index: 9999;
-        max-width: 400px;
-        pointer-events: none;
-      `;
-      document.body.appendChild(this.container);
-    }
-
-    show(message, type = 'info', duration = 4000) {
-      const notification = this.createNotification(message, type);
-      this.container.appendChild(notification);
-      this.notifications.push(notification);
-
-      // Animate in
-      setTimeout(() => {
-        notification.style.transform = 'translateX(0)';
-        notification.style.opacity = '1';
-      }, 10);
-
-      // Auto remove
-      if (duration > 0) {
-        setTimeout(() => {
-          this.remove(notification);
-        }, duration);
-      }
-
-      return notification;
-    }
-
-    createNotification(message, type) {
-      const notification = document.createElement('div');
-      notification.className = `notification notification-${type}`;
-
-      const colors = {
-        success: '#d4edda',
-        error: '#f8d7da',
-        warning: '#fff3cd',
-        info: '#d1ecf1'
-      };
-
-      const borderColors = {
-        success: '#c3e6cb',
-        error: '#f5c6cb',
-        warning: '#ffeaa7',
-        info: '#bee5eb'
-      };
-
-      const textColors = {
-        success: '#155724',
-        error: '#721c24',
-        warning: '#856404',
-        info: '#0c5460'
-      };
-
-      notification.style.cssText = `
-        background-color: ${colors[type] || colors.info};
-        border: 1px solid ${borderColors[type] || borderColors.info};
-        color: ${textColors[type] || textColors.info};
-        padding: 12px 16px;
-        margin-bottom: 10px;
-        border-radius: 4px;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-        transform: translateX(100%);
-        opacity: 0;
-        transition: all 0.3s ease;
-        pointer-events: auto;
-        font-size: 14px;
-        line-height: 1.4;
-        position: relative;
-      `;
-
-      const content = document.createElement('div');
-      content.textContent = message;
-      notification.appendChild(content);
-
-      const closeBtn = document.createElement('button');
-      closeBtn.innerHTML = '&times;';
-      closeBtn.style.cssText = `
-        position: absolute;
-        top: 5px;
-        right: 10px;
-        background: none;
-        border: none;
-        font-size: 18px;
-        color: inherit;
-        cursor: pointer;
-        padding: 0;
-        width: 20px;
-        height: 20px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-      `;
-
-      closeBtn.onclick = () => this.remove(notification);
-      notification.appendChild(closeBtn);
-
-      return notification;
-    }
-
-    remove(notification) {
-      if (!notification || !notification.parentNode) return;
-
-      notification.style.transform = 'translateX(100%)';
-      notification.style.opacity = '0';
-
-      setTimeout(() => {
-        if (notification.parentNode) {
-          notification.parentNode.removeChild(notification);
-        }
-        const index = this.notifications.indexOf(notification);
-        if (index > -1) {
-          this.notifications.splice(index, 1);
-        }
-      }, 300);
-    }
-
-    success(message, duration = 4000) {
-      return this.show(message, 'success', duration);
-    }
-
-    error(message, duration = 6000) {
-      return this.show(message, 'error', duration);
-    }
-
-    warning(message, duration = 5000) {
-      return this.show(message, 'warning', duration);
-    }
-
-    info(message, duration = 4000) {
-      return this.show(message, 'info', duration);
-    }
-
-    bindEvents() {
-      // Close notifications on Escape key
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-          this.notifications.forEach(notification => {
-            this.remove(notification);
-          });
-        }
-      });
-    }
-
-    clear() {
-      this.notifications.forEach(notification => {
-        this.remove(notification);
-      });
-    }
-  }
-
-  // Initialize notification manager
-  const notificationManager = new NotificationManager();
-
   // Function to load existing comments and activities for a card
   function loadCardCommentsAndActivities(cardId) {
     const commentsFeed = document.querySelector('.comments-feed');
@@ -4626,7 +4451,7 @@
     });
   }
 
-  // Function to add comment with NotificationManager integration
+  // Function to add comment
   function initializeCommentSystem() {
     const commentInput = document.getElementById('comment-input');
     const commentsFeed = document.querySelector('.comments-feed');
@@ -4669,7 +4494,7 @@
     function addComment() {
       const content = commentInput.value.trim();
       if (!content) {
-        notificationManager.warning('Please enter a comment');
+        showAlert('danger', `Please enter a comment`);
         return;
       }
 
@@ -4682,7 +4507,7 @@
       const currentCardId = window.currentCardId || document.getElementById('cardTitle')?.getAttribute(
         'data-card-id');
       if (!currentCardId) {
-        notificationManager.error('Card ID not found');
+        showAlert('danger', 'Card ID not found');
         return;
       }
 
@@ -4726,7 +4551,7 @@
         .then(response => response.json())
         .then(data => {
           if (data.success) {
-            notificationManager.success('Comment added successfully');
+            showAlert('success', 'Comment added successfully');
 
             // Add comment to UI (now with original message preview if it's a reply)
             addCommentToTop(data.comment);
@@ -4745,12 +4570,12 @@
               hideGlobalReplyPreview();
             }
           } else {
-            notificationManager.error('Error adding comment: ' + (data.message || 'Unknown error'));
+            showAlert('danger', 'Error adding comment: ' + (data.message || 'Unknown error'));
           }
         })
         .catch(error => {
           console.error('Error adding comment:', error);
-          notificationManager.error('Failed to add comment. Please try again.');
+          
         })
         .finally(() => {
           // Reset input state
@@ -5076,9 +4901,7 @@
         hideReplyForm();
 
         // Show success message
-        if (window.notificationManager) {
-          notificationManager.success('Reply added successfully');
-        }
+        showAlert('success', 'Reply added successfully');
       })
       .catch(error => {
         console.error('Error submitting reply:', error);
@@ -5089,9 +4912,7 @@
         submitBtn.textContent = 'Reply';
 
         // Show error message
-        if (window.notificationManager) {
-          notificationManager.error('Failed to add reply');
-        }
+        showAlert('danger', 'Failed to add reply');
       });
   }
 
@@ -5114,9 +4935,7 @@
         currentCardId,
         commentId
       });
-      if (window.notificationManager) {
-        notificationManager.error('Missing card or comment information');
-      }
+      showAlert('danger', 'Missing card or comment information');
       return;
     }
 
@@ -5126,11 +4945,6 @@
     const csrfToken = document.querySelector('meta[name="csrf-token"]');
     console.log('CSRF token element:', csrfToken);
     console.log('CSRF token value:', csrfToken ? csrfToken.getAttribute('content') : 'NOT FOUND');
-
-    // Show loading indicator
-    if (window.notificationManager) {
-      notificationManager.info('Adding reaction...');
-    }
 
     const requestBody = {
       comment_id: commentId,
@@ -5174,14 +4988,10 @@
         console.log('Reaction response data:', data);
         if (data.success) {
           updateReactionUI(commentId, emoji, data.reaction_data);
-          if (window.notificationManager) {
-            notificationManager.success('Reaction added successfully');
-          }
+          showAlert('success', 'Reaction added successfully');
         } else {
           console.error('Error adding reaction:', data.message);
-          if (window.notificationManager) {
-            notificationManager.error(data.message || 'Failed to add reaction');
-          }
+          showAlert('danger', data.message || 'Failed to add reaction');
         }
       })
       .catch(error => {
@@ -5196,9 +5006,7 @@
         }
 
         // Show user-friendly error
-        if (window.notificationManager) {
-          notificationManager.error('Network error: Failed to add reaction - ' + error.message);
-        }
+        showAlert('danger', 'Network error: Failed to add reaction - ' + error.message);
       });
   }
 
