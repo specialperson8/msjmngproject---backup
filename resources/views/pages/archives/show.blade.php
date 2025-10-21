@@ -219,6 +219,10 @@
 
 @push('css')
     <style>
+        /* Modal Content Customizations */
+  .view-card-modal-content {
+    border: none;
+  }
         .kanban-columns {
             display: flex;
             gap: 16px;
@@ -434,6 +438,52 @@
             height: 100%;
         }
 
+        /* Avatar Styling - Consistent with Activities */
+  .view-card-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid #fff;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    flex-shrink: 0;
+  }
+
+  #viewCardMembersContainer {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .selected-member-item {
+    width: 32px;
+    height: 32px;
+  }
+  .selected-member-avatar {
+    width: 32px !important;
+    height: 32px !important;
+    object-fit: cover;
+    border-radius: 50% !important;
+    border: 2px solid #fff;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  }
+  #viewCardAvailableUsers .user-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  #viewCardAvailableUsers .user-item:hover {
+    background: #f8f9fa;
+  }
+  .user-avatar {
+    width: 32px !important;
+    height: 32px !important;
+    object-fit: cover;
+    border-radius: 50% !important;
+  }
+
         @media (max-width: 575px) {
             .header-action-btns {
                 flex-direction: column;
@@ -445,6 +495,8 @@
 
 @push('js')
     <script>
+        // Archived view flag
+        window.isArchiveView = true;
         let currentBoardId = {{ $board->id }};
 
         // View card function (read-only)
