@@ -561,18 +561,21 @@ class BoardsController extends Controller
               $data = json_decode($data, true) ?? [];
             }
 
+            // Get actor for formatting
+            $actor = $activity->user ?? null;
+
             return [
               'id' => $activity->id,
               'action' => $activity->action,
-              'description' => $activity->description,
+              'description' => \App\Helpers\NotificationHelper::formatDescription($activity->description, $actor),
               'data' => $data,
               'created_at' => $activity->created_at,
               'user_create' => $activity->user_create,
-              'user' => $activity->user ? [
-                'id' => $activity->user->id,
-                'name' => trim($activity->user->firstname . ' ' . $activity->user->lastname),
-                'email' => $activity->user->email,
-                'image' => $activity->user->image ? asset('storage/' . $activity->user->image) : asset('assets/img/team-2.jpg')
+              'user' => $actor ? [
+                'id' => $actor->id,
+                'name' => trim($actor->firstname . ' ' . $actor->lastname),
+                'email' => $actor->email,
+                'image' => $actor->image ? asset('storage/' . $actor->image) : asset('assets/img/team-2.jpg')
               ] : null
             ];
           }),

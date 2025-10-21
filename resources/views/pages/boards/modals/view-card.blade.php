@@ -3737,6 +3737,8 @@
       .then(data => {
         if (data.success) {
           console.log(`Card ${field} updated successfully`);
+          // Reload activities to show the new activity
+          reloadCardActivities(cardId);
           if (callback) callback(true);
         } else {
           console.error(`Failed to update card ${field}:`, data.message);
@@ -3746,6 +3748,38 @@
       .catch(error => {
         console.error(`Error updating card ${field}:`, error);
         if (callback) callback(false);
+      });
+  }
+
+  // Function to reload card activities without closing the modal
+  function reloadCardActivities(cardId) {
+    if (!cardId) return;
+
+    const url = new URL(window.location.href);
+    url.searchParams.set('card_id', cardId);
+
+    fetch(url.toString(), {
+        method: 'GET',
+        headers: {
+          'X-Requested-With': 'XMLHttpRequest',
+          'Content-Type': 'application/json',
+        }
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.success && data.card) {
+          // Update the activities in currentCardData
+          if (currentCardData) {
+            currentCardData.activities = data.card.activities;
+            currentCardData.comments = data.card.comments;
+            window.currentCardData = currentCardData;
+          }
+          // Reload the comments and activities display
+          loadCardCommentsAndActivities(cardId);
+        }
+      })
+      .catch(error => {
+        console.error('Error reloading activities:', error);
       });
   }
 
@@ -4271,6 +4305,15 @@
 
   // Function to format activity description
   function formatActivityDescription(activity) {
+    // Use the description from the database if available (already formatted by NotificationHelper)
+    if (activity.description) {
+      const username = activity.user ? activity.user.name : activity.user_create;
+      // The description has been formatted (quotes to bold) and actor name removed
+      // We need to prepend the username back
+      return `${username} ${activity.description}`;
+    }
+
+    // Fallback for activities without description (legacy support)
     const username = activity.user ? activity.user.name : activity.user_create;
     const action = activity.action;
     let details = {};
@@ -4420,7 +4463,7 @@
             ${activityIcon}
             <div class="flex-grow-1 ms-2">
               <div class="activity-description">
-                <strong>${item.content}</strong>
+                ${item.content}
                 <div class="activity-time mt-1">${timeStr}</div>
               </div>
             </div>
