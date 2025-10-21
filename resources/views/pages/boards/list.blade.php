@@ -244,7 +244,7 @@
           <p class="mb-3">Are you sure you want to archive <strong id="archiveBoardTitle">this board</strong>?</p>
           <div class="info-box d-flex align-items-start p-3 rounded" style="background-color: #e3f2fd; border-left: 4px solid #11cdef;">
             <i class="fas fa-info-circle me-2 mt-1 text-info"></i>
-            <small>Board ini akan dipindahkan ke Archive dan tidak akan lagi muncul di Board aktif Anda. Cek kembali apakah ada kartu yang masih Aktif. </small>
+            <small>Board ini akan dipindahkan ke Menu Archive dan tidak lagi muncul di Board aktif Anda. Cek kembali apakah ada kartu yang masih Aktif. </small>
           </div>
         </div>
         <div class="modal-footer">
