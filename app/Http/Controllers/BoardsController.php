@@ -364,15 +364,20 @@ class BoardsController extends Controller
         'user_update' => $currentUsername,
       ]);
 
-      // Create notification for board archive
-      Log::info("About to create archive notification for user: $userId, board: " . $board->title);
-      $archiveNotificationResult = NotificationsController::createNotification(
-        $userId,
-        'board_archived',
-        'You archived board "' . $board->title . '"',
-        $board->id
-      );
-      Log::info('Archive notification result: ' . ($archiveNotificationResult ? "Success (ID: {$archiveNotificationResult->id})" : 'Failed'));
+      // Notify other board members about board archive (excluding the archiver)
+      $boardMembers = User::whereHas('boards', function ($query) use ($boardId) {
+        $query->where('board_id', $boardId)
+          ->where('board_user.isactive', '1');
+      })->where('id', '!=', $userId)->get();
+
+      foreach ($boardMembers as $member) {
+        NotificationsController::createNotification(
+          $member->id,
+          'board_archived',
+          $user->firstname . ' ' . $user->lastname . ' archived board "' . $board->title . '"',
+          $board->id
+        );
+      }
 
       // Note: We don't deactivate user-board relationships
       // so users can still access archived boards in Archives section
@@ -643,15 +648,7 @@ class BoardsController extends Controller
       'user_update' => $currentUsername,
     ]);
 
-    // Create notification for list creation
-    NotificationsController::createNotification(
-      $userId,
-      'list_created',
-      'You created list "' . $list->title . '"',
-      $boardId
-    );
-
-    // Notify other board members about new list
+    // Notify other board members about new list (excluding the creator)
     $boardMembers = User::whereHas('boards', function ($query) use ($boardId) {
       $query->where('board_id', $boardId)
         ->where('board_user.isactive', '1');
@@ -750,15 +747,8 @@ class BoardsController extends Controller
         }
       }
 
-      // Create notification for board creation
-      Log::info("About to create board notification for user: $userId, board: " . $board->title);
-      $notificationResult = NotificationsController::createNotification(
-        $userId,
-        'board_created',
-        'You created board "' . $board->title . '"',
-        $board->id
-      );
-      Log::info('Board notification result: ' . ($notificationResult ? "Success (ID: {$notificationResult->id})" : 'Failed'));
+      // Note: No notification created for board creation - user already knows they created it
+      // Other members will be notified when they are added to the board
 
       return response()->json([
         'success' => true,
@@ -936,7 +926,7 @@ class BoardsController extends Controller
           foreach ($customFields as $field) {
             // Validate field structure
             if (isset($field['name']) && isset($field['type'])) {
-              // Create custom field
+              // Create custom field (no separate notification during card creation)
               CustomField::create([
                 'card_id' => $card->id,
                 'name' => $field['name'],
@@ -946,35 +936,31 @@ class BoardsController extends Controller
                 'user_create' => $currentUsername,
                 'user_update' => $currentUsername,
               ]);
-
-              // Create activity log for custom field
-              Activity::create([
-                'card_id' => $card->id,
-                'user_id' => $userId,
-                'action' => 'add_custom_field',
-                'description' => "Added custom field: {$field['name']}",
-                'data' => json_encode([
-                  'field_name' => $field['name'],
-                  'field_type' => $field['type'],
-                  'field_value' => $field['value'] ?? ''
-                ]),
-                'user_create' => $currentUsername,
-                'user_update' => $currentUsername,
-                'isactive' => '1'
-              ]);
+              // Note: No separate notification for custom fields added during card creation
+              // The "card created" notification is sufficient
             }
           }
         }
       }
 
-      // Create notification for card creation
-      $cardNotificationResult = NotificationsController::createNotification(
-        $userId,
-        'card_created',
-        'You created card "' . $card->title . '"',
-        $list->board_id,
-        $card->id
-      );
+      // Notify board admins about card creation (excluding the creator)
+      // Board admins get notified about all card actions regardless of membership
+      $boardAdmins = DB::table('board_user')
+        ->where('board_id', $list->board_id)
+        ->where('role_in_board', 'admin')
+        ->where('isactive', '1')
+        ->where('user_id', '!=', $userId)
+        ->pluck('user_id');
+
+      foreach ($boardAdmins as $adminId) {
+        NotificationsController::createNotification(
+          $adminId,
+          'card_created',
+          $user->firstname . ' ' . $user->lastname . ' created card "' . $card->title . '"',
+          $list->board_id,
+          $card->id
+        );
+      }
 
       // Determine card border color based on due date
       $borderColor = 'blue';
@@ -1149,6 +1135,12 @@ class BoardsController extends Controller
         $query->where('user_id', $userId)
           ->where('board_user.isactive', '1');
       })->findOrFail($cardId);
+
+      // Store old value before updating
+      $oldValue = null;
+      if (in_array($field, ['title', 'description', 'due_date'])) {
+        $oldValue = $card->{$field};
+      }
 
       // Update based on field type
       switch ($field) {
@@ -1334,6 +1326,33 @@ class BoardsController extends Controller
                   'user_update' => $currentUsername,
                 ]);
                 $processedIds[] = $newAttachment->id;
+                
+                // Notify card members and board admins about new link attachment (excluding the uploader)
+                $boardId = $card->list->board_id;
+                
+                // Get card members (excluding the uploader)
+                $cardMembers = $card->users()->where('user_id', '!=', $userId)->pluck('user_id');
+                
+                // Get board admins (excluding the uploader)
+                $boardAdmins = DB::table('board_user')
+                  ->where('board_id', $boardId)
+                  ->where('role_in_board', 'admin')
+                  ->where('isactive', '1')
+                  ->where('user_id', '!=', $userId)
+                  ->pluck('user_id');
+
+                // Combine card members and board admins, get unique user IDs to notify
+                $usersToNotify = $cardMembers->merge($boardAdmins)->unique();
+
+                foreach ($usersToNotify as $memberId) {
+                  NotificationsController::createNotification(
+                    $memberId,
+                    'attachment_added',
+                    $user->firstname . ' ' . $user->lastname . ' added link "' . $newAttachment->filename . '" to card "' . $card->title . '"',
+                    $boardId,
+                    $card->id
+                  );
+                }
               }
             }
           }
@@ -1413,17 +1432,67 @@ class BoardsController extends Controller
           break;
       }
 
-      // Create notification for card update (skip for members as we handle it separately)
+      // Notify card members and board admins about card update (excluding the updater)
       if ($field !== 'members') {
-        Log::info("About to create card update notification for user: $userId, card: " . $card->title . ", field: $field");
-        $updateNotificationResult = NotificationsController::createNotification(
-          $userId,
-          'card_updated',
-          'You updated card "' . $card->title . '" (' . $field . ')',
-          $card->list->board_id,
-          $card->id
-        );
-        Log::info('Card update notification result: ' . ($updateNotificationResult ? "Success (ID: {$updateNotificationResult->id})" : 'Failed'));
+        $boardId = $card->list->board_id;
+        
+        // Get card members (excluding the updater)
+        $cardMembers = $card->users()->where('user_id', '!=', $userId)->pluck('user_id');
+        
+        // Get board admins (excluding the updater)
+        $boardAdmins = DB::table('board_user')
+          ->where('board_id', $boardId)
+          ->where('role_in_board', 'admin')
+          ->where('isactive', '1')
+          ->where('user_id', '!=', $userId)
+          ->pluck('user_id');
+
+        // Combine card members and board admins, get unique user IDs to notify
+        $usersToNotify = $cardMembers->merge($boardAdmins)->unique();
+
+        // Generate description based on field type
+        $description = '';
+        switch ($field) {
+          case 'title':
+            $description = $user->firstname . ' ' . $user->lastname . ' updated card title "' . $oldValue . '" to "' . $value . '"';
+            break;
+          case 'description':
+            $description = $user->firstname . ' ' . $user->lastname . ' updated card "' . $card->title . '" description';
+            break;
+          case 'due_date':
+            if ($value) {
+              $description = $user->firstname . ' ' . $user->lastname . ' set due date for card "' . $card->title . '" to ' . date('M d, Y', strtotime($value));
+            } else {
+              $description = $user->firstname . ' ' . $user->lastname . ' removed due date from card "' . $card->title . '"';
+            }
+            break;
+          case 'custom_fields':
+            $description = $user->firstname . ' ' . $user->lastname . ' updated custom fields on card "' . $card->title . '"';
+            break;
+          case 'attachments':
+            // Note: attachments are handled separately in the uploadAttachment method
+            // This case shouldn't normally be reached, but keeping it for completeness
+            $description = $user->firstname . ' ' . $user->lastname . ' updated attachments on card "' . $card->title . '"';
+            break;
+          default:
+            $description = $user->firstname . ' ' . $user->lastname . ' updated card "' . $card->title . '" (' . $field . ')';
+            break;
+        }
+
+        foreach ($usersToNotify as $memberId) {
+          NotificationsController::createNotification(
+            $memberId,
+            'card_updated',
+            $description,
+            $boardId,
+            $card->id,
+            [
+              'field' => $field,
+              'old_value' => $oldValue,
+              'new_value' => $value
+            ]
+          );
+        }
       }
 
       // Note: Removed createCardActivity call to avoid duplication since NotificationsController already logs to activities table
@@ -1454,7 +1523,8 @@ class BoardsController extends Controller
         'card_id' => 'required|exists:cards,id',
         'name' => 'required|string|max:255',
         'type' => 'required|in:text,number,date',
-        'value' => 'nullable|string'
+        'value' => 'nullable|string',
+        'skip_notification' => 'nullable|boolean' // Allow skipping notification during card creation
       ]);
 
       // Get current user
@@ -1479,20 +1549,42 @@ class BoardsController extends Controller
       $customField->user_update = $currentUsername;
       $customField->save();
 
-      // Create activity log
-      Activity::create([
-        'card_id' => $validated['card_id'],
-        'user_id' => $userId,
-        'action' => 'add_custom_field',
-        'description' => "Added custom field: {$validated['name']}",
-        'data' => json_encode([
-          'field_name' => $validated['name'],
-          'field_type' => $validated['type']
-        ]),
-        'user_create' => $currentUsername,
-        'user_update' => $currentUsername,
-        'isactive' => '1'
-      ]);
+      // Only send notifications if not skipped (skip during card creation to avoid duplicates)
+      $skipNotification = $validated['skip_notification'] ?? false;
+      
+      if (!$skipNotification) {
+        // Notify card members and board admins about new custom field (excluding the creator)
+        $boardId = $card->list->board_id;
+        
+        // Get card members (excluding the creator)
+        $cardMembers = $card->users()->where('user_id', '!=', $userId)->pluck('user_id');
+        
+        // Get board admins (excluding the creator)
+        $boardAdmins = DB::table('board_user')
+          ->where('board_id', $boardId)
+          ->where('role_in_board', 'admin')
+          ->where('isactive', '1')
+          ->where('user_id', '!=', $userId)
+          ->pluck('user_id');
+
+        // Combine card members and board admins, get unique user IDs to notify
+        $usersToNotify = $cardMembers->merge($boardAdmins)->unique();
+
+        foreach ($usersToNotify as $memberId) {
+          NotificationsController::createNotification(
+            $memberId,
+            'card_updated',
+            $user->firstname . ' ' . $user->lastname . ' added custom field "' . $validated['name'] . '" to card "' . $card->title . '"',
+            $boardId,
+            $card->id,
+            [
+              'field' => 'custom_fields',
+              'field_name' => $validated['name'],
+              'field_type' => $validated['type']
+            ]
+          );
+        }
+      }
 
       return response()->json([
         'success' => true,
@@ -1534,12 +1626,19 @@ class BoardsController extends Controller
 
       // Get current user
       $currentUsername = session('username');
+      $user = User::find($currentUsername);
+      $userId = $user->id;
 
       // Find the custom field and check access
       $customField = CustomField::whereHas('card.list.board.users', function ($query) use ($currentUsername) {
         $query->where('username', $currentUsername)
           ->where('board_user.isactive', '1');
       })->findOrFail($fieldId);
+
+      // Get card and board info
+      $card = Card::with('list.board')->findOrFail($customField->card_id);
+      $boardId = $card->list->board_id;
+      $oldFieldName = $customField->name;
 
       // Update fields
       if (isset($validated['name'])) {
@@ -1556,6 +1655,36 @@ class BoardsController extends Controller
 
       $customField->user_update = $currentUsername;
       $customField->save();
+
+      // Notify card members and board admins about custom field update (excluding the updater)
+      // Get card members (excluding the updater)
+      $cardMembers = $card->users()->where('user_id', '!=', $userId)->pluck('user_id');
+      
+      // Get board admins (excluding the updater)
+      $boardAdmins = DB::table('board_user')
+        ->where('board_id', $boardId)
+        ->where('role_in_board', 'admin')
+        ->where('isactive', '1')
+        ->where('user_id', '!=', $userId)
+        ->pluck('user_id');
+
+      // Combine card members and board admins, get unique user IDs to notify
+      $usersToNotify = $cardMembers->merge($boardAdmins)->unique();
+
+      foreach ($usersToNotify as $memberId) {
+        NotificationsController::createNotification(
+          $memberId,
+          'card_updated',
+          $user->firstname . ' ' . $user->lastname . ' updated custom field "' . $oldFieldName . '" on card "' . $card->title . '"',
+          $boardId,
+          $card->id,
+          [
+            'field' => 'custom_fields',
+            'field_name' => $customField->name,
+            'action' => 'updated'
+          ]
+        );
+      }
 
       return response()->json([
         'success' => true,
@@ -1599,25 +1728,45 @@ class BoardsController extends Controller
           ->where('board_user.isactive', '1');
       })->findOrFail($fieldId);
 
+      // Get card and board info before deletion
+      $card = Card::with('list.board')->findOrFail($customField->card_id);
+      $fieldName = $customField->name;
+      $boardId = $card->list->board_id;
+
       // Soft delete by setting isactive to 0
       $customField->isactive = '0';
       $customField->user_update = $currentUsername;
       $customField->save();
 
-      // Create activity log
-      Activity::create([
-        'card_id' => $customField->card_id,
-        'user_id' => $userId,
-        'action' => 'remove_custom_field',
-        'description' => "Removed custom field: {$customField->name}",
-        'data' => json_encode([
-          'field_name' => $customField->name,
-          'field_type' => $customField->type
-        ]),
-        'user_create' => $currentUsername,
-        'user_update' => $currentUsername,
-        'isactive' => '1'
-      ]);
+      // Notify card members and board admins about custom field removal (excluding the remover)
+      // Get card members (excluding the remover)
+      $cardMembers = $card->users()->where('user_id', '!=', $userId)->pluck('user_id');
+      
+      // Get board admins (excluding the remover)
+      $boardAdmins = DB::table('board_user')
+        ->where('board_id', $boardId)
+        ->where('role_in_board', 'admin')
+        ->where('isactive', '1')
+        ->where('user_id', '!=', $userId)
+        ->pluck('user_id');
+
+      // Combine card members and board admins, get unique user IDs to notify
+      $usersToNotify = $cardMembers->merge($boardAdmins)->unique();
+
+      foreach ($usersToNotify as $memberId) {
+        NotificationsController::createNotification(
+          $memberId,
+          'card_updated',
+          $user->firstname . ' ' . $user->lastname . ' removed custom field "' . $fieldName . '" from card "' . $card->title . '"',
+          $boardId,
+          $card->id,
+          [
+            'field' => 'custom_fields',
+            'field_name' => $fieldName,
+            'action' => 'removed'
+          ]
+        );
+      }
 
       return response()->json([
         'success' => true,
@@ -1700,7 +1849,32 @@ class BoardsController extends Controller
         'user_update' => $currentUsername,
       ]);
 
-      // Note: Removed createCardActivity call to avoid duplication since NotificationsController already logs to activities table
+      // Notify card members and board admins about new attachment (excluding the uploader)
+      $boardId = $card->list->board_id;
+      
+      // Get card members (excluding the uploader)
+      $cardMembers = $card->users()->where('user_id', '!=', $userId)->pluck('user_id');
+      
+      // Get board admins (excluding the uploader)
+      $boardAdmins = DB::table('board_user')
+        ->where('board_id', $boardId)
+        ->where('role_in_board', 'admin')
+        ->where('isactive', '1')
+        ->where('user_id', '!=', $userId)
+        ->pluck('user_id');
+
+      // Combine card members and board admins, get unique user IDs to notify
+      $usersToNotify = $cardMembers->merge($boardAdmins)->unique();
+
+      foreach ($usersToNotify as $memberId) {
+        NotificationsController::createNotification(
+          $memberId,
+          'attachment_added',
+          $user->firstname . ' ' . $user->lastname . ' added attachment "' . $file->getClientOriginalName() . '" to card "' . $card->title . '"',
+          $boardId,
+          $card->id
+        );
+      }
 
       // Return full URL path for frontend
       return response()->json([
@@ -1803,21 +1977,33 @@ class BoardsController extends Controller
       $c->update(['position' => $index + 1]);
     }
 
-    // Create notification for card move
+    // Create notification for card move - notify card members and board admins (except the person who moved it)
     if ($oldListId !== $newListId) {
-      // Only notify if the user who moved the card is the card creator
-      if ($card->user_id && $card->user_id == $userId) {
+      $boardId = $targetList->board_id;
+      
+      // Get card members (excluding the user who moved the card)
+      $cardMembers = $card->users()->where('user_id', '!=', $userId)->pluck('user_id');
+      
+      // Get board admins (excluding the user who moved the card)
+      $boardAdmins = DB::table('board_user')
+        ->where('board_id', $boardId)
+        ->where('role_in_board', 'admin')
+        ->where('isactive', '1')
+        ->where('user_id', '!=', $userId)
+        ->pluck('user_id');
+      
+      // Combine card members and board admins, get unique user IDs to notify
+      $usersToNotify = $cardMembers->merge($boardAdmins)->unique();
+      
+      foreach ($usersToNotify as $memberId) {
         NotificationsController::createNotification(
-          $userId,
+          $memberId,
           'card_moved',
-          'You moved card "' . $card->title . '" from "' . $oldList->title . '" to "' . $targetList->title . '"',
-          $targetList->board_id,
+          $user->firstname . ' ' . $user->lastname . ' moved card "' . $card->title . '" from "' . $oldList->title . '" to "' . $targetList->title . '"',
+          $boardId,
           $card->id
         );
       }
-
-      // Note: Removed notification to other board members as per requirement - only card creator should get notification
-      // Note: Removed createCardActivity call to avoid duplication since NotificationsController already logs to activities table
     }
 
     return response()->json([
@@ -1901,17 +2087,9 @@ class BoardsController extends Controller
       $l->update(['position' => $index + 1]);
     }
 
-    // Create notification for list move
+    // Create notification for list move - notify other board members (excluding the person who moved it)
     if ($oldBoardId !== $newBoardId) {
-      // Moving between different boards
-      NotificationsController::createNotification(
-        $userId,
-        'list_moved',
-        'You moved list "' . $list->title . '" from board "' . $oldBoard->title . '" to board "' . $targetBoard->title . '"',
-        $newBoardId
-      );
-
-      // Notify other board members about list move
+      // Moving between different boards - notify target board members
       $targetBoardMembers = User::whereHas('boards', function ($query) use ($newBoardId) {
         $query->where('board_id', $newBoardId)
           ->where('board_user.isactive', '1');
@@ -1926,15 +2104,7 @@ class BoardsController extends Controller
         );
       }
     } else {
-      // Moving within the same board (position change)
-      NotificationsController::createNotification(
-        $userId,
-        'list_reordered',
-        'You reordered list "' . $list->title . '" in board "' . $targetBoard->title . '"',
-        $newBoardId
-      );
-
-      // Notify other board members about list reordering
+      // Moving within the same board (position change) - notify board members
       $boardMembers = User::whereHas('boards', function ($query) use ($newBoardId) {
         $query->where('board_id', $newBoardId)
           ->where('board_user.isactive', '1');
@@ -2194,30 +2364,25 @@ class BoardsController extends Controller
         $comment->id
       );
 
-      // Create notification for comment creation
-      Log::info("About to create comment notification for user: $userId, card: " . $card->title);
-      $commentNotificationResult = NotificationsController::createNotification(
-        $userId,
-        'comment_added',
-        'You added a comment to card "' . $card->title . '"',
-        $card->list->board->id,
-        $card->id
-      );
-      Log::info("Comment notification result: " . ($commentNotificationResult ? "Success (ID: {$commentNotificationResult->id})" : "Failed"));
-
       // Get board ID safely
       $boardId = $card->list && $card->list->board ? $card->list->board->id : null;
 
       if ($boardId) {
-        // Notify other board members and card members about new comment
+        // Notify card members and board admins about new comment (excluding the commenter and mentioned users)
+        
+        // Get card members (excluding the commenter)
         $cardMembers = $card->users()->where('user_id', '!=', $userId)->pluck('user_id');
-        $boardMembers = User::whereHas('boards', function ($query) use ($boardId) {
-          $query->where('board_id', $boardId)
-            ->where('board_user.isactive', '1');
-        })->where('id', '!=', $userId)->pluck('id');
+        
+        // Get board admins (excluding the commenter)
+        $boardAdmins = DB::table('board_user')
+          ->where('board_id', $boardId)
+          ->where('role_in_board', 'admin')
+          ->where('isactive', '1')
+          ->where('user_id', '!=', $userId)
+          ->pluck('user_id');
 
-        // Combine and get unique user IDs to notify (exclude mentioned users)
-        $usersToNotify = $cardMembers->merge($boardMembers)->unique()->diff($mentionedUsers);
+        // Combine card members and board admins, get unique user IDs to notify (exclude mentioned users)
+        $usersToNotify = $cardMembers->merge($boardAdmins)->unique()->diff($mentionedUsers);
 
         foreach ($usersToNotify as $memberId) {
           NotificationsController::createNotification(
@@ -2761,14 +2926,36 @@ class BoardsController extends Controller
             'updated_at' => now()
           ]);
 
-          // Log activity
-          Activity::create([
-            'board_id' => $boardId,
-            'user_id' => $currentUser->id,
-            'action' => 'member_added',
-            'description' => "added {$user->firstname} {$user->lastname} to the board",
-            'created_at' => now()
-          ]);
+          // Send notification to all board members
+          $boardMembers = User::whereHas('boards', function ($query) use ($boardId) {
+              $query->where('board_id', $boardId)
+                  ->where('board_user.isactive', '1');
+          })->get();
+          
+          foreach ($boardMembers as $member) {
+              // Different description based on if the member is the newly added user
+              if ($member->id == $userId) {
+                  // Notification for the newly added user
+                  $description = "added you to the board";
+              } else {
+                  // Notification for existing board members
+                  $userName = trim($user->firstname . ' ' . $user->lastname);
+                  if (empty($userName)) {
+                      $userName = $user->username;
+                  }
+                  $description = "added \"{$userName}\" to the board";
+              }
+              
+              // Don't send notification to the person who performed the action
+              if ($member->id != $currentUser->id) {
+                  NotificationsController::createNotification(
+                      $member->id,
+                      'board_member_added',
+                      $description,
+                      $boardId
+                  );
+              }
+          }
 
           return response()->json([
             'success' => true,
@@ -2792,20 +2979,46 @@ class BoardsController extends Controller
             ], 400);
           }
 
-          // Remove user from board
+          // Get all board members BEFORE removing the user (so we can include the removed user)
+          $boardMembers = User::whereHas('boards', function ($query) use ($boardId) {
+              $query->where('board_id', $boardId)
+                  ->where('board_user.isactive', '1');
+          })->get();
+          
+          // Get the removed user info
+          $removedUser = User::find($userId);
+
+          // NOW remove user from board
           DB::table('board_user')
             ->where('board_id', $boardId)
             ->where('user_id', $userId)
             ->update(['isactive' => '0', 'updated_at' => now()]);
 
-          // Log activity
-          Activity::create([
-            'board_id' => $boardId,
-            'user_id' => $currentUser->id,
-            'action' => 'member_removed',
-            'description' => "removed {$user->firstname} {$user->lastname} from the board",
-            'created_at' => now()
-          ]);
+          // Send notifications to all board members
+          foreach ($boardMembers as $member) {
+              // Different description based on if the member is the removed user
+              if ($member->id == $userId) {
+                  // Notification for the removed user - personalized
+                  $description = "removed you from the board";
+              } else {
+                  // Notification for other board members
+                  $userName = trim($user->firstname . ' ' . $user->lastname);
+                  if (empty($userName)) {
+                      $userName = $user->username;
+                  }
+                  $description = "removed \"{$userName}\" from the board";
+              }
+              
+              // Don't send notification to the person who performed the action
+              if ($member->id != $currentUser->id) {
+                  NotificationsController::createNotification(
+                      $member->id,
+                      'board_member_removed',
+                      $description,
+                      $boardId
+                  );
+              }
+          }
 
           return response()->json([
             'success' => true,
@@ -2829,14 +3042,36 @@ class BoardsController extends Controller
             ->where('isactive', '1')
             ->update(['role_in_board' => $role, 'updated_at' => now()]);
 
-          // Log activity
-          Activity::create([
-            'board_id' => $boardId,
-            'user_id' => $currentUser->id,
-            'action' => 'role_changed',
-            'description' => "changed {$user->firstname} {$user->lastname}'s role to {$role}",
-            'created_at' => now()
-          ]);
+          // Send notification to all board members
+          $boardMembers = User::whereHas('boards', function ($query) use ($boardId) {
+              $query->where('board_id', $boardId)
+                  ->where('board_user.isactive', '1');
+          })->get();
+          
+          foreach ($boardMembers as $member) {
+              // Different description based on if the member is the one whose role changed
+              if ($member->id == $userId) {
+                  // Notification for the user whose role was changed
+                  $description = "updated your role to \"{$role}\"";
+              } else {
+                  // Notification for other board members
+                  $userName = trim($user->firstname . ' ' . $user->lastname);
+                  if (empty($userName)) {
+                      $userName = $user->username;
+                  }
+                  $description = "updated \"{$userName}\" role to \"{$role}\"";
+              }
+              
+              // Don't send notification to the person who performed the action
+              if ($member->id != $currentUser->id) {
+                  NotificationsController::createNotification(
+                      $member->id,
+                      'role_updated',
+                      $description,
+                      $boardId
+                  );
+              }
+          }
 
           return response()->json([
             'success' => true,

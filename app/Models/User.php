@@ -20,6 +20,8 @@ class User extends Authenticatable
 
   protected $table = 'users';
   protected $primaryKey = 'username';
+  public $incrementing = false;
+  protected $keyType = 'string';
   protected $fillable = [
     'username',
     'firstname',

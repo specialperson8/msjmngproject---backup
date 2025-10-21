@@ -52,21 +52,21 @@
                                         data-id="{{ $notification->id }}" data-type="{{ $notification->action }}"
                                         data-read="{{ $notification->is_read ? 'true' : 'false' }}"
                                         data-created="{{ $notification->created_at->format('Y-m-d H:i:s') }}"
-                                        data-user="{{ \App\Helpers\NotificationHelper::getDisplayName($notification->user) }}"
+                                        data-user="{{ \App\Helpers\NotificationHelper::getDisplayName($notification->actor) }}"
                                         data-target="{{ $notification->card ? $notification->card->title : ($notification->board ? $notification->board->title : 'N/A') }}"
                                         data-board="{{ $notification->board ? $notification->board->title : 'N/A' }}"
                                         data-board-id="{{ $notification->board ? $notification->board->id : '' }}">
                                         <div class="d-flex align-items-start px-4 py-3 position-relative">
                                             {{-- User Avatar --}}
                                             <div class="notification-avatar me-3">
-                                                @if ($notification->user && $notification->user->image)
-                                                    <img src="{{ asset('/storage/' . $notification->user->image) }}"
-                                                        alt="{{ $notification->user->firstname ?? 'User' }}"
+                                                @if ($notification->actor && $notification->actor->image)
+                                                    <img src="{{ asset('/storage/' . $notification->actor->image) }}"
+                                                        alt="{{ $notification->actor->firstname ?? 'User' }}"
                                                         class="rounded-circle" width="40" height="40">
                                                 @else
                                                     <div
                                                         class="avatar-circle bg-{{ \App\Helpers\NotificationHelper::getAvatarColor($notification->action) }}">
-                                                        {{ $notification->user && $notification->user->username === 'msjit' ? 'A' : strtoupper(substr(\App\Helpers\NotificationHelper::getDisplayName($notification->user), 0, 1)) }}
+                                                        {{ $notification->actor && $notification->actor->username === 'msjit' ? 'A' : strtoupper(substr(\App\Helpers\NotificationHelper::getDisplayName($notification->actor), 0, 1)) }}
                                                     </div>
                                                 @endif
                                             </div>
@@ -75,15 +75,13 @@
                                             <div class="flex-grow-1 notification-content">
                                                 <div class="notification-header">
                                                     <span
-                                                        class="fw-bold text-dark">{{ \App\Helpers\NotificationHelper::getDisplayName($notification->user) }}</span>
+                                                        class="fw-bold text-dark">{{ \App\Helpers\NotificationHelper::getDisplayName($notification->actor) }}</span>
                                                 </div>
                                                 <div class="notification-text text-muted mt-1">
-                                                    {{ \App\Helpers\NotificationHelper::getActionText($notification->action) }}
-                                                    @if ($notification->card)
-                                                        <strong>{{ $notification->card->title }}</strong>
-                                                    @elseif($notification->board)
-                                                        <strong>{{ $notification->board->title }}</strong>
-                                                    @endif
+                                                    {!! \App\Helpers\NotificationHelper::formatDescription(
+                                                        $notification->description ?? \App\Helpers\NotificationHelper::getActionText($notification->action) . ' ' . ($notification->card ? $notification->card->title : ($notification->board ? $notification->board->title : '')),
+                                                        $notification->actor
+                                                    ) !!}
                                                     <div class="mt-1">
                                                         <small class="text-muted">
                                                             {{ $notification->created_at->diffForHumans() }}
@@ -354,6 +352,11 @@
             line-height: 1.4;
         }
 
+        .notification-text strong {
+            color: #2c3e50;
+            font-weight: 600;
+        }
+
         .btn-close-notification {
             background: none;
             border: none;
@@ -494,6 +497,11 @@
             font-weight: 500;
             font-size: 13px;
             line-height: 1.5;
+        }
+
+        .description-box strong {
+            color: #2c3e50;
+            font-weight: 700;
         }
 
         /* Activity section icons */
@@ -913,9 +921,17 @@
                 // Get elements from the notification item
                 const avatarElement = notificationItem.querySelector('.avatar-circle, .notification-avatar img');
                 const descriptionElement = notificationItem.querySelector('.notification-text');
+                
+                // Get the actual description HTML (preserving the formatting)
+                const descriptionClone = descriptionElement.cloneNode(true);
+                const timeElement = descriptionClone.querySelector('small');
+                if (timeElement) {
+                    timeElement.remove();
+                }
+                const actualDescription = descriptionClone.innerHTML.trim();
 
                 // Update modal content
-                updateModalContent(data, avatarElement, descriptionElement.textContent);
+                updateModalContent(data, avatarElement, actualDescription);
 
                 // Show modal
                 const modal = new bootstrap.Modal(document.getElementById('notificationDetailModal'));
@@ -923,14 +939,8 @@
             }
 
             function updateModalContent(data, avatarElement, description) {
-                // Process user name - if msjit show as Admin MIS
-                let displayUserName = data.userName;
-                if (data.userName.includes('msjit') || data.userName === 'System' || data.userName.trim() === '') {
-                    displayUserName = 'Admin MIS';
-                }
-
                 // Update user info
-                document.getElementById('modalUserName').textContent = displayUserName;
+                document.getElementById('modalUserName').textContent = data.userName && data.userName.trim() !== '' ? data.userName : 'Unknown User';
                 document.getElementById('modalDateTime').textContent = formatDateTime(data.createdAt);
 
                 // Update status badge
@@ -942,9 +952,8 @@
                 document.getElementById('modalActivityType').textContent = getActivityTypeText(data.type);
                 document.getElementById('modalTarget').textContent = data.target;
 
-                // Create enhanced description based on activity type
-                const enhancedDescription = createEnhancedDescription(data.type, data.target, data.createdAt);
-                document.getElementById('modalDescription').textContent = enhancedDescription;
+                // Use the actual description passed from the notification item (as HTML)
+                document.getElementById('modalDescription').innerHTML = description || createEnhancedDescription(data.type, data.target, data.createdAt);
 
                 // Update avatar
                 const modalAvatar = document.getElementById('modalAvatar');

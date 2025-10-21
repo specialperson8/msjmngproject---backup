@@ -43,6 +43,9 @@ class NotificationHelper
             'card_deleted' => 'deleted a card',
             'card_moved' => 'moved a card',
             'card_archived' => 'archived a card',
+            'archive_card' => 'archived a card',
+            'restore_card' => 'restored a card',
+            'delete_card' => 'permanently deleted a card',
             'comment_added' => 'added a comment',
             'comment_updated' => 'updated a comment',
             'comment_deleted' => 'deleted a comment',
@@ -51,11 +54,17 @@ class NotificationHelper
             'board_archived' => 'archived a board',
             'user_added' => 'was added to board',
             'user_removed' => 'was removed from board',
+            'board_member_added' => 'added board member',
+            'board_member_removed' => 'removed board member',
+            'role_updated' => 'updated user role',
             'list_created' => 'created a list',
             'list_updated' => 'updated a list',
             'list_deleted' => 'deleted a list',
             'list_moved' => 'moved a list',
-            'list_reordered' => 'reordered a list'
+            'list_reordered' => 'reordered a list',
+            'archive_list' => 'archived a list',
+            'restore_list' => 'restored a list',
+            'delete_list' => 'permanently deleted a list'
         ];
         
         return $actions[$action] ?? 'performed an action';
@@ -138,20 +147,53 @@ class NotificationHelper
     public static function getDisplayName($user)
     {
         if (!$user) {
-            return 'Admin MIS';
+            return 'Unknown User';
         }
         
-        if ($user->username === 'msjit') {
-            return 'Admin MIS';
-        }
+        $firstName = trim($user->firstname ?? '');
+        $lastName = trim($user->lastname ?? '');
         
-        $firstName = $user->firstname ?? '';
-        $lastName = $user->lastname ?? '';
-        
+        // If both first and last name are empty, return username
         if (empty($firstName) && empty($lastName)) {
-            return 'Admin MIS';
+            return $user->username;
         }
         
+        // Return full name
         return trim($firstName . ' ' . $lastName);
+    }
+
+    /**
+     * Format notification description by removing username and adding HTML formatting
+     * 
+     * @param string $description The raw description from database
+     * @param object $actor The user who performed the action
+     * @return string Formatted HTML description
+     */
+    public static function formatDescription($description, $actor)
+    {
+        if (!$description) {
+            return $description;
+        }
+
+        // Get actor's display name
+        $actorName = self::getDisplayName($actor);
+        
+        // Remove the actor's name from the beginning of the description
+        $formatted = $description;
+        if (strpos($formatted, $actorName) === 0) {
+            $formatted = trim(substr($formatted, strlen($actorName)));
+        }
+
+        // Pattern 1: Bold quoted text and remove the quotes
+        // Example: updated card title "Old Title" to "New Title"
+        // Result: updated card title <strong>Old Title</strong> to <strong>New Title</strong>
+        $formatted = preg_replace('/"([^"]+)"/', '<strong>$1</strong>', $formatted);
+
+        // Pattern 2: Bold dates
+        // Example: set due date for card Title to Oct 21, 2025
+        // Result: set due date for card Title to <strong>Oct 21, 2025</strong>
+        $formatted = preg_replace('/\b([A-Z][a-z]{2} \d{1,2}, \d{4})\b/', '<strong>$1</strong>', $formatted);
+
+        return $formatted;
     }
 }

@@ -148,30 +148,13 @@ class DashboardController extends Controller
             ->first();
     }
 
-    // Get recent activities
-    if ($hasUserBoardAccess) {
-        $data['recent_activities'] = Activity::with(['user', 'card', 'board'])
-            ->whereHas('board', function($query) use ($currentUsername) {
-                $query->where('boards.isactive', '1')
-                      ->whereHas('users', function ($q) use ($currentUsername) {
-                          $q->where('users.id', $currentUsername)->where('board_user.isactive', '1');
-                      });
-            })
-            ->where('activities.isactive', '1')
-            ->orderBy('created_at', 'desc')
-            ->limit(5)
-            ->get();
-    } else {
-        $data['recent_activities'] = Activity::with(['user', 'card', 'board'])
-            ->whereHas('board', function($query) use ($currentUsername) {
-                $query->where('boards.isactive', '1')
-                      ->where('boards.user_create', $currentUsername); // Only boards created by user
-            })
-            ->where('activities.isactive', '1')
-            ->orderBy('created_at', 'desc')
-            ->limit(5)
-            ->get();
-    }
+    // Get recent activities - only show activities where current user is the recipient
+    $data['recent_activities'] = Activity::with(['user', 'actor', 'card', 'board'])
+        ->where('activities.user_id', $user->id) // Only show activities for this user
+        ->where('activities.isactive', '1')
+        ->orderBy('created_at', 'desc')
+        ->limit(5)
+        ->get();
 
     // Get user's cards (only from active lists)
     if ($hasUserBoardAccess) {

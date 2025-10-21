@@ -22,7 +22,7 @@ class NotificationsController extends Controller
 
         $filter = request()->get('filter', 'all');
 
-        $notificationsQuery = Activity::with(['user', 'card', 'board'])
+        $notificationsQuery = Activity::with(['user', 'actor', 'card', 'board'])
             ->where('user_id', $userId)
             ->where('isactive', '1');
 
@@ -120,12 +120,12 @@ class NotificationsController extends Controller
         $user = Auth::user();
         $userId = $user->id;
 
-        $notification = Activity::with(['user', 'board', 'card'])
+        $notification = Activity::with(['user', 'actor', 'board', 'card'])
             ->where('id', $action)
             ->where(function ($query) use ($userId) {
                 $query->whereHas('board', function ($boardQuery) use ($userId) {
                     $boardQuery->whereExists(function ($subQuery) use ($userId) {
-                        $subQuery->select(\DB::raw(1))
+                        $subQuery->select(DB::raw(1))
                             ->from('board_user')
                             ->whereColumn('board_user.board_id', 'boards.id')
                             ->where('board_user.user_id', $userId)
@@ -135,14 +135,6 @@ class NotificationsController extends Controller
                     ->orWhere('user_id', $userId);
             })
             ->firstOrFail();
-
-        $data = [
-            'page_title' => $page_title,
-            'sub_menu_id' => $sub_menu_id,
-            'menu_header' => $menu_header,
-            'sub_menu_header' => $sub_menu_header,
-            'content_header' => $content_header,
-        ];
 
         return view('pages.notifications.show', $data)->with('notification', $notification);
     }
@@ -236,7 +228,7 @@ class NotificationsController extends Controller
             $allSessionData = session()->all();
             $currentUsername = session('username');
 
-            \Log::info('markAsReadAPI Debug:', [
+            Log::info('markAsReadAPI Debug:', [
                 'notification_id' => $id,
                 'session_username' => $currentUsername,
                 'all_session_keys' => array_keys($allSessionData),
@@ -298,7 +290,7 @@ class NotificationsController extends Controller
             ]);
 
         } catch (\Exception $e) {
-            \Log::error('Error in markAsReadAPI: '.$e->getMessage());
+            Log::error('Error in markAsReadAPI: '.$e->getMessage());
 
             return response()->json([
                 'success' => false,

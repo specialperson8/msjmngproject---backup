@@ -41,11 +41,20 @@ class Activity extends Model
   }
 
   /**
-   * Get the user that performed the activity.
+   * Get the user who receives this notification.
    */
   public function user(): BelongsTo
   {
     return $this->belongsTo(User::class, 'user_id', 'id');
+  }
+
+  /**
+   * Get the user who performed the action (actor).
+   * Uses user_create field which stores the username.
+   */
+  public function actor(): BelongsTo
+  {
+    return $this->belongsTo(User::class, 'user_create', 'username');
   }
 
   /**

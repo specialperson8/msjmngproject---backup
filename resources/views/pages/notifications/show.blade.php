@@ -35,16 +35,16 @@
               {{-- User Info --}}
               <div class="d-flex align-items-center mb-4">
                 <div class="avatar avatar-lg me-3">
-                  @if($notification->user && $notification->user->image)
-                    <img src="{{ $notification->user->image }}" alt="{{ $notification->user->name }}" class="border-radius-lg">
+                  @if($notification->actor && $notification->actor->image)
+                    <img src="{{ asset('/storage/' . $notification->actor->image) }}" alt="{{ $notification->actor->firstname . ' ' . $notification->actor->lastname }}" class="border-radius-lg">
                   @else
                     <div class="avatar-initial rounded-circle bg-gradient-primary d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
-                      <span class="text-white fw-bold">{{ $notification->user ? strtoupper(substr($notification->user->name, 0, 1)) : 'S' }}</span>
+                      <span class="text-white fw-bold">{{ $notification->actor ? strtoupper(substr($notification->actor->firstname, 0, 1)) : 'S' }}</span>
                     </div>
                   @endif
                 </div>
                 <div>
-                  <h6 class="mb-1">{{ $notification->user->name ?? 'System' }}</h6>
+                  <h6 class="mb-1">{{ $notification->actor ? $notification->actor->firstname . ' ' . $notification->actor->lastname : 'System' }}</h6>
                   <p class="text-sm text-muted mb-0">{{ $notification->created_at->format('M d, Y \a\t g:i A') }}</p>
                 </div>
               </div>

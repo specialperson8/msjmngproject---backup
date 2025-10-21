@@ -154,13 +154,20 @@ class ArchivesController extends Controller
             'user_update' => $currentUsername,
         ]);
 
-        // Create notification for board restore
-        NotificationsController::createNotification(
-            $userId,
-            'board_restored',
-            'You restored board "'.$board->title.'"',
-            $board->id
-        );
+        // Notify other board members about board restoration (excluding the restorer)
+        $boardMembers = User::whereHas('boards', function ($query) use ($boardId) {
+            $query->where('board_id', $boardId)
+                ->where('board_user.isactive', '1');
+        })->where('id', '!=', $userId)->get();
+
+        foreach ($boardMembers as $member) {
+            NotificationsController::createNotification(
+                $member->id,
+                'board_restored',
+                $user->firstname . ' ' . $user->lastname . ' restored board "' . $board->title . '"',
+                $board->id
+            );
+        }
 
         return response()->json([
             'success' => true,
@@ -348,13 +355,20 @@ class ArchivesController extends Controller
         // Store board title for response
         $boardTitle = $board->title;
 
-        // Create notification for permanent delete before deleting the board
-        NotificationsController::createNotification(
-            $userId,
-            'board_deleted',
-            'You permanently deleted board "'.$boardTitle.'"',
-            null // Board ID will be null since board is being deleted
-        );
+        // Notify other board members about permanent deletion (excluding the deleter) BEFORE deleting
+        $boardMembers = User::whereHas('boards', function ($query) use ($boardId) {
+            $query->where('board_id', $boardId)
+                ->where('board_user.isactive', '1');
+        })->where('id', '!=', $userId)->get();
+
+        foreach ($boardMembers as $member) {
+            NotificationsController::createNotification(
+                $member->id,
+                'board_deleted',
+                $user->firstname . ' ' . $user->lastname . ' permanently deleted board "' . $boardTitle . '"',
+                null // Board ID will be null since board is being deleted
+            );
+        }
 
         // Permanently delete the board (this will cascade delete lists and cards)
         $board->delete();
@@ -373,6 +387,39 @@ class ArchivesController extends Controller
         $card->isactive = '0';
         $card->save();
 
+        // Get current user
+        $currentUsername = session('username');
+        $currentUser = User::where('username', $currentUsername)->first();
+        
+        // Create notification for card members and board admins (excluding current user)
+        $description = "archived card \"{$card->title}\"";
+        
+        // Get card members
+        $cardMembers = $card->users()->wherePivot('isactive', '1')->get();
+        
+        // Get board admins
+        $boardAdmins = User::whereHas('boards', function ($query) use ($card) {
+            $query->where('board_id', $card->board_id)
+                ->where('board_user.role_in_board', 'admin')
+                ->where('board_user.isactive', '1');
+        })->get();
+        
+        // Combine and remove duplicates
+        $recipients = $cardMembers->merge($boardAdmins)->unique('id');
+        
+        // Send notification to each recipient (excluding current user)
+        foreach ($recipients as $recipient) {
+            if ($recipient->id != $currentUser->id) {
+                NotificationsController::createNotification(
+                    $recipient->id,
+                    'archive_card',
+                    $description,
+                    $card->board_id,
+                    $card->id
+                );
+            }
+        }
+
         return response()->json(['success' => true]);
     }
 
@@ -383,6 +430,39 @@ class ArchivesController extends Controller
         $card->isactive = '1';
         $card->save();
 
+        // Get current user
+        $currentUsername = session('username');
+        $currentUser = User::where('username', $currentUsername)->first();
+        
+        // Create notification for card members and board admins (excluding current user)
+        $description = "restored card \"{$card->title}\"";
+        
+        // Get card members
+        $cardMembers = $card->users()->wherePivot('isactive', '1')->get();
+        
+        // Get board admins
+        $boardAdmins = User::whereHas('boards', function ($query) use ($card) {
+            $query->where('board_id', $card->board_id)
+                ->where('board_user.role_in_board', 'admin')
+                ->where('board_user.isactive', '1');
+        })->get();
+        
+        // Combine and remove duplicates
+        $recipients = $cardMembers->merge($boardAdmins)->unique('id');
+        
+        // Send notification to each recipient (excluding current user)
+        foreach ($recipients as $recipient) {
+            if ($recipient->id != $currentUser->id) {
+                NotificationsController::createNotification(
+                    $recipient->id,
+                    'restore_card',
+                    $description,
+                    $card->board_id,
+                    $card->id
+                );
+            }
+        }
+
         return response()->json(['success' => true]);
     }
 
@@ -390,7 +470,45 @@ class ArchivesController extends Controller
     public function deleteCard(Request $request)
     {
         $card = \App\Models\Card::findOrFail($request->get('card_id'));
+        
+        // Store card details before deletion
+        $cardTitle = $card->title;
+        $cardBoardId = $card->board_id;
+        $cardId = $card->id;
+        
+        // Get current user
+        $currentUsername = session('username');
+        $currentUser = User::where('username', $currentUsername)->first();
+        
+        // Get card members before deletion
+        $cardMembers = $card->users()->wherePivot('isactive', '1')->get();
+        
+        // Get board admins
+        $boardAdmins = User::whereHas('boards', function ($query) use ($cardBoardId) {
+            $query->where('board_id', $cardBoardId)
+                ->where('board_user.role_in_board', 'admin')
+                ->where('board_user.isactive', '1');
+        })->get();
+        
+        // Combine and remove duplicates
+        $recipients = $cardMembers->merge($boardAdmins)->unique('id');
+        
+        // Delete the card
         $card->delete();
+        
+        // Send notification to each recipient (excluding current user)
+        $description = "permanently deleted card \"{$cardTitle}\"";
+        foreach ($recipients as $recipient) {
+            if ($recipient->id != $currentUser->id) {
+                NotificationsController::createNotification(
+                    $recipient->id,
+                    'delete_card',
+                    $description,
+                    $cardBoardId,
+                    null // Card is deleted, so no card_id
+                );
+            }
+        }
 
         return response()->json(['success' => true]);
     }
@@ -402,6 +520,31 @@ class ArchivesController extends Controller
         $list->isactive = '0';
         $list->save();
 
+        // Get current user
+        $currentUsername = session('username');
+        $currentUser = User::where('username', $currentUsername)->first();
+        
+        // Create notification for all board members (excluding current user)
+        $description = "archived list \"{$list->title}\"";
+        
+        // Get all board members
+        $boardMembers = User::whereHas('boards', function ($query) use ($list) {
+            $query->where('board_id', $list->board_id)
+                ->where('board_user.isactive', '1');
+        })->get();
+        
+        // Send notification to each board member (excluding current user)
+        foreach ($boardMembers as $member) {
+            if ($member->id != $currentUser->id) {
+                NotificationsController::createNotification(
+                    $member->id,
+                    'archive_list',
+                    $description,
+                    $list->board_id
+                );
+            }
+        }
+
         return response()->json(['success' => true]);
     }
 
@@ -412,6 +555,31 @@ class ArchivesController extends Controller
         $list->isactive = '1';
         $list->save();
 
+        // Get current user
+        $currentUsername = session('username');
+        $currentUser = User::where('username', $currentUsername)->first();
+        
+        // Create notification for all board members (excluding current user)
+        $description = "restored list \"{$list->title}\"";
+        
+        // Get all board members
+        $boardMembers = User::whereHas('boards', function ($query) use ($list) {
+            $query->where('board_id', $list->board_id)
+                ->where('board_user.isactive', '1');
+        })->get();
+        
+        // Send notification to each board member (excluding current user)
+        foreach ($boardMembers as $member) {
+            if ($member->id != $currentUser->id) {
+                NotificationsController::createNotification(
+                    $member->id,
+                    'restore_list',
+                    $description,
+                    $list->board_id
+                );
+            }
+        }
+
         return response()->json(['success' => true]);
     }
 
@@ -419,7 +587,36 @@ class ArchivesController extends Controller
     public function deleteList(Request $request)
     {
         $list = \App\Models\BoardList::findOrFail($request->get('list_id'));
+        
+        // Store list details before deletion
+        $listTitle = $list->title;
+        $listBoardId = $list->board_id;
+        
+        // Get current user
+        $currentUsername = session('username');
+        $currentUser = User::where('username', $currentUsername)->first();
+        
+        // Get all board members
+        $boardMembers = User::whereHas('boards', function ($query) use ($listBoardId) {
+            $query->where('board_id', $listBoardId)
+                ->where('board_user.isactive', '1');
+        })->get();
+        
+        // Delete the list
         $list->delete();
+        
+        // Send notification to each board member (excluding current user)
+        $description = "permanently deleted list \"{$listTitle}\"";
+        foreach ($boardMembers as $member) {
+            if ($member->id != $currentUser->id) {
+                NotificationsController::createNotification(
+                    $member->id,
+                    'delete_list',
+                    $description,
+                    $listBoardId
+                );
+            }
+        }
 
         return response()->json(['success' => true]);
     }

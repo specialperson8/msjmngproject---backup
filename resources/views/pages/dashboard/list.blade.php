@@ -210,10 +210,13 @@
                         <div class="d-flex justify-content-between align-items-start">
                           <div style="max-width: 70%;">
                             <h6 class="mb-1" style="font-size: 0.875rem; font-weight: 700; color: #2d3748; letter-spacing: 0.2px;">
-                              {{ $activity->user ? $activity->user->name : 'Unknown User' }}
+                              {{ \App\Helpers\NotificationHelper::getDisplayName($activity->actor) }}
                             </h6>
                             <p class="mb-0" style="font-size: 0.8rem; color: #718096; line-height: 1.5;">
-                              {{ $activity->description ?? ucfirst(str_replace('_', ' ', $activity->action)) }}
+                              {!! \App\Helpers\NotificationHelper::formatDescription(
+                                $activity->description ?? ucfirst(str_replace('_', ' ', $activity->action)),
+                                $activity->actor
+                              ) !!}
                             </p>
                           </div>
                           <div class="text-end" style="min-width: 80px;">
@@ -226,100 +229,6 @@
                     </div>
                   </div>
                 @endforeach
-                
-                {{-- Show additional recent activities dynamically --}}
-                @if(isset($recent_activities) && $recent_activities->count() >= 2)
-                  @php
-                    // Get the last 2 activities that are different from the ones already shown
-                    $additionalActivities = $recent_activities->slice(-2)->reverse();
-                  @endphp
-                  
-                  @foreach($additionalActivities as $activity)
-                    <div class="list-group-item border-0 px-2 py-3 activity-item-enhanced" 
-                         data-bs-toggle="tooltip" 
-                         data-bs-placement="left" 
-                         title="Click to view details"
-                         style="margin: 0 8px; border-radius: 12px;">
-                      <div class="d-flex align-items-center">
-                        <div class="me-3">
-                          @switch($activity->action)
-                            @case('card_created')
-                              <div class="icon-wrapper-enhanced" style="background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);">
-                                <i class="fas fa-plus text-white"></i>
-                              </div>
-                              @break
-                            @case('comment_added')
-                              <div class="icon-wrapper-enhanced" style="background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);">
-                                <i class="fas fa-comment text-white"></i>
-                              </div>
-                              @break
-                            @case('card_moved')
-                              <div class="icon-wrapper-enhanced" style="background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);">
-                                <i class="fas fa-arrows-alt text-white"></i>
-                              </div>
-                              @break
-                            @case('card_updated')
-                              <div class="icon-wrapper-enhanced" style="background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);">
-                                <i class="fas fa-edit text-white"></i>
-                              </div>
-                              @break
-                            @case('list_created')
-                              <div class="icon-wrapper-enhanced" style="background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);">
-                                <i class="fas fa-list text-white"></i>
-                              </div>
-                              @break
-                            @case('list_updated')
-                              <div class="icon-wrapper-enhanced" style="background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);">
-                                <i class="fas fa-list-ul text-white"></i>
-                              </div>
-                              @break
-                            @case('list_deleted')
-                              <div class="icon-wrapper-enhanced" style="background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);">
-                                <i class="fas fa-trash text-white"></i>
-                              </div>
-                              @break
-                            @case('board_created')
-                              <div class="icon-wrapper-enhanced" style="background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);">
-                                <i class="fas fa-columns text-white"></i>
-                              </div>
-                              @break
-                            @case('board_updated')
-                              <div class="icon-wrapper-enhanced" style="background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);">
-                                <i class="fas fa-tasks text-white"></i>
-                              </div>
-                              @break
-                            @case('attachment_added')
-                              <div class="icon-wrapper-enhanced" style="background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);">
-                                <i class="fas fa-paperclip text-white"></i>
-                              </div>
-                              @break
-                            @default
-                              <div class="icon-wrapper-enhanced" style="background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);">
-                                <i class="fas fa-bell text-white"></i>
-                              </div>
-                          @endswitch
-                        </div>
-                        <div class="flex-grow-1">
-                          <div class="d-flex justify-content-between align-items-start">
-                            <div style="max-width: 70%;">
-                              <h6 class="mb-1" style="font-size: 0.875rem; font-weight: 700; color: #2d3748; letter-spacing: 0.2px;">
-                                {{ $activity->user ? $activity->user->name : 'Unknown User' }}
-                              </h6>
-                              <p class="mb-0" style="font-size: 0.8rem; color: #718096; line-height: 1.5;">
-                                {{ $activity->description ?? ucfirst(str_replace('_', ' ', $activity->action)) }}
-                              </p>
-                            </div>
-                            <div class="text-end" style="min-width: 80px;">
-                              <span class="badge" style="background: linear-gradient(135deg, #17a2b8 0%, #138496 100%); font-size: 0.65rem; padding: 4px 8px; font-weight: 600; border-radius: 8px;">
-                                {{ $activity->created_at->diffForHumans() }}
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  @endforeach
-                @endif
               @else
                 <div class="list-group-item border-0 px-0 py-5 text-center" style="margin: 0 8px;">
                   <div class="d-flex flex-column align-items-center">
@@ -441,6 +350,16 @@
 
 {{-- Include card modal for viewing cards --}}
 @include('pages.boards.modals.view-card')
+
+@push('css')
+<style>
+  /* Style for bold text in activity descriptions */
+  .activity-item-enhanced strong {
+    color: #2c3e50;
+    font-weight: 700;
+  }
+</style>
+@endpush
 
 @push('js')
   <!-- ECharts Library -->
