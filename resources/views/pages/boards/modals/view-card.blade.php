@@ -2863,8 +2863,9 @@
           const idx = this.getAttribute('data-idx');
           const att = viewCardAttachments[idx];
           const file = att.file;
-          const fileName = att.displayText || (file ? file.name : '');
-          const createdAt = att.createdAt ? new Date(att.createdAt).toLocaleDateString(
+          const fileName = att.displayText || att.name || (file ? file.name : '');
+          const createdAtValue = att.createdAt || att.created_at;
+          const createdAt = createdAtValue ? new Date(createdAtValue).toLocaleDateString(
             undefined, {
               year: 'numeric',
               month: 'short',
