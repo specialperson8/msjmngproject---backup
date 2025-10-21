@@ -159,7 +159,7 @@
     <div class="modal fade" id="restoreModal" tabindex="-1" aria-labelledby="restoreModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
-                <div class="modal-header bg-success text-white">
+                <div class="modal-header text-white" style="background: linear-gradient(87deg, #17a2b8 0, #138496 100%);">
                     <h5 class="modal-title fw-bold" id="restoreModalLabel">
                         <i class="fas fa-undo me-2"></i>Restore Board
                     </h5>
@@ -169,16 +169,16 @@
                 <div class="modal-body">
                     <p class="mb-3">Are you sure you want to restore this board?</p>
                     <div class="info-box d-flex align-items-start p-3 rounded"
-                        style="background-color: #e3f2fd; border-left: 4px solid #2196f3;">
-                        <i class="fas fa-info-circle me-2 mt-1 text-info"></i>
-                        <div class="text-info">
+                        style="background-color: rgba(23, 162, 184, 0.1); border-left: 4px solid #17a2b8;">
+                        <i class="fas fa-info-circle me-2 mt-1" style="color: #17a2b8;"></i>
+                        <div style="color: #17a2b8;">
                             <small>This board will be moved back to your active boards and will be accessible again.</small>
                         </div>
                     </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="button" class="btn btn-success" id="confirmRestore">
+                    <button type="button" class="btn text-white" id="confirmRestore" style="background: linear-gradient(87deg, #17a2b8 0, #138496 100%);">
                         <i class="fas fa-undo me-1"></i> Restore Board
                     </button>
                 </div>
