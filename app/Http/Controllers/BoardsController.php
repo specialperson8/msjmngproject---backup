@@ -2493,9 +2493,15 @@ class BoardsController extends Controller
         Log::warning("Cannot create notifications - board ID not found for card: $cardId");
       }
 
+      // Get updated comments count for this card
+      $commentsCount = Comment::where('card_id', $cardId)
+        ->where('isactive', '1')
+        ->count();
+
       return response()->json([
         'success' => true,
         'message' => 'Comment added successfully',
+        'comments_count' => $commentsCount,
         'comment' => [
           'id' => $comment->id,
           'content' => NotificationsController::formatMentionsInContent($comment->content),

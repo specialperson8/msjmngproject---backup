@@ -4556,6 +4556,14 @@
             // Add comment to UI (now with original message preview if it's a reply)
             addCommentToTop(data.comment);
 
+            // Update comment count in the board view
+            if (data.comments_count !== undefined) {
+              window.updateCardCommentCount(currentCardId, data.comments_count);
+            } else {
+              // If count not returned, reload card activities to get updated count
+              reloadCardActivities(currentCardId);
+            }
+
             // Clear input
             commentInput.value = '';
 
@@ -5062,6 +5070,10 @@
       .then(response => response.json())
       .then(data => {
         if (data.success) {
+          // Update comment count in the board view
+          if (data.comments_count !== undefined) {
+            window.updateCardCommentCount(currentCardId, data.comments_count);
+          }
           return data.comment;
         } else {
           throw new Error(data.message || 'Failed to submit reply as comment');
