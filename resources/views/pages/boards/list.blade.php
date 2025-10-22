@@ -444,7 +444,7 @@
     /* Shared Board Label */
     .shared-board-label {
       border: none;
-      background: rgba(255, 255, 255, 0.1);
+      background: rgba(0, 0, 0, 0.3);
       color: rgba(255, 255, 255, 0.9);
       padding: 6px 12px;
       border-radius: 20px;
@@ -464,7 +464,6 @@
     .backdrop-blur {
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
-      background: rgba(255, 255, 255, 0.1);
     }
 
     /* Dropdown Menu */
