@@ -421,7 +421,7 @@
     /* Board Options Button */
     .board-options-btn {
       border: none;
-      background: rgba(255, 255, 255, 0.1);
+      background: rgba(0, 0, 0, 0.3);
       color: rgba(255, 255, 255, 0.9);
       padding: 5px 9px;
       border-radius: 8px;
@@ -431,7 +431,7 @@
 
     .board-options-btn:hover,
     .board-options-btn:focus {
-      background: rgba(255, 255, 255, 0.2);
+      background: rgba(0, 0, 0, 0.2);
       color: #ffffff;
       box-shadow: none;
     }
