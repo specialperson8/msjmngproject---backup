@@ -264,11 +264,16 @@
                     </div>
                     @php
                         // Determine if image_path is a custom image or hex color
-                        $isCustomImage = $board->image_path && (str_contains($board->image_path, '/') || str_contains($board->image_path, '\\'));
+                        $isCustomImage =
+                            $board->image_path &&
+                            (str_contains($board->image_path, '/') || str_contains($board->image_path, '\\'));
                         $isHexColor = $board->image_path && str_starts_with($board->image_path, '#');
-                        
+
                         if ($isCustomImage) {
-                            $backgroundStyle = 'background-image: url(' . asset('storage/' . $board->image_path) . '); background-size: cover; background-position: center; background-attachment: scroll;';
+                            $backgroundStyle =
+                                'background-image: url(' .
+                                asset('storage/' . $board->image_path) .
+                                '); background-size: cover; background-position: center; background-attachment: scroll;';
                         } elseif ($isHexColor) {
                             $backgroundStyle = 'background-color: ' . $board->image_path . ';';
                         } else {
@@ -1466,7 +1471,7 @@
             // Based on the routing pattern: /{page}/{action}/{id} becomes boards/store/{board_id}
             const pathParts = window.location.pathname.split('/');
             const boardId = pathParts[pathParts.length - 1]; // Get the board ID from URL
-            const createListUrl = '/boards'; // POST to /boards (which goes to store action)
+            const createListUrl = "{{ url($url_menu) . '/boards' }}"; // POST to /boards (which goes to store action)
 
             fetch(createListUrl, {
                     method: 'POST',
@@ -1491,32 +1496,32 @@
         <p class="column-title-display">${data.list.title}</p>
         <input type="text" class="d-none column-title-input column-title-edit" value="${data.list.title}" data-list-id="${data.list.id}" onblur="updateListTitle(this)" onkeydown="handleListTitleKeydown(event, this)">
         ${isAdmin ? `
-              <div class="list-action-dropdown dropdown dropstart">
-                <button class="list-action-btn" type="button" id="listActionDropdownBtn-${data.list.id}" data-bs-toggle="dropdown" aria-expanded="false">
-                  <i class="fas fa-ellipsis-h"></i>
-                </button>
-                <ul class="dropdown-menu" aria-labelledby="listActionDropdownBtn-${data.list.id}" data-bs-popper="static" data-bs-offset="0,10">
-                  <div class="dropdown-header text-center">
-                    <h5 class="dropdown-title fw-bold">List Actions</h5>
+                  <div class="list-action-dropdown dropdown dropstart">
+                    <button class="list-action-btn" type="button" id="listActionDropdownBtn-${data.list.id}" data-bs-toggle="dropdown" aria-expanded="false">
+                      <i class="fas fa-ellipsis-h"></i>
+                    </button>
+                    <ul class="dropdown-menu" aria-labelledby="listActionDropdownBtn-${data.list.id}" data-bs-popper="static" data-bs-offset="0,10">
+                      <div class="dropdown-header text-center">
+                        <h5 class="dropdown-title fw-bold">List Actions</h5>
+                      </div>
+                      <li class="mt-2">
+                        <a class="dropdown-item text-dark" href="#" onclick="archiveList(${data.list.id}); event.preventDefault();">
+                          <i class="fas fa-archive me-2"></i>Archive list
+                        </a>
+                      </li>
+                      <li class="mt-2">
+                        <a class="dropdown-item text-dark" href="#" onclick="openMoveListModal(${data.list.id}); event.preventDefault();">
+                          <i class="fas fa-arrows-alt me-2"></i>Move this list to another board
+                        </a>
+                      </li>
+                      <li class="mt-2">
+                        <a class="dropdown-item text-dark" href="#" onclick="event.preventDefault(); event.stopPropagation(); openSortListModal(${data.list.id})">
+                          <i class="fas fa-sort-amount-down me-2"></i>Sort list by..
+                        </a>
+                      </li>
+                    </ul>
                   </div>
-                  <li class="mt-2">
-                    <a class="dropdown-item text-dark" href="#" onclick="archiveList(${data.list.id}); event.preventDefault();">
-                      <i class="fas fa-archive me-2"></i>Archive list
-                    </a>
-                  </li>
-                  <li class="mt-2">
-                    <a class="dropdown-item text-dark" href="#" onclick="openMoveListModal(${data.list.id}); event.preventDefault();">
-                      <i class="fas fa-arrows-alt me-2"></i>Move this list to another board
-                    </a>
-                  </li>
-                  <li class="mt-2">
-                    <a class="dropdown-item text-dark" href="#" onclick="event.preventDefault(); event.stopPropagation(); openSortListModal(${data.list.id})">
-                      <i class="fas fa-sort-amount-down me-2"></i>Sort list by..
-                    </a>
-                  </li>
-                </ul>
-              </div>
-            ` : ``}
+                ` : ``}
       </div>
       <div id="list-${data.list.id}-cards" class="cards-container" data-list-id="${data.list.id}">
         <div class="add-card" onclick="openCreateCardModal(${data.list.id})">
@@ -2536,7 +2541,7 @@
             let boardMembers = @json($board_users ?? []);
             const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
             const boardOwner = @json($board_owner ?? '');
-            
+
             // Pagination variables for available users
             let currentPage = 1;
             let hasMoreUsers = true;
@@ -2578,7 +2583,8 @@
                     currentPage = 1;
                     hasMoreUsers = true;
                     availableUsers = [];
-                    container.innerHTML = '<p class="text-center py-2"><i class="fas fa-spinner fa-spin"></i> Loading...</p>';
+                    container.innerHTML =
+                        '<p class="text-center py-2"><i class="fas fa-spinner fa-spin"></i> Loading...</p>';
                 } else {
                     // Show loading indicator at bottom
                     const loadingDiv = document.createElement('div');
@@ -2590,14 +2596,14 @@
 
                 // Make AJAX request to fetch users
                 fetch(`/api/users?page=${currentPage}&per_page=20&search=${encodeURIComponent(currentSearchTerm)}`, {
-                    method: 'GET',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': csrfToken,
-                        'Accept': 'application/json',
-                    },
-                    credentials: 'same-origin' // Include cookies for session
-                })
+                        method: 'GET',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': csrfToken,
+                            'Accept': 'application/json',
+                        },
+                        credentials: 'same-origin' // Include cookies for session
+                    })
                     .then(response => {
                         if (!response.ok) {
                             throw new Error(`HTTP error! status: ${response.status}`);
@@ -2626,7 +2632,8 @@
                     })
                     .catch(error => {
                         console.error('Error loading users:', error);
-                        container.innerHTML = '<p class="text-danger text-center py-2">Error loading users. Please refresh the page.</p>';
+                        container.innerHTML =
+                            '<p class="text-danger text-center py-2">Error loading users. Please refresh the page.</p>';
                     })
                     .finally(() => {
                         isLoadingUsers = false;
@@ -2661,7 +2668,8 @@
                 if (hasMoreUsers) {
                     const loadMoreBtn = document.createElement('div');
                     loadMoreBtn.className = 'text-center py-2';
-                    loadMoreBtn.innerHTML = '<button type="button" class="btn btn-sm btn-outline-primary" id="loadMoreUsersBtn">Load more users</button>';
+                    loadMoreBtn.innerHTML =
+                        '<button type="button" class="btn btn-sm btn-outline-primary" id="loadMoreUsersBtn">Load more users</button>';
                     container.appendChild(loadMoreBtn);
 
                     document.getElementById('loadMoreUsersBtn').addEventListener('click', function(e) {
@@ -2703,7 +2711,7 @@
             // Setup infinite scroll for the users container
             function setupInfiniteScroll() {
                 const container = document.getElementById('availableUsers');
-                
+
                 container.removeEventListener('scroll', handleUserScroll);
                 container.addEventListener('scroll', handleUserScroll);
             }
@@ -2764,20 +2772,20 @@
                 </button>
                 <ul class="dropdown-menu" style="width: 320px;">
                   ${isOwner ? `
-                                                                      <li>
-                                                                        <span class="dropdown-item px-3 py-2 text-muted">Owner</span>
-                                                                      </li>
-                                                                    ` : `
-                                                                      <li>
-                                                                        <a class="dropdown-item px-3 py-2 set-role-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Admin">Admin</a>
-                                                                      </li>
-                                                                      <li>
-                                                                        <a class="dropdown-item px-3 py-2 set-role-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Member">Member</a>
-                                                                      </li>
-                                                                      <li>
-                                                                        <a class="dropdown-item px-3 py-2 text-danger remove-board-member-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}">Remove from this board</a>
-                                                                      </li>
-                                                                    `}
+                                                                          <li>
+                                                                            <span class="dropdown-item px-3 py-2 text-muted">Owner</span>
+                                                                          </li>
+                                                                        ` : `
+                                                                          <li>
+                                                                            <a class="dropdown-item px-3 py-2 set-role-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Admin">Admin</a>
+                                                                          </li>
+                                                                          <li>
+                                                                            <a class="dropdown-item px-3 py-2 set-role-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Member">Member</a>
+                                                                          </li>
+                                                                          <li>
+                                                                            <a class="dropdown-item px-3 py-2 text-danger remove-board-member-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}">Remove from this board</a>
+                                                                          </li>
+                                                                        `}
                 </ul>
               </div>
             </div>
