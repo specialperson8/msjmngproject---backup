@@ -15,82 +15,84 @@ use App\Http\Controllers\ArchivesController;
 use App\Http\Controllers\BoardsController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\PageController;
+use App\Notifications\ActivityNotification;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
-  return redirect('/dashboard');
+    return redirect('/dashboard');
 })->middleware('auth');
 Route::get('/auth/{token}', [LoginController::class, 'auth'])->name('auth');
 Route::get('/login', [LoginController::class, 'show'])->middleware('guest')->name('login');
 Route::post('/login', [LoginController::class, 'login'])->middleware('guest')->name('login.perform');
 Route::group(['middleware' => 'auth'], function () {
-  Route::get('/profile', [PageController::class, 'profile'])->name('profile'); // view profile
-  Route::post('/profile/update', [PageController::class, 'update'])->name('profile.update'); // update profle
-  Route::get('/changepass', [PageController::class, 'changepass'])->name('changepass'); // view change password
-  Route::post('/changepass/update', [PageController::class, 'changepass_update'])->name('changepass.update'); // update password
-  Route::post('logout', [LoginController::class, 'logout'])->name('logout');
+    Route::get('/profile', [PageController::class, 'profile'])->name('profile'); // view profile
+    Route::post('/profile/update', [PageController::class, 'update'])->name('profile.update'); // update profle
+    Route::get('/changepass', [PageController::class, 'changepass'])->name('changepass'); // view change password
+    Route::post('/changepass/update', [PageController::class, 'changepass_update'])->name('changepass.update'); // update password
+    Route::post('logout', [LoginController::class, 'logout'])->name('logout');
 
-  // Test route for search API
-  Route::get('/test-search', function () {
-    return view('test-search');
-  })->name('test.search');
+    // Test route for search API
+    Route::get('/test-search', function () {
+        return view('test-search');
+    })->name('test.search');
 
-  // Special route for board archive
-  Route::post('/boards/{id}/archive', [PageController::class, 'archive'])->name('boards.archive');
+    // Special route for board archive
+    Route::post('/boards/{id}/archive', [PageController::class, 'archive'])->name('boards.archive');
 
-  // Special routes for card operations
-  Route::post('/cards/{id}/archive', [PageController::class, 'archiveCard'])->name('cards.archive');
-  Route::delete('/cards/{id}', [PageController::class, 'deleteCard'])->name('cards.delete');
+    // Special routes for card operations
+    Route::post('/cards/{id}/archive', [PageController::class, 'archiveCard'])->name('cards.archive');
+    Route::delete('/cards/{id}', [PageController::class, 'deleteCard'])->name('cards.delete');
 
-  // Special route for notification delete
-  Route::delete('/notifications/{id}', [\App\Http\Controllers\NotificationsController::class, 'deleteNotification'])->name('notifications.delete');
+    // Special route for notification delete
+    Route::delete('/notifications/{id}', [\App\Http\Controllers\NotificationsController::class, 'deleteNotification'])->name('notifications.delete');
 
-  // Special route for notification mark as read
-  Route::post('/api/notifications/{id}/read', [\App\Http\Controllers\NotificationsController::class, 'markAsReadAPI'])->name('notifications.markAsRead');
-  Route::post('/notifications/mark-all-read', [App\Http\Controllers\NotificationsController::class, 'markAllAsRead'])
-    ->name('notifications.markAllRead');
+    // Special route for notification mark as read
+    Route::post('/api/notifications/{id}/read', [\App\Http\Controllers\NotificationsController::class, 'markAsReadAPI'])->name('notifications.markAsRead');
+    Route::post('/notifications/mark-all-read', [App\Http\Controllers\NotificationsController::class, 'markAllAsRead'])
+        ->name('notifications.markAllRead');
 
-  Route::get('/archives/card/{id}', [ArchivesController::class, 'getCard']); // route view archived card
+    Route::get('/archives/card/{id}', [ArchivesController::class, 'getCard']); // route view archived card
 
-  Route::post('/archive/card', [ArchivesController::class, 'archiveCard']);
-  Route::post('/restore/card', [ArchivesController::class, 'restoreCard']);
-  Route::delete('/delete/card', [ArchivesController::class, 'deleteCard']);
+    Route::post('/archive/card', [ArchivesController::class, 'archiveCard']);
+    Route::post('/restore/card', [ArchivesController::class, 'restoreCard']);
+    Route::delete('/delete/card', [ArchivesController::class, 'deleteCard']);
 
-  Route::post('/archive/list', [ArchivesController::class, 'archiveList']);
-  Route::post('/restore/list', [ArchivesController::class, 'restoreList']);
-  Route::delete('/delete/list', [ArchivesController::class, 'deleteList']);
+    Route::post('/archive/list', [ArchivesController::class, 'archiveList']);
+    Route::post('/restore/list', [ArchivesController::class, 'restoreList']);
+    Route::delete('/delete/list', [ArchivesController::class, 'deleteList']);
 
   Route::post('/boards/upload-attachment', [BoardsController::class, 'uploadAttachment']); // route upload attachment
   Route::post('/boards/board-member', [BoardsController::class, 'manageBoardMember']); // route add, remove, set role board member
   Route::get('/boards/board-members', [BoardsController::class, 'getBoardMembersWithPagination'])->name('boards.members.paginated'); // route get board members with pagination
 
-  // Special routes for comments
-  Route::get('/boards/comments', [BoardsController::class, 'getComments'])->name('boards.comments.get');
-  Route::post('/boards/comments', [BoardsController::class, 'createComment'])->name('boards.comments.store');
+    // Special routes for comments
+    Route::get('/boards/comments', [BoardsController::class, 'getComments'])->name('boards.comments.get');
+    Route::post('/boards/comments', [BoardsController::class, 'createComment'])->name('boards.comments.store');
 
-  // Routes for comment replies and reactions
-  Route::post('/boards/comments/replies', [BoardsController::class, 'createReply'])->name('boards.comments.replies.store');
-  Route::post('/boards/comments/reactions', [BoardsController::class, 'addReaction'])->name('boards.comments.reactions.add');
-  Route::delete('/boards/comments/reactions', [BoardsController::class, 'removeReaction'])->name('boards.comments.reactions.remove');
+    // Routes for comment replies and reactions
+    Route::post('/boards/comments/replies', [BoardsController::class, 'createReply'])->name('boards.comments.replies.store');
+    Route::post('/boards/comments/reactions', [BoardsController::class, 'addReaction'])->name('boards.comments.reactions.add');
+    Route::delete('/boards/comments/reactions', [BoardsController::class, 'removeReaction'])->name('boards.comments.reactions.remove');
 
-  // Route for mention autocomplete
-  Route::get('/boards/members', [BoardsController::class, 'getMembersForMention'])->name('boards.members.mention');
+    // Route for mention autocomplete
+    Route::get('/boards/members', [BoardsController::class, 'getMembersForMention'])->name('boards.members.mention');
 
-  // Route for card modal from dashboard
-  Route::get('/api/cards/{id}', [BoardsController::class, 'getCardForModal'])->name('cards.modal');
+    // Route for card modal from dashboard
+    Route::get('/api/cards/{id}', [BoardsController::class, 'getCardForModal'])->name('cards.modal');
 
-  // Custom Fields Routes
-  Route::post('/cards/custom-fields', [BoardsController::class, 'storeCustomField'])->name('cards.custom-fields.store');
-  Route::put('/cards/custom-fields/{fieldId}', [BoardsController::class, 'updateCustomField'])->name('cards.custom-fields.update');
-  Route::delete('/cards/custom-fields/{fieldId}', [BoardsController::class, 'deleteCustomField'])->name('cards.custom-fields.delete');
+    // Custom Fields Routes
+    Route::post('/cards/custom-fields', [BoardsController::class, 'storeCustomField'])->name('cards.custom-fields.store');
+    Route::put('/cards/custom-fields/{fieldId}', [BoardsController::class, 'updateCustomField'])->name('cards.custom-fields.update');
+    Route::delete('/cards/custom-fields/{fieldId}', [BoardsController::class, 'deleteCustomField'])->name('cards.custom-fields.delete');
 
-  // Board Export Route
-  Route::post('/boards/export', [BoardsController::class, 'export'])->name('boards.export');
+    // Board Export Route
+    Route::post('/boards/export', [BoardsController::class, 'export'])->name('boards.export');
 
-  Route::get('/{page}', [PageController::class, 'index'])->name(''); // route list
-  Route::post('/{page}', [PageController::class, 'index'])->name(''); // route store
-  Route::get('/{page}/{action}', [PageController::class, 'index'])->name(''); // route show, add, edit
-  Route::put('/{page}/{action}', [PageController::class, 'index'])->name(''); // route update
-  Route::delete('/{page}/{action}', [PageController::class, 'index'])->name(''); // route delete(destroy)
-  Route::get('/{page}/{action}/{id}', [PageController::class, 'index'])->name(''); // route CRUD
+    Route::get('/{page}', [PageController::class, 'index'])->name(''); // route list
+    Route::post('/{page}', [PageController::class, 'index'])->name(''); // route store
+    Route::get('/{page}/{action}', [PageController::class, 'index'])->name(''); // route show, add, edit
+    Route::put('/{page}/{action}', [PageController::class, 'index'])->name(''); // route update
+    Route::delete('/{page}/{action}', [PageController::class, 'index'])->name(''); // route delete(destroy)
+    Route::get('/{page}/{action}/{id}', [PageController::class, 'index'])->name(''); // route CRUD
+
 });
