@@ -25,6 +25,7 @@ class NotificationsController extends Controller
 
         $notificationsQuery = Activity::with(['user', 'actor', 'card', 'board'])
             ->where('user_id', $userId)
+            ->where('user_create', '!=', $currentUsername) // Don't show user their own actions
             ->where('isactive', '1');
 
         if ($filter === 'unread') {
@@ -640,6 +641,11 @@ class NotificationsController extends Controller
                 return;
             }
 
+            // Don't send email if recipient is the same as the actor (user's own action)
+            if ($recipient->username === $activity->user_create) {
+                return;
+            }
+
             $boardName = optional($activity->board)->title ?? optional($activity->board)->name;
             $cardTitle = optional($activity->card)->title;
 
@@ -664,7 +670,7 @@ class NotificationsController extends Controller
                 'actor_name' => $actorName,
             ]));
         } catch (\Throwable $e) {
-            \Log::error('Failed sending activity email: '.$e->getMessage(), ['activity_id' => $activity->id ?? null]);
+            Log::error('Failed sending activity email: '.$e->getMessage(), ['activity_id' => $activity->id ?? null]);
         }
     }
 
