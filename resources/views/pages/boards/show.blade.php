@@ -262,7 +262,20 @@
                             </div>
                         </div>
                     </div>
-                    <div class="board-body p-0 {{ $board->image_path ?? 'bg-gradient-primary' }}">
+                    @php
+                        // Determine if image_path is a custom image or hex color
+                        $isCustomImage = $board->image_path && (str_contains($board->image_path, '/') || str_contains($board->image_path, '\\'));
+                        $isHexColor = $board->image_path && str_starts_with($board->image_path, '#');
+                        
+                        if ($isCustomImage) {
+                            $backgroundStyle = 'background-image: url(' . asset('storage/' . $board->image_path) . '); background-size: cover; background-position: center; background-attachment: scroll;';
+                        } elseif ($isHexColor) {
+                            $backgroundStyle = 'background-color: ' . $board->image_path . ';';
+                        } else {
+                            $backgroundStyle = 'background-color: #1e8c94;'; // fallback to primary color
+                        }
+                    @endphp
+                    <div class="board-body p-0" style="{{ $backgroundStyle }}">
                         <div class="kanban-columns">
 
                             {{-- Dynamic Lists from Database --}}
@@ -601,6 +614,9 @@
             position: relative;
             z-index: 1;
             min-height: 100vh;
+            background-size: cover !important;
+            background-position: center !important;
+            background-repeat: no-repeat !important;
         }
 
         .board-header .d-flex {

@@ -701,7 +701,9 @@ class BoardsController extends Controller
     try {
       $request->validate([
         'title' => 'required|string|max:150',
-        'background' => 'required|string',
+        'background' => 'nullable|string',
+        'background_type' => 'required|string|in:color,image',
+        'custom_image' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:10240', // 10MB max for high quality backgrounds
         'member_ids' => 'nullable|string',
       ]);
     } catch (\Illuminate\Validation\ValidationException $e) {
@@ -713,10 +715,23 @@ class BoardsController extends Controller
     }
 
     try {
+      $imagePath = null;
+      $backgroundType = $request->get('background_type');
+
+      // Handle custom image upload
+      if ($backgroundType === 'image' && $request->hasFile('custom_image')) {
+        $image = $request->file('custom_image');
+        $imageName = 'board_' . time() . '_' . uniqid() . '.' . $image->getClientOriginalExtension();
+        $imagePath = $image->storeAs('boards', $imageName, 'public');
+      } else {
+        // Use color background class
+        $imagePath = $request->get('background');
+      }
+
       // Create the new board
       $board = Board::create([
         'title' => $request->get('title'),
-        'image_path' => $request->get('background'), // Store the background class
+        'image_path' => $imagePath, // Store either the background class or image path
         'isactive' => '1',
         'user_create' => $currentUsername,
         'user_update' => $currentUsername,
@@ -770,6 +785,7 @@ class BoardsController extends Controller
           'id' => $board->id,
           'title' => $board->title,
           'background' => $board->image_path,
+          'background_type' => $backgroundType,
         ],
       ]);
     } catch (\Exception $e) {

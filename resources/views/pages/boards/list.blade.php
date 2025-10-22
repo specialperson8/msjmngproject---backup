@@ -18,9 +18,21 @@
             <div class="card-body">
               <div class="row" id="recently-viewed">
                 @foreach ($recently_viewed as $board)
+                  @php
+                    $isCustomImage = $board->image_path && (str_contains($board->image_path, '/') || str_contains($board->image_path, '\\'));
+                    $isHexColor = $board->image_path && str_starts_with($board->image_path, '#');
+                    
+                    if ($isCustomImage) {
+                        $backgroundStyle = 'background-image: url(' . asset('storage/' . $board->image_path) . '); background-size: cover; background-position: center;';
+                    } elseif ($isHexColor) {
+                        $backgroundStyle = 'background-color: ' . $board->image_path . ';';
+                    } else {
+                        $backgroundStyle = 'background-color: #1e8c94;'; // fallback to primary color
+                    }
+                  @endphp
                   <div class="col-xl-3 col-md-6 mb-4">
                     <div class="card board-card h-100" data-project-id="{{ $board->id }}" onclick="openBoard({{ $board->id }})">
-                      <div class="card-header board-header {{ $board->image_path ?? 'bg-gradient-primary' }} position-relative">
+                      <div class="card-header board-header position-relative" style="{{ $backgroundStyle }}">
                         <div class="board-pattern"></div>
                       </div>
                       <div class="card-body d-flex flex-column">
@@ -50,9 +62,21 @@
             <div class="row" id="my-boards">
               @if (isset($my_boards))
                 @foreach ($my_boards as $board)
+                  @php
+                    $isCustomImage = $board->image_path && (str_contains($board->image_path, '/') || str_contains($board->image_path, '\\'));
+                    $isHexColor = $board->image_path && str_starts_with($board->image_path, '#');
+                    
+                    if ($isCustomImage) {
+                        $backgroundStyle = 'background-image: url(' . asset('storage/' . $board->image_path) . '); background-size: cover; background-position: center;';
+                    } elseif ($isHexColor) {
+                        $backgroundStyle = 'background-color: ' . $board->image_path . ';';
+                    } else {
+                        $backgroundStyle = 'background-color: #1e8c94;'; // fallback to primary color
+                    }
+                  @endphp
                   <div class="col-xl-3 col-md-6 mb-4">
                     <div class="card board-card h-100" data-project-id="{{ $board->id }}" onclick="openBoard({{ $board->id }})">
-                      <div class="card-header board-header {{ $board->image_path ?? 'bg-gradient-primary' }} position-relative">
+                      <div class="card-header board-header position-relative" style="{{ $backgroundStyle }}">
                         <div class="board-pattern"></div>
                         <div class="board-dropdown position-absolute" style="top: 10px; right: 10px;">
                           <button type="button" class="btn board-options-btn"
@@ -114,9 +138,21 @@
             <div class="card-body">
               <div class="row" id="shared-boards">
                 @foreach ($shared_boards as $board)
+                  @php
+                    $isCustomImage = $board->image_path && (str_contains($board->image_path, '/') || str_contains($board->image_path, '\\'));
+                    $isHexColor = $board->image_path && str_starts_with($board->image_path, '#');
+                    
+                    if ($isCustomImage) {
+                        $backgroundStyle = 'background-image: url(' . asset('storage/' . $board->image_path) . '); background-size: cover; background-position: center;';
+                    } elseif ($isHexColor) {
+                        $backgroundStyle = 'background-color: ' . $board->image_path . ';';
+                    } else {
+                        $backgroundStyle = 'background-color: #1e8c94;'; // fallback to primary color
+                    }
+                  @endphp
                   <div class="col-xl-3 col-md-6 mb-4">
                     <div class="card board-card h-100" data-project-id="{{ $board->id }}" onclick="openBoard({{ $board->id }})">
-                      <div class="card-header board-header {{ $board->image_path ?? 'bg-gradient-primary' }} position-relative">
+                      <div class="card-header board-header position-relative" style="{{ $backgroundStyle }}">
                         <div class="board-pattern"></div>
                         <div class="position-absolute" style="top: 10px; right: 10px;">
                           <div class="shared-board-label backdrop-blur">
@@ -158,14 +194,56 @@
             </div>
             <div class="mb-4">
               <label class="fw-bold mb-2">Background</label>
-              <div class="d-flex flex-wrap gap-2" id="backgroundSelector">
-                @foreach (['bg-gradient-primary', 'bg-gradient-secondary', 'bg-gradient-warning', 'bg-gradient-danger', 'bg-gradient-success', 'bg-gradient-info'] as $bg)
-                  <button type="button" class="btn {{ $bg }} shadow-none border-0 p-2 background-option {{ $loop->first ? 'selected' : '' }}" style="width: 48px; height: 32px; position: relative;" data-bg="{{ $bg }}" title="{{ $bg }}">
-                    <i class="fas fa-check background-check" style="display: {{ $loop->first ? 'block' : 'none' }};"></i>
-                  </button>
-                @endforeach
+              
+              {{-- Pick a Color Section --}}
+              <div class="mb-3">
+                <h6 class="text-sm fw-semibold text-muted ms-1 mb-2">Pick a color</h6>
+                <div class="row g-2" id="backgroundSelector">
+                  @php
+                    $customColors = [
+                      ['color' => '#1e8c94', 'name' => 'Primary'],
+                      ['color' => '#758A93', 'name' => 'Secondary'],
+                      ['color' => '#44444E', 'name' => 'Dark'],
+                      ['color' => '#FFE8A3', 'name' => 'Light Yellow'],
+                      ['color' => '#A3E0FF', 'name' => 'Light Blue'],
+                      ['color' => '#FFB6B9', 'name' => 'Light Pink'],
+                    ];
+                  @endphp
+                  @foreach ($customColors as $bgColor)
+                    <div class="col-4">
+                      <button type="button" class="btn shadow-none border-0 p-2 background-option w-100 {{ $loop->first ? 'selected' : '' }}" style="height: 56px; position: relative; border-radius: 8px; background-color: {{ $bgColor['color'] }};" data-bg="{{ $bgColor['color'] }}" data-type="color" title="{{ $bgColor['name'] }}">
+                        <i class="fas fa-check background-check" style="display: {{ $loop->first ? 'block' : 'none' }};"></i>
+                      </button>
+                    </div>
+                  @endforeach
+                </div>
               </div>
-              <input type="hidden" id="selectedBackground" name="background" value="bg-gradient-primary">
+
+              {{-- Choose Your Own Image Section --}}
+              <div>
+                <h6 class="text-sm fw-semibold text-muted ms-1 mb-2">Or choose your own image</h6>
+                <div class="custom-image-upload-container">
+                  <input type="file" id="customImageInput" name="custom_image" accept="image/*" class="d-none">
+                  <button type="button" class="btn btn-outline-secondary w-100 custom-image-upload-btn" id="customImageUploadBtn" onclick="document.getElementById('customImageInput').click()">
+                    <div class="upload-content">
+                      <i class="fas fa-cloud-upload-alt mb-2" style="font-size: 28px;"></i>
+                      <div class="fw-semibold">Upload Image</div>
+                      <small class="text-muted">Click to browse or drag and drop</small>
+                    </div>
+                  </button>
+                  <div id="imagePreviewContainer" class="mt-2" style="display: none;">
+                    <div class="position-relative d-inline-block">
+                      <img id="imagePreview" src="" alt="Preview" class="img-thumbnail" style="max-height: 120px; border-radius: 8px;">
+                      <button type="button" class="btn btn-sm btn-danger position-absolute" id="removeImageBtn" style="top: -8px; right: -8px; width: 24px; height: 24px; padding: 0; border-radius: 50%;" title="Remove image">
+                        <i class="fas fa-times" style="font-size: 12px;"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <input type="hidden" id="selectedBackground" name="background" value="#1e8c94">
+              <input type="hidden" id="backgroundType" name="background_type" value="color">
             </div>
             <div class="mb-4">
               <div class="d-flex justify-content-between align-items-center">
@@ -440,6 +518,59 @@
       font-size: 14px;
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
       font-weight: bold;
+    }
+
+    /* Custom Image Upload */
+    .custom-image-upload-container {
+      width: 100%;
+    }
+
+    .custom-image-upload-btn {
+      min-height: 140px;
+      border: 2px dashed #dee2e6;
+      border-radius: 8px;
+      background-color: #ffffff;
+      transition: all 0.2s ease;
+      cursor: pointer;
+      padding: 20px;
+    }
+
+    .custom-image-upload-btn:hover {
+      background-color: #f8f9fa;
+      border-color: #6c757d;
+    }
+
+    .custom-image-upload-btn.has-image {
+      border-style: solid;
+      border-color: #5e72e4;
+      background-color: #f0f2ff;
+    }
+
+    .custom-image-upload-btn .upload-content {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #6c757d;
+    }
+
+    .custom-image-upload-btn:hover .upload-content {
+      color: #495057;
+    }
+
+    .custom-image-upload-btn .upload-content i {
+      color: #5e72e4;
+      opacity: 0.7;
+    }
+
+    .custom-image-upload-btn:hover .upload-content i {
+      opacity: 1;
+    }
+
+    #imagePreviewContainer .img-thumbnail {
+      border: 2px solid #e9ecef;
+      padding: 4px;
+      background-color: #fff;
     }
 
     /* User Selection */
@@ -873,10 +1004,121 @@
             checkmark.style.display = 'block';
           }
 
-          // Update hidden input
+          // Update hidden inputs
           document.getElementById('selectedBackground').value = selectedBg;
+          document.getElementById('backgroundType').value = 'color';
+
+          // Reset custom image if color is selected
+          resetCustomImage();
         }
       });
+
+      // Custom image upload functionality
+      const customImageInput = document.getElementById('customImageInput');
+      const imagePreview = document.getElementById('imagePreview');
+      const imagePreviewContainer = document.getElementById('imagePreviewContainer');
+      const customImageUploadBtn = document.getElementById('customImageUploadBtn');
+      const removeImageBtn = document.getElementById('removeImageBtn');
+
+      // Handle file selection
+      if (customImageInput) {
+        customImageInput.addEventListener('change', function(e) {
+          const file = e.target.files[0];
+          if (file && file.type.startsWith('image/')) {
+            const reader = new FileReader();
+            
+            reader.onload = function(event) {
+              imagePreview.src = event.target.result;
+              imagePreviewContainer.style.display = 'block';
+              customImageUploadBtn.classList.add('has-image');
+              
+              // Deselect all color options
+              document.querySelectorAll('.background-option').forEach(btn => {
+                btn.classList.remove('selected');
+                const checkmark = btn.querySelector('.background-check');
+                if (checkmark) {
+                  checkmark.style.display = 'none';
+                }
+              });
+              
+              // Update background type to image
+              document.getElementById('backgroundType').value = 'image';
+              document.getElementById('selectedBackground').value = '';
+            };
+            
+            reader.readAsDataURL(file);
+          }
+        });
+
+        // Handle drag and drop
+        customImageUploadBtn.addEventListener('dragover', function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+          this.style.borderColor = '#5e72e4';
+          this.style.backgroundColor = '#f0f2ff';
+        });
+
+        customImageUploadBtn.addEventListener('dragleave', function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+          if (!this.classList.contains('has-image')) {
+            this.style.borderColor = '';
+            this.style.backgroundColor = '';
+          }
+        });
+
+        customImageUploadBtn.addEventListener('drop', function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+          this.style.borderColor = '';
+          this.style.backgroundColor = '';
+          
+          const files = e.dataTransfer.files;
+          if (files.length > 0 && files[0].type.startsWith('image/')) {
+            customImageInput.files = files;
+            // Trigger change event
+            const event = new Event('change', { bubbles: true });
+            customImageInput.dispatchEvent(event);
+          }
+        });
+
+        // Remove image button
+        if (removeImageBtn) {
+          removeImageBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            resetCustomImage();
+            
+            // Select first color option by default
+            const firstColorOption = document.querySelector('.background-option[data-type="color"]');
+            if (firstColorOption) {
+              firstColorOption.classList.add('selected');
+              const checkmark = firstColorOption.querySelector('.background-check');
+              if (checkmark) {
+                checkmark.style.display = 'block';
+              }
+              document.getElementById('selectedBackground').value = firstColorOption.dataset.bg;
+              document.getElementById('backgroundType').value = 'color';
+            }
+          });
+        }
+      }
+
+      // Reset custom image function
+      function resetCustomImage() {
+        if (customImageInput) {
+          customImageInput.value = '';
+        }
+        if (imagePreviewContainer) {
+          imagePreviewContainer.style.display = 'none';
+        }
+        if (imagePreview) {
+          imagePreview.src = '';
+        }
+        if (customImageUploadBtn) {
+          customImageUploadBtn.classList.remove('has-image');
+        }
+      }
 
       // Create board form submission
       if (createBoardSubmit) {
@@ -940,11 +1182,22 @@
 
       // Display validation errors
       function displayBoardValidationErrors(errors) {
+        let errorMessages = [];
+        
         if (errors.title) {
           showBoardFieldError('boardTitle', errors.title[0]);
+          errorMessages.push(errors.title[0]);
         }
         if (errors.background) {
-          showAlert('danger', errors.background[0]);
+          errorMessages.push(errors.background[0]);
+        }
+        if (errors.custom_image) {
+          errorMessages.push(errors.custom_image[0]);
+        }
+        
+        // Show alert with all validation errors
+        if (errorMessages.length > 0) {
+          showAlert('danger', errorMessages.join(' '));
         }
       }
 
@@ -988,11 +1241,25 @@
         const myBoardsContainer = document.getElementById('my-boards');
         const createBoardCard = myBoardsContainer.querySelector('.create-board-card').parentElement;
 
+        // Determine background style
+        let backgroundStyle = '';
+        
+        if (board.background_type === 'image') {
+          // Custom image background
+          backgroundStyle = `background-image: url('{{ asset('storage') }}/${board.background}'); background-size: cover; background-position: center;`;
+        } else if (board.background && board.background.startsWith('#')) {
+          // Hex color background
+          backgroundStyle = `background-color: ${board.background};`;
+        } else {
+          // Default fallback
+          backgroundStyle = 'background-color: #1e8c94;';
+        }
+
         // Create new board HTML
         const newBoardHtml = `
           <div class="col-xl-3 col-md-6 mb-4" style="opacity: 0; transform: scale(0.8);">
             <div class="card board-card h-100" data-project-id="${board.id}" onclick="openBoard(${board.id})">
-              <div class="card-header board-header ${board.background || 'bg-gradient-primary'} position-relative">
+              <div class="card-header board-header position-relative" style="${backgroundStyle}">
                 <div class="board-pattern"></div>
                 <div class="board-dropdown position-absolute" style="top: 10px; right: 10px;">
                   <button type="button" class="btn board-options-btn"
@@ -1054,7 +1321,11 @@
             checkmark.style.display = index === 0 ? 'block' : 'none';
           }
         });
-        document.getElementById('selectedBackground').value = 'bg-gradient-primary';
+        document.getElementById('selectedBackground').value = '#1e8c94';
+        document.getElementById('backgroundType').value = 'color';
+
+        // Reset custom image
+        resetCustomImage();
 
         // Reset members
         selectedMembers = [];
