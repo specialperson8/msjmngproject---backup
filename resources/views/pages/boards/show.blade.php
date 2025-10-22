@@ -1471,7 +1471,7 @@
             // Based on the routing pattern: /{page}/{action}/{id} becomes boards/store/{board_id}
             const pathParts = window.location.pathname.split('/');
             const boardId = pathParts[pathParts.length - 1]; // Get the board ID from URL
-            const createListUrl = "{{ url($url_menu) . '/boards' }}"; // POST to /boards (which goes to store action)
+            const createListUrl = "{{ url($url_menu) }}"; // POST to /boards (which goes to store action)
 
             fetch(createListUrl, {
                     method: 'POST',
