@@ -602,23 +602,24 @@
     });
   });
 
-  // Handles card member selection logic
+  // Handles card member selection logic with pagination
   function initializeMemberSelection() {
-    let cardAvailableUsers = @json($available_users ?? []);
+    let cardAvailableUsers = [];
     let cardSelectedMembers = [];
+    let currentPage = 1;
+    let hasMoreUsers = true;
+    let isLoadingUsers = false;
+    let currentSearchTerm = '';
 
     // Render users when dropdown is shown
     const cardMembersDropdown = document.getElementById('cardMembersDropdownBtn');
     if (cardMembersDropdown) {
       cardMembersDropdown.addEventListener('shown.bs.dropdown', function() {
-        renderCardAvailableUsers();
-      });
-
-      // Fallback: render on click
-      cardMembersDropdown.addEventListener('click', function() {
-        setTimeout(() => {
-          renderCardAvailableUsers();
-        }, 100);
+        // Load users with pagination when dropdown opens
+        currentPage = 1;
+        hasMoreUsers = true;
+        cardAvailableUsers = [];
+        loadCardAvailableUsers(true);
       });
 
       // Prevent dropdown from closing on inner click
@@ -628,22 +629,72 @@
           e.stopPropagation();
         });
       }
+    }
 
-      // Handle user selection from available users
-      document.addEventListener('click', function(e) {
-        if (e.target.closest('#cardAvailableUsers .user-item')) {
-          const userItem = e.target.closest('.user-item');
-          const userId = parseInt(userItem.dataset.userId);
-          const user = cardAvailableUsers.find(u => u.id === userId);
+    // Load available users (board members only) with AJAX pagination
+    function loadCardAvailableUsers(reset = false) {
+      if (isLoadingUsers || (!hasMoreUsers && !reset)) return;
 
-          if (user && !cardSelectedMembers.some(member => member.id === userId)) {
-            cardSelectedMembers.push(user);
-            renderCardAvailableUsers();
-            renderCardSelectedMembers();
-            updateCardMemberHiddenInput();
+      isLoadingUsers = true;
+      const container = document.getElementById('cardAvailableUsers');
+
+      if (reset) {
+        currentPage = 1;
+        hasMoreUsers = true;
+        cardAvailableUsers = [];
+        container.innerHTML = '<p class="text-center py-2"><i class="fas fa-spinner fa-spin"></i> Loading...</p>';
+      } else {
+        // Show loading indicator at bottom
+        const loadingDiv = document.createElement('div');
+        loadingDiv.className = 'text-center py-2';
+        loadingDiv.id = 'loadingMoreCardUsers';
+        loadingDiv.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Loading more...';
+        container.appendChild(loadingDiv);
+      }
+
+      // Fetch board members via API
+      fetch(`/boards/board-members?board_id=${BOARD_ID}&page=${currentPage}&per_page=20&search=${encodeURIComponent(currentSearchTerm)}`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+          'Accept': 'application/json',
+        },
+        credentials: 'same-origin'
+      })
+        .then(response => {
+          if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
           }
-        }
-      });
+          return response.json();
+        })
+        .then(data => {
+          if (data.success) {
+            // Remove loading indicator
+            const loadingIndicator = document.getElementById('loadingMoreCardUsers');
+            if (loadingIndicator) loadingIndicator.remove();
+
+            if (reset) {
+              cardAvailableUsers = data.users;
+            } else {
+              cardAvailableUsers = [...cardAvailableUsers, ...data.users];
+            }
+
+            hasMoreUsers = data.pagination.has_more;
+            renderCardAvailableUsers();
+          } else {
+            const errorMsg = data.message || 'Failed to load board members';
+            console.error('API Error:', errorMsg);
+            container.innerHTML = `<p class="text-danger text-center py-2">${errorMsg}</p>`;
+          }
+        })
+        .catch(error => {
+          console.error('Error loading board members:', error);
+          container.innerHTML = '<p class="text-danger text-center py-2">Error loading members. Please refresh.</p>';
+        })
+        .finally(() => {
+          isLoadingUsers = false;
+        });
     }
 
     // Render available users
@@ -655,7 +706,7 @@
         !cardSelectedMembers.some(member => member.id === user.id)
       );
 
-      if (unselectedUsers.length === 0) {
+      if (unselectedUsers.length === 0 && !hasMoreUsers) {
         container.innerHTML =
           '<p class="dropdown-label text-muted text-center py-2">No more users available</p>';
         return;
@@ -675,19 +726,58 @@
 
       container.innerHTML = userItems;
 
+      // Add "Load More" button if there are more users
+      if (hasMoreUsers) {
+        const loadMoreBtn = document.createElement('div');
+        loadMoreBtn.className = 'text-center py-2';
+        loadMoreBtn.innerHTML = '<button type="button" class="btn btn-sm btn-outline-primary" id="loadMoreCardUsersBtn">Load more users</button>';
+        container.appendChild(loadMoreBtn);
+
+        document.getElementById('loadMoreCardUsersBtn').addEventListener('click', function(e) {
+          e.stopPropagation();
+          currentPage++;
+          loadCardAvailableUsers(false);
+        });
+      }
+
       // Handle click to select user
       container.querySelectorAll('.user-item').forEach(item => {
         item.addEventListener('click', function() {
           const userId = parseInt(this.dataset.userId);
           const user = cardAvailableUsers.find(u => u.id === userId);
 
-          cardSelectedMembers.push(user);
-
-          renderCardAvailableUsers();
-          renderCardSelectedMembers();
-          updateCardMemberHiddenInput();
+          if (user && !cardSelectedMembers.some(member => member.id === userId)) {
+            cardSelectedMembers.push(user);
+            renderCardAvailableUsers();
+            renderCardSelectedMembers();
+            updateCardMemberHiddenInput();
+          }
         });
       });
+
+      // Setup infinite scroll
+      setupCardInfiniteScroll();
+    }
+
+    // Setup infinite scroll for the users container
+    function setupCardInfiniteScroll() {
+      const container = document.getElementById('cardAvailableUsers');
+      
+      container.removeEventListener('scroll', handleCardUserScroll);
+      container.addEventListener('scroll', handleCardUserScroll);
+    }
+
+    function handleCardUserScroll(e) {
+      const container = e.target;
+      const scrollTop = container.scrollTop;
+      const scrollHeight = container.scrollHeight;
+      const clientHeight = container.clientHeight;
+
+      // Check if scrolled near bottom (within 50px)
+      if (scrollHeight - scrollTop - clientHeight < 50 && hasMoreUsers && !isLoadingUsers) {
+        currentPage++;
+        loadCardAvailableUsers(false);
+      }
     }
 
     // Render selected members
@@ -742,18 +832,21 @@
       document.getElementById('cardSelectedMemberIds').value = memberIds;
     }
 
-    // Search available users
+    // Search available users with debounce (server-side search)
+    let cardSearchTimeout;
     document.getElementById('cardMemberSearch').addEventListener('input', function(e) {
-      const searchTerm = e.target.value.toLowerCase();
-      const userItems = document.querySelectorAll('#cardAvailableUsers .user-item');
+      const searchTerm = e.target.value.trim();
+      
+      // Clear previous timeout
+      if (cardSearchTimeout) {
+        clearTimeout(cardSearchTimeout);
+      }
 
-      userItems.forEach(item => {
-        const userName = item.querySelector('.user-info h6').textContent.toLowerCase();
-        const userEmail = item.querySelector('.user-info small');
-        const userEmailText = userEmail ? userEmail.textContent.toLowerCase() : '';
-        const matches = userName.includes(searchTerm) || userEmailText.includes(searchTerm);
-        item.style.display = matches ? 'flex' : 'none';
-      });
+      // Debounce search by 300ms
+      cardSearchTimeout = setTimeout(() => {
+        currentSearchTerm = searchTerm;
+        loadCardAvailableUsers(true);
+      }, 300);
     });
 
     // Reset members when modal closes

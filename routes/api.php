@@ -37,6 +37,9 @@ Route::get('/today-access-summary', [AccessController::class, 'todayAccessSummar
 Route::get('/unread-notifications-count', [NotificationsController::class, 'getUnreadCount']);
 Route::get('/notifications/unread-count', [NotificationsController::class, 'getUnreadCount']);
 
+// API endpoint untuk mendapatkan users dengan pagination dan search (untuk board member management)
+Route::middleware('web')->get('/users', [\App\Http\Controllers\BoardsController::class, 'getUsers']);
+
 // Search API endpoints
 Route::middleware('web')->group(function () {
     Route::get('/search', [SearchController::class, 'search']);

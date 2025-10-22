@@ -191,33 +191,7 @@ class BoardsController extends Controller
     // Update the board's updated_at timestamp to track "recently viewed"
     $data['board']->touch();
 
-    // Get available users for board creation
-    $users = DB::table('users')
-      ->select('id', 'username', 'firstname', 'lastname', 'email', 'image')
-      ->where('isactive', '1') // Only active users
-      ->where('username', '!=', $currentUsername) // Exclude current user
-      ->orderBy('firstname', 'asc')
-      ->get();
-    $data['all_available_users'] = $users->map(function ($userItem) {
-      return [
-        'id' => $userItem->id,
-        'username' => $userItem->username,
-        'name' => $userItem->firstname . ' ' . $userItem->lastname,
-        'email' => $userItem->email,
-        'image' => $userItem->image ? asset('storage/' . $userItem->image) : asset('assets/img/team-2.jpg'), // Default avatar if no image
-      ];
-    });
-
-    $data['available_users'] = $users->map(function ($userItem) {
-      return [
-        'id' => $userItem->id,
-        'username' => $userItem->username,
-        'name' => $userItem->firstname . ' ' . $userItem->lastname,
-        'email' => $userItem->email,
-        'image' => $userItem->image ? asset('storage/' . $userItem->image) : asset('assets/img/team-2.jpg'), // Default avatar if no image
-      ];
-    });
-
+    // Get board members (users who are members of this board)
     $boardMembers = DB::table('users')
       ->select(
         'users.id',
@@ -234,6 +208,7 @@ class BoardsController extends Controller
       ->orderBy('users.firstname', 'asc')
       ->get();
 
+    // Map board members for display with role information
     $data['board_users'] = $boardMembers->map(function ($userItem) {
       return [
         'id' => $userItem->id,
@@ -244,6 +219,40 @@ class BoardsController extends Controller
         'role' => $userItem->role,
       ];
     });
+
+    // Get ALL active users in the system (for board member management dropdown)
+    $allUsers = DB::table('users')
+      ->select('id', 'username', 'firstname', 'lastname', 'email', 'image')
+      ->where('isactive', '1')
+      ->where('username', '!=', $currentUsername)
+      ->orderBy('firstname', 'asc')
+      ->get();
+
+    $data['all_available_users'] = $allUsers->map(function ($userItem) {
+      return [
+        'id' => $userItem->id,
+        'username' => $userItem->username,
+        'name' => $userItem->firstname . ' ' . $userItem->lastname,
+        'email' => $userItem->email,
+        'image' => $userItem->image ? asset('storage/' . $userItem->image) : asset('assets/img/team-2.jpg'),
+      ];
+    });
+
+    // For card member selection, only show board members (excluding current user)
+    $data['available_users'] = $boardMembers
+      ->filter(function ($userItem) use ($currentUsername) {
+        return $userItem->username !== $currentUsername;
+      })
+      ->map(function ($userItem) {
+        return [
+          'id' => $userItem->id,
+          'username' => $userItem->username,
+          'name' => $userItem->firstname . ' ' . $userItem->lastname,
+          'email' => $userItem->email,
+          'image' => $userItem->image ? asset('storage/' . $userItem->image) : asset('assets/img/team-2.jpg'),
+        ];
+      })
+      ->values(); // Re-index array after filtering
 
     $board = $data['board'];
 
@@ -2245,29 +2254,187 @@ class BoardsController extends Controller
   }
 
   /**
-   * Fetch available users for member selection
+   * Fetch available users for member selection with pagination and search
    */
-  public function getUsers($data)
+  public function getUsers($data = null)
   {
-    $users = User::select('id', 'username', 'firstname', 'lastname', 'email', 'image')
-      ->where('username', '!=', auth()->user()->username) // Exclude current user
-      ->orderBy('firstname', 'asc')
-      ->get();
+    // Get current user using session
+    $currentUsername = session('username');
+    
+    // Validate session
+    if (!$currentUsername) {
+      return response()->json([
+        'success' => false,
+        'message' => 'Unauthorized - No active session',
+      ], 401);
+    }
+    
+    $user = User::find($currentUsername);
+    
+    if (!$user) {
+      return response()->json([
+        'success' => false,
+        'message' => 'User not found',
+      ], 404);
+    }
 
+    // Get pagination and search parameters
+    $perPage = request()->get('per_page', 20); // Default 20 users per page
+    $page = request()->get('page', 1);
+    $search = request()->get('search', '');
+
+    // Build query
+    $query = User::select('id', 'username', 'firstname', 'lastname', 'email', 'image')
+      ->where('isactive', '1')
+      ->where('username', '!=', $currentUsername);
+
+    // Apply search filter if provided
+    if (!empty($search)) {
+      $query->where(function ($q) use ($search) {
+        $q->where('firstname', 'like', '%' . $search . '%')
+          ->orWhere('lastname', 'like', '%' . $search . '%')
+          ->orWhere('username', 'like', '%' . $search . '%')
+          ->orWhere('email', 'like', '%' . $search . '%')
+          ->orWhereRaw("CONCAT(firstname, ' ', lastname) LIKE ?", ['%' . $search . '%']);
+      });
+    }
+
+    // Get paginated results
+    $users = $query->orderBy('firstname', 'asc')
+      ->paginate($perPage, ['*'], 'page', $page);
+
+    // Format users
     $formattedUsers = $users->map(function ($user) {
       return [
         'id' => $user->id,
         'username' => $user->username,
         'name' => $user->firstname . ' ' . $user->lastname,
         'email' => $user->email,
-        'image' => $user->image ? asset('storage/' . $user->image) : asset('assets/img/team-2.jpg'), // Default avatar if no image
+        'image' => $user->image ? asset('storage/' . $user->image) : asset('assets/img/team-2.jpg'),
       ];
     });
 
     return response()->json([
       'success' => true,
       'users' => $formattedUsers,
+      'pagination' => [
+        'current_page' => $users->currentPage(),
+        'last_page' => $users->lastPage(),
+        'per_page' => $users->perPage(),
+        'total' => $users->total(),
+        'has_more' => $users->hasMorePages(),
+      ],
     ]);
+  }
+
+  /**
+   * Fetch available board members with pagination and search
+   */
+  public function getBoardMembersWithPagination(Request $request)
+  {
+    try {
+      // Get current user using session
+      $currentUsername = session('username');
+      
+      // Validate session
+      if (!$currentUsername) {
+        return response()->json([
+          'success' => false,
+          'message' => 'Unauthorized - No active session',
+        ], 401);
+      }
+      
+      $user = User::find($currentUsername);
+      
+      if (!$user) {
+        return response()->json([
+          'success' => false,
+          'message' => 'User not found',
+        ], 404);
+      }
+
+      $userId = $user->id;
+
+      // Get board ID from request
+      $boardId = $request->get('board_id');
+
+      if (!$boardId) {
+        return response()->json([
+          'success' => false,
+          'message' => 'Board ID is required',
+        ], 400);
+      }
+
+      // Verify user has access to this board
+      $board = Board::whereHas('users', function ($query) use ($userId) {
+        $query->where('user_id', $userId)
+          ->where('board_user.isactive', '1');
+      })->find($boardId);
+
+      if (!$board) {
+        return response()->json([
+          'success' => false,
+          'message' => 'Board not found or access denied',
+        ], 403);
+      }
+
+      // Get pagination and search parameters
+      $perPage = $request->get('per_page', 20); // Default 20 users per page
+      $page = $request->get('page', 1);
+      $search = $request->get('search', '');
+
+      // Fetch only users who are members of this specific board
+      $query = User::select('id', 'username', 'firstname', 'lastname', 'email', 'image')
+        ->whereHas('boards', function ($query) use ($boardId) {
+          $query->where('board_id', $boardId)
+            ->where('board_user.isactive', '1');
+        })
+        ->where('username', '!=', $currentUsername); // Exclude current user
+
+      // Apply search filter if provided
+      if (!empty($search)) {
+        $query->where(function ($q) use ($search) {
+          $q->where('firstname', 'like', '%' . $search . '%')
+            ->orWhere('lastname', 'like', '%' . $search . '%')
+            ->orWhere('username', 'like', '%' . $search . '%')
+            ->orWhere('email', 'like', '%' . $search . '%')
+            ->orWhereRaw("CONCAT(firstname, ' ', lastname) LIKE ?", ['%' . $search . '%']);
+        });
+      }
+
+      // Get paginated results
+      $users = $query->orderBy('firstname', 'asc')
+        ->paginate($perPage, ['*'], 'page', $page);
+
+      // Format users
+      $formattedUsers = $users->map(function ($user) {
+        return [
+          'id' => $user->id,
+          'username' => $user->username,
+          'name' => $user->firstname . ' ' . $user->lastname,
+          'email' => $user->email,
+          'image' => $user->image ? asset('storage/' . $user->image) : asset('assets/img/team-2.jpg'),
+        ];
+      });
+
+      return response()->json([
+        'success' => true,
+        'users' => $formattedUsers,
+        'pagination' => [
+          'current_page' => $users->currentPage(),
+          'last_page' => $users->lastPage(),
+          'per_page' => $users->perPage(),
+          'total' => $users->total(),
+          'has_more' => $users->hasMorePages(),
+        ],
+      ]);
+    } catch (\Exception $e) {
+      Log::error("Error fetching board members: " . $e->getMessage());
+      return response()->json([
+        'success' => false,
+        'message' => 'Failed to fetch board members: ' . $e->getMessage(),
+      ], 500);
+    }
   }
 
   /**

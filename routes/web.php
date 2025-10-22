@@ -62,6 +62,7 @@ Route::group(['middleware' => 'auth'], function () {
 
   Route::post('/boards/upload-attachment', [BoardsController::class, 'uploadAttachment']); // route upload attachment
   Route::post('/boards/board-member', [BoardsController::class, 'manageBoardMember']); // route add, remove, set role board member
+  Route::get('/boards/board-members', [BoardsController::class, 'getBoardMembersWithPagination'])->name('boards.members.paginated'); // route get board members with pagination
 
   // Special routes for comments
   Route::get('/boards/comments', [BoardsController::class, 'getComments'])->name('boards.comments.get');

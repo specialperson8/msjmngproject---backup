@@ -2532,10 +2532,16 @@
                 });
             }
 
-            let availableUsers = @json($all_available_users ?? []);
+            let availableUsers = [];
             let boardMembers = @json($board_users ?? []);
             const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
             const boardOwner = @json($board_owner ?? '');
+            
+            // Pagination variables for available users
+            let currentPage = 1;
+            let hasMoreUsers = true;
+            let isLoadingUsers = false;
+            let currentSearchTerm = '';
 
             function ajaxMemberAction(action, payload, callback) {
                 fetch(`/boards/board-member`, {
@@ -2561,6 +2567,72 @@
                     .catch(() => showAlert('danger', `Network error`));
             }
 
+            // Load available users with AJAX (paginated)
+            function loadAvailableUsers(reset = false) {
+                if (isLoadingUsers || (!hasMoreUsers && !reset)) return;
+
+                isLoadingUsers = true;
+                const container = document.getElementById('availableUsers');
+
+                if (reset) {
+                    currentPage = 1;
+                    hasMoreUsers = true;
+                    availableUsers = [];
+                    container.innerHTML = '<p class="text-center py-2"><i class="fas fa-spinner fa-spin"></i> Loading...</p>';
+                } else {
+                    // Show loading indicator at bottom
+                    const loadingDiv = document.createElement('div');
+                    loadingDiv.className = 'text-center py-2';
+                    loadingDiv.id = 'loadingMoreUsers';
+                    loadingDiv.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Loading more...';
+                    container.appendChild(loadingDiv);
+                }
+
+                // Make AJAX request to fetch users
+                fetch(`/api/users?page=${currentPage}&per_page=20&search=${encodeURIComponent(currentSearchTerm)}`, {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': csrfToken,
+                        'Accept': 'application/json',
+                    },
+                    credentials: 'same-origin' // Include cookies for session
+                })
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error(`HTTP error! status: ${response.status}`);
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        if (data.success) {
+                            // Remove loading indicator
+                            const loadingIndicator = document.getElementById('loadingMoreUsers');
+                            if (loadingIndicator) loadingIndicator.remove();
+
+                            if (reset) {
+                                availableUsers = data.users;
+                            } else {
+                                availableUsers = [...availableUsers, ...data.users];
+                            }
+
+                            hasMoreUsers = data.pagination.has_more;
+                            renderAvailableUsers();
+                        } else {
+                            const errorMsg = data.message || 'Failed to load users';
+                            console.error('API Error:', errorMsg);
+                            container.innerHTML = `<p class="text-danger text-center py-2">${errorMsg}</p>`;
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error loading users:', error);
+                        container.innerHTML = '<p class="text-danger text-center py-2">Error loading users. Please refresh the page.</p>';
+                    })
+                    .finally(() => {
+                        isLoadingUsers = false;
+                    });
+            }
+
             function renderAvailableUsers() {
                 const container = document.getElementById('availableUsers');
                 // Filter out users who are already board members
@@ -2568,7 +2640,7 @@
                     !boardMembers.some(member => member.id === user.id)
                 );
 
-                if (unselectedUsers.length === 0) {
+                if (unselectedUsers.length === 0 && !hasMoreUsers) {
                     container.innerHTML = '<p class="dropdown-label text-muted text-center py-2">No users available</p>';
                     return;
                 }
@@ -2584,6 +2656,20 @@
         `).join('');
 
                 container.innerHTML = userItems;
+
+                // Add "Load More" button if there are more users
+                if (hasMoreUsers) {
+                    const loadMoreBtn = document.createElement('div');
+                    loadMoreBtn.className = 'text-center py-2';
+                    loadMoreBtn.innerHTML = '<button type="button" class="btn btn-sm btn-outline-primary" id="loadMoreUsersBtn">Load more users</button>';
+                    container.appendChild(loadMoreBtn);
+
+                    document.getElementById('loadMoreUsersBtn').addEventListener('click', function(e) {
+                        e.stopPropagation();
+                        currentPage++;
+                        loadAvailableUsers(false);
+                    });
+                }
 
                 // Add click handlers for the entire user-item div
                 container.querySelectorAll('.user-item').forEach(item => {
@@ -2609,6 +2695,30 @@
                         }
                     });
                 });
+
+                // Setup infinite scroll
+                setupInfiniteScroll();
+            }
+
+            // Setup infinite scroll for the users container
+            function setupInfiniteScroll() {
+                const container = document.getElementById('availableUsers');
+                
+                container.removeEventListener('scroll', handleUserScroll);
+                container.addEventListener('scroll', handleUserScroll);
+            }
+
+            function handleUserScroll(e) {
+                const container = e.target;
+                const scrollTop = container.scrollTop;
+                const scrollHeight = container.scrollHeight;
+                const clientHeight = container.clientHeight;
+
+                // Check if scrolled near bottom (within 50px)
+                if (scrollHeight - scrollTop - clientHeight < 50 && hasMoreUsers && !isLoadingUsers) {
+                    currentPage++;
+                    loadAvailableUsers(false);
+                }
             }
 
             function renderBoardMembers() {
@@ -2725,31 +2835,42 @@
                 if (input) input.value = memberIds;
             }
 
-            // Search/filter users
+            // Search/filter users with debounce and server-side search
+            let searchTimeout;
             document.getElementById('memberSearch').addEventListener('input', function(e) {
                 const searchTerm = e.target.value.toLowerCase();
-                document.querySelectorAll('#availableUsers .user-item').forEach(item => {
-                    const userName = item.querySelector('.user-info h6').textContent.toLowerCase();
-                    item.style.display = userName.includes(searchTerm) ? 'flex' : 'none';
-                });
+                currentSearchTerm = searchTerm;
+
+                // Clear previous timeout
+                clearTimeout(searchTimeout);
+
+                // Filter board members locally (already loaded)
                 document.querySelectorAll('#boardMembers .selected-member-dropdown-item').forEach(item => {
                     const userName = item.querySelector('.user-info h6').textContent.toLowerCase();
                     item.style.display = userName.includes(searchTerm) ? 'flex' : 'none';
                 });
+
+                // Debounce search for available users (wait 300ms after user stops typing)
+                searchTimeout = setTimeout(() => {
+                    // Reset and load users with search term
+                    currentPage = 1;
+                    hasMoreUsers = true;
+                    availableUsers = [];
+                    loadAvailableUsers(true);
+                }, 300);
             });
 
             // Initialize on dropdown show
             const membersDropdown = document.getElementById('membersDropdownBtn');
             if (membersDropdown) {
                 membersDropdown.addEventListener('shown.bs.dropdown', function() {
-                    renderAvailableUsers();
+                    // Load users when dropdown is shown
+                    currentPage = 1;
+                    hasMoreUsers = true;
+                    currentSearchTerm = '';
+                    availableUsers = [];
+                    loadAvailableUsers(true);
                     renderBoardMembers();
-                });
-                membersDropdown.addEventListener('click', function() {
-                    setTimeout(() => {
-                        renderAvailableUsers();
-                        renderBoardMembers();
-                    }, 100);
                 });
                 const dropdownMenu = document.querySelector('#membersDropdownBtn + .dropdown-menu');
                 if (dropdownMenu) {
