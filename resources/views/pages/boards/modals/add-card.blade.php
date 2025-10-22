@@ -1620,7 +1620,7 @@
       }
     });
 
-    fetch('/boards', {
+    fetch('{{ URL::to('/') }}/boards', {
         method: 'POST',
         headers: {
           'X-Requested-With': 'XMLHttpRequest',
