@@ -44,8 +44,9 @@
                                         // Get current user
                                         $currentUser = \App\Models\User::find(session('username'));
                                         if ($currentUser) {
-                                            // Count unread notifications
+                                            // Count unread notifications (excluding user's own actions)
                                             $unreadCount = \App\Models\Activity::where('user_id', $currentUser->id)
+                                                ->where('user_create', '!=', session('username'))
                                                 ->where('is_read', false)
                                                 ->where('isactive', '1')
                                                 ->count();
@@ -115,8 +116,9 @@
                                                     // Get current user
                                                     $currentUser = \App\Models\User::find(session('username'));
                                                     if ($currentUser) {
-                                                        // Count unread notifications
+                                                        // Count unread notifications (excluding user's own actions)
                                                         $unreadCount = \App\Models\Activity::where('user_id', $currentUser->id)
+                                                            ->where('user_create', '!=', session('username'))
                                                             ->where('is_read', false)
                                                             ->where('isactive', '1')
                                                             ->count();

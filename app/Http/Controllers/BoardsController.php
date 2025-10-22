@@ -430,9 +430,10 @@ class BoardsController extends Controller
         $query->where('isactive', '1')
           ->orderBy('created_at', 'asc');
       },
-      'activities' => function ($query) {
+      'activities' => function ($query) use ($userId) {
         $query->with('user')
           ->where('isactive', '1')
+          ->where('user_id', $userId) // Show ALL activities for current user (including own actions)
           ->orderBy('created_at', 'desc');
       },
     ])
@@ -981,21 +982,29 @@ class BoardsController extends Controller
         }
       }
 
-      // Notify board admins about card creation (excluding the creator)
-      // Board admins get notified about all card actions regardless of membership
+      // Record activity for board admins and card members (including the creator for activity history)
+      // Board admins can see all cards, card members are assigned to this specific card
+      $boardId = $list->board_id;
+      
+      // Get board admins
       $boardAdmins = DB::table('board_user')
-        ->where('board_id', $list->board_id)
+        ->where('board_id', $boardId)
         ->where('role_in_board', 'admin')
         ->where('isactive', '1')
-        ->where('user_id', '!=', $userId)
         ->pluck('user_id');
+      
+      // Get card members (users assigned to this card)
+      $cardMembers = $card->users()->pluck('user_id');
+      
+      // Combine and get unique user IDs to notify
+      $usersToNotify = $boardAdmins->merge($cardMembers)->unique();
 
-      foreach ($boardAdmins as $adminId) {
+      foreach ($usersToNotify as $memberId) {
         NotificationsController::createNotification(
-          $adminId,
+          $memberId,
           'card_created',
-          $user->firstname . ' ' . $user->lastname . ' created card "' . $card->title . '"',
-          $list->board_id,
+          'created card "' . $card->title . '"',
+          $boardId,
           $card->id
         );
       }
@@ -1401,18 +1410,18 @@ class BoardsController extends Controller
                 ]);
                 $processedIds[] = $newAttachment->id;
                 
-                // Notify card members and board admins about new link attachment (excluding the uploader)
+                // Record activity for ALL card members and board admins (including the uploader)
+                // Filtering of own actions happens in display layer
                 $boardId = $card->list->board_id;
                 
-                // Get card members (excluding the uploader)
-                $cardMembers = $card->users()->where('user_id', '!=', $userId)->pluck('user_id');
+                // Get all card members
+                $cardMembers = $card->users()->pluck('user_id');
                 
-                // Get board admins (excluding the uploader)
+                // Get all board admins
                 $boardAdmins = DB::table('board_user')
                   ->where('board_id', $boardId)
                   ->where('role_in_board', 'admin')
                   ->where('isactive', '1')
-                  ->where('user_id', '!=', $userId)
                   ->pluck('user_id');
 
                 // Combine card members and board admins, get unique user IDs to notify
@@ -1422,7 +1431,7 @@ class BoardsController extends Controller
                   NotificationsController::createNotification(
                     $memberId,
                     'attachment_added',
-                    $user->firstname . ' ' . $user->lastname . ' added link "' . $newAttachment->filename . '" to card "' . $card->title . '"',
+                    'added link "' . $newAttachment->filename . '" to card "' . $card->title . '"',
                     $boardId,
                     $card->id
                   );
@@ -1506,19 +1515,19 @@ class BoardsController extends Controller
           break;
       }
 
-      // Notify card members and board admins about card update (excluding the updater)
+      // Record activity for ALL card members and board admins (including the updater)
+      // Filtering of own actions happens in display layer
       if ($field !== 'members') {
         $boardId = $card->list->board_id;
         
-        // Get card members (excluding the updater)
-        $cardMembers = $card->users()->where('user_id', '!=', $userId)->pluck('user_id');
+        // Get all card members
+        $cardMembers = $card->users()->pluck('user_id');
         
-        // Get board admins (excluding the updater)
+        // Get all board admins
         $boardAdmins = DB::table('board_user')
           ->where('board_id', $boardId)
           ->where('role_in_board', 'admin')
           ->where('isactive', '1')
-          ->where('user_id', '!=', $userId)
           ->pluck('user_id');
 
         // Combine card members and board admins, get unique user IDs to notify
@@ -1627,18 +1636,18 @@ class BoardsController extends Controller
       $skipNotification = $validated['skip_notification'] ?? false;
       
       if (!$skipNotification) {
-        // Notify card members and board admins about new custom field (excluding the creator)
+        // Record activity for ALL card members and board admins (including the creator)
+        // Filtering of own actions happens in display layer
         $boardId = $card->list->board_id;
         
-        // Get card members (excluding the creator)
-        $cardMembers = $card->users()->where('user_id', '!=', $userId)->pluck('user_id');
+        // Get all card members
+        $cardMembers = $card->users()->pluck('user_id');
         
-        // Get board admins (excluding the creator)
+        // Get all board admins
         $boardAdmins = DB::table('board_user')
           ->where('board_id', $boardId)
           ->where('role_in_board', 'admin')
           ->where('isactive', '1')
-          ->where('user_id', '!=', $userId)
           ->pluck('user_id');
 
         // Combine card members and board admins, get unique user IDs to notify
@@ -1730,16 +1739,16 @@ class BoardsController extends Controller
       $customField->user_update = $currentUsername;
       $customField->save();
 
-      // Notify card members and board admins about custom field update (excluding the updater)
-      // Get card members (excluding the updater)
-      $cardMembers = $card->users()->where('user_id', '!=', $userId)->pluck('user_id');
+      // Record activity for ALL card members and board admins (including the updater)
+      // Filtering of own actions happens in display layer
+      // Get all card members
+      $cardMembers = $card->users()->pluck('user_id');
       
-      // Get board admins (excluding the updater)
+      // Get all board admins
       $boardAdmins = DB::table('board_user')
         ->where('board_id', $boardId)
         ->where('role_in_board', 'admin')
         ->where('isactive', '1')
-        ->where('user_id', '!=', $userId)
         ->pluck('user_id');
 
       // Combine card members and board admins, get unique user IDs to notify
@@ -1812,16 +1821,16 @@ class BoardsController extends Controller
       $customField->user_update = $currentUsername;
       $customField->save();
 
-      // Notify card members and board admins about custom field removal (excluding the remover)
-      // Get card members (excluding the remover)
-      $cardMembers = $card->users()->where('user_id', '!=', $userId)->pluck('user_id');
+      // Record activity for ALL card members and board admins (including the remover)
+      // Filtering of own actions happens in display layer
+      // Get all card members
+      $cardMembers = $card->users()->pluck('user_id');
       
-      // Get board admins (excluding the remover)
+      // Get all board admins
       $boardAdmins = DB::table('board_user')
         ->where('board_id', $boardId)
         ->where('role_in_board', 'admin')
         ->where('isactive', '1')
-        ->where('user_id', '!=', $userId)
         ->pluck('user_id');
 
       // Combine card members and board admins, get unique user IDs to notify
@@ -1923,18 +1932,18 @@ class BoardsController extends Controller
         'user_update' => $currentUsername,
       ]);
 
-      // Notify card members and board admins about new attachment (excluding the uploader)
+      // Record activity for ALL card members and board admins (including the uploader)
+      // Filtering of own actions happens in display layer
       $boardId = $card->list->board_id;
       
-      // Get card members (excluding the uploader)
-      $cardMembers = $card->users()->where('user_id', '!=', $userId)->pluck('user_id');
+      // Get all card members
+      $cardMembers = $card->users()->pluck('user_id');
       
-      // Get board admins (excluding the uploader)
+      // Get all board admins
       $boardAdmins = DB::table('board_user')
         ->where('board_id', $boardId)
         ->where('role_in_board', 'admin')
         ->where('isactive', '1')
-        ->where('user_id', '!=', $userId)
         ->pluck('user_id');
 
       // Combine card members and board admins, get unique user IDs to notify
@@ -1944,7 +1953,7 @@ class BoardsController extends Controller
         NotificationsController::createNotification(
           $memberId,
           'attachment_added',
-          $user->firstname . ' ' . $user->lastname . ' added attachment "' . $file->getClientOriginalName() . '" to card "' . $card->title . '"',
+          'added attachment "' . $file->getClientOriginalName() . '" to card "' . $card->title . '"',
           $boardId,
           $card->id
         );
@@ -2051,19 +2060,19 @@ class BoardsController extends Controller
       $c->update(['position' => $index + 1]);
     }
 
-    // Create notification for card move - notify card members and board admins (except the person who moved it)
+    // Record activity for card move - notify ALL card members and board admins
+    // Filtering of own actions happens in display layer
     if ($oldListId !== $newListId) {
       $boardId = $targetList->board_id;
       
-      // Get card members (excluding the user who moved the card)
-      $cardMembers = $card->users()->where('user_id', '!=', $userId)->pluck('user_id');
+      // Get all card members
+      $cardMembers = $card->users()->pluck('user_id');
       
-      // Get board admins (excluding the user who moved the card)
+      // Get all board admins
       $boardAdmins = DB::table('board_user')
         ->where('board_id', $boardId)
         ->where('role_in_board', 'admin')
         ->where('isactive', '1')
-        ->where('user_id', '!=', $userId)
         ->pluck('user_id');
       
       // Combine card members and board admins, get unique user IDs to notify
@@ -2073,7 +2082,7 @@ class BoardsController extends Controller
         NotificationsController::createNotification(
           $memberId,
           'card_moved',
-          $user->firstname . ' ' . $user->lastname . ' moved card "' . $card->title . '" from "' . $oldList->title . '" to "' . $targetList->title . '"',
+          'moved card "' . $card->title . '" from "' . $oldList->title . '" to "' . $targetList->title . '"',
           $boardId,
           $card->id
         );
@@ -2647,17 +2656,18 @@ class BoardsController extends Controller
       $boardId = $card->list && $card->list->board ? $card->list->board->id : null;
 
       if ($boardId) {
-        // Notify card members and board admins about new comment (excluding the commenter and mentioned users)
+        // Record activity for ALL card members and board admins (including the commenter)
+        // Filtering of own actions happens in display layer
+        // Exclude mentioned users since they get separate mention notifications
         
-        // Get card members (excluding the commenter)
-        $cardMembers = $card->users()->where('user_id', '!=', $userId)->pluck('user_id');
+        // Get all card members
+        $cardMembers = $card->users()->pluck('user_id');
         
-        // Get board admins (excluding the commenter)
+        // Get all board admins
         $boardAdmins = DB::table('board_user')
           ->where('board_id', $boardId)
           ->where('role_in_board', 'admin')
           ->where('isactive', '1')
-          ->where('user_id', '!=', $userId)
           ->pluck('user_id');
 
         // Combine card members and board admins, get unique user IDs to notify (exclude mentioned users)
