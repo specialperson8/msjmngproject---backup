@@ -3,8 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Activity;
-use App\Models\User;
 use App\Models\Card;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -190,6 +190,9 @@ class NotificationsController extends Controller
             'user_update' => '',
         ]);
 
+        // kirim email
+        self::sendEmailNotification($activity);
+
         return response()->json([
             'success' => true,
             'message' => 'Notification created successfully',
@@ -321,10 +324,10 @@ class NotificationsController extends Controller
                 });
         })
             ->update([
-            'is_read' => true,
-            'read_at' => now(),
-            'user_update' => $user->username,
-        ]);
+                'is_read' => true,
+                'read_at' => now(),
+                'user_update' => $user->username,
+            ]);
 
         return response()->json([
             'success' => true,
@@ -525,11 +528,11 @@ class NotificationsController extends Controller
 
             // Generate proper description based on action and data
             $finalDescription = $description;
-            
+
             if ($action === 'member_added' && $data && isset($data['member_name'])) {
-                $finalDescription = $data['member_name'] . ' has been added as a member on this card';
+                $finalDescription = $data['member_name'].' has been added as a member on this card';
             } elseif ($action === 'member_removed' && $data && isset($data['member_name'])) {
-                $finalDescription = $data['member_name'] . ' has been removed from this card';
+                $finalDescription = $data['member_name'].' has been removed from this card';
             }
 
             $notification = Activity::create([
@@ -544,6 +547,11 @@ class NotificationsController extends Controller
                 'user_create' => $currentUsername,
                 'user_update' => '',
             ]);
+
+            // kirim email
+            if ($notification) {
+                self::sendEmailNotification($notification);
+            }
 
             return $notification;
         } catch (\Exception $e) {
@@ -575,6 +583,11 @@ class NotificationsController extends Controller
                 'user_update' => '',
             ]);
 
+            // kirim email
+            if ($notification) {
+                self::sendEmailNotification($notification);
+            }
+
             return $notification;
         } catch (\Exception $e) {
             Log::error('Error creating board notification: '.$e->getMessage());
@@ -604,12 +617,92 @@ class NotificationsController extends Controller
                 'user_update' => '',
             ]);
 
+            // kirim email
+            if ($notification) {
+                self::sendEmailNotification($notification);
+            }
+
             return $notification;
         } catch (\Exception $e) {
             Log::error('Error creating card notification: '.$e->getMessage());
 
             return null;
         }
+    }
+
+    // Tambahkan helper untuk kirim email berbasis Activity
+    private static function sendEmailNotification(Activity $activity): void
+    {
+        try {
+            // Penerima: cari berdasarkan kolom id
+            $recipient = \App\Models\User::where('id', $activity->user_id)->first();
+            if (! $recipient || ! filter_var($recipient->email, FILTER_VALIDATE_EMAIL)) {
+                return;
+            }
+
+            $boardName = optional($activity->board)->title ?? optional($activity->board)->name;
+            $cardTitle = optional($activity->card)->title;
+
+            // Aktor disimpan sebagai username
+            $actor = $activity->user_create ? \App\Models\User::find($activity->user_create) : null;
+            $actorName = $actor
+                ? trim(($actor->firstname ?? '').' '.($actor->lastname ?? '')) ?: ($actor->username ?? 'User')
+                : 'System';
+
+            $subject = 'Aktivitas: '.self::humanizeAction($activity->action);
+            $title = self::titleFromAction($activity->action, $boardName, $cardTitle);
+            $actionUrl = url('/dashboard');
+
+            $recipient->notify(new \App\Notifications\ActivityNotification([
+                'subject' => $subject,
+                'title' => $title,
+                'message' => $activity->description,
+                'action_text' => 'Buka Dashboard',
+                'action_url' => $actionUrl,
+                'board_name' => $boardName,
+                'card_title' => $cardTitle,
+                'actor_name' => $actorName,
+            ]));
+        } catch (\Throwable $e) {
+            \Log::error('Failed sending activity email: '.$e->getMessage(), ['activity_id' => $activity->id ?? null]);
+        }
+    }
+
+    private static function humanizeAction(string $action): string
+    {
+        $map = [
+            'card_created' => 'Kartu dibuat',
+            'card_updated' => 'Kartu diperbarui',
+            'card_moved' => 'Kartu dipindah',
+            'card_deleted' => 'Kartu dihapus',
+            'comment_added' => 'Komentar baru',
+            'comment_updated' => 'Komentar diperbarui',
+            'comment_deleted' => 'Komentar dihapus',
+            'attachment_added' => 'Lampiran ditambahkan',
+            'board_created' => 'Board dibuat',
+            'board_updated' => 'Board diperbarui',
+            'list_created' => 'List dibuat',
+            'list_updated' => 'List diperbarui',
+            'list_deleted' => 'List dihapus',
+            'user_mentioned' => 'Anda disebut',
+            'member_added' => 'Anggota ditambahkan',
+            'member_removed' => 'Anggota dihapus',
+        ];
+
+        return $map[$action] ?? ucfirst(str_replace('_', ' ', $action));
+    }
+
+    private static function titleFromAction(string $action, ?string $boardName, ?string $cardTitle): string
+    {
+        $base = self::humanizeAction($action);
+        if ($cardTitle) {
+            return $base.' • '.$cardTitle;
+        }
+        if ($boardName) {
+            return $base.' • '.$boardName;
+        }
+
+        return $base;
     }
 
     /**
@@ -627,58 +720,58 @@ class NotificationsController extends Controller
 
             $card = Card::with(['users', 'user'])->find($cardId);
             $author = User::find($authorId);
-            
-            if (!$card || !$author) {
+
+            if (! $card || ! $author) {
                 return $notifiedUsers;
             }
 
-            $authorName = trim($author->firstname . ' ' . $author->lastname);
+            $authorName = trim($author->firstname.' '.$author->lastname);
             $cardTitle = $card->title;
             $isCardCreator = $card->user_id == $authorId;
 
             foreach ($mentions as $mention) {
                 $user = self::findUserByMention($mention);
-                
+
                 if ($user && $user->id !== $authorId) {
                     // Check if user has access to the board
                     $hasAccess = User::whereHas('boards', function ($query) use ($boardId) {
                         $query->where('board_id', $boardId)
-                              ->where('board_user.isactive', '1');
+                            ->where('board_user.isactive', '1');
                     })->where('id', $user->id)->exists();
 
-                    if ($hasAccess && !in_array($user->id, $notifiedUsers)) {
+                    if ($hasAccess && ! in_array($user->id, $notifiedUsers)) {
                         // Check if user is already a member of the card
                         $isCardMember = $card->users()->where('user_id', $user->id)->exists();
-                        
+
                         // If user is not a card member and the author is the card creator,
                         // automatically add them as a member
-                        if (!$isCardMember && $isCardCreator) {
+                        if (! $isCardMember && $isCardCreator) {
                             try {
                                 $card->users()->attach($user->id, [
                                     'isactive' => '1',
                                     'created_at' => now(),
-                                    'updated_at' => now()
+                                    'updated_at' => now(),
                                 ]);
 
                                 // Create member_added notification
                                 self::createNotification(
                                     $user->id,
                                     'member_added',
-                                    $user->firstname . ' ' . $user->lastname . ' has been added as a member on this card',
+                                    $user->firstname.' '.$user->lastname.' has been added as a member on this card',
                                     $boardId,
                                     $cardId,
                                     [
                                         'member_id' => $user->id,
-                                        'member_name' => $user->firstname . ' ' . $user->lastname,
+                                        'member_name' => $user->firstname.' '.$user->lastname,
                                         'added_by' => $authorName,
                                         'auto_added' => true,
-                                        'reason' => 'mentioned_by_creator'
+                                        'reason' => 'mentioned_by_creator',
                                     ]
                                 );
 
                                 Log::info("Auto-added user {$user->id} to card {$cardId} because they were mentioned by creator");
                             } catch (\Exception $e) {
-                                Log::error("Failed to auto-add user {$user->id} to card {$cardId}: " . $e->getMessage());
+                                Log::error("Failed to auto-add user {$user->id} to card {$cardId}: ".$e->getMessage());
                             }
                         }
 
@@ -686,16 +779,16 @@ class NotificationsController extends Controller
                         self::createNotification(
                             $user->id,
                             'user_mentioned',
-                            $authorName . ' mentioned you in a comment on "' . $cardTitle . '"',
+                            $authorName.' mentioned you in a comment on "'.$cardTitle.'"',
                             $boardId,
                             $cardId,
                             [
                                 'author_id' => $authorId,
                                 'author_name' => $authorName,
                                 'comment_id' => $commentId,
-                                'mentioned_user' => $user->firstname . ' ' . $user->lastname,
+                                'mentioned_user' => $user->firstname.' '.$user->lastname,
                                 'card_title' => $cardTitle,
-                                'auto_added_as_member' => (!$isCardMember && $isCardCreator)
+                                'auto_added_as_member' => (! $isCardMember && $isCardCreator),
                             ]
                         );
 
@@ -706,7 +799,8 @@ class NotificationsController extends Controller
 
             return $notifiedUsers;
         } catch (\Exception $e) {
-            Log::error('Error processing mentions: ' . $e->getMessage());
+            Log::error('Error processing mentions: '.$e->getMessage());
+
             return [];
         }
     }
@@ -717,6 +811,7 @@ class NotificationsController extends Controller
     private static function extractMentions($content)
     {
         preg_match_all('/@([a-zA-Z0-9_.-]+)/', $content, $matches);
+
         return $matches[1] ?? [];
     }
 
@@ -727,17 +822,17 @@ class NotificationsController extends Controller
     {
         // Try to find by username first
         $user = User::where('username', $mention)->first();
-        
-        if (!$user) {
+
+        if (! $user) {
             // Try to find by email prefix (before @)
-            $user = User::where('email', 'like', $mention . '@%')->first();
+            $user = User::where('email', 'like', $mention.'@%')->first();
         }
-        
-        if (!$user) {
+
+        if (! $user) {
             // Try to find by first name or last name
-            $user = User::where(function($query) use ($mention) {
-                $query->where('firstname', 'like', '%' . $mention . '%')
-                      ->orWhere('lastname', 'like', '%' . $mention . '%');
+            $user = User::where(function ($query) use ($mention) {
+                $query->where('firstname', 'like', '%'.$mention.'%')
+                    ->orWhere('lastname', 'like', '%'.$mention.'%');
             })->first();
         }
 
@@ -749,15 +844,16 @@ class NotificationsController extends Controller
      */
     public static function formatMentionsInContent($content)
     {
-        return preg_replace_callback('/@([a-zA-Z0-9_.-]+)/', function($matches) {
+        return preg_replace_callback('/@([a-zA-Z0-9_.-]+)/', function ($matches) {
             $mention = $matches[1];
             $user = self::findUserByMention($mention);
-            
+
             if ($user) {
-                $displayName = trim($user->firstname . ' ' . $user->lastname);
-                return '<span class="mention" data-user-id="' . $user->id . '" title="' . $displayName . '">@' . $mention . '</span>';
+                $displayName = trim($user->firstname.' '.$user->lastname);
+
+                return '<span class="mention" data-user-id="'.$user->id.'" title="'.$displayName.'">@'.$mention.'</span>';
             }
-            
+
             return $matches[0]; // Return original if user not found
         }, $content);
     }
