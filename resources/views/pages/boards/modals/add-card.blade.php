@@ -653,7 +653,7 @@
       }
 
       // Fetch board members via API
-      fetch(`/boards/board-members?board_id=${BOARD_ID}&page=${currentPage}&per_page=20&search=${encodeURIComponent(currentSearchTerm)}`, {
+      fetch(`{{ url('/boards/board-members') }}?board_id=${BOARD_ID}&page=${currentPage}&per_page=20&search=${encodeURIComponent(currentSearchTerm)}`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
@@ -1620,7 +1620,7 @@
       }
     });
 
-    fetch('{{ URL::to('/') }}/boards', {
+    fetch('{{ url('boards') }}', {
         method: 'POST',
         headers: {
           'X-Requested-With': 'XMLHttpRequest',

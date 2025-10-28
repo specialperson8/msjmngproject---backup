@@ -2528,7 +2528,7 @@
       }
 
       // Fetch board members via API
-      fetch(`/boards/board-members?board_id=${BOARD_ID}&page=${currentPage}&per_page=20&search=${encodeURIComponent(currentSearchTerm)}`, {
+      fetch(`{{ url('/boards/board-members') }}?board_id=${BOARD_ID}&page=${currentPage}&per_page=20&search=${encodeURIComponent(currentSearchTerm)}`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
@@ -3049,7 +3049,7 @@
         console.log(pair[0] + ': ' + pair[1]);
       }
 
-      fetch('/boards/upload-attachment', {
+      fetch('{{ url('/boards/upload-attachment') }}', {
           method: 'POST',
           headers: {
             'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute(
@@ -3137,7 +3137,7 @@
       viewCardAttachments.push(newLink);
 
       // Send the full array to backend
-      fetch('/boards/update', {
+      fetch('{{ url('/boards/update') }}', {
           method: 'PUT',
           headers: {
             'X-Requested-With': 'XMLHttpRequest',
@@ -3262,7 +3262,7 @@
 
             // Delete from backend if it has an ID
             if (field.id) {
-              fetch(`/cards/custom-fields/${field.id}`, {
+              fetch(`{{ url('/cards/custom-fields') }}/${field.id}`, {
                   method: 'DELETE',
                   headers: {
                     'X-Requested-With': 'XMLHttpRequest',
@@ -3425,7 +3425,7 @@
       // Add to local array first
       viewCardCustomFields.push(newField);
 
-      fetch('/cards/custom-fields', {
+      fetch('{{ url('/cards/custom-fields') }}', {
           method: 'POST',
           headers: {
             'X-Requested-With': 'XMLHttpRequest',
@@ -3495,7 +3495,7 @@
 
       if (fieldId && updateData) {
         // Update specific field
-        fetch(`/cards/custom-fields/${fieldId}`, {
+        fetch(`{{ url('/cards/custom-fields') }}/${fieldId}`, {
             method: 'PUT',
             headers: {
               'X-Requested-With': 'XMLHttpRequest',
@@ -4309,7 +4309,7 @@
       '<div class="text-center py-3"><small class="text-muted">Loading comments...</small></div>';
 
     // Fetch comments from server
-    fetch(`/boards/comments?card_id=${cardId}`, {
+    fetch(`{{ url('/boards/comments') }}?card_id=${cardId}`, {
         headers: {
           'X-Requested-With': 'XMLHttpRequest'
         }
@@ -4632,7 +4632,7 @@
       }
 
       // Send comment to server
-      fetch('/boards/comments', {
+      fetch('{{ url('/boards/comments') }}', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -5059,7 +5059,7 @@
       'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
     });
 
-    const fetchPromise = fetch('/boards/comments/reactions', {
+    const fetchPromise = fetch('{{ url('/boards/comments/reactions') }}', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -5115,7 +5115,7 @@
     const currentCardId = window.currentCardId;
     if (!currentCardId || !commentId) return;
 
-    fetch('/boards/comments/reactions', {
+    fetch('{{ url('/boards/comments/reactions') }}', {
         method: 'DELETE',
         headers: {
           'Content-Type': 'application/json',
@@ -5151,7 +5151,7 @@
       requestData.original_message = originalMessageData;
     }
 
-    return fetch('/boards/comments', {
+    return fetch('{{ url('/boards/comments') }}', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -5191,7 +5191,7 @@
       requestData.original_message = originalMessageData;
     }
 
-    return fetch('/boards/comments/replies', {
+    return fetch('{{ url('/boards/comments/replies') }}', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -5635,13 +5635,8 @@
     if (!commentElement) return;
 
     // Fetch latest comment data
-    fetch(`/boards/card-data/$ {
-        currentCardId
-      }
-
-      `, {
-
-      method: 'GET',
+    fetch(`{{ url('/boards/card-data') }}/${currentCardId}`, {
+        method: 'GET',
       headers: {
         'Content-Type': 'application/json',
         'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')

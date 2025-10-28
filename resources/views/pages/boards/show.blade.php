@@ -1402,7 +1402,7 @@
                 position: 9999
             };
 
-            fetch('/boards/update', {
+            fetch("{{ url($url_menu) . '/update' }}", {
                     method: 'PUT',
                     headers: {
                         'X-Requested-With': 'XMLHttpRequest',
@@ -2062,7 +2062,7 @@
 
             inputElement.disabled = true;
 
-            fetch('/boards/update', {
+            fetch("{{ url($url_menu) . '/update' }}", {
                     method: 'PUT',
                     headers: {
                         'X-Requested-With': 'XMLHttpRequest',
@@ -2143,7 +2143,7 @@
         }
 
         function archiveCard(cardId) {
-            fetch('/archive/card', {
+            fetch("{{ url('archive/card') }}", {
                 method: 'POST',
                 headers: {
                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
@@ -2158,7 +2158,7 @@
         }
 
         function archiveList(listId) {
-            fetch('/archive/list', {
+            fetch("{{ url('archive/list') }}", {
                 method: 'POST',
                 headers: {
                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
@@ -2173,7 +2173,7 @@
         }
 
         function restoreCard(cardId) {
-            fetch('/restore/card', {
+            fetch("{{ url('restore/card') }}", {
                 method: 'POST',
                 headers: {
                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
@@ -2188,7 +2188,7 @@
         }
 
         function deleteCard(cardId) {
-            fetch('/delete/card', {
+            fetch("{{ url('delete/card') }}", {
                 method: 'DELETE',
                 headers: {
                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
@@ -2203,7 +2203,7 @@
         }
 
         function restoreList(listId) {
-            fetch('/restore/list', {
+            fetch("{{ url('restore/list') }}", {
                 method: 'POST',
                 headers: {
                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
@@ -2218,7 +2218,7 @@
         }
 
         function deleteList(listId) {
-            fetch('/delete/list', {
+            fetch("{{ url('delete/list') }}", {
                 method: 'DELETE',
                 headers: {
                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
@@ -2549,7 +2549,7 @@
             let currentSearchTerm = '';
 
             function ajaxMemberAction(action, payload, callback) {
-                fetch(`/boards/board-member`, {
+                fetch("{{ url($url_menu) . '/board-member' }}", {
                         method: 'POST',
                         headers: {
                             'X-Requested-With': 'XMLHttpRequest',
@@ -2595,7 +2595,7 @@
                 }
 
                 // Make AJAX request to fetch users
-                fetch(`/api/users?page=${currentPage}&per_page=20&search=${encodeURIComponent(currentSearchTerm)}`, {
+                fetch(`{{ url('/api/users') }}?page=${currentPage}&per_page=20&search=${encodeURIComponent(currentSearchTerm)}`, {
                         method: 'GET',
                         headers: {
                             'Content-Type': 'application/json',
