@@ -1334,7 +1334,7 @@
 
         // Versi async dari updateCardPosition untuk chaining
         function updateCardPositionAsync(cardId, newListId, newPosition) {
-            const updateUrl = '/boards/update';
+            const updateUrl = "{{ url($url_menu) . '/update' }}";
             return fetch(updateUrl, {
                 method: 'PUT',
                 headers: {
@@ -1791,7 +1791,7 @@
             });
 
             // Use the correct route pattern: /{page}/{action}
-            const updateUrl = '/boards/update';
+            const updateUrl = "{{ url($url_menu) . '/update' }}";
 
             fetch(updateUrl, {
                     method: 'PUT',
@@ -1827,7 +1827,7 @@
         }
 
         function updateListPosition(listId, boardId, newPosition) {
-            const updateUrl = '/boards/update';
+            const updateUrl = "{{ url($url_menu) . '/update' }}";
 
             fetch(updateUrl, {
                     method: 'PUT',
@@ -1949,7 +1949,7 @@
 
             // Send AJAX request to update list title
             // Use the correct route pattern: /{page}/{action}
-            const updateUrl = '/boards/update';
+            const updateUrl = "{{ url($url_menu) . '/update' }}";
 
             fetch(updateUrl, {
                     method: 'PUT',

@@ -3735,7 +3735,7 @@
     const currentCardId = document.getElementById('viewCardModal').getAttribute('data-card-id');
     if (currentCardId && memberIds) {
       // Auto-save member changes
-      const updateUrl = '/boards/update';
+      const updateUrl = "{{ url($url_menu) . '/update' }}";
 
       fetch(updateUrl, {
           method: 'POST',
@@ -3811,7 +3811,7 @@
 
   // Function to auto-save card changes
   function autoSaveCardChanges(cardId, field, value, callback = null) {
-    const updateUrl = '/boards/update';
+    const updateUrl = "{{ url($url_menu) . '/update' }}";
 
     fetch(updateUrl, {
         method: 'PUT',
@@ -5438,7 +5438,7 @@
       console.log('🎯 Context - Card ID:', currentCardId, 'Board ID:', currentBoardId);
 
       // Build URL with proper parameters
-      const url = new URL('/boards/members', window.location.origin);
+      const url = new URL("{{ url($url_menu) . '/members' }}", window.location.origin);
       if (query) url.searchParams.append('query', query);
       if (currentBoardId) url.searchParams.append('board_id', currentBoardId);
 
