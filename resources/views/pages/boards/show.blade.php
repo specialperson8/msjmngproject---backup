@@ -2946,7 +2946,7 @@
                     exportBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Exporting...';
 
                     // Send export request
-                    fetch('/boards/export', {
+                    fetch("{{ url('boards/export') }}", {
                             method: 'POST',
                             headers: {
                                 'X-Requested-With': 'XMLHttpRequest',
