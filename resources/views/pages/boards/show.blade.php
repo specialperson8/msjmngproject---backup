@@ -1303,6 +1303,16 @@
             background-color: var(--gray-200);
         }
 
+        /* Non-admin user can't add members */
+        .user-item.non-admin-disabled {
+            cursor: not-allowed !important;
+            opacity: 0.6;
+        }
+
+        .user-item.non-admin-disabled:hover {
+            background-color: transparent;
+        }
+
         .user-avatar {
             width: 40px;
             height: 40px;
@@ -1395,6 +1405,26 @@
         .set-role-btn.disabled,
         .set-role-btn.active.disabled {
             pointer-events: none;
+        }
+
+        /* Disabled role dropdown button cursor */
+        .role-dropdown-btn:disabled,
+        .role-dropdown-btn[disabled],
+        .role-dropdown-btn:disabled:hover,
+        .role-dropdown-btn[disabled]:hover,
+        button.role-dropdown-btn:disabled,
+        button.role-dropdown-btn[disabled] {
+            cursor: not-allowed !important;
+            opacity: 0.65;
+            pointer-events: auto !important;
+        }
+
+        /* Disabled dropdown menu items cursor */
+        .dropdown-item.disabled,
+        .remove-board-member-btn.disabled {
+            cursor: not-allowed !important;
+            pointer-events: none;
+            opacity: 0.6;
         }
     </style>
 @endpush
@@ -2836,7 +2866,7 @@
                 }
 
                 const userItems = unselectedUsers.map(user => `
-          <div class="user-item" data-user-id="${user.id}" style="cursor:pointer;">
+          <div class="user-item ${currentUserRole !== 'admin' ? 'non-admin-disabled' : ''}" data-user-id="${user.id}" style="cursor:${currentUserRole !== 'admin' ? 'not-allowed' : 'pointer'};">
             <img src="${user.image}" alt="${user.name}" class="user-avatar">
             <div class="user-info flex-grow-1">
               <h6>${user.name}</h6>
@@ -2866,6 +2896,12 @@
                 container.querySelectorAll('.user-item').forEach(item => {
                     item.addEventListener('click', function(e) {
                         e.stopPropagation();
+                        
+                        // Only allow admins to add members
+                        if (currentUserRole !== 'admin') {
+                            return;
+                        }
+                        
                         const userId = parseInt(this.dataset.userId);
                         const user = availableUsers.find(u => u.id === userId);
                         if (user && !boardMembers.some(member => member.id === userId)) {
@@ -3042,6 +3078,12 @@
                         btn.addEventListener('click', function(e) {
                             e.preventDefault();
                             e.stopPropagation();
+                            
+                            // Only allow admins to remove members
+                            if (currentUserRole !== 'admin') {
+                                return;
+                            }
+                            
                             const userId = parseInt(this.dataset.userId);
                             const member = boardMembers.find(m => m.id === userId);
                             if (member) {
@@ -3058,6 +3100,11 @@
 
             // Open Add Member Confirmation Modal
             function openAddMemberModal(user) {
+                // Only allow admins to add members
+                if (currentUserRole !== 'admin') {
+                    return;
+                }
+                
                 pendingUserToAdd = user;
                 
                 // Populate modal with user data
@@ -3170,6 +3217,11 @@
 
             // Open Remove Member Modal
             function openRemoveMemberModal(member) {
+                // Only allow admins to remove members
+                if (currentUserRole !== 'admin') {
+                    return;
+                }
+                
                 pendingUserToRemove = member;
                 
                 // Populate modal with member data
