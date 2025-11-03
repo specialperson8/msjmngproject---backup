@@ -313,6 +313,11 @@ class BoardsController extends Controller
    */
   public function update($data)
   {
+    // AJAX: Update board (full edit)
+    if (request()->ajax() && request()->has('title')) {
+      return $this->updateBoard(request(), $data);
+    }
+
     // AJAX: Move card
     if (request()->ajax() && request()->has('action') && request()->get('action') === 'move_card') {
       return $this->moveCard(request(), $data);
@@ -803,6 +808,158 @@ class BoardsController extends Controller
       return response()->json([
         'success' => false,
         'message' => 'Error creating board: ' . $e->getMessage(),
+      ], 500);
+    }
+  }
+
+  /**
+   * Update an existing board
+   */
+  public function updateBoard(Request $request, $data)
+  {
+    // Get current user using session (consistent with other methods)
+    $currentUsername = session('username');
+    $user = User::find($currentUsername);
+    $userId = $user->id;
+
+    // Get board ID from route parameter
+    $boardId = $data['idencrypt'];
+
+    // Validate input
+    try {
+      $request->validate([
+        'title' => 'required|string|max:150',
+        'background' => 'nullable|string',
+        'background_type' => 'required|string|in:color,image',
+        'custom_image' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:10240', // 10MB max for high quality backgrounds
+        'member_ids' => 'nullable|string',
+      ]);
+    } catch (\Illuminate\Validation\ValidationException $e) {
+      return response()->json([
+        'success' => false,
+        'message' => 'Validation failed',
+        'errors' => $e->errors()
+      ], 422);
+    }
+
+    try {
+      // Find the board and ensure user has admin access
+      $board = Board::whereHas('users', function ($query) use ($userId) {
+        $query->where('user_id', $userId)
+          ->where('board_user.isactive', '1')
+          ->where('board_user.role_in_board', 'admin'); // Only admin can edit
+      })->findOrFail($boardId);
+
+      $backgroundType = $request->get('background_type');
+      $imagePath = $board->image_path; // Keep existing image path by default
+
+      // Handle custom image upload
+      if ($backgroundType === 'image' && $request->hasFile('custom_image')) {
+        // Delete old image if it was a custom upload
+        if ($board->image_path && !str_starts_with($board->image_path, '#')) {
+          $oldImagePath = public_path('storage/' . $board->image_path);
+          if (file_exists($oldImagePath)) {
+            unlink($oldImagePath);
+          }
+        }
+
+        // Upload new image
+        $image = $request->file('custom_image');
+        $imageName = 'board_' . time() . '_' . uniqid() . '.' . $image->getClientOriginalExtension();
+        $imagePath = $image->storeAs('boards', $imageName, 'public');
+      } else if ($backgroundType === 'color') {
+        // Delete old image if switching to color
+        if ($board->image_path && !str_starts_with($board->image_path, '#')) {
+          $oldImagePath = public_path('storage/' . $board->image_path);
+          if (file_exists($oldImagePath)) {
+            unlink($oldImagePath);
+          }
+        }
+        // Use color background
+        $imagePath = $request->get('background');
+      }
+
+      // Update the board
+      $board->update([
+        'title' => $request->get('title'),
+        'image_path' => $imagePath,
+        'user_update' => $currentUsername,
+      ]);
+
+      // Handle member updates if provided
+      $memberIds = $request->get('member_ids');
+      if ($memberIds !== null) {
+        $newMemberIdArray = [];
+        if (!empty($memberIds)) {
+          $newMemberIdArray = explode(',', $memberIds);
+          $newMemberIdArray = array_map('intval', array_filter(array_map('trim', $newMemberIdArray)));
+        }
+
+        // Get current board members (excluding admins)
+        $currentMembers = $board->users()
+          ->wherePivot('role_in_board', 'member')
+          ->wherePivot('isactive', '1')
+          ->pluck('user_id')
+          ->toArray();
+
+        // Find members to add
+        $membersToAdd = array_diff($newMemberIdArray, $currentMembers);
+        
+        // Find members to remove
+        $membersToRemove = array_diff($currentMembers, $newMemberIdArray);
+
+        // Add new members
+        foreach ($membersToAdd as $memberId) {
+          $memberUser = User::where('id', $memberId)->where('isactive', '1')->first();
+          if ($memberUser) {
+            $board->users()->attach($memberId, [
+              'role_in_board' => 'member',
+              'isactive' => '1',
+              'user_create' => $currentUsername,
+              'user_update' => $currentUsername,
+            ]);
+
+            // Create notification for added user
+            NotificationsController::createNotification(
+              $memberId,
+              'user_added',
+              $user->firstname . ' ' . $user->lastname . ' added you to board "' . $board->title . '"',
+              $board->id
+            );
+          }
+        }
+
+        // Remove members
+        foreach ($membersToRemove as $memberId) {
+          $board->users()->updateExistingPivot($memberId, [
+            'isactive' => '0',
+            'user_update' => $currentUsername,
+          ]);
+
+          // Create notification for removed user
+          NotificationsController::createNotification(
+            $memberId,
+            'user_removed',
+            $user->firstname . ' ' . $user->lastname . ' removed you from board "' . $board->title . '"',
+            $board->id
+          );
+        }
+      }
+
+      return response()->json([
+        'success' => true,
+        'message' => 'Board updated successfully',
+        'board' => [
+          'id' => $board->id,
+          'title' => $board->title,
+          'background' => $board->image_path,
+          'background_type' => $backgroundType,
+        ],
+      ]);
+    } catch (\Exception $e) {
+      return response()->json([
+        'success' => false,
+        'message' => 'Error updating board: ' . $e->getMessage(),
       ], 500);
     }
   }
@@ -2516,6 +2673,79 @@ class BoardsController extends Controller
       return response()->json([
         'success' => true,
         'users' => $formattedUsers,
+      ]);
+    } catch (\Exception $e) {
+      return response()->json([
+        'success' => false,
+        'message' => 'Failed to fetch board members: ' . $e->getMessage(),
+      ], 500);
+    }
+  }
+
+  /**
+   * Get board members for editing (API endpoint)
+   */
+  public function getBoardMembers($id)
+  {
+    try {
+      // Get current user using session
+      $currentUsername = session('username');
+      $user = User::find($currentUsername);
+      
+      if (!$user) {
+        return response()->json([
+          'success' => false,
+          'message' => 'User not found',
+        ], 404);
+      }
+
+      $userId = $user->id;
+
+      // Verify user has access to this board
+      $board = Board::whereHas('users', function ($query) use ($userId) {
+        $query->where('user_id', $userId)
+          ->where('board_user.isactive', '1');
+      })->find($id);
+
+      if (!$board) {
+        return response()->json([
+          'success' => false,
+          'message' => 'Board not found or access denied',
+        ], 403);
+      }
+
+      // Fetch board members with their roles
+      $members = DB::table('users')
+        ->select(
+          'users.id',
+          'users.username',
+          'users.firstname',
+          'users.lastname',
+          'users.email',
+          'users.image',
+          'board_user.role_in_board as role'
+        )
+        ->join('board_user', 'users.id', '=', 'board_user.user_id')
+        ->where('board_user.board_id', $id)
+        ->where('board_user.isactive', '1')
+        ->where('users.username', '!=', $currentUsername) // Exclude current user
+        ->orderBy('users.firstname', 'asc')
+        ->get();
+
+      $formattedMembers = $members->map(function ($member) {
+        return [
+          'id' => $member->id,
+          'username' => $member->username,
+          'name' => $member->firstname . ' ' . $member->lastname,
+          'email' => $member->email,
+          'image' => $member->image ? asset('storage/' . $member->image) : asset('assets/img/team-2.jpg'),
+          'role' => $member->role,
+        ];
+      });
+
+      return response()->json([
+        'success' => true,
+        'members' => $formattedMembers,
       ]);
     } catch (\Exception $e) {
       return response()->json([
