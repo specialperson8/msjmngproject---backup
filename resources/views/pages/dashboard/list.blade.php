@@ -145,7 +145,6 @@
                   <div class="list-group-item border-0 px-2 py-3 activity-item-enhanced" 
                        data-bs-toggle="tooltip" 
                        data-bs-placement="left" 
-                       title="Click to view details"
                        style="margin: 0 8px; border-radius: 12px;">
                     <div class="d-flex align-items-center">
                       <div class="me-3">
@@ -1448,7 +1447,7 @@
       transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
     }
 
-    .activity-item-enhanced:hover::before {
+    /*.activity-item-enhanced:hover::before {
       transform: scaleY(1);
     }
 
@@ -1461,7 +1460,7 @@
     .activity-item-enhanced:hover .icon-wrapper-enhanced {
       transform: scale(1.15) rotate(5deg);
       box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
-    }
+    }*/
 
     .bg-gradient-light {
       background: linear-gradient(87deg, #f8f9fa 0, #dee2e6 100%);
