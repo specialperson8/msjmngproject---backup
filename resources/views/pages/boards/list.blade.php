@@ -13,7 +13,7 @@
         <div class="col-12">
           <div class="card">
             <div class="card-header pb-0">
-              <h6>Recently Viewed</h6>
+              <h6>Baru Dilihat</h6>
             </div>
             <div class="card-body">
               <div class="row" id="recently-viewed">
@@ -56,7 +56,7 @@
         <div class="card">
           <div class="card-header pb-0">
             <div class="d-flex justify-content-between align-items-center">
-              <h6>My Boards</h6>
+              <h6>Boards Saya</h6>
               <span
                     class="badge badge-sm bg-gradient-secondary">{{ isset($my_boards) ? $my_boards->count() : 0 }}
                 boards</span>
@@ -98,14 +98,14 @@
                               <a class="dropdown-item"
                                  onclick="event.stopPropagation(); editBoard({{ $board->id }}, '{{ $board->title }}', '{{ $board->image_path }}')">
                                 <i class="fas fa-edit me-2"></i>
-                                Edit this board
+                                Ubah board ini
                               </a>
                             </li>
                             <li>
                               <a class="dropdown-item"
                                  onclick="event.stopPropagation(); archiveBoard({{ $board->id }}, '{{ $board->title }}')">
                                 <i class="fas fa-archive me-2"></i>
-                                Archive this board
+                                Arsipkan board ini
                               </a>
                             </li>
                           </ul>
@@ -128,8 +128,8 @@
                          class="icon icon-shape bg-gradient-primary shadow text-center border-radius-md mb-3">
                       <i class="fas fa-plus text-lg opacity-10" aria-hidden="true"></i>
                     </div>
-                    <h6 class="text-primary mb-2">Create New Board</h6>
-                    <p class="text-sm text-muted mb-0">Start organizing your project</p>
+                    <h6 class="text-primary mb-2">Buat Board Baru</h6>
+                    <p class="text-sm text-muted mb-0">Mulai kelola proyek Anda</p>
                   </div>
                 </div>
               </div>
@@ -146,7 +146,7 @@
           <div class="card">
             <div class="card-header pb-0">
               <div class="d-flex justify-content-between align-items-center">
-                <h6>Shared with You</h6>
+                <h6>Dibagikan dengan Anda</h6>
                 <span class="badge badge-sm bg-gradient-secondary">{{ $shared_boards->count() }}
                   boards</span>
               </div>
@@ -199,7 +199,7 @@
                           <div class="d-flex">
                             <div class="shared-board-label backdrop-blur">
                               <i class="fas fa-share-alt"></i>
-                              <span>Shared</span>
+                              <span>Dibagikan</span>
                             </div>
                             @if ($isAdminMember)
                               <div class="shared-board-label backdrop-blur ms-1 admin-board-label" title="Role: {{ $roleInBoard }}">
@@ -231,7 +231,7 @@
       <div class="modal-content">
         <div class="modal-header bg-primary justify-content-center position-relative">
           <h5 class="modal-title fw-bold text-white" id="createBoardModalLabel">
-            Create Board
+            Title
           </h5>
           <button type="button" class="btn-close text-white position-absolute" style="right: 1rem;"
                   data-bs-dismiss="modal" aria-label="Close"></button>
@@ -240,16 +240,16 @@
           <form id="createBoardForm">
             <input type="hidden" id="boardId" name="board_id" value="">
             <div class="mb-4">
-              <label class="fw-bold mb-2">Board Title <span class="text-danger">*</span></label>
+              <label class="fw-bold mb-2">Judul Board <span class="text-danger">*</span></label>
               <input type="text" id="boardTitle" name="title" class="form-control"
-                     placeholder="Enter board title here..." required>
+                     placeholder="Masukkan judul board di sini..." required>
             </div>
             <div class="mb-4">
-              <label class="fw-bold mb-2">Background</label>
+              <label class="fw-bold mb-2">Latar Belakang</label>
 
               {{-- Pick a Color Section --}}
               <div class="mb-3">
-                <h6 class="text-sm fw-semibold text-muted ms-1 mb-2">Pick a color</h6>
+                <h6 class="text-sm fw-semibold text-muted ms-1 mb-2">Pilih warna</h6>
                 <div class="row g-2" id="backgroundSelector">
                   @php
                     $customColors = [['color' => '#1e8c94', 'name' => 'Primary'], ['color' => '#758A93', 'name' => 'Secondary'], ['color' => '#44444E', 'name' => 'Dark'], ['color' => '#FFE8A3', 'name' => 'Light Yellow'], ['color' => '#A3E0FF', 'name' => 'Light Blue'], ['color' => '#FFB6B9', 'name' => 'Light Pink']];
@@ -271,7 +271,7 @@
 
               {{-- Choose Your Own Image Section --}}
               <div>
-                <h6 class="text-sm fw-semibold text-muted ms-1 mb-2">Or choose your own image</h6>
+                <h6 class="text-sm fw-semibold text-muted ms-1 mb-2">Atau gunakan gambar Anda sendiri</h6>
                 <div class="custom-image-upload-container">
                   <input type="file" id="customImageInput" name="custom_image" accept="image/*"
                          class="d-none">
@@ -280,8 +280,8 @@
                           onclick="document.getElementById('customImageInput').click()">
                     <div class="upload-content">
                       <i class="fas fa-cloud-upload-alt mb-2" style="font-size: 28px;"></i>
-                      <div class="fw-semibold">Upload Image</div>
-                      <small class="text-muted">Click to browse or drag and drop</small>
+                      <div class="fw-semibold">Unggah Gambar</div>
+                      <small class="text-muted">Klik untuk memilih atau tarik dan letakkan</small>
                     </div>
                   </button>
                   <div id="imagePreviewContainer" class="mt-2" style="display: none;">
@@ -304,17 +304,17 @@
             </div>
             <div class="mb-4">
               <div class="d-flex justify-content-between align-items-center">
-                <label class="fw-bold mb-0">Team Members</label>
+                <label class="fw-bold mb-0">Anggota Board</label>
                 <div class="member-dropdown">
                   <button type="button" class="btn btn-outline-primary btn-sm mt-3 dropdown-toggle"
                           id="membersDropdownBtn" data-bs-toggle="dropdown" aria-expanded="false">
-                    <i class="fas fa-user-plus me-1"></i> Add
+                    <i class="fas fa-user-plus me-1"></i> Tambah
                   </button>
                   <div class="dropdown-menu py-0" aria-labelledby="membersDropdownBtn"
                        style="width: 350px;" data-bs-auto-close="outside">
                     <div class="dropdown-header text-center">
                       <h5 class="dropdown-title fw-bold mt-2">
-                        Member
+                        Anggota
                       </h5>
                     </div>
                     <div class="dropdown-content p-3">
@@ -323,14 +323,14 @@
                                placeholder="Search members">
                       </div>
                       <div class="mb-3">
-                        <h6 class="dropdown-label text-dark mb-2">Selected Members</h6>
+                        <h6 class="dropdown-label text-dark mb-2">Anggota yang dipilih</h6>
                         <div id="boardMembers">
-                          <p class="dropdown-label text-muted mb-0 text-center py-2">No members
+                          <p class="dropdown-label text-muted mb-0 text-center py-2">Tidak ada anggota
                           </p>
                         </div>
                       </div>
                       <div>
-                        <h6 class="dropdown-label text-dark mb-2">Available Users</h6>
+                        <h6 class="dropdown-label text-dark mb-2">Pengguna yang tersedia</h6>
                         <div id="availableUsers" style="max-height: 200px; overflow-y: auto;">
                           @if (isset($available_users) && count($available_users) > 0)
                             @foreach ($available_users as $user)
@@ -343,8 +343,7 @@
                               </div>
                             @endforeach
                           @else
-                            <p class="dropdown-label text-muted text-center py-2">No more users
-                              available</p>
+                            <p class="dropdown-label text-muted text-center py-2">Tidak ada pengguna yang tersedia</p>
                           @endif
                         </div>
                       </div>
@@ -355,8 +354,8 @@
               <div class="content-container">
                 <div id="selectedMembersDisplay">
                   <div class="text-center text-muted py-3">
-                    <p class="mb-0">No members selected</p>
-                    <small>Click "Add" to invite team members</small>
+                    <p class="mb-0">Tidak ada anggota yang dipilih</p>
+                    <small>Klik "Tambah" untuk menambahkan anggota tim</small>
                   </div>
                 </div>
               </div>
@@ -366,7 +365,7 @@
         </div>
         <div class="modal-footer border-0">
           <button type="button" class="btn bg-primary text-white w-100 fw-bold" id="createBoardSubmit">
-            <i class="fas fa-check me-1"></i> <span id="submitBtnText">Create Board</span>
+            <i class="fas fa-check me-1"></i> <span id="submitBtnText">Submit</span>
           </button>
         </div>
       </div>
@@ -545,6 +544,13 @@
 
     #createBoardModal .dropdown-toggle::after {
       display: none !important;
+    }
+
+    /* Member Dropdown Button */
+    #membersDropdownBtn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
 
     .dropdown-menu {
@@ -837,12 +843,12 @@
       if (selectedMembers.length === 0) {
         container.innerHTML = `
           <div class="text-center text-muted py-3">
-            <p class="mb-0">No members selected</p>
-            <small>Click "Add" to invite team members</small>
+            <p class="mb-0">Tidak ada anggota yang dipilih</p>
+            <small>Klik "Tambah" untuk menambahkan anggota tim</small>
           </div>
         `;
         boardMembersContainer.innerHTML =
-          '<p class="dropdown-label text-muted mb-0 text-center py-2">No members</p>';
+          '<p class="dropdown-label text-muted mb-0 text-center py-2">Tidak ada anggota</p>';
         return;
       }
 
@@ -918,8 +924,8 @@
     // Open create board modal
     function openCreateBoardModal() {
       resetForm();
-      document.getElementById('createBoardModalLabel').textContent = 'Create Board';
-      document.getElementById('submitBtnText').textContent = 'Create Board';
+      document.getElementById('createBoardModalLabel').textContent = 'Buat Board Baru';
+      document.getElementById('submitBtnText').textContent = 'Buat Board';
       document.getElementById('boardId').value = '';
       const modal = new bootstrap.Modal(document.getElementById('createBoardModal'));
       modal.show();
@@ -945,9 +951,9 @@
       const submitBtnText = document.getElementById('submitBtnText');
       const boardIdInput = document.getElementById('boardId');
       
-      if (modalLabel) modalLabel.textContent = 'Edit Board';
-      if (submitBtnText) submitBtnText.textContent = 'Update Board';
-      
+      if (modalLabel) modalLabel.textContent = 'Ubah Board'; 
+      if (submitBtnText) submitBtnText.textContent = 'Perbarui Board';
+
       // Set board ID for editing
       if (boardIdInput) boardIdInput.value = boardId;
       
@@ -1014,7 +1020,7 @@
         container.innerHTML = `
           <div class="text-center text-muted py-3">
             <i class="fas fa-spinner fa-spin mb-2" style="font-size: 24px;"></i>
-            <p class="mb-0">Loading members...</p>
+            <p class="mb-0">Memuat anggota...</p>
           </div>
         `;
       }
@@ -1053,7 +1059,7 @@
           container.innerHTML = `
             <div class="text-center text-danger py-3">
               <i class="fas fa-exclamation-triangle mb-2"></i>
-              <p class="mb-0">Failed to load members</p>
+              <p class="mb-0">Gagal memuat anggota</p>
             </div>
           `;
         }
@@ -1104,14 +1110,14 @@
                     <a class="dropdown-item"
                        onclick="event.stopPropagation(); editBoard(${board.id}, '${board.title}', '${board.background}')">
                       <i class="fas fa-edit me-2"></i>
-                      Edit this board
+                      Ubah board ini
                     </a>
                   </li>
                   <li>
                     <a class="dropdown-item"
                        onclick="event.stopPropagation(); archiveBoard(${board.id}, '${board.title}')">
                       <i class="fas fa-archive me-2"></i>
-                      Archive this board
+                      Arsipkan board ini
                     </a>
                   </li>
                 </ul>
@@ -1282,7 +1288,7 @@
                           updateSectionCounts(
                             sectionsToUpdate);
                           showAlert('success',
-                            `Board "${boardTitle}" has been archived successfully!`
+                            `Board "${boardTitle}" berhasil diarsipkan!`
                           );
                         }
                       }, 300);
@@ -1290,7 +1296,7 @@
                   }
                 });
               } else {
-                showAlert('error', 'Board archived but could not update the display');
+                showAlert('error', 'Board berhasil diarsipkan tetapi tidak dapat memperbarui tampilan.');
               }
 
               function updateSectionCounts(sectionsToUpdate) {
@@ -1313,18 +1319,18 @@
               const modal = bootstrap.Modal.getInstance(document.getElementById(
                 'archiveModal'));
               modal.hide();
-              showAlert('error', data.message || 'Failed to archive board');
+              showAlert('error', data.message || 'Gagal untuk mengarsipkan board.');
             }
           })
           .catch(error => {
             const modal = bootstrap.Modal.getInstance(document.getElementById(
               'archiveModal'));
             modal.hide();
-            showAlert('error', 'An error occurred while archiving the board');
+            showAlert('error', 'Terjadi kesalahan saat mengarsipkan board.');
           })
           .finally(() => {
             this.disabled = false;
-            this.innerHTML = '<i class="fas fa-archive me-1"></i> Archive Board';
+            this.innerHTML = '<i class="fas fa-archive me-1"></i> Arsipkan Board';
           });
       });
 
@@ -1367,13 +1373,13 @@
           currentPage = 1;
           hasMoreUsers = true;
           container.innerHTML =
-            '<p class="text-center py-2"><i class="fas fa-spinner fa-spin"></i> Loading users...</p>';
+            '<p class="text-center py-2"><i class="fas fa-spinner fa-spin"></i> Memuat anggota...</p>';
         } else {
           // Show loading indicator at bottom
           const loadingDiv = document.createElement('div');
           loadingDiv.className = 'text-center py-2';
           loadingDiv.id = 'loadingMoreUsers';
-          loadingDiv.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Loading more...';
+          loadingDiv.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Memuat lebih banyak...';
           container.appendChild(loadingDiv);
         }
 
@@ -1408,7 +1414,7 @@
               hasMoreUsers = data.pagination.has_more;
               renderAvailableUsers();
             } else {
-              const errorMsg = data.message || 'Failed to load users';
+              const errorMsg = data.message || 'Gagal memuat anggota';
               console.error('API Error:', errorMsg);
               container.innerHTML = `<p class="text-danger text-center py-2">${errorMsg}</p>`;
             }
@@ -1416,7 +1422,7 @@
           .catch(error => {
             console.error('Error loading users:', error);
             container.innerHTML =
-              '<p class="text-danger text-center py-2">Error loading users. Please refresh the page.</p>';
+              '<p class="text-danger text-center py-2">Gagal memuat anggota. Silakan muat ulang halaman.</p>';
           })
           .finally(() => {
             isLoadingUsers = false;
@@ -1434,7 +1440,7 @@
 
         if (unselectedUsers.length === 0 && !hasMoreUsers) {
           container.innerHTML =
-            '<p class="dropdown-label text-muted text-center py-2">No more users available</p>';
+            '<p class="dropdown-label text-muted text-center py-2">Tidak ada anggota yang tersedia</p>';
           return;
         }
 
@@ -1457,7 +1463,7 @@
           const loadMoreBtn = document.createElement('div');
           loadMoreBtn.className = 'text-center py-2';
           loadMoreBtn.innerHTML =
-            '<button type="button" class="btn btn-sm btn-outline-primary" id="loadMoreUsersBtn">Load more users</button>';
+            '<button type="button" class="btn btn-sm btn-outline-primary" id="loadMoreUsersBtn">Muat lebih banyak anggota</button>';
           container.appendChild(loadMoreBtn);
 
           document.getElementById('loadMoreUsersBtn').addEventListener('click', function(e) {
@@ -1685,7 +1691,7 @@
 
           // Show loading state
           createBoardSubmit.disabled = true;
-          const loadingText = isEditMode ? 'Updating...' : 'Creating...';
+          const loadingText = isEditMode ? 'Memperbarui...' : 'Membuat...';
           createBoardSubmit.innerHTML = `<i class="fas fa-spinner fa-spin me-1"></i> ${loadingText}`;
 
           clearBoardValidationErrors();
@@ -1718,35 +1724,35 @@
                   
                   // Show success message
                   showAlert('success',
-                    `Board "${data.board.title}" has been updated successfully!`);
+                    `Board "${data.board.title}" berhasil diperbarui!`);
                 } else {
                   // Add the new board to the page dynamically
                   addNewBoardToPage(data.board);
 
                   // Show success message
                   showAlert('success',
-                    `Board "${data.board.title}" has been created successfully!`);
+                    `Board "${data.board.title}" berhasil dibuat!`);
                 }
               } else {
                 // Handle validation errors
                 if (data.errors) {
                   displayBoardValidationErrors(data.errors);
                 } else {
-                  const errorMessage = isEditMode ? 'Failed to update board' : 'Failed to create board';
+                  const errorMessage = isEditMode ? 'Gagal memperbarui board.' : 'Gagal membuat board.';
                   showAlert('danger', data.message || errorMessage);
                 }
               }
             })
             .catch(error => {
               console.error('Error:', error);
-              const errorMessage = isEditMode ? 'An error occurred while updating the board' : 'An error occurred while creating the board';
+              const errorMessage = isEditMode ? 'Terjadi kesalahan saat memperbarui board.' : 'Terjadi kesalahan saat membuat board.';
               alert(errorMessage);
             })
             .finally(() => {
               // Reset button state
               createBoardSubmit.disabled = false;
               const submitBtnTextEl = document.getElementById('submitBtnText');
-              const btnText = submitBtnTextEl ? submitBtnTextEl.textContent : (isEditMode ? 'Update Board' : 'Create Board');
+              const btnText = submitBtnTextEl ? submitBtnTextEl.textContent : (isEditMode ? 'Perbarui Board' : 'Buat Board');
               createBoardSubmit.innerHTML = `<i class="fas fa-check me-1"></i> ${btnText}`;
             });
         });
