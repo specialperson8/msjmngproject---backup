@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Attachment;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use App\Models\Activity;
 use App\Models\Board;
 use App\Models\BoardList;
@@ -1440,13 +1441,39 @@ class BoardsController extends Controller
             }
           }
 
-          // Mark removed attachments as inactive (soft delete)
+          // Delete removed attachments (hard delete)
           foreach ($existingAttachments as $id => $attachment) {
             if (! in_array($id, $processedIds)) {
-              $attachment->update([
-                'isactive' => '0',
-                'user_update' => $currentUsername,
-              ]);
+              // Delete file from storage if it's a file attachment (not a link)
+              if ($attachment->type !== 'link' && $attachment->file_path) {
+                $filePath = public_path($attachment->file_path);
+                if (file_exists($filePath)) {
+                  unlink($filePath);
+                }
+              }
+              
+              // Record activity for attachment removal
+              $boardId = $card->list->board_id;
+              $cardMembers = $card->users()->pluck('user_id');
+              $boardAdmins = DB::table('board_user')
+                ->where('board_id', $boardId)
+                ->where('role_in_board', 'admin')
+                ->where('isactive', '1')
+                ->pluck('user_id');
+              $usersToNotify = $cardMembers->merge($boardAdmins)->unique();
+
+              foreach ($usersToNotify as $memberId) {
+                NotificationsController::createNotification(
+                  $memberId,
+                  'attachment_removed',
+                  'removed attachment "' . $attachment->filename . '" from card "' . $card->title . '"',
+                  $boardId,
+                  $card->id
+                );
+              }
+              
+              // Delete from database
+              $attachment->delete();
             }
           }
           break;

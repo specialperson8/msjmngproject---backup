@@ -111,7 +111,12 @@
                       </div>
                       <div class="d-flex justify-content-end gap-2 mt-3">
                         <button type="button" class="btn btn-primary btn-sm"
-                                id="viewCreateCustomField">Create</button>
+                                id="viewCreateCustomField">
+                          <span class="btn-text">Create</span>
+                          <span class="btn-loading d-none text-white">
+                            <i class="fas fa-spinner fa-spin me-1"></i>Creating...
+                          </span>
+                        </button>
                       </div>
                     </div>
                   </div>
@@ -144,7 +149,36 @@
                     <button type="button" class="btn btn-secondary btn-sm"
                             id="viewCancelEditCustomFieldBtn">Cancel</button>
                     <button type="button" class="btn btn-primary btn-sm"
-                            id="viewSaveEditCustomFieldBtn">Save</button>
+                            id="viewSaveEditCustomFieldBtn">
+                      <span class="btn-text">Save</span>
+                      <span class="btn-loading d-none text-white">
+                        <i class="fas fa-spinner fa-spin me-1"></i>Saving...
+                      </span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {{-- Confirm Remove Custom Field Dropdown --}}
+              <div id="viewConfirmRemoveCustomFieldDropdown" class="dropdown-menu py-0"
+                   style="width: 320px; display: none;">
+                <div class="dropdown-header text-center bg-danger">
+                  <h5 class="dropdown-title fw-bold mt-2 text-white">
+                    <i class="fas fa-exclamation-triangle me-2"></i>Remove Custom Field
+                  </h5>
+                </div>
+                <div class="dropdown-content pb-0 p-3">
+                  <p class="mb-2">Are you sure you want to remove this custom field?</p>
+                  <div class="d-flex justify-content-end gap-2">
+                    <button type="button" class="btn btn-secondary btn-sm"
+                            id="viewCancelRemoveCustomFieldBtn">Cancel</button>
+                    <button type="button" class="btn btn-danger btn-sm"
+                            id="viewConfirmRemoveCustomFieldBtn">
+                      <span class="btn-text">Remove</span>
+                      <span class="btn-loading d-none text-white">
+                        <i class="fas fa-spinner fa-spin me-1"></i>Removing...
+                      </span>
+                    </button>
                   </div>
                 </div>
               </div>
@@ -173,7 +207,12 @@
                                id="viewCustomCardAttachmentInput">
                         <button type="button"
                                 class="btn btn-outline-primary btn-sm w-100 mb-0"
-                                id="viewCustomChooseFileBtn">Choose a file</button>
+                                id="viewCustomChooseFileBtn">
+                          <span class="btn-text">Choose a file</span>
+                          <span class="btn-loading d-none">
+                            <i class="fas fa-spinner fa-spin me-1"></i>Uploading...
+                          </span>
+                        </button>
                       </div>
                       <div class="mb-3">
                         <h6 class="dropdown-label text-dark mb-2">Paste a link</h6>
@@ -188,7 +227,12 @@
                                placeholder="Text to display">
                       </div>
                       <div class="d-flex justify-content-end mt-3">
-                        <button type="button" class="btn btn-primary btn-sm">Insert</button>
+                        <button type="button" class="btn btn-primary btn-sm" id="viewInsertAttachmentBtn">
+                          <span class="btn-text">Insert</span>
+                          <span class="btn-loading d-none text-white">
+                            <i class="fas fa-spinner fa-spin me-1"></i>Inserting...
+                          </span>
+                        </button>
                       </div>
                     </div>
                   </div>
@@ -215,9 +259,39 @@
                   </div>
                   <div class="d-flex justify-content-end mt-3">
                     <button type="button" class="btn btn-primary btn-sm"
-                            id="viewSaveEditLinkBtn">Save</button>
+                            id="viewSaveEditLinkBtn">
+                      <span class="btn-text">Save</span>
+                      <span class="btn-loading d-none text-white">
+                        <i class="fas fa-spinner fa-spin me-1"></i>Saving...
+                      </span>
+                    </button>
                     <button type="button" class="btn btn-secondary btn-sm ms-2"
                             id="viewCancelEditLinkBtn">Cancel</button>
+                  </div>
+                </div>
+              </div>
+
+              {{-- Confirm Remove Attachment Dropdown --}}
+              <div id="viewConfirmRemoveAttachmentDropdown" class="dropdown-menu py-0"
+                   style="width: 320px; display: none;">
+                <div class="dropdown-header text-center bg-danger">
+                  <h5 class="dropdown-title fw-bold mt-2 text-white">
+                    <i class="fas fa-exclamation-triangle me-2"></i>Remove Attachment
+                  </h5>
+                </div>
+                <div class="dropdown-content pb-0 p-3">
+                  <p class="mb-2">Are you sure you want to remove this attachment?</p>
+                  <p class="text-muted mb-3"><small>This action cannot be undone.</small></p>
+                  <div class="d-flex justify-content-end gap-2">
+                    <button type="button" class="btn btn-secondary btn-sm"
+                            id="viewCancelRemoveAttachmentBtn">Cancel</button>
+                    <button type="button" class="btn btn-danger btn-sm"
+                            id="viewConfirmRemoveAttachmentBtn">
+                      <span class="btn-text">Remove</span>
+                      <span class="btn-loading d-none text-white">
+                        <i class="fas fa-spinner fa-spin me-1"></i>Removing...
+                      </span>
+                    </button>
                   </div>
                 </div>
               </div>
@@ -836,6 +910,7 @@
       opacity: 0;
       transform: translateY(-10px);
     }
+
     to {
       opacity: 1;
       transform: translateY(0);
@@ -1602,14 +1677,15 @@
     white-space: nowrap;
     line-height: 1.4;
   }
-    padding: 12px 16px;
-    border-radius: 0;
-    border-left: 4px solid #17a2b8;
-    margin-top: 0;
-    max-height: 60px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    line-height: 1.5;
+
+  padding: 12px 16px;
+  border-radius: 0;
+  border-left: 4px solid #17a2b8;
+  margin-top: 0;
+  max-height: 60px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.5;
   }
 
   /* Reply actions */
@@ -2127,16 +2203,25 @@
 </style>
 
 <script>
-  // VERSION 3.0 - Updated Reply System with Visual Indicators
-  console.log('🚀 VIEW-CARD MODAL SCRIPT LOADED - VERSION 3.0');
-  console.log('⏰ Loaded at:', new Date().toLocaleString());
+  // VERSION 4.0 - Batch Save Optimization
+  // Batch save: title, description, due_date (saved on modal close)
+  // Real-time: urgent/normal label (updates immediately on due date change)
+  // Immediate save: members, attachments, custom fields (create/edit/delete operations)
 
   let currentCardId = null;
   let currentCardData = null;
 
+  // Pending changes object to batch save on modal close
+  let pendingChanges = {
+    title: null,
+    description: null,
+    due_date: null,
+    custom_fields: [], // Array to track changed custom fields
+    hasChanges: false
+  };
+
   // Function to open the view card modal
   function openViewCardModal(taskId = null) {
-    console.log('🔓 Opening modal for card:', taskId);
     const modal = new bootstrap.Modal(document.getElementById('viewCardModal'));
     const modalElement = document.getElementById('viewCardModal');
 
@@ -2280,7 +2365,6 @@
               window.viewCardSelectedMembers.length = 0;
 
               if (card.members && Array.isArray(card.members)) {
-                console.log('Loading card members from database:', card.members);
                 card.members.forEach(member => {
                   window.viewCardSelectedMembers.push({
                     id: member.id,
@@ -2299,11 +2383,24 @@
               }
             }
 
-            // Set attachments from backend
+            // Set attachments from backend - map database fields to expected format
+            const attachmentsFromBackend = Array.isArray(card.attachments) ? card.attachments.map(att => {
+              // Map database fields (filename, file_path) to code fields (name, path)
+              return {
+                id: att.id,
+                name: att.filename || att.name,
+                path: att.file_path || att.path,
+                type: att.type,
+                displayText: att.filename || att.name,
+                link: att.type === 'link' ? (att.file_path || att.path) : null,
+                createdAt: att.created_at
+              };
+            }) : [];
+            
             if (typeof viewCardAttachments !== 'undefined') {
-              viewCardAttachments = Array.isArray(card.attachments) ? card.attachments : [];
+              viewCardAttachments = attachmentsFromBackend;
             } else {
-              window.viewCardAttachments = Array.isArray(card.attachments) ? card.attachments : [];
+              window.viewCardAttachments = attachmentsFromBackend;
             }
 
             // Render attachments in modal
@@ -2316,7 +2413,6 @@
               viewCardCustomFields.length = 0; // Clear existing array
 
               if (card.custom_fields && Array.isArray(card.custom_fields)) {
-                console.log('Loading custom fields from database:', card.custom_fields);
                 card.custom_fields.forEach(field => {
                   viewCardCustomFields.push({
                     id: field.id,
@@ -2338,8 +2434,6 @@
                   createdAt: field.created_at
                 })) : [];
             }
-
-            console.log('Custom fields loaded:', viewCardCustomFields);
 
             // Render custom fields using existing function
             if (typeof window.renderViewCardCustomFields === 'function') {
@@ -2373,8 +2467,6 @@
                 btn.style.display = 'none';
               });
             }
-
-            console.log('Card data loaded successfully:', card);
 
             // Load comments and activities for this card
             loadCardCommentsAndActivities(taskId);
@@ -2457,12 +2549,15 @@
     };
 
 
-    // Auto-save saat blur/focus out
+    // Track description changes (will save on modal close)
     function saveDescription() {
       const newDesc = $(editorTextarea).summernote('code');
       const currentCardId = window.currentCardId;
       if (!currentCardId) return;
-      autoSaveCardChanges(currentCardId, 'description', newDesc);
+
+      // Track the change instead of saving immediately
+      pendingChanges.description = newDesc;
+      pendingChanges.hasChanges = true;
     }
   }
 
@@ -2529,14 +2624,14 @@
 
       // Fetch board members via API
       fetch(`{{ url('/boards/board-members') }}?board_id=${BOARD_ID}&page=${currentPage}&per_page=20&search=${encodeURIComponent(currentSearchTerm)}`, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
-          'Accept': 'application/json',
-        },
-        credentials: 'same-origin'
-      })
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+            'Accept': 'application/json',
+          },
+          credentials: 'same-origin'
+        })
         .then(response => {
           if (!response.ok) {
             throw new Error(`HTTP error! status: ${response.status}`);
@@ -2638,7 +2733,7 @@
     // Setup infinite scroll for the users container
     function setupViewCardInfiniteScroll() {
       const container = document.getElementById('viewCardAvailableUsers');
-      
+
       container.removeEventListener('scroll', handleViewCardUserScroll);
       container.addEventListener('scroll', handleViewCardUserScroll);
     }
@@ -2738,7 +2833,7 @@
     let viewCardSearchTimeout;
     document.getElementById('viewCardMemberSearch').addEventListener('input', function(e) {
       const searchTerm = e.target.value.trim();
-      
+
       // Clear previous timeout
       if (viewCardSearchTimeout) {
         clearTimeout(viewCardSearchTimeout);
@@ -2863,20 +2958,31 @@
       }
       attachmentsContainer.innerHTML = html;
 
-      // Add remove event listeners
+      // Add remove event listeners - show confirmation dropdown
       attachmentsContainer.querySelectorAll('.remove-attachment').forEach(link => {
         link.addEventListener('click', function(e) {
           e.preventDefault();
           const idx = parseInt(this.getAttribute('data-idx'));
-          viewCardAttachments.splice(idx, 1);
-          renderViewCardAttachments();
-          autoSaveViewCardAttachments();
+          
+          // Store index for confirmation
+          const confirmDropdown = document.getElementById('viewConfirmRemoveAttachmentDropdown');
+          confirmDropdown.setAttribute('data-remove-idx', idx);
 
-          const currentCardId = document.getElementById('viewCardModal').getAttribute(
-            'data-card-id');
-          if (window.updateCardAttachmentCount && currentCardId) {
-            window.updateCardAttachmentCount(currentCardId, viewCardAttachments.length);
-          }
+          // Position dropdown under the ellipsis button
+          const ellipsisBtn = this.closest('.attachment-dropdown').querySelector(
+            '.attachment-action-btn');
+          const rect = ellipsisBtn.getBoundingClientRect();
+
+          // Get modal scroll offset
+          const modalBody = document.querySelector('#viewCardModal .modal-body');
+          const modalRect = modalBody.getBoundingClientRect();
+
+          // Calculate position relative to modal
+          confirmDropdown.style.position = 'absolute';
+          confirmDropdown.style.zIndex = '1070';
+          confirmDropdown.style.top = `${rect.bottom - modalRect.top + modalBody.scrollTop}px`;
+          confirmDropdown.style.left = `${rect.left - modalRect.left}px`;
+          confirmDropdown.style.display = 'block';
         });
       });
 
@@ -2919,20 +3025,83 @@
         const idx = parseInt(dropdown.getAttribute('data-edit-idx'));
         const link = document.getElementById('viewEditCardLinkInput').value.trim();
         const displayText = document.getElementById('viewEditDisplayInput').value.trim();
+        const btnText = this.querySelector('.btn-text');
+        const btnLoading = this.querySelector('.btn-loading');
 
         if (!link) {
           showAlert('danger', `Please enter a link.`);
           return;
         }
 
+        const currentCardId = document.getElementById('viewCardModal').getAttribute('data-card-id');
+
+        // Store old values for rollback if needed
+        const oldLink = viewCardAttachments[idx].link;
+        const oldDisplayText = viewCardAttachments[idx].displayText;
+
         // Update attachment
         viewCardAttachments[idx].link = link;
         viewCardAttachments[idx].displayText = displayText;
+        viewCardAttachments[idx].path = link;
+        viewCardAttachments[idx].name = displayText || link;
 
-        // Re-render and hide dropdown
-        renderViewCardAttachments();
-        dropdown.style.display = 'none';
-        autoSaveViewCardAttachments();
+        // Show loading state
+        btnText.classList.add('d-none');
+        btnLoading.classList.remove('d-none');
+        this.disabled = true;
+
+        // Save to backend
+        fetch('{{ url('/boards/update') }}', {
+            method: 'PUT',
+            headers: {
+              'X-Requested-With': 'XMLHttpRequest',
+              'Content-Type': 'application/json',
+              'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+            },
+            body: JSON.stringify({
+              action: 'update_card',
+              card_id: currentCardId,
+              field: 'attachments',
+              value: viewCardAttachments
+            })
+          })
+          .then(response => response.json())
+          .then(data => {
+            // Hide loading state
+            btnText.classList.remove('d-none');
+            btnLoading.classList.add('d-none');
+            this.disabled = false;
+
+            if (data.success) {
+              // Re-render and hide dropdown
+              renderViewCardAttachments();
+              dropdown.style.display = 'none';
+
+              showAlert('success', 'Link updated successfully');
+            } else {
+              // Rollback changes
+              viewCardAttachments[idx].link = oldLink;
+              viewCardAttachments[idx].displayText = oldDisplayText;
+              viewCardAttachments[idx].path = oldLink;
+              viewCardAttachments[idx].name = oldDisplayText || oldLink;
+
+              showAlert('danger', 'Failed to update link: ' + (data.message || 'Unknown error'));
+            }
+          })
+          .catch(error => {
+            // Hide loading state
+            btnText.classList.remove('d-none');
+            btnLoading.classList.add('d-none');
+            this.disabled = false;
+
+            // Rollback changes
+            viewCardAttachments[idx].link = oldLink;
+            viewCardAttachments[idx].displayText = oldDisplayText;
+            viewCardAttachments[idx].path = oldLink;
+            viewCardAttachments[idx].name = oldDisplayText || oldLink;
+
+            showAlert('danger', 'Error updating link: ' + error.message);
+          });
       });
 
       // Cancel edit
@@ -2940,12 +3109,92 @@
         document.getElementById('viewEditLinkDropdown').style.display = 'none';
       });
 
+      // Confirm remove attachment
+      document.getElementById('viewConfirmRemoveAttachmentBtn').addEventListener('click', function() {
+        const confirmDropdown = document.getElementById('viewConfirmRemoveAttachmentDropdown');
+        const idx = parseInt(confirmDropdown.getAttribute('data-remove-idx'));
+        const btnText = this.querySelector('.btn-text');
+        const btnLoading = this.querySelector('.btn-loading');
+        const currentCardId = document.getElementById('viewCardModal').getAttribute('data-card-id');
+        
+        const attachment = viewCardAttachments[idx];
+
+        // Show loading state
+        btnText.classList.add('d-none');
+        btnLoading.classList.remove('d-none');
+        this.disabled = true;
+
+        // Create a copy without the item to remove
+        const updatedAttachments = viewCardAttachments.filter((_, i) => i !== idx);
+
+        // Save to backend
+        fetch('{{ url('/boards/update') }}', {
+            method: 'PUT',
+            headers: {
+              'X-Requested-With': 'XMLHttpRequest',
+              'Content-Type': 'application/json',
+              'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+            },
+            body: JSON.stringify({
+              action: 'update_card',
+              card_id: currentCardId,
+              field: 'attachments',
+              value: updatedAttachments
+            })
+          })
+          .then(response => response.json())
+          .then(data => {
+            // Hide loading state
+            btnText.classList.remove('d-none');
+            btnLoading.classList.add('d-none');
+            this.disabled = false;
+
+            if (data.success) {
+              // Remove from local array
+              viewCardAttachments.splice(idx, 1);
+              
+              // Re-render
+              renderViewCardAttachments();
+              confirmDropdown.style.display = 'none';
+
+              // Update count
+              if (window.updateCardAttachmentCount && currentCardId) {
+                window.updateCardAttachmentCount(currentCardId, viewCardAttachments.length);
+              }
+
+              showAlert('success', 'Attachment removed successfully');
+            } else {
+              showAlert('danger', 'Failed to remove attachment: ' + (data.message || 'Unknown error'));
+            }
+          })
+          .catch(error => {
+            // Hide loading state
+            btnText.classList.remove('d-none');
+            btnLoading.classList.add('d-none');
+            this.disabled = false;
+
+            showAlert('danger', 'Error removing attachment: ' + error.message);
+          });
+      });
+
+      // Cancel remove attachment
+      document.getElementById('viewCancelRemoveAttachmentBtn').addEventListener('click', function() {
+        document.getElementById('viewConfirmRemoveAttachmentDropdown').style.display = 'none';
+      });
+
       // Close edit dropdown when clicking outside
       document.addEventListener('click', function(e) {
         const dropdown = document.getElementById('viewEditLinkDropdown');
+        const confirmDropdown = document.getElementById('viewConfirmRemoveAttachmentDropdown');
+        
         if (dropdown.style.display === 'block' && !dropdown.contains(e.target) && !e.target.classList
           .contains('edit-attachment')) {
           dropdown.style.display = 'none';
+        }
+        
+        if (confirmDropdown.style.display === 'block' && !confirmDropdown.contains(e.target) && !e.target.classList
+          .contains('remove-attachment')) {
+          confirmDropdown.style.display = 'none';
         }
       });
 
@@ -3031,23 +3280,24 @@
       if (!file) return;
 
       const currentCardId = document.getElementById('viewCardModal').getAttribute('data-card-id');
+      const btnText = customChooseFileBtn.querySelector('.btn-text');
+      const btnLoading = customChooseFileBtn.querySelector('.btn-loading');
 
       // Validate card ID exists
       if (!currentCardId) {
         showAlert('danger', `Error: Card ID not found. Please close and reopen the card.`);
+        e.target.value = '';
         return;
       }
 
-      console.log('Uploading file:', file.name, 'to card:', currentCardId);
+      // Show loading state
+      btnText.classList.add('d-none');
+      btnLoading.classList.remove('d-none');
+      customChooseFileBtn.disabled = true;
 
       const formData = new FormData();
       formData.append('attachment', file);
       formData.append('card_id', currentCardId);
-
-      // Debug: Log FormData contents
-      for (let pair of formData.entries()) {
-        console.log(pair[0] + ': ' + pair[1]);
-      }
 
       fetch('{{ url('/boards/upload-attachment') }}', {
           method: 'POST',
@@ -3068,18 +3318,26 @@
           });
         })
         .then(result => {
+          // Hide loading state
+          btnText.classList.remove('d-none');
+          btnLoading.classList.add('d-none');
+          customChooseFileBtn.disabled = false;
+
           if (result.ok && result.data.success && result.data.attachment) {
             // Add to local array with the ID from database
-            viewCardAttachments.push({
+            const newAttachment = {
               id: result.data.attachment.id,
               path: result.data.attachment.path,
               name: result.data.attachment.name,
-              type: result.data.attachment.type,
+              type: result.data.attachment.type || 'application/octet-stream',
               displayText: result.data.attachment.name,
-              createdAt: new Date()
-            });
+              createdAt: result.data.attachment.created_at || new Date()
+            };
+            
+            console.log('Adding attachment:', newAttachment);
+            viewCardAttachments.push(newAttachment);
+            console.log('Total attachments:', viewCardAttachments.length);
             renderViewCardAttachments();
-            autoSaveViewCardAttachments();
 
             if (window.updateCardAttachmentCount) {
               window.updateCardAttachmentCount(currentCardId, viewCardAttachments.length);
@@ -3088,6 +3346,7 @@
             // Close the dropdown after successful upload
             dropdownInstance.hide();
 
+            showAlert('success', 'File uploaded successfully');
           } else {
             // Handle all error cases here
             const message = result.data.message || 'Unknown error';
@@ -3101,6 +3360,11 @@
           }
         })
         .catch(error => {
+          // Hide loading state
+          btnText.classList.remove('d-none');
+          btnLoading.classList.add('d-none');
+          customChooseFileBtn.disabled = false;
+
           console.error('Upload error:', error);
           showAlert('danger', 'Error uploading file: ' + error.message);
         });
@@ -3108,12 +3372,14 @@
     });
 
     // Handle Insert button click
-    const insertBtn = dropdownMenu.querySelector('.btn-primary');
+    const insertBtn = document.getElementById('viewInsertAttachmentBtn');
     insertBtn.addEventListener('click', function() {
       const linkInput = document.getElementById('viewCardLinkInput');
       const displayInput = document.getElementById('viewDisplayInput');
       const dropdownInstance = bootstrap.Dropdown.getOrCreateInstance(document.getElementById(
         'viewCardAttachmentsDropdownBtn'));
+      const btnText = this.querySelector('.btn-text');
+      const btnLoading = this.querySelector('.btn-loading');
 
       const link = linkInput.value.trim();
       const displayText = displayInput.value.trim();
@@ -3124,6 +3390,11 @@
         return;
       }
 
+      // Show loading state
+      btnText.classList.add('d-none');
+      btnLoading.classList.remove('d-none');
+      this.disabled = true;
+
       // Prepare the new link object
       const newLink = {
         type: 'link',
@@ -3133,7 +3404,7 @@
         name: displayText || link
       };
 
-      // Add to local array first
+      // Temporarily add to array for sending to backend
       viewCardAttachments.push(newLink);
 
       // Send the full array to backend
@@ -3154,10 +3425,21 @@
         })
         .then(response => response.json())
         .then(data => {
+          // Hide loading state
+          btnText.classList.remove('d-none');
+          btnLoading.classList.add('d-none');
+          this.disabled = false;
+
           if (data.success) {
+            // Update the link with ID from backend if returned
+            if (data.attachment && data.attachment.id) {
+              const lastLink = viewCardAttachments[viewCardAttachments.length - 1];
+              lastLink.id = data.attachment.id;
+            }
+            
             renderViewCardAttachments();
             dropdownInstance.hide();
-            autoSaveViewCardAttachments();
+            // Don't call autoSaveViewCardAttachments() - link is already saved above
 
             if (window.updateCardAttachmentCount && currentCardId) {
               window.updateCardAttachmentCount(currentCardId, viewCardAttachments.length);
@@ -3166,6 +3448,8 @@
             // Reset fields
             linkInput.value = '';
             displayInput.value = '';
+
+            showAlert('success', 'Link added successfully');
           } else if (data.duplicate || (data.message && data.message.toLowerCase().includes(
               'already been attached'))) {
             showAlert('danger', 'This link has already been attached to this card.');
@@ -3177,6 +3461,11 @@
           }
         })
         .catch(error => {
+          // Hide loading state
+          btnText.classList.remove('d-none');
+          btnLoading.classList.add('d-none');
+          this.disabled = false;
+
           showAlert('danger', 'Error adding link: ' + error.message);
           viewCardAttachments.pop();
         });
@@ -3255,10 +3544,44 @@
           const idx = parseInt(this.getAttribute('data-idx'));
           const field = viewCardCustomFields[idx];
 
-          if (confirm('Are you sure you want to remove this custom field?')) {
-            // Remove from local array
-            viewCardCustomFields.splice(idx, 1);
-            renderViewCardCustomFields();
+          // Position confirmation dropdown under the ellipsis button
+          const dropdown = document.getElementById('viewConfirmRemoveCustomFieldDropdown');
+          const ellipsisBtn = this.closest('.custom-field-dropdown').querySelector(
+            '.custom-field-action-btn');
+          const rect = ellipsisBtn.getBoundingClientRect();
+
+          // Get modal scroll offset
+          const modalBody = document.querySelector('#viewCardModal .modal-body');
+          const modalRect = modalBody.getBoundingClientRect();
+
+          // Calculate position relative to modal
+          dropdown.style.position = 'absolute';
+          dropdown.style.zIndex = '1070';
+          dropdown.style.top = `${rect.bottom - modalRect.top + modalBody.scrollTop}px`;
+          dropdown.style.left = `${rect.left - modalRect.left}px`;
+          dropdown.style.display = 'block';
+
+          // Reset button state
+          const confirmBtn = document.getElementById('viewConfirmRemoveCustomFieldBtn');
+          const btnText = confirmBtn.querySelector('.btn-text');
+          const btnLoading = confirmBtn.querySelector('.btn-loading');
+          btnText.classList.remove('d-none');
+          btnLoading.classList.add('d-none');
+          confirmBtn.disabled = false;
+
+          // Remove any existing click listeners by cloning
+          const newConfirmBtn = confirmBtn.cloneNode(true);
+          confirmBtn.parentNode.replaceChild(newConfirmBtn, confirmBtn);
+
+          // Add click listener to confirm button
+          document.getElementById('viewConfirmRemoveCustomFieldBtn').addEventListener('click', function() {
+            const btnText = this.querySelector('.btn-text');
+            const btnLoading = this.querySelector('.btn-loading');
+
+            // Show loading state
+            btnText.classList.add('d-none');
+            btnLoading.classList.remove('d-none');
+            this.disabled = true;
 
             // Delete from backend if it has an ID
             if (field.id) {
@@ -3273,7 +3596,18 @@
                 })
                 .then(response => response.json())
                 .then(data => {
+                  // Hide loading state
+                  btnText.classList.remove('d-none');
+                  btnLoading.classList.add('d-none');
+                  this.disabled = false;
+
+                  // Hide dropdown
+                  dropdown.style.display = 'none';
+
                   if (data.success) {
+                    // Only remove from local array after successful deletion
+                    viewCardCustomFields.splice(idx, 1);
+                    renderViewCardCustomFields();
                     showAlert('success', 'Custom field removed successfully');
                   } else {
                     showAlert('danger', 'Failed to remove custom field: ' + (
@@ -3281,11 +3615,27 @@
                   }
                 })
                 .catch(error => {
-                  showAlert('danger', 'Error removing custom field: ' + error
-                    .message);
+                  // Hide loading state
+                  btnText.classList.remove('d-none');
+                  btnLoading.classList.add('d-none');
+                  this.disabled = false;
+
+                  // Hide dropdown
+                  dropdown.style.display = 'none';
+
+                  showAlert('danger', 'Error removing custom field: ' + error.message);
                 });
+            } else {
+              // No backend deletion needed, remove from local array immediately
+              viewCardCustomFields.splice(idx, 1);
+              renderViewCardCustomFields();
+
+              btnText.classList.remove('d-none');
+              btnLoading.classList.add('d-none');
+              this.disabled = false;
+              dropdown.style.display = 'none';
             }
-          }
+          });
         });
       });
 
@@ -3351,7 +3701,7 @@
       }
     }
 
-    // Attach listeners to field inputs for auto-save
+    // Attach listeners to field inputs to track changes (will save on modal close)
     function attachFieldInputListeners() {
       document.querySelectorAll('.custom-field-input').forEach(input => {
         input.addEventListener('change', function(e) {
@@ -3360,11 +3710,25 @@
             const newValue = this.value;
             viewCardCustomFields[idx].value = newValue;
 
-            // Auto-save the value change
+            // Track the change instead of saving immediately
             if (viewCardCustomFields[idx].id) {
-              autoSaveViewCardCustomFields(viewCardCustomFields[idx].id, {
-                value: newValue
-              });
+              // Check if this field is already tracked
+              const existingIndex = pendingChanges.custom_fields.findIndex(
+                f => f.id === viewCardCustomFields[idx].id
+              );
+
+              if (existingIndex >= 0) {
+                // Update existing tracked change
+                pendingChanges.custom_fields[existingIndex].value = newValue;
+              } else {
+                // Add new tracked change
+                pendingChanges.custom_fields.push({
+                  id: viewCardCustomFields[idx].id,
+                  value: newValue
+                });
+              }
+
+              pendingChanges.hasChanges = true;
             }
           }
         });
@@ -3391,6 +3755,8 @@
     createBtn.addEventListener('click', function() {
       const nameInput = document.getElementById('viewCustomFieldName');
       const typeSelect = document.getElementById('viewCustomFieldType');
+      const btnText = this.querySelector('.btn-text');
+      const btnLoading = this.querySelector('.btn-loading');
 
       const name = nameInput.value.trim();
       const type = typeSelect.value;
@@ -3414,16 +3780,10 @@
 
       const currentCardId = document.getElementById('viewCardModal').getAttribute('data-card-id');
 
-      // Prepare the new field object
-      const newField = {
-        name: name,
-        type: type,
-        value: getDefaultValue(type),
-        createdAt: new Date()
-      };
-
-      // Add to local array first
-      viewCardCustomFields.push(newField);
+      // Show loading state
+      btnText.classList.add('d-none');
+      btnLoading.classList.remove('d-none');
+      this.disabled = true;
 
       fetch('{{ url('/cards/custom-fields') }}', {
           method: 'POST',
@@ -3442,10 +3802,21 @@
         })
         .then(response => response.json())
         .then(data => {
+          // Hide loading state
+          btnText.classList.remove('d-none');
+          btnLoading.classList.add('d-none');
+          this.disabled = false;
+
           if (data.success) {
-            // Update the field with the ID from backend
-            const lastField = viewCardCustomFields[viewCardCustomFields.length - 1];
-            lastField.id = data.custom_field.id;
+            // Add to local array with the ID from backend
+            const newField = {
+              id: data.custom_field.id,
+              name: name,
+              type: type,
+              value: getDefaultValue(type),
+              createdAt: new Date()
+            };
+            viewCardCustomFields.push(newField);
 
             renderViewCardCustomFields();
             dropdownInstance.hide();
@@ -3458,21 +3829,16 @@
           } else {
             showAlert('danger', 'Failed to add custom field: ' + (data.message ||
               'Unknown error'));
-            viewCardCustomFields.pop();
           }
         })
         .catch(error => {
+          // Hide loading state
+          btnText.classList.remove('d-none');
+          btnLoading.classList.add('d-none');
+          this.disabled = false;
+
           showAlert('danger', 'Error adding custom field: ' + error.message);
-          viewCardCustomFields.pop();
         });
-
-      // For now, just render locally
-      renderViewCardCustomFields();
-      dropdownInstance.hide();
-
-      // Reset fields
-      nameInput.value = '';
-      typeSelect.value = '';
     });
 
     // Get default value based on field type
@@ -3489,8 +3855,8 @@
       }
     }
 
-    // Auto-save function 
-    function autoSaveViewCardCustomFields(fieldId = null, updateData = null) {
+    // Auto-save function (globally accessible for batch save)
+    window.autoSaveViewCardCustomFields = function(fieldId = null, updateData = null, callback = null) {
       const currentCardId = document.getElementById('viewCardModal').getAttribute('data-card-id');
 
       if (fieldId && updateData) {
@@ -3507,28 +3873,27 @@
           })
           .then(response => response.json())
           .then(data => {
-            if (data.success) {
-              console.log('Custom field updated successfully');
-              // Reload activities to show the new activity
-              reloadCardActivities(currentCardId);
-            } else {
+            if (!data.success) {
               showAlert('danger', 'Failed to update custom field: ' + (data.message ||
                 'Unknown error'));
             }
+            if (callback) callback(data.success);
           })
           .catch(error => {
             showAlert('danger', 'Error updating custom field: ' + error.message);
+            if (callback) callback(false);
           });
       }
-    }
+    };
 
-    // Save edited field
     // Save edited field
     document.getElementById('viewSaveEditCustomFieldBtn')?.addEventListener('click', function() {
       const dropdown = document.getElementById('viewEditCustomFieldDropdown');
       const idx = parseInt(dropdown.getAttribute('data-edit-idx'));
       const name = document.getElementById('viewEditCustomFieldName').value.trim();
       const type = document.getElementById('viewEditCustomFieldType').value;
+      const btnText = this.querySelector('.btn-text');
+      const btnLoading = this.querySelector('.btn-loading');
 
       if (!name) {
         showAlert('danger', 'Please enter a field name.');
@@ -3553,8 +3918,10 @@
       const field = viewCardCustomFields[idx];
       const typeChanged = field.type !== type;
 
-      // Update local field
-      field.name = name;
+      // Store old values for rollback if needed
+      const oldName = field.name;
+      const oldType = field.type;
+      const oldValue = field.value;
 
       // Prepare update data
       const updateData = {
@@ -3563,18 +3930,57 @@
 
       // If type changed, reset value
       if (typeChanged) {
-        field.type = type;
-        field.value = getDefaultValue(type);
         updateData.type = type;
       }
 
-      // Re-render
-      renderViewCardCustomFields();
-      dropdown.style.display = 'none';
+      // Show loading state
+      btnText.classList.add('d-none');
+      btnLoading.classList.remove('d-none');
+      this.disabled = true;
 
       // Auto-save to backend
       if (field.id) {
-        autoSaveViewCardCustomFields(field.id, updateData);
+        fetch(`{{ url('/cards/custom-fields') }}/${field.id}`, {
+            method: 'PUT',
+            headers: {
+              'X-Requested-With': 'XMLHttpRequest',
+              'Content-Type': 'application/json',
+              'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+            },
+            body: JSON.stringify(updateData)
+          })
+          .then(response => response.json())
+          .then(data => {
+            // Hide loading state
+            btnText.classList.remove('d-none');
+            btnLoading.classList.add('d-none');
+            this.disabled = false;
+
+            if (data.success) {
+              // Update local field
+              field.name = name;
+              if (typeChanged) {
+                field.type = type;
+                field.value = getDefaultValue(type);
+              }
+
+              // Re-render
+              renderViewCardCustomFields();
+              dropdown.style.display = 'none';
+
+              showAlert('success', 'Custom field updated successfully');
+            } else {
+              showAlert('danger', 'Failed to update custom field: ' + (data.message || 'Unknown error'));
+            }
+          })
+          .catch(error => {
+            // Hide loading state
+            btnText.classList.remove('d-none');
+            btnLoading.classList.add('d-none');
+            this.disabled = false;
+
+            showAlert('danger', 'Error updating custom field: ' + error.message);
+          });
       }
     });
 
@@ -3583,13 +3989,28 @@
       document.getElementById('viewEditCustomFieldDropdown').style.display = 'none';
     });
 
+    // Cancel remove confirmation
+    document.getElementById('viewCancelRemoveCustomFieldBtn')?.addEventListener('click', function() {
+      document.getElementById('viewConfirmRemoveCustomFieldDropdown').style.display = 'none';
+    });
+
     // Close edit dropdown when clicking outside
     document.addEventListener('click', function(e) {
-      const dropdown = document.getElementById('viewEditCustomFieldDropdown');
-      if (dropdown && dropdown.style.display === 'block' &&
-        !dropdown.contains(e.target) &&
+      const editDropdown = document.getElementById('viewEditCustomFieldDropdown');
+      const confirmDropdown = document.getElementById('viewConfirmRemoveCustomFieldDropdown');
+
+      // Close edit dropdown
+      if (editDropdown && editDropdown.style.display === 'block' &&
+        !editDropdown.contains(e.target) &&
         !e.target.classList.contains('edit-custom-field')) {
-        dropdown.style.display = 'none';
+        editDropdown.style.display = 'none';
+      }
+
+      // Close confirm dropdown
+      if (confirmDropdown && confirmDropdown.style.display === 'block' &&
+        !confirmDropdown.contains(e.target) &&
+        !e.target.classList.contains('remove-custom-field')) {
+        confirmDropdown.style.display = 'none';
       }
     });
 
@@ -3641,9 +4062,6 @@
     // Update the dropdown button text
     const dropdownButton = document.getElementById('reminderDropdown');
     dropdownButton.textContent = reminderText;
-
-    // You can add additional logic here to save the reminder preference
-    console.log('Reminder set to:', reminderText);
   }
 
   function hideCardModalLoading() {
@@ -3751,9 +4169,7 @@
         })
         .then(response => response.json())
         .then(data => {
-          if (data.success) {
-            console.log('Card members updated successfully');
-          } else {
+          if (!data.success) {
             console.error('Failed to update card members:', data.message);
           }
         })
@@ -3795,12 +4211,8 @@
       return attachment;
     });
 
-    console.log('Saving attachments:', attachmentsToSave);
-
     autoSaveCardChanges(currentCardId, 'attachments', attachmentsToSave, (success, response) => {
-      if (success) {
-        console.log('Attachments updated successfully');
-      } else {
+      if (!success) {
         console.error('Failed to update attachments');
       }
     });
@@ -3830,9 +4242,6 @@
       .then(response => response.json())
       .then(data => {
         if (data.success) {
-          console.log(`Card ${field} updated successfully`);
-          // Reload activities to show the new activity
-          reloadCardActivities(cardId);
           if (callback) callback(true);
         } else {
           console.error(`Failed to update card ${field}:`, data.message);
@@ -3845,64 +4254,32 @@
       });
   }
 
-  // Function to reload card activities without closing the modal
-  function reloadCardActivities(cardId) {
-    if (!cardId) return;
-
-    const url = new URL(window.location.href);
-    url.searchParams.set('card_id', cardId);
-
-    fetch(url.toString(), {
-        method: 'GET',
-        headers: {
-          'X-Requested-With': 'XMLHttpRequest',
-          'Content-Type': 'application/json',
-        }
-      })
-      .then(response => response.json())
-      .then(data => {
-        if (data.success && data.card) {
-          // Update the activities in currentCardData
-          if (currentCardData) {
-            currentCardData.activities = data.card.activities;
-            currentCardData.comments = data.card.comments;
-            window.currentCardData = currentCardData;
-          }
-          // Reload the comments and activities display
-          loadCardCommentsAndActivities(cardId);
-        }
-      })
-      .catch(error => {
-        console.error('Error reloading activities:', error);
-      });
-  }
-
   // Function to initialize auto-save for view card modal
   function initializeCardAutoSave() {
     let currentCardId = null;
     let isDataLoadedSuccessfully = false;
 
-    // Auto-save card title on blur and Enter key
+    // Track card title changes (will save on modal close)
     const cardTitleElement = document.getElementById('cardTitle');
     if (cardTitleElement) {
-      const saveTitle = () => {
-        // Check if data was loaded successfully before saving
+      const trackTitleChange = () => {
+        // Check if data was loaded successfully before tracking
         if (!isDataLoadedSuccessfully || !currentCardId) return;
 
         const newTitle = cardTitleElement.value.trim();
         const originalTitle = cardTitleElement.getAttribute('data-original-title') || '';
 
         if (newTitle !== originalTitle && newTitle !== '') {
-          autoSaveCardChanges(currentCardId, 'title', newTitle, (success) => {
-            if (success) {
-              cardTitleElement.setAttribute('data-original-title', newTitle);
-              updateCardInBoard(currentCardId, 'title', newTitle);
-            }
-          });
+          // Track the change instead of saving immediately
+          pendingChanges.title = newTitle;
+          pendingChanges.hasChanges = true;
+
+          // Update UI immediately for responsiveness
+          updateCardInBoard(currentCardId, 'title', newTitle);
         }
       };
 
-      cardTitleElement.addEventListener('blur', saveTitle);
+      cardTitleElement.addEventListener('blur', trackTitleChange);
       cardTitleElement.addEventListener('keydown', function(e) {
         if (e.key === 'Enter') {
           e.preventDefault();
@@ -3911,20 +4288,24 @@
       });
     }
 
-    // Auto-save due date on change
+    // Track due date changes AND update label in real-time
     const cardDueDateElement = document.getElementById('cardDueDate');
     if (cardDueDateElement) {
       cardDueDateElement.addEventListener('change', function() {
-        // Check if data was loaded successfully before saving
+        // Check if data was loaded successfully before tracking
         if (!isDataLoadedSuccessfully || !currentCardId) return;
 
         const newDueDate = this.value;
-        autoSaveCardChanges(currentCardId, 'due_date', newDueDate, (success) => {
-          if (success) {
-            updateCardPriority(newDueDate);
-            updateCardInBoard(currentCardId, 'due_date', newDueDate);
-          }
-        });
+
+        // Track the change (will save on modal close)
+        pendingChanges.due_date = newDueDate;
+        pendingChanges.hasChanges = true;
+
+        // Update priority label IMMEDIATELY (real-time requirement)
+        updateCardPriority(newDueDate);
+
+        // Update UI immediately for responsiveness
+        updateCardInBoard(currentCardId, 'due_date', newDueDate);
       });
     }
 
@@ -4077,6 +4458,16 @@
     window.openViewCardModal = function(taskId = null) {
       currentCardId = taskId;
       isDataLoadedSuccessfully = false; // Reset on each open
+
+      // Reset pending changes for new card
+      pendingChanges = {
+        title: null,
+        description: null,
+        due_date: null,
+        custom_fields: [],
+        hasChanges: false
+      };
+
       originalOpenViewCardModal(taskId);
     };
 
@@ -4118,6 +4509,15 @@
       currentCardId = null;
       isDataLoadedSuccessfully = false;
 
+      // Reset pending changes after modal is fully closed
+      pendingChanges = {
+        title: null,
+        description: null,
+        due_date: null,
+        custom_fields: [],
+        hasChanges: false
+      };
+
       // Re-enable fields in case they were disabled due to error
       document.getElementById('cardTitle').disabled = false;
       const editor = document.getElementById('cardDescriptionEditor');
@@ -4148,28 +4548,81 @@
       }
     });
 
-    // Save pending changes when modal is closing (only if data loaded successfully)
+    // Save ALL pending changes when modal is closing (batch save optimization)
     modalElement.addEventListener('hide.bs.modal', function() {
       // Only attempt to save if data was loaded successfully
       if (!isDataLoadedSuccessfully || !currentCardId) return;
 
-      // Force save title if changed
-      const cardTitleElement = document.getElementById('cardTitle');
-      if (cardTitleElement) {
-        const currentTitle = cardTitleElement.value.trim();
-        const originalTitle = cardTitleElement.getAttribute('data-original-title') || '';
-
-        if (currentTitle !== originalTitle && currentTitle !== '') {
-          autoSaveCardChanges(currentCardId, 'title', currentTitle, (success) => {
-            if (success) {
-              updateCardInBoard(currentCardId, 'title', currentTitle);
-            }
-          });
-        }
+      // Check if there are any pending changes to save
+      if (!pendingChanges.hasChanges) {
+        return;
       }
 
-      // Force save description if changed
+      // Save each field that has changes
+      let savedCount = 0;
+      let totalChanges = 0;
 
+      // Count total changes
+      if (pendingChanges.title !== null) totalChanges++;
+      if (pendingChanges.description !== null) totalChanges++;
+      if (pendingChanges.due_date !== null) totalChanges++;
+      if (pendingChanges.custom_fields.length > 0) totalChanges += pendingChanges.custom_fields.length;
+
+      // Save title if changed
+      if (pendingChanges.title !== null) {
+        autoSaveCardChanges(currentCardId, 'title', pendingChanges.title, (success) => {
+          if (success) {
+            const cardTitleElement = document.getElementById('cardTitle');
+            if (cardTitleElement) {
+              cardTitleElement.setAttribute('data-original-title', pendingChanges.title);
+            }
+          }
+          savedCount++;
+          checkAllSaved();
+        });
+      }
+
+      // Save description if changed
+      if (pendingChanges.description !== null) {
+        autoSaveCardChanges(currentCardId, 'description', pendingChanges.description, (success) => {
+          savedCount++;
+          checkAllSaved();
+        });
+      }
+
+      // Save due date if changed
+      if (pendingChanges.due_date !== null) {
+        autoSaveCardChanges(currentCardId, 'due_date', pendingChanges.due_date, (success) => {
+          savedCount++;
+          checkAllSaved();
+        });
+      }
+
+      // Save custom fields if changed
+      if (pendingChanges.custom_fields.length > 0) {
+        pendingChanges.custom_fields.forEach(field => {
+          autoSaveViewCardCustomFields(field.id, {
+            value: field.value
+          }, (success) => {
+            savedCount++;
+            checkAllSaved();
+          });
+        });
+      }
+
+      // Check if all saves completed
+      function checkAllSaved() {
+        if (savedCount === totalChanges) {
+          // Reset pending changes
+          pendingChanges = {
+            title: null,
+            description: null,
+            due_date: null,
+            custom_fields: [],
+            hasChanges: false
+          };
+        }
+      }
     });
   }
 
@@ -4202,7 +4655,6 @@
 
       // Format comments for display - PRESERVE replies structure
       const formattedComments = comments.map(comment => {
-        console.log('Comment with replies:', comment.id, comment.replies); // Debug log
         return {
           ...comment,
           type: 'comment',
@@ -4214,7 +4666,6 @@
       const combinedItems = [...formattedComments, ...formattedActivities]
         .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
 
-      console.log('Combined items with replies:', combinedItems); // Debug log
       displayCommentsAndActivities(combinedItems);
     } else {
       // Fallback to separate API call for comments only
@@ -4332,10 +4783,6 @@
 
   // Function to display comments and activities in the UI
   function displayCommentsAndActivities(items) {
-    console.log('🔥 displayCommentsAndActivities CALLED - Version 2.0');
-    console.log('📝 Items received:', items);
-    console.log('💬 Items with replies:', items.filter(i => i.replies && i.replies.length > 0));
-
     const commentsFeed = document.querySelector('.comments-feed');
     if (!commentsFeed) return;
 
@@ -4348,37 +4795,37 @@
     commentsFeed.innerHTML = '';
 
     items.forEach(item => {
-      const itemElement = document.createElement('div');
-      const isActivity = item.type === 'activity';
+          const itemElement = document.createElement('div');
+          const isActivity = item.type === 'activity';
 
-      // Format date
-      const createdAt = new Date(item.created_at);
-      const timeStr = createdAt.toLocaleDateString('en-GB', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric'
-      }) + ', ' + createdAt.toLocaleTimeString('en-US', {
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: false
-      });
+          // Format date
+          const createdAt = new Date(item.created_at);
+          const timeStr = createdAt.toLocaleDateString('en-GB', {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric'
+          }) + ', ' + createdAt.toLocaleTimeString('en-US', {
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false
+          });
 
-      if (isActivity) {
-        // Activity display with icon and formatted description
-        itemElement.className = 'activity-item';
+          if (isActivity) {
+            // Activity display with icon and formatted description
+            itemElement.className = 'activity-item';
 
-        // Get user image for activities - prioritize user.image, fall back to activity icon
-        let activityIcon = '';
-        let userName = item.user?.name || item.user_create || 'Unknown User';
+            // Get user image for activities - prioritize user.image, fall back to activity icon
+            let activityIcon = '';
+            let userName = item.user?.name || item.user_create || 'Unknown User';
 
-        if (item.user?.image) {
-          activityIcon = `<img src="${item.user.image}" alt="${userName}" class="activity-icon view-card-avatar">`;
-        } else {
-          // Default activity icon
-          activityIcon = `<div class="activity-icon"><i class="fas fa-history"></i></div>`;
-        }
+            if (item.user?.image) {
+              activityIcon = `<img src="${item.user.image}" alt="${userName}" class="activity-icon view-card-avatar">`;
+            } else {
+              // Default activity icon
+              activityIcon = `<div class="activity-icon"><i class="fas fa-history"></i></div>`;
+            }
 
-        itemElement.innerHTML = `
+            itemElement.innerHTML = `
           <div class="d-flex align-items-start">
             ${activityIcon}
             <div class="flex-grow-1 ms-2">
@@ -4389,31 +4836,31 @@
             </div>
           </div>
         `;
-      } else {
-        // Regular comment display
-        itemElement.className = 'comment-item';
-        itemElement.dataset.commentId = item.id;
+          } else {
+            // Regular comment display
+            itemElement.className = 'comment-item';
+            itemElement.dataset.commentId = item.id;
 
-        // Get user image - prioritize user.image, fall back to generated avatar
-        let userImage = '';
-        let userName = item.user?.name || item.user_create || 'Unknown User';
+            // Get user image - prioritize user.image, fall back to generated avatar
+            let userImage = '';
+            let userName = item.user?.name || item.user_create || 'Unknown User';
 
-        if (item.user?.image) {
-          userImage = `<img src="${item.user.image}" alt="${userName}" class="comment-avatar">`;
-        } else {
-          // Generate colored avatar with initials
-          const initials = userName.split(' ').map(n => n.charAt(0).toUpperCase()).join('').substring(0, 2);
-          userImage = `<div class="comment-avatar-placeholder">${initials}</div>`;
-        }
+            if (item.user?.image) {
+              userImage = `<img src="${item.user.image}" alt="${userName}" class="comment-avatar">`;
+            } else {
+              // Generate colored avatar with initials
+              const initials = userName.split(' ').map(n => n.charAt(0).toUpperCase()).join('').substring(0, 2);
+              userImage = `<div class="comment-avatar-placeholder">${initials}</div>`;
+            }
 
-        // Create original message preview for WhatsApp-style reply
-        let originalMessageHTML = '';
-        if (item.original_message) {
-          const truncatedContent = item.original_message.content.length > 80 ?
-            item.original_message.content.substring(0, 80) + '...' :
-            item.original_message.content;
+            // Create original message preview for WhatsApp-style reply
+            let originalMessageHTML = '';
+            if (item.original_message) {
+              const truncatedContent = item.original_message.content.length > 80 ?
+                item.original_message.content.substring(0, 80) + '...' :
+                item.original_message.content;
 
-          originalMessageHTML = `
+              originalMessageHTML = `
             <div class="original-message-preview">
               <div class="original-message-header">
                 <i class="fas fa-reply me-1"></i>
@@ -4422,9 +4869,9 @@
               <div class="original-message-text">${truncatedContent}</div>
             </div>
           `;
-        }
+            }
 
-        itemElement.innerHTML = `
+            itemElement.innerHTML = `
           <div class="d-flex align-items-start">
             ${userImage}
             <div class="flex-grow-1 ms-3">
@@ -4524,23 +4971,25 @@
                                       </div>
                                     </div>
                                   `;
-                                }).join('')}
-                              </div>
-                            ` : ''}
+          }).join('')
+      } <
+      /div>
+    ` : ''}
                           </div>
                         </div>
                       </div>
                     `;
-                  }).join('')}
-                </div>
-              ` : ''}
+  }).join('')
+  } <
+  /div>
+  ` : ''}
             </div>
           </div>
         `;
-      }
+  }
 
-      commentsFeed.appendChild(itemElement);
-    });
+  commentsFeed.appendChild(itemElement);
+  });
   }
 
   // Function to add comment
@@ -4651,9 +5100,6 @@
             // Update comment count in the board view
             if (data.comments_count !== undefined) {
               window.updateCardCommentCount(currentCardId, data.comments_count);
-            } else {
-              // If count not returned, reload card activities to get updated count
-              reloadCardActivities(currentCardId);
             }
 
             // Clear input
@@ -4675,7 +5121,7 @@
         })
         .catch(error => {
           console.error('Error adding comment:', error);
-          
+
         })
         .finally(() => {
           // Reset input state
@@ -4741,7 +5187,7 @@
       // Handle reply button clicks
       if (e.target.closest('.reply-btn')) {
         handleReplyClick(e.target.closest('.reply-btn'));
-      } 
+      }
       // Handle reply-to-reply button clicks
       else if (e.target.closest('.reply-to-reply-btn')) {
         handleReplyToReplyClick(e.target.closest('.reply-to-reply-btn'));
@@ -4930,14 +5376,6 @@
     const commentItem = emojiOption.closest('.comment-item');
     const commentId = commentItem.dataset.commentId;
 
-    console.log('handleEmojiSelection called:', {
-      emoji,
-      commentId,
-      commentItem
-    });
-    console.log('Comment item dataset:', commentItem.dataset);
-    console.log('Window currentCardId:', window.currentCardId);
-
     // Add reaction to backend
     addReaction(commentId, emoji);
 
@@ -5024,68 +5462,31 @@
   // Add reaction to backend
   function addReaction(commentId, emoji) {
     const currentCardId = window.currentCardId;
-    console.log('addReaction called:', {
-      commentId,
-      emoji,
-      currentCardId
-    });
 
     if (!currentCardId || !commentId) {
-      console.error('Missing currentCardId or commentId:', {
-        currentCardId,
-        commentId
-      });
+      console.error('Missing currentCardId or commentId');
       showAlert('danger', 'Missing card or comment information');
       return;
     }
 
-    console.log('Sending reaction request...');
-
-    // Check CSRF token
-    const csrfToken = document.querySelector('meta[name="csrf-token"]');
-    console.log('CSRF token element:', csrfToken);
-    console.log('CSRF token value:', csrfToken ? csrfToken.getAttribute('content') : 'NOT FOUND');
-
-    const requestBody = {
-      comment_id: commentId,
-      emoji: emoji
-    };
-    console.log('Request body:', requestBody);
-
-    console.log('About to send fetch request to:', '/boards/comments/reactions');
-    console.log('Method: POST');
-    console.log('Headers:', {
-      'Content-Type': 'application/json',
-      'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-    });
-
-    const fetchPromise = fetch('{{ url('/boards/comments/reactions') }}', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-      },
-      body: JSON.stringify(requestBody)
-    });
-
-    console.log('Fetch promise created:', fetchPromise);
-
-    fetchPromise
+    fetch('{{ url('/boards/comments/reactions') }}', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+        },
+        body: JSON.stringify({
+          comment_id: commentId,
+          emoji: emoji
+        })
+      })
       .then(response => {
-        console.log('Reaction response status:', response.status);
-        console.log('Reaction response headers:', response.headers);
-        console.log('Full response object:', response);
-
         if (!response.ok) {
-          return response.text().then(text => {
-            console.log('Error response body:', text);
-            throw new Error(`HTTP error! status: ${response.status}, body: ${text}`);
-          });
+          throw new Error(`HTTP error! status: ${response.status}`);
         }
         return response.json();
       })
       .then(data => {
-        console.log('Reaction response data:', data);
         if (data.success) {
           updateReactionUI(commentId, emoji, data.reaction_data);
           showAlert('success', 'Reaction added successfully');
@@ -5095,18 +5496,8 @@
         }
       })
       .catch(error => {
-        console.error('DETAILED ERROR in addReaction:', error);
-        console.error('Error stack:', error.stack);
-        console.error('Error name:', error.name);
-        console.error('Error message:', error.message);
-
-        // Check if network error
-        if (!navigator.onLine) {
-          console.error('Network is offline');
-        }
-
-        // Show user-friendly error
-        showAlert('danger', 'Network error: Failed to add reaction - ' + error.message);
+        console.error('Error adding reaction:', error);
+        showAlert('danger', 'Failed to add reaction');
       });
   }
 
@@ -5211,8 +5602,6 @@
 
   // Update reaction UI - simplified to use refreshComment
   function updateReactionUI(commentId, emoji, reactionData) {
-    console.log('updateReactionUI called with:', commentId, emoji, reactionData);
-
     // Use the new refreshComment function instead
     refreshComment(commentId);
   }
@@ -5326,28 +5715,14 @@
 
   // Initialize mention system
   function initializeMentionSystem() {
-    console.log('🚀 Starting mention system initialization...');
-
     const commentInput = document.getElementById('comment-input');
     const mentionDropdown = document.getElementById('mention-dropdown');
     const mentionList = document.getElementById('mention-list');
 
-    console.log('📋 Elements found:', {
-      commentInput: !!commentInput,
-      mentionDropdown: !!mentionDropdown,
-      mentionList: !!mentionList
-    });
-
     if (!commentInput || !mentionDropdown || !mentionList) {
-      console.error('❌ Mention system elements not found:', {
-        commentInput: !!commentInput,
-        mentionDropdown: !!mentionDropdown,
-        mentionList: !!mentionList
-      });
+      console.error('Mention system elements not found');
       return;
     }
-
-    console.log('✅ Mention system elements found successfully');
 
     let currentMentionQuery = '';
     let mentionStartPos = 0;
@@ -5356,31 +5731,21 @@
 
     // Handle input for mention detection
     commentInput.addEventListener('input', function(e) {
-      console.log('⌨️ Mention system - Input event triggered');
-      console.log('📝 Current value:', this.value);
-      console.log('📍 Cursor position:', this.selectionStart);
-      
       const text = this.value;
       const cursorPos = this.selectionStart;
 
       // Find @ symbol before cursor
       let mentionStart = text.lastIndexOf('@', cursorPos - 1);
-      console.log('🔍 Searching for @ symbol...');
-      console.log('   Mention start position:', mentionStart);
-      console.log('   Cursor position:', cursorPos);
 
       if (mentionStart !== -1 && (mentionStart === 0 || /\s/.test(text[mentionStart - 1]))) {
         const mentionText = text.substring(mentionStart + 1, cursorPos);
-        console.log('✅ Valid @ found! Mention text:', mentionText);
 
         // Check if we're still in mention mode (no space after @)
         if (!mentionText.includes(' ') && !mentionText.includes('\n')) {
           currentMentionQuery = mentionText;
           mentionStartPos = mentionStart;
-          console.log('🎯 Triggering mention search with query:', mentionText);
           fetchAndShowMentionSuggestions(mentionText);
         } else {
-          console.log('⚠️ Mention text contains space/newline, hiding dropdown');
           hideMentionDropdown();
         }
       } else {
@@ -5430,50 +5795,38 @@
     });
 
     function fetchAndShowMentionSuggestions(query) {
-      console.log('🌐 fetchAndShowMentionSuggestions called with query:', query);
-
       const currentCardId = getCurrentCardId();
       const currentBoardId = getCurrentBoardId();
-
-      console.log('🎯 Context - Card ID:', currentCardId, 'Board ID:', currentBoardId);
 
       // Build URL with proper parameters
       const url = new URL("{{ url($url_menu) . '/members' }}", window.location.origin);
       if (query) url.searchParams.append('query', query);
       if (currentBoardId) url.searchParams.append('board_id', currentBoardId);
 
-      console.log('📡 Fetching users from:', url.toString());
-
       fetch(url)
         .then(response => {
-          console.log('📥 Response status:', response.status);
           if (!response.ok) {
             throw new Error(`HTTP error! status: ${response.status}`);
           }
           return response.json();
         })
         .then(data => {
-          console.log('📦 Received data:', data);
           availableUsers = data.users || data || [];
-          console.log('👥 Available users count:', availableUsers.length);
 
           if (availableUsers.length > 0) {
-            console.log('✅ Showing dropdown with users');
             showMentionDropdown(availableUsers);
           } else {
-            console.log('⚠️ No users found, showing no users message');
             showNoUsersMessage();
           }
         })
         .catch(error => {
-          console.error('❌ Error fetching mention suggestions:', error);
+          console.error('Error fetching mention suggestions:', error);
           hideMentionDropdown();
         });
     }
 
     function showMentionDropdown(users) {
-      console.log('🎨 showMentionDropdown called with', users.length, 'users');
-      
+
       mentionList.innerHTML = '';
       selectedIndex = -1;
 
@@ -5509,10 +5862,6 @@
       positionMentionDropdown();
 
       mentionDropdown.classList.remove('d-none');
-      console.log('✅ Mention dropdown shown successfully!');
-      console.log('   Dropdown classes:', mentionDropdown.className);
-      console.log('   Dropdown display:', window.getComputedStyle(mentionDropdown).display);
-      console.log('   Dropdown visibility:', window.getComputedStyle(mentionDropdown).visibility);
     }
 
     function positionMentionDropdown() {
@@ -5520,8 +5869,6 @@
       // Just ensure it has the right width to match the input
       const inputGroup = commentInput.parentElement;
       mentionDropdown.style.width = inputGroup.offsetWidth + 'px';
-
-      console.log('Dropdown width set to match input group:', inputGroup.offsetWidth);
     }
 
     function showNoUsersMessage() {
@@ -5636,7 +5983,7 @@
 
     // Fetch latest comment data
     fetch(`{{ url('/boards/card-data') }}/${currentCardId}`, {
-        method: 'GET',
+      method: 'GET',
       headers: {
         'Content-Type': 'application/json',
         'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
@@ -5761,7 +6108,7 @@
     const commentInput = document.getElementById('comment-input');
     const actionButtons = document.getElementById('comment-action-buttons');
     const cancelBtn = document.getElementById('cancelCommentBtn');
-    
+
     if (!commentInput || !actionButtons || !cancelBtn) return;
 
     // Auto-expand textarea based on content
@@ -5785,7 +6132,7 @@
       commentInput.value = '';
       commentInput.style.height = 'auto';
       actionButtons.classList.add('d-none');
-      
+
       // Also hide reply preview if active
       if (typeof hideGlobalReplyPreview === 'function') {
         hideGlobalReplyPreview();
@@ -5798,7 +6145,7 @@
       if (e.target.closest('.reply-btn') || e.target.closest('.reply-to-reply-btn')) {
         return;
       }
-      
+
       const wrapper = document.querySelector('.comment-input-wrapper');
       if (wrapper && !wrapper.contains(e.target) && !commentInput.value.trim()) {
         actionButtons.classList.add('d-none');
@@ -5806,5 +6153,4 @@
       }
     });
   }
-
 </script>
