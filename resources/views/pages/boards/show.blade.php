@@ -565,6 +565,76 @@
             </div>
         </div>
     </div>
+
+    {{-- Add member confirmation modal --}}
+    <div class="modal fade" id="addMemberModal" tabindex="-1" aria-labelledby="addMemberModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header bg-primary justify-content-center position-relative">
+                    <h5 class="modal-title fw-bold text-white" id="addMemberModalLabel">
+                        Add Member
+                    </h5>
+                    <button type="button" class="btn-close text-white position-absolute" style="right: 16px;"
+                        data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="text-center mb-3">
+                        <img id="addMemberAvatar" src="" alt="" class="rounded-circle mb-3"
+                            style="width: 80px; height: 80px; object-fit: cover;">
+                        <h6 class="mb-1" id="addMemberName"></h6>
+                        <p class="text-muted small mb-0" id="addMemberEmail"></p>
+                    </div>
+                    <p class="text-center mb-0">
+                        Do you want to add <strong id="addMemberNameConfirm"></strong> to this board?
+                    </p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" id="confirmAddMemberBtn">
+                        <span class="btn-text">Add</span>
+                        <span class="btn-loading d-none text-white">
+                            <i class="fas fa-spinner fa-spin me-1"></i>Adding...
+                        </span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- Remove member confirmation modal --}}
+    <div class="modal fade" id="removeMemberModal" tabindex="-1" aria-labelledby="removeMemberModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header bg-danger justify-content-center position-relative">
+                    <h5 class="modal-title fw-bold text-white" id="removeMemberModalLabel">
+                        Remove Member
+                    </h5>
+                    <button type="button" class="btn-close text-white position-absolute" style="right: 16px;"
+                        data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="text-center mb-3">
+                        <img id="removeMemberAvatar" src="" alt="" class="rounded-circle mb-3"
+                            style="width: 80px; height: 80px; object-fit: cover;">
+                        <h6 class="mb-1" id="removeMemberName"></h6>
+                        <p class="text-muted small mb-0" id="removeMemberEmail"></p>
+                    </div>
+                    <p class="text-center mb-0">
+                        Are you sure you want to remove <strong id="removeMemberNameConfirm"></strong> from this board?
+                    </p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-danger" id="confirmRemoveMemberBtn">
+                        <span class="btn-text">Remove</span>
+                        <span class="btn-loading d-none text-white">
+                            <i class="fas fa-spinner fa-spin me-1"></i>Removing...
+                        </span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
 @endsection
 
 @push('css')
@@ -1216,6 +1286,115 @@
             width: 100px;
             font-size: 13px;
             padding: 2px 16px;
+        }
+
+        /* User Item Styles */
+        .user-item {
+            display: flex;
+            align-items: center;
+            padding: 10px 12px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            transition: all 0.2s ease;
+            gap: 12px;
+        }
+
+        .user-item:hover {
+            background-color: var(--gray-200);
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            object-fit: cover;
+            flex-shrink: 0;
+        }
+
+        .user-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .user-info h6 {
+            margin: 0;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--gray-900);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .user-info small {
+            font-size: 12px;
+            color: var(--gray-600);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: block;
+        }
+
+        .selected-member-dropdown-item {
+            display: flex;
+            align-items: center;
+            padding: 10px 12px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            gap: 12px;
+            background-color: white;
+        }
+
+        /* Add Member Modal Styles */
+        #addMemberModal .btn-text,
+        #addMemberModal .btn-loading {
+            display: inline-block;
+        }
+
+        #addMemberModal .btn-loading.d-none,
+        #addMemberModal .btn-text.d-none {
+            display: none !important;
+        }
+
+        /* Remove Member Modal Styles */
+        #removeMemberModal .btn-text,
+        #removeMemberModal .btn-loading {
+            display: inline-block;
+        }
+
+        #removeMemberModal .btn-loading.d-none,
+        #removeMemberModal .btn-text.d-none {
+            display: none !important;
+        }
+
+        /* Role Dropdown Loading State */
+        .role-dropdown-btn .role-text,
+        .role-dropdown-btn .role-loading {
+            display: inline-block;
+        }
+
+        .role-dropdown-btn .role-loading.d-none,
+        .role-dropdown-btn .role-text.d-none {
+            display: none !important;
+        }
+
+        .role-dropdown-btn .role-loading {
+            color: var(--primary);
+        }
+
+        /* Active/Selected Role State */
+        .set-role-btn.active {
+            background-color: var(--gray-100);
+            cursor: default;
+        }
+
+        .set-role-btn.active:hover {
+            background-color: var(--gray-100);
+        }
+
+        .set-role-btn.disabled,
+        .set-role-btn.active.disabled {
+            pointer-events: none;
         }
     </style>
 @endpush
@@ -2548,7 +2727,7 @@
             let isLoadingUsers = false;
             let currentSearchTerm = '';
 
-            function ajaxMemberAction(action, payload, callback) {
+            function ajaxMemberAction(action, payload, callback, errorCallback) {
                 fetch("{{ url($url_menu) . '/board-member' }}", {
                         method: 'POST',
                         headers: {
@@ -2567,9 +2746,13 @@
                             callback && callback(data);
                         } else {
                             showAlert('danger', data.message || `Action failed`);
+                            errorCallback && errorCallback(data);
                         }
                     })
-                    .catch(() => showAlert('danger', `Network error`));
+                    .catch((error) => {
+                        showAlert('danger', `Network error`);
+                        errorCallback && errorCallback(error);
+                    });
             }
 
             // Load available users with AJAX (paginated)
@@ -2686,20 +2869,7 @@
                         const userId = parseInt(this.dataset.userId);
                         const user = availableUsers.find(u => u.id === userId);
                         if (user && !boardMembers.some(member => member.id === userId)) {
-                            ajaxMemberAction('add_board_member', {
-                                board_id: BOARD_ID,
-                                user_id: userId,
-                                role: 'Member'
-                            }, function() {
-                                // Make sure to include username when adding to boardMembers
-                                boardMembers.push({
-                                    ...user,
-                                    role: 'Member'
-                                });
-                                renderAvailableUsers();
-                                renderBoardMembers();
-                                updateHiddenInput();
-                            });
+                            openAddMemberModal(user);
                         }
                     });
                 });
@@ -2754,6 +2924,11 @@
                         dropdownDisabled = true;
                     }
 
+                    // Normalize current role for comparison (case-insensitive)
+                    const currentRole = (member.role || 'Member').toLowerCase();
+                    const isAdmin = currentRole === 'admin';
+                    const isMember = currentRole === 'member';
+                    
                     return `
             <div class="selected-member-dropdown-item" data-user-id="${member.id}">
               <img src="${member.image}" alt="${member.name}" class="user-avatar">
@@ -2762,28 +2937,44 @@
               </div>
               <div class="role-dropdown">
                 <button
-                  class="btn btn-outline-primary btn-sm m-0 px-3 py-2 dropdown-toggle text-capitalize"
+                  class="btn btn-outline-primary btn-sm m-0 px-3 py-2 dropdown-toggle text-capitalize role-dropdown-btn"
                   type="button"
                   data-bs-toggle="dropdown"
                   aria-expanded="false"
+                  data-user-id="${member.id}"
                   ${dropdownDisabled ? 'disabled' : ''}
                 >
-                  ${roleLabel}
+                  <span class="role-text">${roleLabel}</span>
+                  <span class="role-loading d-none">
+                    <i class="fas fa-spinner fa-spin"></i>
+                  </span>
                 </button>
                 <ul class="dropdown-menu" style="width: 320px;">
                   ${isOwner ? `
                                                                           <li>
-                                                                            <span class="dropdown-item px-3 py-2 text-muted">Owner</span>
+                                                                            <span class="dropdown-item px-3 py-2 text-muted d-flex justify-content-between align-items-center">
+                                                                              <span>Owner</span>
+                                                                              <i class="fas fa-check"></i>
+                                                                            </span>
                                                                           </li>
                                                                         ` : `
                                                                           <li>
-                                                                            <a class="dropdown-item px-3 py-2 set-role-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Admin">Admin</a>
+                                                                            <a class="dropdown-item px-3 py-4 set-role-btn d-flex justify-content-between align-items-center ${isAdmin ? 'active disabled' : ''} ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Admin">
+                                                                              <span>Admin</span>
+                                                                              <i class="fas fa-check ${isAdmin ? '' : 'invisible'}"></i>
+                                                                            </a>
                                                                           </li>
                                                                           <li>
-                                                                            <a class="dropdown-item px-3 py-2 set-role-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Member">Member</a>
+                                                                            <a class="dropdown-item px-3 py-4 set-role-btn d-flex justify-content-between align-items-center ${isMember ? 'active disabled' : ''} ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Member">
+                                                                              <span>Member</span>
+                                                                              <i class="fas fa-check ${isMember ? '' : 'invisible'}"></i>
+                                                                            </a>
                                                                           </li>
+                                                                          <li><hr class="dropdown-divider"></li>
                                                                           <li>
-                                                                            <a class="dropdown-item px-3 py-2 text-danger remove-board-member-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}">Remove from this board</a>
+                                                                            <a class="dropdown-item px-3 py-2 text-danger remove-board-member-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}">
+                                                                              Remove from this board
+                                                                            </a>
                                                                           </li>
                                                                         `}
                 </ul>
@@ -2801,6 +2992,25 @@
                             e.stopPropagation();
                             const userId = parseInt(this.dataset.userId);
                             const newRole = this.dataset.role;
+                            
+                            // Find the role dropdown button for this user
+                            const roleBtn = container.querySelector(`.role-dropdown-btn[data-user-id="${userId}"]`);
+                            const roleText = roleBtn?.querySelector('.role-text');
+                            const roleLoading = roleBtn?.querySelector('.role-loading');
+                            
+                            // Close the dropdown immediately to prevent spam clicking
+                            const dropdownInstance = bootstrap.Dropdown.getInstance(roleBtn);
+                            if (dropdownInstance) {
+                                dropdownInstance.hide();
+                            }
+                            
+                            // Show loading state
+                            if (roleText && roleLoading) {
+                                roleText.classList.add('d-none');
+                                roleLoading.classList.remove('d-none');
+                                roleBtn.disabled = true;
+                            }
+                            
                             ajaxMemberAction('set_board_role', {
                                 board_id: BOARD_ID,
                                 user_id: userId,
@@ -2814,6 +3024,16 @@
                                 );
                                 renderBoardMembers();
                                 updateHiddenInput();
+                                
+                                // Show success message
+                                showAlert('success', 'Member role updated successfully!');
+                            }, function() {
+                                // Error callback - reset loading state
+                                if (roleText && roleLoading) {
+                                    roleText.classList.remove('d-none');
+                                    roleLoading.classList.add('d-none');
+                                    roleBtn.disabled = false;
+                                }
                             });
                         });
                     });
@@ -2823,19 +3043,223 @@
                             e.preventDefault();
                             e.stopPropagation();
                             const userId = parseInt(this.dataset.userId);
-                            ajaxMemberAction('remove_board_member', {
-                                board_id: BOARD_ID,
-                                user_id: userId
-                            }, function() {
-                                boardMembers = boardMembers.filter(member => member.id !== userId);
-                                renderAvailableUsers();
-                                renderBoardMembers();
-                                updateHiddenInput();
-                            });
+                            const member = boardMembers.find(m => m.id === userId);
+                            if (member) {
+                                openRemoveMemberModal(member);
+                            }
                         });
                     });
                 }
             }
+
+            // Store the user to be added temporarily
+            let pendingUserToAdd = null;
+            let preventDropdownHide = false;
+
+            // Open Add Member Confirmation Modal
+            function openAddMemberModal(user) {
+                pendingUserToAdd = user;
+                
+                // Populate modal with user data
+                document.getElementById('addMemberAvatar').src = user.image;
+                document.getElementById('addMemberAvatar').alt = user.name;
+                document.getElementById('addMemberName').textContent = user.name;
+                document.getElementById('addMemberEmail').textContent = user.email;
+                document.getElementById('addMemberNameConfirm').textContent = user.name;
+                
+                // Reset button state
+                const confirmBtn = document.getElementById('confirmAddMemberBtn');
+                confirmBtn.querySelector('.btn-text').classList.remove('d-none');
+                confirmBtn.querySelector('.btn-loading').classList.add('d-none');
+                confirmBtn.disabled = false;
+                
+                // Prevent dropdown from closing when modal is shown
+                preventDropdownHide = true;
+                
+                // Show modal
+                const modal = new bootstrap.Modal(document.getElementById('addMemberModal'));
+                modal.show();
+            }
+            
+            // Prevent members dropdown from closing when modal is open
+            const membersDropdownBtn = document.getElementById('membersDropdownBtn');
+            if (membersDropdownBtn) {
+                membersDropdownBtn.addEventListener('hide.bs.dropdown', function(e) {
+                    if (preventDropdownHide) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        return false;
+                    }
+                });
+            }
+
+            // Handle Add Member Confirmation
+            document.getElementById('confirmAddMemberBtn').addEventListener('click', function() {
+                if (!pendingUserToAdd) return;
+                
+                const confirmBtn = this;
+                const btnText = confirmBtn.querySelector('.btn-text');
+                const btnLoading = confirmBtn.querySelector('.btn-loading');
+                
+                // Show loading state
+                btnText.classList.add('d-none');
+                btnLoading.classList.remove('d-none');
+                confirmBtn.disabled = true;
+                
+                // Add member via AJAX
+                ajaxMemberAction('add_board_member', {
+                    board_id: BOARD_ID,
+                    user_id: pendingUserToAdd.id,
+                    role: 'Member'
+                }, function() {
+                    // Add to boardMembers array
+                    boardMembers.push({
+                        ...pendingUserToAdd,
+                        role: 'Member'
+                    });
+                    
+                    // Update UI
+                    renderAvailableUsers();
+                    renderBoardMembers();
+                    updateHiddenInput();
+                    
+                    // Close modal
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('addMemberModal'));
+                    if (modal) {
+                        modal.hide();
+                    }
+                    
+                    // Allow dropdown to close again after a short delay
+                    setTimeout(() => {
+                        preventDropdownHide = false;
+                    }, 300);
+                    
+                    // Reset button state
+                    btnText.classList.remove('d-none');
+                    btnLoading.classList.add('d-none');
+                    confirmBtn.disabled = false;
+                    
+                    // Clear pending user
+                    pendingUserToAdd = null;
+                    
+                    // Show success message
+                    showAlert('success', 'Member added successfully!');
+                }, function() {
+                    // Error callback - reset button state
+                    btnText.classList.remove('d-none');
+                    btnLoading.classList.add('d-none');
+                    confirmBtn.disabled = false;
+                    
+                    // Reset dropdown flag on error
+                    preventDropdownHide = false;
+                });
+            });
+
+            // Reset pending user when modal is closed
+            document.getElementById('addMemberModal').addEventListener('hidden.bs.modal', function() {
+                pendingUserToAdd = null;
+                preventDropdownHide = false; // Always reset when modal closes
+                const confirmBtn = document.getElementById('confirmAddMemberBtn');
+                confirmBtn.querySelector('.btn-text').classList.remove('d-none');
+                confirmBtn.querySelector('.btn-loading').classList.add('d-none');
+                confirmBtn.disabled = false;
+            });
+
+            // Store the member to be removed temporarily
+            let pendingUserToRemove = null;
+
+            // Open Remove Member Modal
+            function openRemoveMemberModal(member) {
+                pendingUserToRemove = member;
+                
+                // Populate modal with member data
+                document.getElementById('removeMemberAvatar').src = member.image;
+                document.getElementById('removeMemberAvatar').alt = member.name;
+                document.getElementById('removeMemberName').textContent = member.name;
+                document.getElementById('removeMemberEmail').textContent = member.email;
+                document.getElementById('removeMemberNameConfirm').textContent = member.name;
+                
+                // Reset button state
+                const confirmBtn = document.getElementById('confirmRemoveMemberBtn');
+                confirmBtn.querySelector('.btn-text').classList.remove('d-none');
+                confirmBtn.querySelector('.btn-loading').classList.add('d-none');
+                confirmBtn.disabled = false;
+                
+                // Prevent dropdown from closing when modal is shown
+                preventDropdownHide = true;
+                
+                // Show modal
+                const modal = new bootstrap.Modal(document.getElementById('removeMemberModal'));
+                modal.show();
+            }
+
+            // Handle Remove Member Confirmation
+            document.getElementById('confirmRemoveMemberBtn').addEventListener('click', function() {
+                if (!pendingUserToRemove) return;
+                
+                const confirmBtn = this;
+                const btnText = confirmBtn.querySelector('.btn-text');
+                const btnLoading = confirmBtn.querySelector('.btn-loading');
+                
+                // Show loading state
+                btnText.classList.add('d-none');
+                btnLoading.classList.remove('d-none');
+                confirmBtn.disabled = true;
+                
+                // Remove member via AJAX
+                ajaxMemberAction('remove_board_member', {
+                    board_id: BOARD_ID,
+                    user_id: pendingUserToRemove.id
+                }, function() {
+                    // Remove from boardMembers array
+                    boardMembers = boardMembers.filter(member => member.id !== pendingUserToRemove.id);
+                    
+                    // Update UI
+                    renderAvailableUsers();
+                    renderBoardMembers();
+                    updateHiddenInput();
+                    
+                    // Close modal
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('removeMemberModal'));
+                    if (modal) {
+                        modal.hide();
+                    }
+                    
+                    // Allow dropdown to close again after a short delay
+                    setTimeout(() => {
+                        preventDropdownHide = false;
+                    }, 300);
+                    
+                    // Reset button state
+                    btnText.classList.remove('d-none');
+                    btnLoading.classList.add('d-none');
+                    confirmBtn.disabled = false;
+                    
+                    // Clear pending user
+                    pendingUserToRemove = null;
+                    
+                    // Show success message
+                    showAlert('success', 'Member removed successfully!');
+                }, function() {
+                    // Error callback - reset button state
+                    btnText.classList.remove('d-none');
+                    btnLoading.classList.add('d-none');
+                    confirmBtn.disabled = false;
+                    
+                    // Reset dropdown flag on error
+                    preventDropdownHide = false;
+                });
+            });
+
+            // Reset pending user when modal is closed
+            document.getElementById('removeMemberModal').addEventListener('hidden.bs.modal', function() {
+                pendingUserToRemove = null;
+                preventDropdownHide = false; // Always reset when modal closes
+                const confirmBtn = document.getElementById('confirmRemoveMemberBtn');
+                confirmBtn.querySelector('.btn-text').classList.remove('d-none');
+                confirmBtn.querySelector('.btn-loading').classList.add('d-none');
+                confirmBtn.disabled = false;
+            });
 
             function updateHiddenInput() {
                 const memberIds = boardMembers.map(member => member.id).join(',');
