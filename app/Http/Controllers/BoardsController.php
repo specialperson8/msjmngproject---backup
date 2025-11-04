@@ -105,24 +105,9 @@ class BoardsController extends Controller
       return $this->createComment(request());
     }
 
-    // Handle AJAX request for updating a comment
-    if (request()->ajax() && request()->has('update_comment_id')) {
-      return $this->updateComment(request());
-    }
-
-    // Handle AJAX request for deleting a comment
-    if (request()->ajax() && request()->has('delete_comment_id')) {
-      return $this->deleteComment(request());
-    }
-
-    // Handle AJAX request for updating a reply
-    if (request()->ajax() && request()->has('update_reply_id')) {
-      return $this->updateReply(request());
-    }
-
-    // Handle AJAX request for deleting a reply
-    if (request()->ajax() && request()->has('delete_reply_id')) {
-      return $this->deleteReply(request());
+    // Handle AJAX request for creating a new comment
+    if (request()->ajax() && request()->has('comment_content')) {
+      return $this->createComment(request());
     }
   }
 
@@ -358,8 +343,6 @@ class BoardsController extends Controller
       return $this->updateCard(request(), $data);
     }
   }
-
-  
 
   /**
    * Remove the specified resource from storage.
@@ -2887,7 +2870,6 @@ class BoardsController extends Controller
           'mentioned_users' => $mentionedUsers,
           'user' => [
             'id' => $comment->user ? $comment->user->id : $userId,
-            'username' => $comment->user ? $comment->user->username : $currentUsername,
             'name' => $comment->user ? ($comment->user->firstname . ' ' . $comment->user->lastname) : $currentUsername,
             'image' => $comment->user && $comment->user->image ? asset('storage/' . $comment->user->image) : asset('assets/img/team-2.jpg')
           ],
@@ -2901,6 +2883,281 @@ class BoardsController extends Controller
       return response()->json([
         'success' => false,
         'message' => 'Error creating comment: ' . $e->getMessage()
+      ], 500);
+    }
+  }
+
+  /**
+   * Create a reply to a comment
+   */
+  public function createReply(Request $request)
+  {
+    // Get current user using session
+    $currentUsername = session('username');
+    $user = User::find($currentUsername);
+
+    if (!$user) {
+      return response()->json([
+        'success' => false,
+        'message' => 'User not found'
+      ], 404);
+    }
+
+    $userId = $user->id;
+
+    // Validate input
+    $request->validate([
+      'parent_comment_id' => 'required|integer|exists:comments,id',
+      'reply_to_reply_id' => 'nullable|integer|exists:comment_replies,id',
+      'content' => 'required|string|max:1000',
+      'original_message' => 'nullable|array',
+      'original_message.author' => 'nullable|string',
+      'original_message.content' => 'nullable|string',
+      'original_message.type' => 'nullable|string|in:comment,reply',
+    ]);
+
+    try {
+      $parentCommentId = $request->get('parent_comment_id');
+      $replyToReplyId = $request->get('reply_to_reply_id');
+      $content = $request->get('content');
+      $originalMessage = $request->get('original_message');
+
+      // Get the parent comment with its card and board
+      $parentComment = Comment::with(['card.list.board'])
+        ->where('id', $parentCommentId)
+        ->where('isactive', '1')
+        ->first();
+
+      if (!$parentComment) {
+        return response()->json([
+          'success' => false,
+          'message' => 'Parent comment not found'
+        ], 404);
+      }
+
+      $cardId = $parentComment->card_id;
+      $boardId = $parentComment->card->list->board->id;
+
+      // Verify user has access to this board
+      $hasAccess = DB::table('board_user')
+        ->where('board_id', $boardId)
+        ->where('user_id', $userId)
+        ->where('isactive', '1')
+        ->exists();
+
+      if (!$hasAccess) {
+        return response()->json([
+          'success' => false,
+          'message' => 'Access denied to this board'
+        ], 403);
+      }
+
+      // Create the reply
+      $reply = CommentReply::create([
+        'parent_comment_id' => $parentCommentId,
+        'reply_to_reply_id' => $replyToReplyId,
+        'card_id' => $cardId,
+        'user_id' => $userId,
+        'content' => $content,
+        'original_message' => $originalMessage,
+        'isactive' => '1',
+        'user_create' => $currentUsername,
+        'user_update' => $currentUsername,
+      ]);
+
+      // Load the user relationship
+      $reply->load('user');
+
+      // Create notification for reply
+      NotificationsController::createNotification(
+        $userId,
+        'reply_added',
+        'You replied to a comment on card "' . $parentComment->card->title . '"',
+        $boardId,
+        $cardId
+      );
+
+      // Notify the original comment author (if different from reply author)
+      if ($parentComment->user_id != $userId) {
+        NotificationsController::createNotification(
+          $parentComment->user_id,
+          'reply_received',
+          $user->firstname . ' ' . $user->lastname . ' replied to your comment on card "' . $parentComment->card->title . '"',
+          $boardId,
+          $cardId
+        );
+      }
+
+      return response()->json([
+        'success' => true,
+        'message' => 'Reply added successfully',
+        'reply' => [
+          'id' => $reply->id,
+          'parent_comment_id' => $reply->parent_comment_id,
+          'content' => $reply->content,
+          'original_message' => $reply->original_message,
+          'created_at' => $reply->created_at,
+          'user' => [
+            'id' => $reply->user->id,
+            'name' => trim($reply->user->firstname . ' ' . $reply->user->lastname),
+            'image' => $reply->user->image ? asset('storage/' . $reply->user->image) : asset('assets/img/team-2.jpg')
+          ]
+        ]
+      ]);
+    } catch (\Exception $e) {
+      Log::error("Error creating reply: " . $e->getMessage());
+      return response()->json([
+        'success' => false,
+        'message' => 'Error creating reply: ' . $e->getMessage()
+      ], 500);
+    }
+  }
+
+  /**
+   * Add or update a reaction to a comment
+   */
+  public function addReaction(Request $request)
+  {
+    // Get current user using session
+    $currentUsername = session('username');
+    $user = User::find($currentUsername);
+
+    if (!$user) {
+      return response()->json([
+        'success' => false,
+        'message' => 'User not found'
+      ], 404);
+    }
+
+    $userId = $user->id;
+
+    // Validate input
+    $request->validate([
+      'comment_id' => 'required|integer|exists:comments,id',
+      'emoji' => 'required|string|max:10',
+    ]);
+
+    try {
+      $commentId = $request->get('comment_id');
+      $emoji = $request->get('emoji');
+
+      // Get the comment with its card and board
+      $comment = Comment::with(['card.list.board'])
+        ->where('id', $commentId)
+        ->where('isactive', '1')
+        ->first();
+
+      if (!$comment) {
+        return response()->json([
+          'success' => false,
+          'message' => 'Comment not found'
+        ], 404);
+      }
+
+      $boardId = $comment->card->list->board->id;
+
+      // Verify user has access to this board
+      $hasAccess = DB::table('board_user')
+        ->where('board_id', $boardId)
+        ->where('user_id', $userId)
+        ->where('isactive', '1')
+        ->exists();
+
+      if (!$hasAccess) {
+        return response()->json([
+          'success' => false,
+          'message' => 'Access denied to this board'
+        ], 403);
+      }
+
+      // Check if user already has this reaction on this comment
+      $existingReaction = CommentReaction::where('comment_id', $commentId)
+        ->where('user_id', $userId)
+        ->where('emoji', $emoji)
+        ->first();
+
+      if ($existingReaction) {
+        // Remove existing reaction (toggle off)
+        $existingReaction->delete();
+
+        // Get updated reaction data
+        $reactionData = CommentReaction::where('comment_id', $commentId)
+          ->with('user')
+          ->get()
+          ->groupBy('emoji')
+          ->map(function ($reactions, $emoji) use ($userId) {
+            return [
+              'count' => $reactions->count(),
+              'user_reacted' => $reactions->contains('user_id', $userId),
+              'users' => $reactions->map(function ($reaction) {
+                return [
+                  'id' => $reaction->user->id,
+                  'name' => trim($reaction->user->firstname . ' ' . $reaction->user->lastname)
+                ];
+              })->toArray()
+            ];
+          })
+          ->toArray();
+
+        return response()->json([
+          'success' => true,
+          'message' => 'Reaction removed successfully',
+          'action' => 'removed',
+          'reaction_data' => $reactionData
+        ]);
+      }
+
+      // Create the reaction
+      $reaction = CommentReaction::create([
+        'comment_id' => $commentId,
+        'user_id' => $userId,
+        'emoji' => $emoji,
+        'user_create' => $currentUsername,
+        'user_update' => $currentUsername,
+      ]);
+
+      // Load the user relationship
+      $reaction->load('user');
+
+      // Get updated reaction data with user information
+      $reactionData = CommentReaction::where('comment_id', $commentId)
+        ->with('user')
+        ->get()
+        ->groupBy('emoji')
+        ->map(function ($reactions, $emoji) use ($userId) {
+          return [
+            'count' => $reactions->count(),
+            'user_reacted' => $reactions->contains('user_id', $userId),
+            'users' => $reactions->map(function ($reaction) {
+              return [
+                'id' => $reaction->user->id,
+                'name' => trim($reaction->user->firstname . ' ' . $reaction->user->lastname)
+              ];
+            })->toArray()
+          ];
+        })
+        ->toArray();
+
+      return response()->json([
+        'success' => true,
+        'message' => 'Reaction added successfully',
+        'action' => 'added',
+        'reaction' => [
+          'id' => $reaction->id,
+          'comment_id' => $reaction->comment_id,
+          'emoji' => $reaction->emoji,
+          'user' => [
+            'id' => $reaction->user->id,
+            'name' => trim($reaction->user->firstname . ' ' . $reaction->user->lastname),
+          ]
+        ],
+        'reaction_data' => $reactionData
+      ]);
+    } catch (\Exception $e) {
+      Log::error("Error adding reaction: " . $e->getMessage());
+      return response()->json([
+        'success' => false,
+        'message' => 'Error adding reaction: ' . $e->getMessage()
       ], 500);
     }
   }
@@ -3006,339 +3263,6 @@ class BoardsController extends Controller
       return response()->json([
         'success' => false,
         'message' => 'Error removing reaction: ' . $e->getMessage()
-      ], 500);
-    }
-  }
-
-  /**
-   * Update a comment
-   */
-  public function updateComment(Request $request)
-  {
-    // Get current user using session
-    $currentUsername = session('username');
-    $user = User::find($currentUsername);
-
-    if (!$user) {
-      return response()->json([
-        'success' => false,
-        'message' => 'User not found'
-      ], 404);
-    }
-
-    $userId = $user->id;
-
-    // Validate input
-    $request->validate([
-      'update_comment_id' => 'required|integer|exists:comments,id',
-      'updated_content' => 'required|string|max:1000',
-    ]);
-
-    try {
-      $commentId = $request->get('update_comment_id');
-      $content = $request->get('updated_content');
-
-      // Get the comment with its card and board
-      $comment = Comment::with(['card.list.board'])
-        ->where('id', $commentId)
-        ->where('isactive', '1')
-        ->first();
-
-      if (!$comment) {
-        return response()->json([
-          'success' => false,
-          'message' => 'Comment not found'
-        ], 404);
-      }
-
-      // Check if user is the comment owner
-      if ($comment->user_id != $userId) {
-        // Check if user is board admin
-        $boardId = $comment->card->list->board->id;
-        $isAdmin = DB::table('board_user')
-          ->where('board_id', $boardId)
-          ->where('user_id', $userId)
-          ->where('role_in_board', 'admin')
-          ->where('isactive', '1')
-          ->exists();
-
-        if (!$isAdmin) {
-          return response()->json([
-            'success' => false,
-            'message' => 'You do not have permission to edit this comment'
-          ], 403);
-        }
-      }
-
-      // Update the comment
-      $comment->content = $content;
-      $comment->user_update = $currentUsername;
-      $comment->save();
-
-      return response()->json([
-        'success' => true,
-        'message' => 'Comment updated successfully',
-        'comment' => [
-          'id' => $comment->id,
-          'content' => NotificationsController::formatMentionsInContent($comment->content),
-          'raw_content' => $comment->content,
-          'updated_at' => $comment->updated_at,
-        ]
-      ]);
-    } catch (\Exception $e) {
-      Log::error("Error updating comment: " . $e->getMessage());
-      return response()->json([
-        'success' => false,
-        'message' => 'Error updating comment: ' . $e->getMessage()
-      ], 500);
-    }
-  }
-
-  /**
-   * Delete a comment (soft delete)
-   */
-  public function deleteComment(Request $request)
-  {
-    // Get current user using session
-    $currentUsername = session('username');
-    $user = User::find($currentUsername);
-
-    if (!$user) {
-      return response()->json([
-        'success' => false,
-        'message' => 'User not found'
-      ], 404);
-    }
-
-    $userId = $user->id;
-
-    // Validate input
-    $request->validate([
-      'delete_comment_id' => 'required|integer|exists:comments,id',
-    ]);
-
-    try {
-      $commentId = $request->get('delete_comment_id');
-
-      // Get the comment with its card and board
-      $comment = Comment::with(['card.list.board'])
-        ->where('id', $commentId)
-        ->where('isactive', '1')
-        ->first();
-
-      if (!$comment) {
-        return response()->json([
-          'success' => false,
-          'message' => 'Comment not found'
-        ], 404);
-      }
-
-      // Check if user is the comment owner
-      if ($comment->user_id != $userId) {
-        // Check if user is board admin
-        $boardId = $comment->card->list->board->id;
-        $isAdmin = DB::table('board_user')
-          ->where('board_id', $boardId)
-          ->where('user_id', $userId)
-          ->where('role_in_board', 'admin')
-          ->where('isactive', '1')
-          ->exists();
-
-        if (!$isAdmin) {
-          return response()->json([
-            'success' => false,
-            'message' => 'You do not have permission to delete this comment'
-          ], 403);
-        }
-      }
-
-      // Soft delete the comment
-      $comment->isactive = '0';
-      $comment->user_update = $currentUsername;
-      $comment->save();
-
-      // Also soft delete all replies to this comment
-      CommentReply::where('parent_comment_id', $commentId)
-        ->update([
-          'isactive' => '0',
-          'user_update' => $currentUsername
-        ]);
-
-      return response()->json([
-        'success' => true,
-        'message' => 'Comment deleted successfully'
-      ]);
-    } catch (\Exception $e) {
-      Log::error("Error deleting comment: " . $e->getMessage());
-      return response()->json([
-        'success' => false,
-        'message' => 'Error deleting comment: ' . $e->getMessage()
-      ], 500);
-    }
-  }
-
-  /**
-   * Update a reply
-   */
-  public function updateReply(Request $request)
-  {
-    // Get current user using session
-    $currentUsername = session('username');
-    $user = User::find($currentUsername);
-
-    if (!$user) {
-      return response()->json([
-        'success' => false,
-        'message' => 'User not found'
-      ], 404);
-    }
-
-    $userId = $user->id;
-
-    // Validate input
-    $request->validate([
-      'update_reply_id' => 'required|integer|exists:comment_replies,id',
-      'updated_reply_content' => 'required|string|max:1000',
-    ]);
-
-    try {
-      $replyId = $request->get('update_reply_id');
-      $content = $request->get('updated_reply_content');
-
-      // Get the reply with its parent comment and board
-      $reply = CommentReply::with(['parentComment.card.list.board'])
-        ->where('id', $replyId)
-        ->where('isactive', '1')
-        ->first();
-
-      if (!$reply) {
-        return response()->json([
-          'success' => false,
-          'message' => 'Reply not found'
-        ], 404);
-      }
-
-      // Check if user is the reply owner
-      if ($reply->user_id != $userId) {
-        // Check if user is board admin
-        $boardId = $reply->parentComment->card->list->board->id;
-        $isAdmin = DB::table('board_user')
-          ->where('board_id', $boardId)
-          ->where('user_id', $userId)
-          ->where('role_in_board', 'admin')
-          ->where('isactive', '1')
-          ->exists();
-
-        if (!$isAdmin) {
-          return response()->json([
-            'success' => false,
-            'message' => 'You do not have permission to edit this reply'
-          ], 403);
-        }
-      }
-
-      // Update the reply
-      $reply->content = $content;
-      $reply->user_update = $currentUsername;
-      $reply->save();
-
-      return response()->json([
-        'success' => true,
-        'message' => 'Reply updated successfully',
-        'reply' => [
-          'id' => $reply->id,
-          'content' => $reply->content,
-          'updated_at' => $reply->updated_at,
-        ]
-      ]);
-    } catch (\Exception $e) {
-      Log::error("Error updating reply: " . $e->getMessage());
-      return response()->json([
-        'success' => false,
-        'message' => 'Error updating reply: ' . $e->getMessage()
-      ], 500);
-    }
-  }
-
-  /**
-   * Delete a reply (soft delete)
-   */
-  public function deleteReply(Request $request)
-  {
-    // Get current user using session
-    $currentUsername = session('username');
-    $user = User::find($currentUsername);
-
-    if (!$user) {
-      return response()->json([
-        'success' => false,
-        'message' => 'User not found'
-      ], 404);
-    }
-
-    $userId = $user->id;
-
-    // Validate input
-    $request->validate([
-      'delete_reply_id' => 'required|integer|exists:comment_replies,id',
-    ]);
-
-    try {
-      $replyId = $request->get('delete_reply_id');
-
-      // Get the reply with its parent comment and board
-      $reply = CommentReply::with(['parentComment.card.list.board'])
-        ->where('id', $replyId)
-        ->where('isactive', '1')
-        ->first();
-
-      if (!$reply) {
-        return response()->json([
-          'success' => false,
-          'message' => 'Reply not found'
-        ], 404);
-      }
-
-      // Check if user is the reply owner
-      if ($reply->user_id != $userId) {
-        // Check if user is board admin
-        $boardId = $reply->parentComment->card->list->board->id;
-        $isAdmin = DB::table('board_user')
-          ->where('board_id', $boardId)
-          ->where('user_id', $userId)
-          ->where('role_in_board', 'admin')
-          ->where('isactive', '1')
-          ->exists();
-
-        if (!$isAdmin) {
-          return response()->json([
-            'success' => false,
-            'message' => 'You do not have permission to delete this reply'
-          ], 403);
-        }
-      }
-
-      // Soft delete the reply
-      $reply->isactive = '0';
-      $reply->user_update = $currentUsername;
-      $reply->save();
-
-      // Also soft delete all nested replies (child replies)
-      CommentReply::where('reply_to_reply_id', $replyId)
-        ->update([
-          'isactive' => '0',
-          'user_update' => $currentUsername
-        ]);
-
-      return response()->json([
-        'success' => true,
-        'message' => 'Reply deleted successfully'
-      ]);
-    } catch (\Exception $e) {
-      Log::error("Error deleting reply: " . $e->getMessage());
-      return response()->json([
-        'success' => false,
-        'message' => 'Error deleting reply: ' . $e->getMessage()
       ], 500);
     }
   }
@@ -3703,7 +3627,7 @@ class BoardsController extends Controller
           $query->where('isactive', '1');
 
           // If not admin, only include custom fields from cards the user is assigned to
-                   if (!$isAdmin) {
+          if (!$isAdmin) {
             $query->whereHas('users', function ($q) use ($userId) {
               $q->where('user_id', $userId)
                 ->where('card_user.isactive', '1');

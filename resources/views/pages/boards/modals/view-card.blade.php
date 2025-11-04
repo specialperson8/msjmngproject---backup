@@ -1300,77 +1300,6 @@
     line-height: 1.5;
     margin: 0;
     word-wrap: break-word;
-    word-break: break-word;
-    overflow-wrap: break-word;
-  }
-
-  /* Link styling in comments and description */
-  .comment-content a,
-  .comment-content a:link,
-  .note-editable a,
-  #cardDescriptionEditor a {
-    color: #007bff;
-    text-decoration: underline;
-    word-break: break-all;
-    cursor: pointer;
-    transition: color 0.2s ease;
-  }
-
-  .comment-content a:hover,
-  .note-editable a:hover {
-    color: #0056b3;
-    text-decoration: underline;
-  }
-
-  .comment-content a:visited {
-    color: #6610f2;
-  }
-
-  /* Ensure links don't overflow the comment bubble */
-  .comment-bubble {
-    overflow: hidden;
-  }
-
-  .comment-bubble a {
-    display: inline;
-    max-width: 100%;
-  }
-
-  /* Summernote editor link styling */
-  .note-editable {
-    word-wrap: break-word;
-    word-break: break-word;
-    overflow-wrap: break-word;
-  }
-
-  .note-editable a {
-    color: #007bff !important;
-    text-decoration: underline !important;
-    word-break: break-all;
-    cursor: pointer !important;
-  }
-
-  .note-editable a:hover {
-    color: #0056b3 !important;
-  }
-
-  /* Prevent link overflow in disabled mode */
-  .note-editor.note-frame.disabled .note-editable a {
-    pointer-events: all !important;
-    cursor: pointer !important;
-  }
-
-  /* Link icon in comment */
-  .comment-link {
-    background: rgba(0, 123, 255, 0.1);
-    padding: 2px 6px;
-    border-radius: 4px;
-    display: inline-block;
-    margin: 2px 0;
-  }
-
-  .comment-link:hover {
-    background: rgba(0, 123, 255, 0.2);
   }
 
   /* Profile Image - Consistent with Activity Icons */
@@ -1443,22 +1372,6 @@
     background: #e7f1ff;
     color: #007bff;
     font-weight: 600;
-  }
-
-  .comment-action-btn.edit-comment-btn:hover {
-    color: #28a745;
-  }
-
-  .comment-action-btn.delete-comment-btn:hover {
-    color: #dc3545;
-  }
-
-  .edit-reply-btn:hover {
-    color: #28a745 !important;
-  }
-
-  .delete-reply-btn:hover {
-    color: #dc3545 !important;
   }
 
   /* Reactions */
@@ -2365,10 +2278,6 @@
             currentCardData = card;
             window.currentCardData = card;
             window.currentCardCanEdit = card.can_edit;
-            
-            // Set current user ID from backend data
-            window.currentUserId = {{ $current_user_id ?? 'null' }};
-            console.log('Current User ID set to:', window.currentUserId);
 
             // Show/hide edit controls based on permissions
             const addMemberBtn = document.getElementById('viewCardMembersDropdownBtn');
@@ -2599,94 +2508,22 @@
   function initializeViewCardDescription() {
     const editorTextarea = document.getElementById('cardDescriptionEditor');
     let summernoteInitialized = false;
-    let isInitializing = true; // Flag to prevent save during initialization
-    let initialContent = ''; // Store initial content to compare
 
     function initSummernote() {
       if (summernoteInitialized) return;
-      
-      let saveTimeout = null;
-      let isSaving = false; // Flag to prevent multiple simultaneous saves
-      
       $(editorTextarea).summernote({
         height: 160,
         toolbar: [
           ['style', ['bold', 'italic', 'underline', 'clear']],
-          ['insert', ['link']],
           ['color', ['color']],
           ['para', ['ul', 'ol']],
           ['view', ['fullscreen', 'codeview']]
         ],
         callbacks: {
           onBlur: function() {
-            // Don't save during initialization
-            if (isInitializing) {
-              console.log('� onBlur during initialization - skipping');
-              return;
-            }
-            
-            // Only save if content actually changed
-            const currentContent = $(editorTextarea).summernote('code');
-            if (currentContent === initialContent) {
-              console.log('�📝 Description onBlur - no changes detected');
-              return;
-            }
-            
-            console.log('📝 Description onBlur - content changed, saving...');
             saveDescription();
-          },
-          onInit: function() {
-            console.log('✅ Summernote initialized');
-            // Make links in view mode clickable
-            $('.note-editable').on('click', 'a', function(e) {
-              e.stopPropagation();
-              window.open($(this).attr('href'), '_blank');
-            });
-          },
-          onChange: function(contents) {
-            // Don't trigger auto-save during initialization
-            if (isInitializing) {
-              console.log('🔄 onChange during initialization - skipping auto-save');
-              return;
-            }
-            
-            // Don't save if content hasn't actually changed
-            if (contents === initialContent) {
-              console.log('📝 Content unchanged - skipping auto-save');
-              return;
-            }
-            
-            console.log('📝 Description onChange triggered - content changed');
-            
-            // Clear any existing timeout
-            if (saveTimeout) {
-              clearTimeout(saveTimeout);
-            }
-            
-            // Debounced auto-save - save after 3 seconds to give user time to paste/type
-            saveTimeout = setTimeout(() => {
-              console.log('💾 Auto-saving description...');
-              saveDescription();
-            }, 3000);
-          },
-          onKeyup: function(e) {
-            // Save on Ctrl+S
-            if ((e.ctrlKey || e.metaKey) && e.keyCode === 83) {
-              e.preventDefault();
-              console.log('💾 Ctrl+S pressed - saving description');
-              saveDescription();
-            }
-          },
-          onPaste: function(e) {
-            console.log('📋 Content pasted - will auto-save after delay');
-            // Don't interrupt paste, just log it
-            // onChange will handle the auto-save
           }
-        },
-        // Link configuration
-        linkTargetBlank: true,
-        dialogsInBody: true,
-        disableDragAndDrop: false
+        }
       });
       summernoteInitialized = true;
     }
@@ -2694,39 +2531,11 @@
     // Set content and enable/disable editor based on permissions
     window.setViewCardDescription = function(description, canEdit) {
       initSummernote();
-      
-      // Set flag to prevent auto-save during initialization
-      isInitializing = true;
-      
-      // Set content
       $(editorTextarea).summernote('code', description || '');
-      
-      // Store initial content for comparison
-      initialContent = description || '';
-      
-      // Reset initialization flag after a short delay
-      setTimeout(() => {
-        isInitializing = false;
-        console.log('✅ Description editor ready - auto-save enabled');
-      }, 500);
-      
       if (canEdit) {
         $(editorTextarea).summernote('enable');
       } else {
         $(editorTextarea).summernote('disable');
-        
-        // Make links clickable even in disabled mode
-        setTimeout(() => {
-          $('.note-editable a').css('pointer-events', 'all');
-          $('.note-editable a').off('click').on('click', function(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            const url = $(this).attr('href');
-            if (url) {
-              window.open(url, '_blank', 'noopener,noreferrer');
-            }
-          });
-        }, 100);
       }
     };
 
@@ -4454,13 +4263,6 @@
   function autoSaveCardChanges(cardId, field, value, callback = null) {
     const updateUrl = "{{ url($url_menu) . '/update' }}";
 
-    console.log('🔄 autoSaveCardChanges called:', {
-      cardId: cardId,
-      field: field,
-      valueLength: value ? value.length : 0,
-      url: updateUrl
-    });
-
     fetch(updateUrl, {
         method: 'PUT',
         headers: {
@@ -4475,28 +4277,21 @@
           value: value
         })
       })
-      .then(response => {
-        console.log('📨 Response status:', response.status);
-        if (!response.ok) {
-          throw new Error('Network response was not ok');
-        }
-        return response.json();
-      })
+      .then(response => response.json())
       .then(data => {
-        console.log('📥 Response data:', data);
         if (data.success) {
           console.log(`Card ${field} updated successfully`);
           // Reload activities to show the new activity
           reloadCardActivities(cardId);
           if (callback) callback(true);
         } else {
-          console.error(`❌ Failed to update card ${field}:`, data.message);
-          if (callback) callback(false, data);
+          console.error(`Failed to update card ${field}:`, data.message);
+          if (callback) callback(false);
         }
       })
       .catch(error => {
-        console.error(`💥 Error updating card ${field}:`, error);
-        if (callback) callback(false, null);
+        console.error(`Error updating card ${field}:`, error);
+        if (callback) callback(false);
       });
   }
 
@@ -5032,17 +4827,6 @@
     const commentsFeed = document.querySelector('.comments-feed');
     if (!commentsFeed) return;
 
-    // Get current user ID from window variable or data attribute
-    const currentUserId = window.currentUserId || 
-                         parseInt('{{ $current_user_id ?? "" }}') || 
-                         null;
-
-    console.log('=== Display Comments Debug ===');
-    console.log('Current User ID:', currentUserId);
-    console.log('window.currentUserId:', window.currentUserId);
-    console.log('Blade current_user_id:', '{{ $current_user_id ?? "" }}');
-    console.log('Total items:', items ? items.length : 0);
-
     if (!items || items.length === 0) {
       commentsFeed.innerHTML =
         '<div class="text-center py-3"><small class="text-muted">No comments or activities yet</small></div>';
@@ -5138,31 +4922,12 @@
               </div>
               <div class="comment-bubble">
                 ${originalMessageHTML}
-                <p class="comment-content">${linkify(item.content)}</p>
+                <p class="comment-content">${item.content}</p>
               </div>
               <div class="comment-actions">
                 <button class="comment-action-btn reply-btn">
                   <i class="fas fa-reply"></i> Reply
                 </button>
-                ${(() => {
-                  const commentUserId = item.user?.id;
-                  const showButtons = commentUserId && currentUserId && commentUserId == currentUserId;
-                  console.log('🔍 Comment ID:', item.id);
-                  console.log('   Comment User ID:', commentUserId, '(type:', typeof commentUserId, ')');
-                  console.log('   Current User ID:', currentUserId, '(type:', typeof currentUserId, ')');
-                  console.log('   Comparison (==):', commentUserId == currentUserId);
-                  console.log('   Comparison (===):', commentUserId === currentUserId);
-                  console.log('   ✅ Show Edit/Delete buttons:', showButtons);
-                  
-                  return showButtons ? `
-                    <button class="comment-action-btn edit-comment-btn" data-comment-id="${item.id}">
-                      <i class="fas fa-edit"></i> Edit
-                    </button>
-                    <button class="comment-action-btn delete-comment-btn" data-comment-id="${item.id}">
-                      <i class="fas fa-trash"></i> Delete
-                    </button>
-                  ` : '';
-                })()}
               </div>
               ${item.replies && item.replies.length > 0 ? `
                 <div class="reply-thread">
@@ -5202,14 +4967,6 @@
                                 <button class="reply-to-reply-btn btn btn-sm btn-link p-0" data-reply-id="${reply.id}" data-comment-id="${item.id}">
                                   <i class="fas fa-reply me-1"></i> Reply
                                 </button>
-                                ${reply.user && reply.user.id == currentUserId ? `
-                                  <button class="edit-reply-btn btn btn-sm btn-link p-0" data-reply-id="${reply.id}">
-                                    <i class="fas fa-edit me-1"></i> Edit
-                                  </button>
-                                  <button class="delete-reply-btn btn btn-sm btn-link p-0 text-danger" data-reply-id="${reply.id}">
-                                    <i class="fas fa-trash me-1"></i> Delete
-                                  </button>
-                                ` : ''}
                               </div>
                             </div>
                             ${reply.child_replies && reply.child_replies.length > 0 ? `
@@ -5249,14 +5006,6 @@
                                               <button class="reply-to-reply-btn btn btn-sm btn-link p-0" data-reply-id="${childReply.id}" data-comment-id="${item.id}">
                                                 <i class="fas fa-reply me-1"></i> Reply
                                               </button>
-                                              ${childReply.user && childReply.user.id == currentUserId ? `
-                                                <button class="edit-reply-btn btn btn-sm btn-link p-0" data-reply-id="${childReply.id}">
-                                                  <i class="fas fa-edit me-1"></i> Edit
-                                                </button>
-                                                <button class="delete-reply-btn btn btn-sm btn-link p-0 text-danger" data-reply-id="${childReply.id}">
-                                                  <i class="fas fa-trash me-1"></i> Delete
-                                                </button>
-                                              ` : ''}
                                             </div>
                                           </div>
                                         </div>
@@ -5286,24 +5035,11 @@
 
   // Function to add comment
   function initializeCommentSystem() {
-    console.log('🎬 Initializing comment system...');
-    
     const commentInput = document.getElementById('comment-input');
     const commentsFeed = document.querySelector('.comments-feed');
     const addCommentBtn = document.getElementById('addCommentBtn');
 
-    console.log('📋 Comment system elements:', {
-      commentInput: !!commentInput,
-      commentsFeed: !!commentsFeed,
-      addCommentBtn: !!addCommentBtn
-    });
-
-    if (!commentInput || !commentsFeed) {
-      console.error('❌ Comment system elements not found!');
-      return;
-    }
-    
-    console.log('✅ Comment system initialized successfully');
+    if (!commentInput || !commentsFeed) return;
 
     // Auto-save comment input to sessionStorage
     commentInput.addEventListener('input', function() {
@@ -5332,43 +5068,28 @@
 
     // Add event listener for button click
     if (addCommentBtn) {
-      console.log('✅ Comment button found, attaching click listener');
-      addCommentBtn.addEventListener('click', function(e) {
-        e.preventDefault();
-        e.stopPropagation();
-        console.log('🖱️ Comment button clicked!');
+      addCommentBtn.addEventListener('click', function() {
         addComment();
       });
-    } else {
-      console.error('❌ Comment button not found!');
     }
 
     function addComment() {
-      console.log('💬 addComment function called');
-      
       const content = commentInput.value.trim();
-      console.log('📝 Comment content:', content);
-      
       if (!content) {
-        console.warn('⚠️ Empty comment, aborting');
-        showNotification('Silakan masukkan komentar terlebih dahulu', 'warning');
+        showAlert('danger', `Please enter a comment`);
         return;
       }
 
       // Prevent multiple submissions
       if (commentInput.disabled) {
-        console.warn('⚠️ Comment input disabled, preventing duplicate submission');
         return;
       }
 
       // Get current card ID from modal
       const currentCardId = window.currentCardId || document.getElementById('cardTitle')?.getAttribute(
         'data-card-id');
-      console.log('🎯 Current card ID:', currentCardId);
-      
       if (!currentCardId) {
-        console.error('❌ Card ID not found');
-        showNotification('Card ID tidak ditemukan', 'error');
+        showAlert('danger', 'Card ID not found');
         return;
       }
 
@@ -5405,35 +5126,28 @@
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
-            'X-Requested-With': 'XMLHttpRequest',
-            'Accept': 'application/json'
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
           },
           body: JSON.stringify(requestData)
         })
-        .then(response => {
-          console.log('📨 Comment response status:', response.status);
-          if (!response.ok) {
-            throw new Error('Network response was not ok');
-          }
-          return response.json();
-        })
+        .then(response => response.json())
         .then(data => {
-          console.log('✅ Comment response data:', data);
           if (data.success) {
-            showNotification('Komentar berhasil ditambahkan', 'success');
+            showAlert('success', 'Comment added successfully');
 
-            // Add comment to UI dynamically (now with Edit/Delete buttons)
+            // Add comment to UI (now with original message preview if it's a reply)
             addCommentToTop(data.comment);
 
             // Update comment count in the board view
             if (data.comments_count !== undefined) {
               window.updateCardCommentCount(currentCardId, data.comments_count);
+            } else {
+              // If count not returned, reload card activities to get updated count
+              reloadCardActivities(currentCardId);
             }
 
             // Clear input
             commentInput.value = '';
-            commentInput.style.height = 'auto'; // Reset height
 
             // Clear comment draft from sessionStorage
             const cardId = document.getElementById('viewCardModal').getAttribute('data-card-id');
@@ -5445,15 +5159,8 @@
             if (replyData) {
               hideGlobalReplyPreview();
             }
-
-            // Hide action buttons
-            const actionButtons = document.getElementById('comment-action-buttons');
-            if (actionButtons) {
-              actionButtons.classList.add('d-none');
-            }
           } else {
-            console.error('❌ Error adding comment:', data.message);
-            showNotification('Gagal menambahkan komentar: ' + (data.message || 'Unknown error'), 'error');
+            showAlert('danger', 'Error adding comment: ' + (data.message || 'Unknown error'));
           }
         })
         .catch(error => {
@@ -5994,44 +5701,22 @@
       `;
     }
 
-    // Get current user info to determine if edit/delete should be shown
-    const currentUserId = comment.user?.id || null;
-    const currentUsername = '{{ session("username") }}';
-    const isCurrentUser = comment.user?.username === currentUsername;
-    
-    // Build action buttons HTML
-    let actionButtonsHTML = `
-      <button class="comment-action-btn reply-btn">
-        <i class="fas fa-reply"></i> Reply
-      </button>
-    `;
-    
-    // Add Edit and Delete buttons if user is the comment owner
-    if (isCurrentUser) {
-      actionButtonsHTML += `
-        <button class="comment-action-btn edit-comment-btn" data-comment-id="${comment.id}">
-          <i class="fas fa-edit"></i> Edit
-        </button>
-        <button class="comment-action-btn delete-comment-btn" data-comment-id="${comment.id}">
-          <i class="fas fa-trash"></i> Delete
-        </button>
-      `;
-    }
-
     commentElement.innerHTML = `
       <div class="d-flex align-items-start">
         ${userImage}
         <div class="flex-grow-1 ms-3">
           <div class="comment-author-info">
             <h6 class="comment-author-name">${userName}</h6>
-            <span class="comment-time comment-timestamp">${timeStr}</span>
+            <span class="comment-timestamp">${timeStr}</span>
           </div>
           <div class="comment-bubble">
             ${originalMessageHTML}
-            <p class="comment-content">${linkify(comment.content)}</p>
+            <p class="comment-content">${comment.content}</p>
           </div>
           <div class="comment-actions">
-            ${actionButtonsHTML}
+            <button class="comment-action-btn reply-btn">
+              <i class="fas fa-reply"></i> Reply
+            </button>
           </div>
         </div>
       </div>
@@ -6514,110 +6199,3 @@
   }
 
 </script>
-
-<style>
-  /* Custom Confirm Dialog Styles */
-  .custom-confirm-overlay {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: rgba(0, 0, 0, 0.5);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 9999;
-    opacity: 0;
-    transition: opacity 0.3s ease;
-  }
-
-  .custom-confirm-overlay.show {
-    opacity: 1;
-  }
-
-  .custom-confirm-dialog {
-    background: white;
-    border-radius: 12px;
-    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
-    width: 90%;
-    max-width: 450px;
-    overflow: hidden;
-    transform: scale(0.9);
-    transition: transform 0.3s ease;
-  }
-
-  .custom-confirm-overlay.show .custom-confirm-dialog {
-    transform: scale(1);
-  }
-
-  .custom-confirm-header {
-    padding: 20px;
-    background: #04533aff;
-    color: white;
-    text-align: center;
-  }
-
-  .custom-confirm-header i {
-    font-size: 48px;
-    margin-bottom: 10px;
-    display: block;
-    color: #dc3545;
-  }
-
-  .custom-confirm-header h5 {
-    margin: 0;
-    font-size: 20px;
-    font-weight: 600;
-    color: white;
-  }
-
-  .custom-confirm-body {
-    padding: 30px;
-    text-align: center;
-  }
-
-  .custom-confirm-body p {
-    margin: 0;
-    font-size: 16px;
-    color: #333;
-    line-height: 1.6;
-  }
-
-  .custom-confirm-footer {
-    padding: 20px;
-    background: #f8f9fa;
-    display: flex;
-    justify-content: flex-end;
-    gap: 10px;
-  }
-
-  .custom-confirm-footer .btn {
-    padding: 10px 24px;
-    font-weight: 500;
-    border-radius: 8px;
-    transition: all 0.3s ease;
-  }
-
-  .custom-confirm-footer .btn-secondary {
-    background: #6c757d;
-    border: none;
-  }
-
-  .custom-confirm-footer .btn-secondary:hover {
-    background: #5a6268;
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(108, 117, 125, 0.3);
-  }
-
-  .custom-confirm-footer .btn-danger {
-    background: #dc3545;
-    border: none;
-  }
-
-  .custom-confirm-footer .btn-danger:hover {
-    background: #c82333;
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(220, 53, 69, 0.3);
-  }
-</style>
