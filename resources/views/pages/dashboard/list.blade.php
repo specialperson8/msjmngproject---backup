@@ -5,7 +5,7 @@
   @include('components.search')
   <div class="container-fluid py-4">
     <div class="row">
-      <div class="col-xl-4 col-sm-6 mb-xl-0 mb-4">
+      <div class="col-xl-6 col-sm-6 mb-xl-0 mb-4">
         <div class="card cursor-pointer" onclick="window.location.href='{{ url('/boards') }}'">
           <div class="card-body p-3">
             <div class="row">
@@ -24,7 +24,7 @@
           </div>
         </div>
       </div>
-      <div class="col-xl-4 col-sm-6 mb-xl-0 mb-4">
+      <div class="col-xl-6 col-sm-6 mb-xl-0 mb-4">
         <div class="card cursor-pointer" onclick="window.location.href='{{ url('/boards') }}'">
           <div class="card-body p-3">
             <div class="row">
@@ -49,21 +49,6 @@
         @else
         <div class="card">
         @endif
-          <div class="card-body p-3">
-            <div class="row">
-              <div class="col-8">
-                <div class="numbers">
-                  <p class="text-sm mb-0 text-uppercase font-weight-bold">Overdue</p>
-                  <h5 class="text-lg font-weight-bolder">{{ $overdue_cards ?? 0 }}</h5>
-                </div>
-              </div>
-              <div class="col-4 text-end">
-                <div class="icon icon-shape text-center rounded-circle" style="background: linear-gradient(87deg, #ffc107 0, #ffab00 100%); box-shadow: 0 4px 25px 0 rgba(255, 193, 7, 0.4);">
-                  <i class="fas fa-exclamation-triangle text-lg opacity-10 text-white" aria-hidden="true"></i>
-                </div>
-              </div>
-            </div>
-          </div>
         </div>
       </div>
     </div>
