@@ -356,7 +356,7 @@
                     <button class="btn btn-outline-primary btn-sm dropdown-toggle mt-3" type="button"
                             id="filterDropdown" data-bs-toggle="dropdown" aria-expanded="false">
                       <i class="fas fa-filter me-1"></i>
-                      <span id="filterText">All</span>
+                      <span id="filterText">Comments</span>
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end view-card-dropdown-menu"
                         aria-labelledby="filterDropdown">
@@ -1344,6 +1344,7 @@
   .comment-actions {
     display: flex;
     align-items: center;
+    justify-content: flex-end;
     gap: 8px;
     margin-top: 8px;
     padding: 0;
@@ -1558,6 +1559,8 @@
   }
 
   .reply-actions {
+    display: flex;
+    justify-content: flex-end;
     margin-top: 4px;
   }
 
@@ -1692,6 +1695,7 @@
   /* Reply actions */
   .reply-actions {
     display: flex;
+    justify-content: flex-end;
     gap: 8px;
   }
 
@@ -2201,6 +2205,67 @@
     font-size: 11px;
     font-weight: bold;
   }
+
+  /* Edit form styles */
+  .comment-edit-form,
+  .reply-edit-form {
+    background: rgba(255, 255, 255, 0.05);
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid rgba(0, 0, 0, 0.1);
+  }
+
+  .comment-edit-form textarea,
+  .reply-edit-form textarea {
+    border-radius: 6px;
+    border: 1px solid #dee2e6;
+    font-size: 0.875rem;
+    resize: vertical;
+  }
+
+  .comment-edit-form textarea:focus,
+  .reply-edit-form textarea:focus {
+    border-color: #17a2b8;
+    box-shadow: 0 0 0 0.2rem rgba(23, 162, 184, 0.25);
+  }
+
+  /* Action button hover effects */
+  .edit-comment-btn:hover,
+  .edit-reply-btn:hover {
+    background-color: rgba(23, 162, 184, 0.1) !important;
+    color: #17a2b8 !important;
+  }
+
+  .delete-comment-btn:hover,
+  .delete-reply-btn:hover {
+    background-color: rgba(220, 53, 69, 0.1) !important;
+    color: #dc3545 !important;
+  }
+
+  /* Linkified URL styles */
+  .comment-content a,
+  .reply-content a,
+  .original-message-text a,
+  .note-editable a {
+    color: #0066cc;
+    text-decoration: underline;
+    word-break: break-all;
+    cursor: pointer;
+    transition: color 0.2s ease;
+  }
+
+  .comment-content a:hover,
+  .reply-content a:hover,
+  .original-message-text a:hover,
+  .note-editable a:hover {
+    color: #004080;
+    text-decoration: underline;
+  }
+
+  /* Make links more visible in description editor */
+  .note-editable a {
+    font-weight: 500;
+  }
 </style>
 
 <script>
@@ -2511,6 +2576,9 @@
 
     function initSummernote() {
       if (summernoteInitialized) return;
+      
+      let saveTimeout = null;
+      
       $(editorTextarea).summernote({
         height: 160,
         toolbar: [
@@ -2520,7 +2588,22 @@
           ['view', ['fullscreen', 'codeview']]
         ],
         callbacks: {
+          onChange: function(contents, $editable) {
+            // Clear previous timeout
+            if (saveTimeout) {
+              clearTimeout(saveTimeout);
+            }
+            
+            // Auto-save after 1 second of inactivity (debounce)
+            saveTimeout = setTimeout(function() {
+              saveDescription();
+            }, 1000);
+          },
           onBlur: function() {
+            // Also save immediately when leaving the editor
+            if (saveTimeout) {
+              clearTimeout(saveTimeout);
+            }
             saveDescription();
           }
         }
@@ -2531,7 +2614,16 @@
     // Set content and enable/disable editor based on permissions
     window.setViewCardDescription = function(description, canEdit) {
       initSummernote();
-      $(editorTextarea).summernote('code', description || '');
+      
+      // Only linkify if description doesn't already contain anchor tags
+      // This prevents double-linkifying already saved content
+      let contentToSet = description || '';
+      if (contentToSet && !contentToSet.includes('<a href=')) {
+        contentToSet = linkifyText(contentToSet);
+      }
+      
+      $(editorTextarea).summernote('code', contentToSet);
+      
       if (canEdit) {
         $(editorTextarea).summernote('enable');
       } else {
@@ -2545,7 +2637,39 @@
       const newDesc = $(editorTextarea).summernote('code');
       const currentCardId = window.currentCardId;
       if (!currentCardId) return;
-      autoSaveCardChanges(currentCardId, 'description', newDesc);
+      
+      // Show saving indicator
+      const descSection = document.querySelector('.description-section');
+      let savingIndicator = descSection?.querySelector('.saving-indicator');
+      
+      if (!savingIndicator && descSection) {
+        savingIndicator = document.createElement('small');
+        savingIndicator.className = 'saving-indicator text-muted ms-2';
+        const descLabel = descSection.querySelector('label');
+        if (descLabel) {
+          descLabel.appendChild(savingIndicator);
+        }
+      }
+      
+      if (savingIndicator) {
+        savingIndicator.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Saving...';
+      }
+      
+      autoSaveCardChanges(currentCardId, 'description', newDesc, function(success) {
+        if (savingIndicator) {
+          if (success) {
+            savingIndicator.innerHTML = '<i class="fas fa-check text-success me-1"></i>Saved';
+            setTimeout(() => {
+              savingIndicator.innerHTML = '';
+            }, 2000);
+          } else {
+            savingIndicator.innerHTML = '<i class="fas fa-times text-danger me-1"></i>Failed to save';
+            setTimeout(() => {
+              savingIndicator.innerHTML = '';
+            }, 3000);
+          }
+        }
+      });
     }
   }
 
@@ -4160,6 +4284,14 @@
 
   // Restore reply state when modal content is loaded
   document.getElementById('viewCardModal').addEventListener('shown.bs.modal', function() {
+    // Apply saved filter (default to 'comments')
+    if (typeof applySavedFilter === 'function') {
+      // Use setTimeout to ensure comments/activities are loaded first
+      setTimeout(() => {
+        applySavedFilter();
+      }, 100);
+    }
+
     // Try to restore reply state from sessionStorage
     const cardId = this.getAttribute('data-card-id');
     if (cardId) {
@@ -4912,6 +5044,11 @@
           `;
             }
 
+            // Check if current user is the comment owner
+            const currentUserId = {{ auth()->user()->id ?? 'null' }};
+            const isCommentOwner = item.user?.id === currentUserId;
+            const canEditDelete = isCommentOwner; // Later can add admin check
+
             itemElement.innerHTML = `
           <div class="d-flex align-items-start">
             ${userImage}
@@ -4922,12 +5059,20 @@
               </div>
               <div class="comment-bubble">
                 ${originalMessageHTML}
-                <p class="comment-content">${item.content}</p>
+                <p class="comment-content">${linkifyText(item.content)}</p>
               </div>
               <div class="comment-actions">
                 <button class="comment-action-btn reply-btn">
                   <i class="fas fa-reply"></i> Reply
                 </button>
+                ${canEditDelete ? `
+                  <button class="comment-action-btn edit-comment-btn" data-comment-id="${item.id}">
+                    <i class="fas fa-edit"></i> Edit
+                  </button>
+                  <button class="comment-action-btn delete-comment-btn" data-comment-id="${item.id}">
+                    <i class="fas fa-trash"></i> Delete
+                  </button>
+                ` : ''}
               </div>
               ${item.replies && item.replies.length > 0 ? `
                 <div class="reply-thread">
@@ -4951,6 +5096,9 @@
                     // Get reply user avatar
                     let replyAvatar = reply.user?.image || '/assets/img/team-2.jpg';
                     
+                    // Check if current user is the reply owner
+                    const isReplyOwner = reply.user?.id === currentUserId;
+                    
                     return `
                       <div class="reply-item" data-reply-id="${reply.id}">
                         <div class="d-flex align-items-start">
@@ -4962,11 +5110,19 @@
                                 <strong class="reply-author">${reply.user?.name || 'User'}</strong>
                                 <small class="reply-time">${replyTimeStr}</small>
                               </div>
-                              <p class="reply-content">${reply.content}</p>
+                              <p class="reply-content">${linkifyText(reply.content)}</p>
                               <div class="reply-actions">
                                 <button class="reply-to-reply-btn btn btn-sm btn-link p-0" data-reply-id="${reply.id}" data-comment-id="${item.id}">
                                   <i class="fas fa-reply me-1"></i> Reply
                                 </button>
+                                ${isReplyOwner ? `
+                                  <button class="edit-reply-btn btn btn-sm btn-link p-0 text-warning" data-reply-id="${reply.id}">
+                                    <i class="fas fa-edit me-1"></i> Edit
+                                  </button>
+                                  <button class="delete-reply-btn btn btn-sm btn-link p-0 text-danger" data-reply-id="${reply.id}">
+                                    <i class="fas fa-trash me-1"></i> Delete
+                                  </button>
+                                ` : ''}
                               </div>
                             </div>
                             ${reply.child_replies && reply.child_replies.length > 0 ? `
@@ -4990,6 +5146,9 @@
                                   
                                   let childAvatar = childReply.user?.image || '/assets/img/team-2.jpg';
                                   
+                                  // Check if current user is the child reply owner
+                                  const isChildReplyOwner = childReply.user?.id === currentUserId;
+                                  
                                   return `
                                     <div class="reply-item nested" data-reply-id="${childReply.id}">
                                       <div class="d-flex align-items-start">
@@ -5001,11 +5160,19 @@
                                               <strong class="reply-author">${childReply.user?.name || 'User'}</strong>
                                               <small class="reply-time">${childTimeStr}</small>
                                             </div>
-                                            <p class="reply-content">${childReply.content}</p>
+                                            <p class="reply-content">${linkifyText(childReply.content)}</p>
                                             <div class="reply-actions">
                                               <button class="reply-to-reply-btn btn btn-sm btn-link p-0" data-reply-id="${childReply.id}" data-comment-id="${item.id}">
                                                 <i class="fas fa-reply me-1"></i> Reply
                                               </button>
+                                              ${isChildReplyOwner ? `
+                                                <button class="edit-reply-btn btn btn-sm btn-link p-0 text-warning" data-reply-id="${childReply.id}">
+                                                  <i class="fas fa-edit me-1"></i> Edit
+                                                </button>
+                                                <button class="delete-reply-btn btn btn-sm btn-link p-0 text-danger" data-reply-id="${childReply.id}">
+                                                  <i class="fas fa-trash me-1"></i> Delete
+                                                </button>
+                                              ` : ''}
                                             </div>
                                           </div>
                                         </div>
@@ -5212,10 +5379,34 @@
         break;
     }
 
+    // Save filter preference to localStorage (persistent across all cards/boards)
+    try {
+      localStorage.setItem('kanban_comments_filter', type);
+      console.log('Filter saved to localStorage:', type);
+    } catch (error) {
+      console.error('Failed to save filter preference:', error);
+    }
+
     // Close dropdown after selection
     const dropdown = bootstrap.Dropdown.getInstance(document.getElementById('filterDropdown'));
     if (dropdown) {
       dropdown.hide();
+    }
+  }
+
+  // Apply saved filter or default to 'comments'
+  function applySavedFilter() {
+    try {
+      // Get saved filter from localStorage, default to 'comments'
+      const savedFilter = localStorage.getItem('kanban_comments_filter') || 'comments';
+      console.log('Applying saved filter:', savedFilter);
+      
+      // Apply the filter
+      filterComments(savedFilter);
+    } catch (error) {
+      console.error('Failed to load filter preference:', error);
+      // Fallback to comments filter
+      filterComments('comments');
     }
   }
 
@@ -5235,6 +5426,22 @@
       // Handle reply-to-reply button clicks
       else if (e.target.closest('.reply-to-reply-btn')) {
         handleReplyToReplyClick(e.target.closest('.reply-to-reply-btn'));
+      }
+      // Handle edit comment button clicks
+      else if (e.target.closest('.edit-comment-btn')) {
+        handleEditCommentClick(e.target.closest('.edit-comment-btn'));
+      }
+      // Handle delete comment button clicks
+      else if (e.target.closest('.delete-comment-btn')) {
+        handleDeleteCommentClick(e.target.closest('.delete-comment-btn'));
+      }
+      // Handle edit reply button clicks
+      else if (e.target.closest('.edit-reply-btn')) {
+        handleEditReplyClick(e.target.closest('.edit-reply-btn'));
+      }
+      // Handle delete reply button clicks
+      else if (e.target.closest('.delete-reply-btn')) {
+        handleDeleteReplyClick(e.target.closest('.delete-reply-btn'));
       }
     });
   }
@@ -5701,6 +5908,10 @@
       `;
     }
 
+    // Check if current user is the comment owner (newly added comment is always owned by current user)
+    const currentUserId = {{ auth()->user()->id ?? 'null' }};
+    const canEditDelete = true; // New comment is always owned by current user
+
     commentElement.innerHTML = `
       <div class="d-flex align-items-start">
         ${userImage}
@@ -5711,12 +5922,20 @@
           </div>
           <div class="comment-bubble">
             ${originalMessageHTML}
-            <p class="comment-content">${comment.content}</p>
+            <p class="comment-content">${linkifyText(comment.content)}</p>
           </div>
           <div class="comment-actions">
             <button class="comment-action-btn reply-btn">
               <i class="fas fa-reply"></i> Reply
             </button>
+            ${canEditDelete ? `
+              <button class="comment-action-btn edit-comment-btn" data-comment-id="${comment.id}">
+                <i class="fas fa-edit"></i> Edit
+              </button>
+              <button class="comment-action-btn delete-comment-btn" data-comment-id="${comment.id}">
+                <i class="fas fa-trash"></i> Delete
+              </button>
+            ` : ''}
           </div>
         </div>
       </div>
@@ -6132,6 +6351,386 @@
       commentInput.placeholder = 'Write a comment...';
     }
   });
+
+  // Function to convert URLs in text to clickable links
+  function linkifyText(text) {
+    if (!text) return text;
+    
+    // URL regex pattern - detects http://, https://, and www. URLs
+    const urlPattern = /(https?:\/\/[^\s]+)|(www\.[^\s]+)/gi;
+    
+    return text.replace(urlPattern, function(url) {
+      let href = url;
+      
+      // Add https:// to www. links
+      if (url.startsWith('www.')) {
+        href = 'https://' + url;
+      }
+      
+      // Create clickable link with target="_blank" to open in new tab
+      return `<a href="${href}" target="_blank" rel="noopener noreferrer" class="text-primary text-decoration-underline">${url}</a>`;
+    });
+  }
+
+  // Function to linkify content in an element while preserving existing HTML
+  function linkifyElement(element) {
+    if (!element) return;
+    
+    // Get the HTML content
+    let content = element.innerHTML;
+    
+    // Skip if already has links or is being edited
+    if (content.includes('<a href=') || element.querySelector('a')) {
+      return;
+    }
+    
+    // Apply linkify to text content
+    element.innerHTML = linkifyText(content);
+  }
+
+  // Handle edit comment
+  function handleEditCommentClick(editBtn) {
+    const commentItem = editBtn.closest('.comment-item');
+    const commentId = editBtn.dataset.commentId;
+    const commentBubble = commentItem.querySelector('.comment-bubble');
+    const commentContent = commentItem.querySelector('.comment-content');
+    
+    if (!commentContent) return;
+
+    // Check if edit form already exists
+    if (commentItem.querySelector('.comment-edit-form')) {
+      return; // Already in edit mode
+    }
+
+    const currentContent = commentContent.textContent.trim();
+
+    // Create edit form
+    const editForm = document.createElement('div');
+    editForm.className = 'comment-edit-form mt-2';
+    editForm.innerHTML = `
+      <textarea class="form-control mb-2" rows="3" id="edit-comment-${commentId}">${currentContent}</textarea>
+      <div class="d-flex gap-2 justify-content-end">
+        <button class="btn btn-sm btn-secondary cancel-comment-edit-btn">
+          <i class="fas fa-times me-1"></i>Cancel
+        </button>
+        <button class="btn btn-sm btn-primary save-comment-edit-btn" data-comment-id="${commentId}">
+          <i class="fas fa-paper-plane"></i>
+        </button>
+      </div>
+    `;
+
+    // Hide original content and show edit form
+    commentContent.style.display = 'none';
+    commentItem.querySelector('.comment-actions').style.display = 'none';
+    commentBubble.appendChild(editForm);
+
+    // Focus on textarea
+    const textarea = editForm.querySelector('textarea');
+    textarea.focus();
+    textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+
+    // Handle save button
+    editForm.querySelector('.save-comment-edit-btn').addEventListener('click', function() {
+      const newContent = textarea.value.trim();
+      if (!newContent) {
+        alert('Comment cannot be empty');
+        return;
+      }
+
+      // Show loading
+      this.disabled = true;
+      this.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+
+      // Send update request
+      fetch(`{{ url('/boards/comments') }}/${commentId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-TOKEN': '{{ csrf_token() }}',
+          'X-Requested-With': 'XMLHttpRequest'
+        },
+        body: JSON.stringify({
+          content: newContent
+        })
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          // Update comment content with linkified URLs
+          commentContent.innerHTML = linkifyText(data.comment.content);
+          commentContent.style.display = 'block';
+          commentItem.querySelector('.comment-actions').style.display = 'flex';
+          editForm.remove();
+          
+          // Show success message
+          showGlobalAlert('Comment updated successfully', 'success');
+        } else {
+          alert(data.message || 'Failed to update comment');
+          this.disabled = false;
+          this.innerHTML = '<i class="fas fa-paper-plane"></i>';
+        }
+      })
+      .catch(error => {
+        console.error('Error:', error);
+        alert('An error occurred while updating comment');
+        this.disabled = false;
+        this.innerHTML = '<i class="fas fa-paper-plane"></i>';
+      });
+    });
+
+    // Handle cancel button
+    editForm.querySelector('.cancel-comment-edit-btn').addEventListener('click', function() {
+      commentContent.style.display = 'block';
+      commentItem.querySelector('.comment-actions').style.display = 'flex';
+      editForm.remove();
+    });
+  }
+
+  // Handle delete comment
+  function handleDeleteCommentClick(deleteBtn) {
+    const commentItem = deleteBtn.closest('.comment-item');
+    const commentId = deleteBtn.dataset.commentId;
+
+    // Show confirmation dialog with SweetAlert2
+    Swal.fire({
+      title: 'Delete Comment?',
+      text: 'This comment and all replies will be deleted. This action cannot be undone.',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#dc3545',
+      cancelButtonColor: '#6c757d',
+      confirmButtonText: '<i class="fas fa-trash me-1"></i> Yes, Delete',
+      cancelButtonText: '<i class="fas fa-times me-1"></i> Cancel',
+      reverseButtons: true,
+      focusCancel: true
+    }).then((result) => {
+      if (result.isConfirmed) {
+        // User confirmed, proceed with deletion
+        deleteBtn.disabled = true;
+        deleteBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+
+        // Send delete request
+        fetch(`{{ url('/boards/comments') }}/${commentId}`, {
+      method: 'DELETE',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+        'X-Requested-With': 'XMLHttpRequest'
+      }
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        // Remove comment with animation
+        commentItem.style.transition = 'opacity 0.3s, transform 0.3s';
+        commentItem.style.opacity = '0';
+        commentItem.style.transform = 'translateX(-20px)';
+        
+        setTimeout(() => {
+          commentItem.remove();
+          
+          // Update comments count if available
+          if (data.comments_count !== undefined) {
+            updateCardInBoard(window.currentCardId, 'comments_count', data.comments_count);
+          }
+        }, 300);
+        
+        // Show success message
+        showGlobalAlert('Comment deleted successfully', 'success');
+      } else {
+        alert(data.message || 'Failed to delete comment');
+        deleteBtn.disabled = false;
+        deleteBtn.innerHTML = '<i class="fas fa-trash"></i> Delete';
+      }
+    })
+    .catch(error => {
+      console.error('Error:', error);
+      alert('An error occurred while deleting comment');
+      deleteBtn.disabled = false;
+      deleteBtn.innerHTML = '<i class="fas fa-trash"></i> Delete';
+    });
+      }
+    });
+  }
+
+  // Handle edit reply
+  function handleEditReplyClick(editBtn) {
+    const replyItem = editBtn.closest('.reply-item');
+    const replyId = editBtn.dataset.replyId;
+    const replyBubble = replyItem.querySelector('.reply-bubble');
+    const replyContent = replyItem.querySelector('.reply-content');
+    
+    if (!replyContent) return;
+
+    // Check if edit form already exists
+    if (replyItem.querySelector('.reply-edit-form')) {
+      return; // Already in edit mode
+    }
+
+    const currentContent = replyContent.textContent.trim();
+
+    // Create edit form
+    const editForm = document.createElement('div');
+    editForm.className = 'reply-edit-form mt-2';
+    editForm.innerHTML = `
+      <textarea class="form-control mb-2" rows="2" id="edit-reply-${replyId}">${currentContent}</textarea>
+      <div class="d-flex gap-2 justify-content-end">
+        <button class="btn btn-sm btn-secondary cancel-reply-edit-btn">
+          <i class="fas fa-times me-1"></i>Cancel
+        </button>
+        <button class="btn btn-sm btn-primary save-reply-edit-btn" data-reply-id="${replyId}">
+          <i class="fas fa-paper-plane"></i>
+        </button>
+      </div>
+    `;
+
+    // Hide original content and show edit form
+    replyContent.style.display = 'none';
+    replyItem.querySelector('.reply-actions').style.display = 'none';
+    replyBubble.appendChild(editForm);
+
+    // Focus on textarea
+    const textarea = editForm.querySelector('textarea');
+    textarea.focus();
+    textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+
+    // Handle save button
+    editForm.querySelector('.save-reply-edit-btn').addEventListener('click', function() {
+      const newContent = textarea.value.trim();
+      if (!newContent) {
+        alert('Reply cannot be empty');
+        return;
+      }
+
+      // Show loading
+      this.disabled = true;
+      this.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+
+      // Send update request
+      fetch(`{{ url('/boards/comments/replies') }}/${replyId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-TOKEN': '{{ csrf_token() }}',
+          'X-Requested-With': 'XMLHttpRequest'
+        },
+        body: JSON.stringify({
+          content: newContent
+        })
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          // Update reply content
+          replyContent.textContent = data.reply.content;
+          replyContent.style.display = 'block';
+          replyItem.querySelector('.reply-actions').style.display = 'flex';
+          editForm.remove();
+          
+          // Show success message
+          showGlobalAlert('Reply updated successfully', 'success');
+        } else {
+          alert(data.message || 'Failed to update reply');
+          this.disabled = false;
+          this.innerHTML = '<i class="fas fa-paper-plane"></i>';
+        }
+      })
+      .catch(error => {
+        console.error('Error:', error);
+        alert('An error occurred while updating reply');
+        this.disabled = false;
+        this.innerHTML = '<i class="fas fa-paper-plane"></i>';
+      });
+    });
+
+    // Handle cancel button
+    editForm.querySelector('.cancel-reply-edit-btn').addEventListener('click', function() {
+      replyContent.style.display = 'block';
+      replyItem.querySelector('.reply-actions').style.display = 'flex';
+      editForm.remove();
+    });
+  }
+
+  // Handle delete reply
+  function handleDeleteReplyClick(deleteBtn) {
+    const replyItem = deleteBtn.closest('.reply-item');
+    const replyId = deleteBtn.dataset.replyId;
+
+    // Show confirmation dialog with SweetAlert2
+    Swal.fire({
+      title: 'Delete Reply?',
+      text: 'This reply will be permanently deleted.',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#dc3545',
+      cancelButtonColor: '#6c757d',
+      confirmButtonText: '<i class="fas fa-trash me-1"></i> Yes, Delete',
+      cancelButtonText: '<i class="fas fa-times me-1"></i> Cancel',
+      reverseButtons: true,
+      focusCancel: true
+    }).then((result) => {
+      if (result.isConfirmed) {
+        // User confirmed, proceed with deletion
+        deleteBtn.disabled = true;
+        deleteBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+
+        // Send delete request
+        fetch(`{{ url('/boards/comments/replies') }}/${replyId}`, {
+      method: 'DELETE',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+        'X-Requested-With': 'XMLHttpRequest'
+      }
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        // Remove reply with animation
+        replyItem.style.transition = 'opacity 0.3s, transform 0.3s';
+        replyItem.style.opacity = '0';
+        replyItem.style.transform = 'translateX(-20px)';
+        
+        setTimeout(() => {
+          replyItem.remove();
+        }, 300);
+        
+        // Show success message
+        showGlobalAlert('Reply deleted successfully', 'success');
+      } else {
+        alert(data.message || 'Failed to delete reply');
+        deleteBtn.disabled = false;
+        deleteBtn.innerHTML = '<i class="fas fa-trash"></i> Delete';
+      }
+    })
+    .catch(error => {
+      console.error('Error:', error);
+      alert('An error occurred while deleting reply');
+      deleteBtn.disabled = false;
+      deleteBtn.innerHTML = '<i class="fas fa-trash"></i> Delete';
+    });
+      }
+    });
+  }
+
+  // Global alert function
+  function showGlobalAlert(message, type = 'success') {
+    const alertDiv = document.createElement('div');
+    alertDiv.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
+    alertDiv.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);';
+    alertDiv.innerHTML = `
+      ${message}
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    `;
+    
+    document.body.appendChild(alertDiv);
+    
+    // Auto remove after 3 seconds
+    setTimeout(() => {
+      alertDiv.classList.remove('show');
+      setTimeout(() => alertDiv.remove(), 150);
+    }, 3000);
+  }
 
   document.addEventListener("DOMContentLoaded", () => {
     initializeViewMemberSelection();

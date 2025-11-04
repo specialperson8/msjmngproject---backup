@@ -3925,4 +3925,327 @@ class BoardsController extends Controller
       ], 500);
     }
   }
+
+  /**
+   * Update a comment
+   */
+  public function updateComment(Request $request, $id)
+  {
+    // Get current user using session
+    $currentUsername = session('username');
+    $user = User::find($currentUsername);
+
+    if (!$user) {
+      return response()->json([
+        'success' => false,
+        'message' => 'User not found'
+      ], 404);
+    }
+
+    $userId = $user->id;
+
+    // Validate input
+    $request->validate([
+      'content' => 'required|string|max:1000',
+    ]);
+
+    try {
+      // Find the comment
+      $comment = Comment::with(['card.list.board', 'user'])
+        ->where('id', $id)
+        ->where('isactive', '1')
+        ->first();
+
+      if (!$comment) {
+        return response()->json([
+          'success' => false,
+          'message' => 'Comment not found'
+        ], 404);
+      }
+
+      // Check if user is the comment owner or board admin
+      $boardId = $comment->card->list->board->id;
+      
+      $isOwner = $comment->user_id == $userId;
+      $isAdmin = DB::table('board_user')
+        ->where('board_id', $boardId)
+        ->where('user_id', $userId)
+        ->where('role_in_board', 'admin')
+        ->where('isactive', '1')
+        ->exists();
+
+      if (!$isOwner && !$isAdmin) {
+        return response()->json([
+          'success' => false,
+          'message' => 'You do not have permission to edit this comment'
+        ], 403);
+      }
+
+      // Update the comment
+      $comment->content = $request->get('content');
+      $comment->user_update = $currentUsername;
+      $comment->save();
+
+      // Process mentions in the updated content
+      $mentionedUsers = NotificationsController::processMentions(
+        $comment->content,
+        $comment->card_id,
+        $boardId,
+        $userId,
+        $comment->id
+      );
+
+      return response()->json([
+        'success' => true,
+        'message' => 'Comment updated successfully',
+        'comment' => [
+          'id' => $comment->id,
+          'content' => NotificationsController::formatMentionsInContent($comment->content),
+          'raw_content' => $comment->content,
+          'updated_at' => $comment->updated_at,
+          'mentioned_users' => $mentionedUsers,
+        ]
+      ]);
+    } catch (\Exception $e) {
+      Log::error("Error updating comment: " . $e->getMessage());
+      return response()->json([
+        'success' => false,
+        'message' => 'Error updating comment: ' . $e->getMessage()
+      ], 500);
+    }
+  }
+
+  /**
+   * Delete a comment
+   */
+  public function deleteComment(Request $request, $id)
+  {
+    // Get current user using session
+    $currentUsername = session('username');
+    $user = User::find($currentUsername);
+
+    if (!$user) {
+      return response()->json([
+        'success' => false,
+        'message' => 'User not found'
+      ], 404);
+    }
+
+    $userId = $user->id;
+
+    try {
+      // Find the comment
+      $comment = Comment::with(['card.list.board'])
+        ->where('id', $id)
+        ->where('isactive', '1')
+        ->first();
+
+      if (!$comment) {
+        return response()->json([
+          'success' => false,
+          'message' => 'Comment not found'
+        ], 404);
+      }
+
+      // Check if user is the comment owner or board admin
+      $boardId = $comment->card->list->board->id;
+      
+      $isOwner = $comment->user_id == $userId;
+      $isAdmin = DB::table('board_user')
+        ->where('board_id', $boardId)
+        ->where('user_id', $userId)
+        ->where('role_in_board', 'admin')
+        ->where('isactive', '1')
+        ->exists();
+
+      if (!$isOwner && !$isAdmin) {
+        return response()->json([
+          'success' => false,
+          'message' => 'You do not have permission to delete this comment'
+        ], 403);
+      }
+
+      // Soft delete: set isactive to 0
+      $comment->isactive = '0';
+      $comment->user_update = $currentUsername;
+      $comment->save();
+
+      // Also soft delete all replies
+      CommentReply::where('parent_comment_id', $id)
+        ->update([
+          'isactive' => '0',
+          'user_update' => $currentUsername
+        ]);
+
+      // Get updated comments count
+      $commentsCount = Comment::where('card_id', $comment->card_id)
+        ->where('isactive', '1')
+        ->count();
+
+      return response()->json([
+        'success' => true,
+        'message' => 'Comment deleted successfully',
+        'comments_count' => $commentsCount
+      ]);
+    } catch (\Exception $e) {
+      Log::error("Error deleting comment: " . $e->getMessage());
+      return response()->json([
+        'success' => false,
+        'message' => 'Error deleting comment: ' . $e->getMessage()
+      ], 500);
+    }
+  }
+
+  /**
+   * Update a reply
+   */
+  public function updateReply(Request $request, $id)
+  {
+    // Get current user using session
+    $currentUsername = session('username');
+    $user = User::find($currentUsername);
+
+    if (!$user) {
+      return response()->json([
+        'success' => false,
+        'message' => 'User not found'
+      ], 404);
+    }
+
+    $userId = $user->id;
+
+    // Validate input
+    $request->validate([
+      'content' => 'required|string|max:1000',
+    ]);
+
+    try {
+      // Find the reply
+      $reply = CommentReply::with(['parentComment.card.list.board', 'user'])
+        ->where('id', $id)
+        ->where('isactive', '1')
+        ->first();
+
+      if (!$reply) {
+        return response()->json([
+          'success' => false,
+          'message' => 'Reply not found'
+        ], 404);
+      }
+
+      // Check if user is the reply owner or board admin
+      $boardId = $reply->parentComment->card->list->board->id;
+      
+      $isOwner = $reply->user_id == $userId;
+      $isAdmin = DB::table('board_user')
+        ->where('board_id', $boardId)
+        ->where('user_id', $userId)
+        ->where('role_in_board', 'admin')
+        ->where('isactive', '1')
+        ->exists();
+
+      if (!$isOwner && !$isAdmin) {
+        return response()->json([
+          'success' => false,
+          'message' => 'You do not have permission to edit this reply'
+        ], 403);
+      }
+
+      // Update the reply
+      $reply->content = $request->get('content');
+      $reply->user_update = $currentUsername;
+      $reply->save();
+
+      return response()->json([
+        'success' => true,
+        'message' => 'Reply updated successfully',
+        'reply' => [
+          'id' => $reply->id,
+          'content' => $reply->content,
+          'updated_at' => $reply->updated_at,
+        ]
+      ]);
+    } catch (\Exception $e) {
+      Log::error("Error updating reply: " . $e->getMessage());
+      return response()->json([
+        'success' => false,
+        'message' => 'Error updating reply: ' . $e->getMessage()
+      ], 500);
+    }
+  }
+
+  /**
+   * Delete a reply
+   */
+  public function deleteReply(Request $request, $id)
+  {
+    // Get current user using session
+    $currentUsername = session('username');
+    $user = User::find($currentUsername);
+
+    if (!$user) {
+      return response()->json([
+        'success' => false,
+        'message' => 'User not found'
+      ], 404);
+    }
+
+    $userId = $user->id;
+
+    try {
+      // Find the reply
+      $reply = CommentReply::with(['parentComment.card.list.board'])
+        ->where('id', $id)
+        ->where('isactive', '1')
+        ->first();
+
+      if (!$reply) {
+        return response()->json([
+          'success' => false,
+          'message' => 'Reply not found'
+        ], 404);
+      }
+
+      // Check if user is the reply owner or board admin
+      $boardId = $reply->parentComment->card->list->board->id;
+      
+      $isOwner = $reply->user_id == $userId;
+      $isAdmin = DB::table('board_user')
+        ->where('board_id', $boardId)
+        ->where('user_id', $userId)
+        ->where('role_in_board', 'admin')
+        ->where('isactive', '1')
+        ->exists();
+
+      if (!$isOwner && !$isAdmin) {
+        return response()->json([
+          'success' => false,
+          'message' => 'You do not have permission to delete this reply'
+        ], 403);
+      }
+
+      // Soft delete: set isactive to 0
+      $reply->isactive = '0';
+      $reply->user_update = $currentUsername;
+      $reply->save();
+
+      // Also soft delete all nested replies (child replies)
+      CommentReply::where('reply_to_reply_id', $id)
+        ->update([
+          'isactive' => '0',
+          'user_update' => $currentUsername
+        ]);
+
+      return response()->json([
+        'success' => true,
+        'message' => 'Reply deleted successfully'
+      ]);
+    } catch (\Exception $e) {
+      Log::error("Error deleting reply: " . $e->getMessage());
+      return response()->json([
+        'success' => false,
+        'message' => 'Error deleting reply: ' . $e->getMessage()
+      ], 500);
+    }
+  }
 }

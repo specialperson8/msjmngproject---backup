@@ -44,11 +44,10 @@
     #global-alert-container {
       position: fixed;
       top: 20px;
-      left: 50%;
-      transform: translateX(-50%);
+      right: 20px;
       z-index: 9999;
       pointer-events: none;
-      width: 100%;
+      width: auto;
       max-width: 500px;
     }
 
@@ -118,10 +117,9 @@
     /* Responsive */
     @media (max-width: 768px) {
       #global-alert-container {
-        left: 10px;
         right: 10px;
-        transform: none;
-        max-width: none;
+        left: 10px;
+        max-width: calc(100% - 20px);
         top: 10px;
       }
       

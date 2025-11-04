@@ -68,9 +68,13 @@ Route::group(['middleware' => 'auth'], function () {
     // Special routes for comments
     Route::get('/boards/comments', [BoardsController::class, 'getComments'])->name('boards.comments.get');
     Route::post('/boards/comments', [BoardsController::class, 'createComment'])->name('boards.comments.store');
+    Route::put('/boards/comments/{id}', [BoardsController::class, 'updateComment'])->name('boards.comments.update');
+    Route::delete('/boards/comments/{id}', [BoardsController::class, 'deleteComment'])->name('boards.comments.delete');
 
     // Routes for comment replies and reactions
     Route::post('/boards/comments/replies', [BoardsController::class, 'createReply'])->name('boards.comments.replies.store');
+    Route::put('/boards/comments/replies/{id}', [BoardsController::class, 'updateReply'])->name('boards.comments.replies.update');
+    Route::delete('/boards/comments/replies/{id}', [BoardsController::class, 'deleteReply'])->name('boards.comments.replies.delete');
     Route::post('/boards/comments/reactions', [BoardsController::class, 'addReaction'])->name('boards.comments.reactions.add');
     Route::delete('/boards/comments/reactions', [BoardsController::class, 'removeReaction'])->name('boards.comments.reactions.remove');
 
