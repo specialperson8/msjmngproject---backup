@@ -23,12 +23,30 @@
                         @if (isset($archived_boards) && $archived_boards->count() > 0)
                             <div class="row" id="archived-boards">
                                 @foreach ($archived_boards as $board)
+                                    @php
+                                        $isCustomImage =
+                                            $board->image_path &&
+                                            (str_contains($board->image_path, '/') ||
+                                                str_contains($board->image_path, '\\'));
+                                        $isHexColor = $board->image_path && str_starts_with($board->image_path, '#');
+
+                                        if ($isCustomImage) {
+                                            $backgroundStyle =
+                                                'background-image: url(' .
+                                                asset('storage/' . $board->image_path) .
+                                                '); background-size: cover; background-position: center;';
+                                        } elseif ($isHexColor) {
+                                            $backgroundStyle = 'background-color: ' . $board->image_path . ';';
+                                        } else {
+                                            $backgroundStyle = 'background-color: #1e8c94;'; // fallback
+                                        }
+                                    @endphp
                                     <div class=" col-md-6 mb-4" id="board-{{ $board->id }}">
                                         <div class="card archived-board-card flex-row h-100"
                                             data-board-id="{{ $board->id }}">
                                             <!-- Gambar di kiri -->
-                                            <div
-                                                class="card-header board-header {{ $board->image_path ?? 'bg-gradient-secondary' }} position-relative d-flex align-items-center justify-content-center">
+                                            <div class="card-header board-header position-relative d-flex align-items-center justify-content-center"
+                                                style="{{ $backgroundStyle }}">
                                                 <div class="board-pattern"></div>
                                             </div>
                                             <!-- Detail di kanan -->
