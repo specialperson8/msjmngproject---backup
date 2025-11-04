@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Attachment;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use App\Models\Activity;
 use App\Models\Board;
 use App\Models\BoardList;
@@ -328,11 +327,6 @@ class BoardsController extends Controller
    */
   public function update($data)
   {
-    // AJAX: Update board (full edit)
-    if (request()->ajax() && request()->has('title')) {
-      return $this->updateBoard(request(), $data);
-    }
-
     // AJAX: Move card
     if (request()->ajax() && request()->has('action') && request()->get('action') === 'move_card') {
       return $this->moveCard(request(), $data);
@@ -741,7 +735,7 @@ class BoardsController extends Controller
           ->map(function ($group) {
             // Take the first activity from each group (they're all the same action, just different recipients)
             $activity = $group->first();
-
+            
             // Parse data if it's a JSON string
             $data = $activity->data ?? '{}';
             if (is_string($data)) {
@@ -882,12 +876,8 @@ class BoardsController extends Controller
         'title' => 'required|string|max:150',
         'background' => 'nullable|string',
         'background_type' => 'required|string|in:color,image',
-        'custom_image' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:10240',
+        'custom_image' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:10240', // 10MB max for high quality backgrounds
         'member_ids' => 'nullable|string',
-      ], [
-        'title.required' => 'Judul board wajib diisi.',
-        'title.max' => 'Judul board tidak boleh lebih dari 150 karakter.',
-        'background_type.required' => 'Silakan pilih jenis latar belakang.',
       ]);
     } catch (\Illuminate\Validation\ValidationException $e) {
       return response()->json([
@@ -975,162 +965,6 @@ class BoardsController extends Controller
       return response()->json([
         'success' => false,
         'message' => 'Error creating board: ' . $e->getMessage(),
-      ], 500);
-    }
-  }
-
-  /**
-   * Update an existing board
-   */
-  public function updateBoard(Request $request, $data)
-  {
-    // Get current user using session (consistent with other methods)
-    $currentUsername = session('username');
-    $user = User::find($currentUsername);
-    $userId = $user->id;
-
-    // Get board ID from route parameter
-    $boardId = $data['idencrypt'];
-
-    // Validate input
-    try {
-      $request->validate([
-        'title' => 'required|string|max:150',
-        'background' => 'nullable|string',
-        'background_type' => 'required|string|in:color,image',
-        'custom_image' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:10240',
-        'member_ids' => 'nullable|string',
-      ], [
-        'title.required' => 'Judul board wajib diisi.',
-        'title.max' => 'Judul board tidak boleh lebih dari 150 karakter.',
-        'background_type.required' => 'Silakan pilih jenis latar belakang.',
-      ]);
-    } catch (\Illuminate\Validation\ValidationException $e) {
-      return response()->json([
-        'success' => false,
-        'message' => 'Validation failed',
-        'errors' => $e->errors()
-      ], 422);
-    }
-
-    try {
-      // Find the board and ensure user has admin access
-      $board = Board::whereHas('users', function ($query) use ($userId) {
-        $query->where('user_id', $userId)
-          ->where('board_user.isactive', '1')
-          ->where('board_user.role_in_board', 'admin'); // Only admin can edit
-      })->findOrFail($boardId);
-
-      $backgroundType = $request->get('background_type');
-      $imagePath = $board->image_path; // Keep existing image path by default
-
-      // Handle custom image upload
-      if ($backgroundType === 'image' && $request->hasFile('custom_image')) {
-        // Delete old image if it was a custom upload
-        if ($board->image_path && !str_starts_with($board->image_path, '#')) {
-          $oldImagePath = public_path('storage/' . $board->image_path);
-          if (file_exists($oldImagePath)) {
-            unlink($oldImagePath);
-          }
-        }
-
-        // Upload new image
-        $image = $request->file('custom_image');
-        $imageName = 'board_' . time() . '_' . uniqid() . '.' . $image->getClientOriginalExtension();
-        $imagePath = $image->storeAs('boards', $imageName, 'public');
-      } else if ($backgroundType === 'color') {
-        // Delete old image if switching to color
-        if ($board->image_path && !str_starts_with($board->image_path, '#')) {
-          $oldImagePath = public_path('storage/' . $board->image_path);
-          if (file_exists($oldImagePath)) {
-            unlink($oldImagePath);
-          }
-        }
-        // Use color background
-        $imagePath = $request->get('background');
-      }
-
-      // Update the board
-      $board->update([
-        'title' => $request->get('title'),
-        'image_path' => $imagePath,
-        'user_update' => $currentUsername,
-      ]);
-
-      // Handle member updates if provided
-      $memberIds = $request->get('member_ids');
-      if ($memberIds !== null) {
-        $newMemberIdArray = [];
-        if (!empty($memberIds)) {
-          $newMemberIdArray = explode(',', $memberIds);
-          $newMemberIdArray = array_map('intval', array_filter(array_map('trim', $newMemberIdArray)));
-        }
-
-        // Get current board members (excluding admins)
-        $currentMembers = $board->users()
-          ->wherePivot('role_in_board', 'member')
-          ->wherePivot('isactive', '1')
-          ->pluck('user_id')
-          ->toArray();
-
-        // Find members to add
-        $membersToAdd = array_diff($newMemberIdArray, $currentMembers);
-
-        // Find members to remove
-        $membersToRemove = array_diff($currentMembers, $newMemberIdArray);
-
-        // Add new members
-        foreach ($membersToAdd as $memberId) {
-          $memberUser = User::where('id', $memberId)->where('isactive', '1')->first();
-          if ($memberUser) {
-            $board->users()->attach($memberId, [
-              'role_in_board' => 'member',
-              'isactive' => '1',
-              'user_create' => $currentUsername,
-              'user_update' => $currentUsername,
-            ]);
-
-            // Create notification for added user
-            NotificationsController::createNotification(
-              $memberId,
-              'user_added',
-              $user->firstname . ' ' . $user->lastname . ' added you to board "' . $board->title . '"',
-              $board->id
-            );
-          }
-        }
-
-        // Remove members
-        foreach ($membersToRemove as $memberId) {
-          $board->users()->updateExistingPivot($memberId, [
-            'isactive' => '0',
-            'user_update' => $currentUsername,
-          ]);
-
-          // Create notification for removed user
-          NotificationsController::createNotification(
-            $memberId,
-            'user_removed',
-            $user->firstname . ' ' . $user->lastname . ' removed you from board "' . $board->title . '"',
-            $board->id
-          );
-        }
-      }
-
-      return response()->json([
-        'success' => true,
-        'message' => 'Board updated successfully',
-        'board' => [
-          'id' => $board->id,
-          'title' => $board->title,
-          'background' => $board->image_path,
-          'background_type' => $backgroundType,
-        ],
-      ]);
-    } catch (\Exception $e) {
-      return response()->json([
-        'success' => false,
-        'message' => 'Error updating board: ' . $e->getMessage(),
       ], 500);
     }
   }
@@ -1314,17 +1148,17 @@ class BoardsController extends Controller
       // Record activity for board admins and card members (including the creator for activity history)
       // Board admins can see all cards, card members are assigned to this specific card
       $boardId = $list->board_id;
-
+      
       // Get board admins
       $boardAdmins = DB::table('board_user')
         ->where('board_id', $boardId)
         ->where('role_in_board', 'admin')
         ->where('isactive', '1')
         ->pluck('user_id');
-
+      
       // Get card members (users assigned to this card)
       $cardMembers = $card->users()->pluck('user_id');
-
+      
       // Combine and get unique user IDs to notify
       $usersToNotify = $boardAdmins->merge($cardMembers)->unique();
 
@@ -1376,1519 +1210,8 @@ class BoardsController extends Controller
   }
 
   /**
-   * Update board title
+   * Create a new comment
    */
-  public function updateBoardTitle(Request $request, $data)
-  {
-    // Get current user using session (same pattern as other methods)
-    $currentUsername = session('username');
-    $user = User::find($currentUsername);
-    $userId = $user->id;
-    $boardId = $request->get('board_id'); // Get board ID from request body
-    $newTitle = $request->get('title');
-
-    // Validate input
-    $request->validate([
-      'board_id' => 'required|integer|exists:boards,id',
-      'title' => 'required|string|max:150',
-    ]);
-
-    // Find the board and ensure user has access
-    $board = Board::whereHas('users', function ($query) use ($userId) {
-      $query->where('user_id', $userId)
-        ->where('board_user.isactive', '1');
-    })->findOrFail($boardId);
-
-    // Check if user is admin of this board
-    $userRole = DB::table('board_user')
-      ->where('board_id', $boardId)
-      ->where('user_id', $userId)
-      ->where('isactive', '1')
-      ->value('role_in_board');
-
-    // Only admins can update board title
-    if (!$userRole || strtolower($userRole) !== 'admin') {
-      return response()->json([
-        'success' => false,
-        'message' => 'Only board admins can edit board title'
-      ], 403);
-    }
-
-    // Store old title for notification
-    $oldTitle = $board->title;
-
-    // Update the board title
-    $board->update([
-      'title' => $newTitle,
-      'user_update' => $currentUsername,
-    ]);
-
-    // Notify all board members (excluding the person who updated it)
-    $boardMembers = User::whereHas('boards', function ($query) use ($boardId) {
-      $query->where('board_id', $boardId)
-        ->where('board_user.isactive', '1');
-    })->where('id', '!=', $userId)->get();
-
-    foreach ($boardMembers as $member) {
-      NotificationsController::createNotification(
-        $member->id,
-        'board_updated',
-        "updated board title from \"{$oldTitle}\" to \"{$newTitle}\"",
-        $boardId
-      );
-    }
-
-    return response()->json([
-      'success' => true,
-      'message' => 'Board title updated successfully',
-      'board' => [
-        'id' => $board->id,
-        'title' => $board->title,
-      ],
-    ]);
-  }
-
-  /**
-   * Update list title
-   */
-  public function updateListTitle(Request $request, $data)
-  {
-    // Get current user using session (same pattern as other methods)
-    $currentUsername = session('username');
-    $user = User::find($currentUsername);
-    $userId = $user->id;
-    $listId = $request->get('list_id'); // Get list ID from request body
-    $newTitle = $request->get('title');
-
-    // Validate input
-    $request->validate([
-      'list_id' => 'required|integer|exists:lists,id',
-      'title' => 'required|string|max:150',
-    ]);
-
-    // Find the list and ensure user has access
-    $list = BoardList::whereHas('board.users', function ($query) use ($userId) {
-      $query->where('user_id', $userId)
-        ->where('board_user.isactive', '1');
-    })->findOrFail($listId);
-
-    // Check if user is admin of this board
-    $userRole = DB::table('board_user')
-      ->where('board_id', $list->board_id)
-      ->where('user_id', $userId)
-      ->where('isactive', '1')
-      ->value('role_in_board');
-
-    // Only admins can update list titles
-    if (!$userRole || strtolower($userRole) !== 'admin') {
-      return response()->json([
-        'success' => false,
-        'message' => 'Only board admins can edit list titles'
-      ], 403);
-    }
-
-    // Store old title for notification
-    $oldTitle = $list->title;
-
-    // Update the list title
-    $list->update([
-      'title' => $newTitle,
-      'user_update' => $currentUsername,
-    ]);
-
-    // Notify all board members (excluding the person who updated it)
-    $boardMembers = User::whereHas('boards', function ($query) use ($list) {
-      $query->where('board_id', $list->board_id)
-        ->where('board_user.isactive', '1');
-    })->where('id', '!=', $userId)->get();
-
-    foreach ($boardMembers as $member) {
-      NotificationsController::createNotification(
-        $member->id,
-        'list_updated',
-        "updated list title from \"{$oldTitle}\" to \"{$newTitle}\"",
-        $list->board_id
-      );
-    }
-
-    return response()->json([
-      'success' => true,
-      'message' => 'List title updated successfully',
-      'list' => [
-        'id' => $list->id,
-        'title' => $list->title,
-      ],
-    ]);
-  }
-
-  /**
-   * Update card details
-   */
-  public function updateCard(Request $request, $data)
-  {
-    // Get current user using session (same pattern as other methods)
-    $currentUsername = session('username');
-    $user = User::find($currentUsername);
-    $userId = $user->id;
-    $cardId = $request->get('card_id');
-    $field = $request->get('field');
-    $value = $request->get('value');
-
-    // Validate input
-    $request->validate([
-      'card_id' => 'required|integer|exists:cards,id',
-      'field' => 'required|string|in:title,description,due_date,members,attachments,custom_fields',
-      'value' => 'nullable',
-    ]);
-
-    try {
-      // Find the card and ensure user has access
-      $card = Card::whereHas('list.board.users', function ($query) use ($userId) {
-        $query->where('user_id', $userId)
-          ->where('board_user.isactive', '1');
-      })->findOrFail($cardId);
-
-      // Store old value before updating
-      $oldValue = null;
-      if (in_array($field, ['title', 'description', 'due_date'])) {
-        $oldValue = $card->{$field};
-      }
-
-      // Update based on field type
-      switch ($field) {
-        case 'title':
-          $request->validate(['value' => 'required|string|max:150']);
-          $card->update([
-            'title' => $value,
-            'user_update' => $currentUsername,
-          ]);
-          break;
-
-        case 'description':
-          $card->update([
-            'description' => $value,
-            'user_update' => $currentUsername,
-          ]);
-          break;
-
-        case 'due_date':
-          $card->update([
-            'due_date' => $value ? $value : null,
-            'user_update' => $currentUsername,
-          ]);
-          break;
-
-        case 'members':
-          // Handle member assignment
-          // Get current members before detaching
-          $currentMembers = $card->users()->pluck('users.id')->toArray();
-
-          $card->users()->detach(); // Remove all existing members
-
-          if (! empty($value)) {
-            $memberIdArray = explode(',', $value);
-            $memberIdArray = array_filter($memberIdArray); // Remove empty values
-            $newMemberIds = [];
-
-            foreach ($memberIdArray as $memberId) {
-              $memberId = (int) trim($memberId);
-
-              // Verify the user exists, is active, and is a member of this board
-              $memberUser = User::where('id', $memberId)
-                ->where('isactive', '1')
-                ->whereHas('boards', function ($query) use ($card) {
-                  $query->where('board_id', $card->list->board_id)
-                    ->where('board_user.isactive', '1');
-                })
-                ->first();
-
-              if ($memberUser) {
-                $card->users()->attach($memberId, [
-                  'isactive' => '1',
-                  'user_create' => $currentUsername,
-                  'user_update' => $currentUsername,
-                ]);
-                $newMemberIds[] = $memberId;
-
-                // Create activity for newly added members
-                if (!in_array($memberId, $currentMembers)) {
-                  // This is a new member being added
-                  // Create notification for the added member - this will also create the activity
-                  NotificationsController::createNotification(
-                    $memberId,
-                    'member_added',
-                    $memberUser->firstname . ' ' . $memberUser->lastname . ' has been added as a member on this card',
-                    $card->list->board_id,
-                    $card->id,
-                    [
-                      'member_id' => $memberId,
-                      'member_name' => $memberUser->firstname . ' ' . $memberUser->lastname,
-                      'added_by' => $currentUsername
-                    ]
-                  );
-                }
-              }
-            }
-
-            // Create activity for removed members
-            foreach ($currentMembers as $oldMemberId) {
-              if (!in_array($oldMemberId, $newMemberIds)) {
-                $removedUser = User::find($oldMemberId);
-                $currentUser = User::find($currentUsername);
-                if ($removedUser && $currentUser) {
-                  // Create notification for member removal - this will also create the activity
-                  NotificationsController::createNotification(
-                    $oldMemberId,
-                    'member_removed',
-                    $removedUser->firstname . ' ' . $removedUser->lastname . ' has been removed from this card',
-                    $card->list->board_id,
-                    $card->id,
-                    [
-                      'member_id' => $oldMemberId,
-                      'member_name' => $removedUser->firstname . ' ' . $removedUser->lastname,
-                      'removed_by' => $currentUsername
-                    ]
-                  );
-                }
-              }
-            }
-          } else {
-            // All members removed
-            foreach ($currentMembers as $oldMemberId) {
-              $removedUser = User::find($oldMemberId);
-              $currentUser = User::find($currentUsername);
-              if ($removedUser && $currentUser) {
-                // Create notification for member removal - this will also create the activity
-                NotificationsController::createNotification(
-                  $oldMemberId,
-                  'member_removed',
-                  $removedUser->firstname . ' ' . $removedUser->lastname . ' has been removed from this card',
-                  $card->list->board_id,
-                  $card->id,
-                  [
-                    'member_id' => $oldMemberId,
-                    'member_name' => $removedUser->firstname . ' ' . $removedUser->lastname,
-                    'removed_by' => $currentUsername
-                  ]
-                );
-              }
-            }
-          }
-          break;
-
-        case 'attachments':
-          // Get existing attachments
-          $existingAttachments = $card->attachments()
-            ->where('isactive', '1')
-            ->get()
-            ->keyBy('id');
-
-          $processedIds = [];
-
-          if (is_array($value)) {
-            foreach ($value as $att) {
-              // Skip if no valid data
-              if (! isset($att['id']) && ! isset($att['link']) && ! isset($att['path'])) {
-                continue;
-              }
-
-              // If attachment has an ID, it already exists in database
-              if (isset($att['id']) && $att['id']) {
-                $attachmentId = $att['id'];
-                $processedIds[] = $attachmentId;
-
-                // Update existing attachment if it's a link (files don't need updates)
-                if (isset($att['link']) || (isset($att['type']) && $att['type'] === 'link')) {
-                  $existingAttachment = $existingAttachments->get($attachmentId);
-                  if ($existingAttachment) {
-                    $linkUrl = $att['link'] ?? $att['path'];
-                    $existingAttachment->update([
-                      'filename' => $att['displayText'] ?? $att['name'] ?? $linkUrl,
-                      'file_path' => $linkUrl,
-                      'user_update' => $currentUsername,
-                    ]);
-                  }
-                }
-              }
-              // Create new link attachment (files are created via uploadAttachment endpoint)
-              else if (isset($att['link']) || (isset($att['type']) && $att['type'] === 'link' && isset($att['path']))) {
-                $linkUrl = $att['link'] ?? $att['path'];
-
-                // Check for duplicate link
-                $duplicateLink = $card->attachments()
-                  ->where('file_path', $linkUrl)
-                  ->where('type', 'link')
-                  ->where('isactive', '1')
-                  ->first();
-
-                if ($duplicateLink) {
-                  return response()->json([
-                    'success' => false,
-                    'message' => 'This link has already been attached to this card',
-                    'duplicate' => true
-                  ], 409);
-                }
-
-                $newAttachment = $card->attachments()->create([
-                  'filename' => $att['displayText'] ?? $att['name'] ?? $linkUrl,
-                  'file_path' => $linkUrl,
-                  'type' => 'link',
-                  'isactive' => '1',
-                  'user_create' => $currentUsername,
-                  'user_update' => $currentUsername,
-                ]);
-                $processedIds[] = $newAttachment->id;
-                
-                // Record activity for ALL card members and board admins (including the uploader)
-                // Filtering of own actions happens in display layer
-                $boardId = $card->list->board_id;
-                
-                // Get all card members
-                $cardMembers = $card->users()->pluck('user_id');
-                
-                // Get all board admins
-                $boardAdmins = DB::table('board_user')
-                  ->where('board_id', $boardId)
-                  ->where('role_in_board', 'admin')
-                  ->where('isactive', '1')
-                  ->pluck('user_id');
-
-                // Combine card members and board admins, get unique user IDs to notify
-                $usersToNotify = $cardMembers->merge($boardAdmins)->unique();
-
-                foreach ($usersToNotify as $memberId) {
-                  NotificationsController::createNotification(
-                    $memberId,
-                    'attachment_added',
-                    'added link "' . $newAttachment->filename . '" to card "' . $card->title . '"',
-                    $boardId,
-                    $card->id
-                  );
-                }
-              }
-            }
-          }
-
-          // Mark removed attachments as inactive (soft delete)
-          foreach ($existingAttachments as $id => $attachment) {
-            if (! in_array($id, $processedIds)) {
-              $attachment->update([
-                'isactive' => '0',
-                'user_update' => $currentUsername,
-              ]);
-            }
-          }
-          break;
-
-        case 'custom_fields':
-          // Validate custom fields structure
-          if (!is_array($value)) {
-            return response()->json([
-              'success' => false,
-              'message' => 'Custom fields must be an array',
-            ], 400);
-          }
-
-          // Get existing custom fields
-          $existingCustomFields = $card->customFields()
-            ->where('isactive', '1')
-            ->get()
-            ->keyBy('id');
-
-          $processedIds = [];
-
-          foreach ($value as $field) {
-            // Validate required fields for new custom field
-            if (!isset($field['name']) || !isset($field['type'])) {
-              continue;
-            }
-
-            // If custom field has an ID, update existing one
-            if (isset($field['id']) && $field['id']) {
-              $customFieldId = $field['id'];
-              $processedIds[] = $customFieldId;
-
-              $existingField = $existingCustomFields->get($customFieldId);
-              if ($existingField) {
-                $existingField->update([
-                  'field_name' => $field['name'],
-                  'field_type' => $field['type'],
-                  'field_value' => $field['value'] ?? null,
-                  'user_update' => $currentUsername,
-                ]);
-              }
-            }
-            // Create new custom field
-            else {
-              $newCustomField = $card->customFields()->create([
-                'field_name' => $field['name'],
-                'field_type' => $field['type'],
-                'field_value' => $field['value'] ?? null,
-                'isactive' => '1',
-                'user_create' => $currentUsername,
-                'user_update' => $currentUsername,
-              ]);
-              $processedIds[] = $newCustomField->id;
-            }
-          }
-
-          // Mark removed custom fields as inactive (soft delete)
-          foreach ($existingCustomFields as $id => $customField) {
-            if (!in_array($id, $processedIds)) {
-              $customField->update([
-                'isactive' => '0',
-                'user_update' => $currentUsername,
-              ]);
-            }
-          }
-          break;
-      }
-
-      // Record activity for ALL card members and board admins (including the updater)
-      // Filtering of own actions happens in display layer
-      if ($field !== 'members') {
-        $boardId = $card->list->board_id;
-        
-        // Get all card members
-        $cardMembers = $card->users()->pluck('user_id');
-        
-        // Get all board admins
-        $boardAdmins = DB::table('board_user')
-          ->where('board_id', $boardId)
-          ->where('role_in_board', 'admin')
-          ->where('isactive', '1')
-          ->pluck('user_id');
-
-        // Combine card members and board admins, get unique user IDs to notify
-        $usersToNotify = $cardMembers->merge($boardAdmins)->unique();
-
-        // Generate description based on field type
-        $description = '';
-        switch ($field) {
-          case 'title':
-            $description = 'updated card title "' . $oldValue . '" to "' . $value . '"';
-            break;
-          case 'description':
-            $description = 'updated card "' . $card->title . '" description';
-            break;
-          case 'due_date':
-            if ($value) {
-              $description = 'set due date for card "' . $card->title . '" to ' . date('M d, Y', strtotime($value));
-            } else {
-              $description = 'removed due date from card "' . $card->title . '"';
-            }
-            break;
-          case 'custom_fields':
-            $description = 'updated custom fields on card "' . $card->title . '"';
-            break;
-          case 'attachments':
-            // Note: attachments are handled separately in the uploadAttachment method
-            // This case shouldn't normally be reached, but keeping it for completeness
-            $description = 'updated attachments on card "' . $card->title . '"';
-            break;
-          default:
-            $description = 'updated card "' . $card->title . '" (' . $field . ')';
-            break;
-        }
-
-        foreach ($usersToNotify as $memberId) {
-          NotificationsController::createNotification(
-            $memberId,
-            'card_updated',
-            $description,
-            $boardId,
-            $card->id,
-            [
-              'field' => $field,
-              'old_value' => $oldValue,
-              'new_value' => $value
-            ]
-          );
-        }
-      }
-
-      // Note: Removed createCardActivity call to avoid duplication since NotificationsController already logs to activities table
-
-      return response()->json([
-        'success' => true,
-        'message' => 'Card updated successfully',
-        'field' => $field,
-        'value' => $value,
-      ]);
-    } catch (\Exception $e) {
-      return response()->json([
-        'success' => false,
-        'message' => 'Error updating card: ' . $e->getMessage(),
-      ], 500);
-    }
-  }
-
-  /**
-   * Create a new custom field for a card
-   */
-  public function storeCustomField(Request $request)
-  {
-
-    try {
-      // Validate the request
-      $validated = $request->validate([
-        'card_id' => 'required|exists:cards,id',
-        'name' => 'required|string|max:255',
-        'type' => 'required|in:text,number,date',
-        'value' => 'nullable|string',
-        'skip_notification' => 'nullable|boolean' // Allow skipping notification during card creation
-      ]);
-
-      // Get current user
-      $currentUsername = session('username');
-      $user = User::find($currentUsername);
-      $userId = $user->id;
-
-      // Check if user has access to this card
-      $card = Card::whereHas('list.board.users', function ($query) use ($currentUsername) {
-        $query->where('username', $currentUsername)
-          ->where('board_user.isactive', '1');
-      })->findOrFail($validated['card_id']);
-
-      // Create the custom field
-      $customField = new CustomField();
-      $customField->card_id = $validated['card_id'];
-      $customField->name = $validated['name'];
-      $customField->type = $validated['type'];
-      $customField->value = $validated['value'] ?? '';
-      $customField->isactive = '1';
-      $customField->user_create = $currentUsername;
-      $customField->user_update = $currentUsername;
-      $customField->save();
-
-      // Only send notifications if not skipped (skip during card creation to avoid duplicates)
-      $skipNotification = $validated['skip_notification'] ?? false;
-      
-      if (!$skipNotification) {
-        // Record activity for ALL card members and board admins (including the creator)
-        // Filtering of own actions happens in display layer
-        $boardId = $card->list->board_id;
-        
-        // Get all card members
-        $cardMembers = $card->users()->pluck('user_id');
-        
-        // Get all board admins
-        $boardAdmins = DB::table('board_user')
-          ->where('board_id', $boardId)
-          ->where('role_in_board', 'admin')
-          ->where('isactive', '1')
-          ->pluck('user_id');
-
-        // Combine card members and board admins, get unique user IDs to notify
-        $usersToNotify = $cardMembers->merge($boardAdmins)->unique();
-
-        foreach ($usersToNotify as $memberId) {
-          NotificationsController::createNotification(
-            $memberId,
-            'card_updated',
-            'added custom field "' . $validated['name'] . '" to card "' . $card->title . '"',
-            $boardId,
-            $card->id,
-            [
-              'field' => 'custom_fields',
-              'field_name' => $validated['name'],
-              'field_type' => $validated['type']
-            ]
-          );
-        }
-      }
-
-      return response()->json([
-        'success' => true,
-        'message' => 'Custom field added successfully',
-        'custom_field' => [
-          'id' => $customField->id,
-          'name' => $customField->name,
-          'type' => $customField->type,
-          'value' => $customField->value,
-          'created_at' => $customField->created_at->format('Y-m-d H:i')
-        ]
-      ]);
-    } catch (\Illuminate\Validation\ValidationException $e) {
-      return response()->json([
-        'success' => false,
-        'message' => 'Validation error: ' . implode(', ', $e->validator->errors()->all())
-      ], 422);
-    } catch (\Exception $e) {
-      Log::error('Error creating custom field: ' . $e->getMessage());
-      return response()->json([
-        'success' => false,
-        'message' => 'Error adding custom field: ' . $e->getMessage()
-      ], 500);
-    }
-  }
-
-  /**
-   * Update an existing custom field
-   */
-  public function updateCustomField(Request $request, $fieldId)
-  {
-    try {
-      // Validate the request
-      $validated = $request->validate([
-        'name' => 'sometimes|string|max:255',
-        'type' => 'sometimes|in:text,number,date',
-        'value' => 'nullable|string'
-      ]);
-
-      // Get current user
-      $currentUsername = session('username');
-      $user = User::find($currentUsername);
-      $userId = $user->id;
-
-      // Find the custom field and check access
-      $customField = CustomField::whereHas('card.list.board.users', function ($query) use ($currentUsername) {
-        $query->where('username', $currentUsername)
-          ->where('board_user.isactive', '1');
-      })->findOrFail($fieldId);
-
-      // Get card and board info
-      $card = Card::with('list.board')->findOrFail($customField->card_id);
-      $boardId = $card->list->board_id;
-      $oldFieldName = $customField->name;
-
-      // Update fields
-      if (isset($validated['name'])) {
-        $customField->name = $validated['name'];
-      }
-      if (isset($validated['type'])) {
-        $customField->type = $validated['type'];
-        // Reset value if type changed
-        $customField->value = '';
-      }
-      if (isset($validated['value'])) {
-        $customField->value = $validated['value'];
-      }
-
-      $customField->user_update = $currentUsername;
-      $customField->save();
-
-      // Record activity for ALL card members and board admins (including the updater)
-      // Filtering of own actions happens in display layer
-      // Get all card members
-      $cardMembers = $card->users()->pluck('user_id');
-      
-      // Get all board admins
-      $boardAdmins = DB::table('board_user')
-        ->where('board_id', $boardId)
-        ->where('role_in_board', 'admin')
-        ->where('isactive', '1')
-        ->pluck('user_id');
-
-      // Combine card members and board admins, get unique user IDs to notify
-      $usersToNotify = $cardMembers->merge($boardAdmins)->unique();
-
-      foreach ($usersToNotify as $memberId) {
-        NotificationsController::createNotification(
-          $memberId,
-          'card_updated',
-          'updated custom field "' . $oldFieldName . '" on card "' . $card->title . '"',
-          $boardId,
-          $card->id,
-          [
-            'field' => 'custom_fields',
-            'field_name' => $customField->name,
-            'action' => 'updated'
-          ]
-        );
-      }
-
-      return response()->json([
-        'success' => true,
-        'message' => 'Custom field updated successfully',
-        'custom_field' => [
-          'id' => $customField->id,
-          'name' => $customField->name,
-          'type' => $customField->type,
-          'value' => $customField->value,
-          'created_at' => $customField->created_at->format('Y-m-d H:i')
-        ]
-      ]);
-    } catch (\Illuminate\Validation\ValidationException $e) {
-      return response()->json([
-        'success' => false,
-        'message' => 'Validation error: ' . implode(', ', $e->validator->errors()->all())
-      ], 422);
-    } catch (\Exception $e) {
-      Log::error('Error updating custom field: ' . $e->getMessage());
-      return response()->json([
-        'success' => false,
-        'message' => 'Error updating custom field: ' . $e->getMessage()
-      ], 500);
-    }
-  }
-
-  /**
-   * Delete (soft delete) a custom field
-   */
-  public function deleteCustomField(Request $request, $fieldId)
-  {
-    try {
-      // Get current user
-      $currentUsername = session('username');
-      $user = User::find($currentUsername);
-      $userId = $user->id;
-
-      // Find the custom field and check access
-      $customField = CustomField::whereHas('card.list.board.users', function ($query) use ($currentUsername) {
-        $query->where('username', $currentUsername)
-          ->where('board_user.isactive', '1');
-      })->findOrFail($fieldId);
-
-      // Get card and board info before deletion
-      $card = Card::with('list.board')->findOrFail($customField->card_id);
-      $fieldName = $customField->name;
-      $boardId = $card->list->board_id;
-
-      // Soft delete by setting isactive to 0
-      $customField->isactive = '0';
-      $customField->user_update = $currentUsername;
-      $customField->save();
-
-      // Record activity for ALL card members and board admins (including the remover)
-      // Filtering of own actions happens in display layer
-      // Get all card members
-      $cardMembers = $card->users()->pluck('user_id');
-      
-      // Get all board admins
-      $boardAdmins = DB::table('board_user')
-        ->where('board_id', $boardId)
-        ->where('role_in_board', 'admin')
-        ->where('isactive', '1')
-        ->pluck('user_id');
-
-      // Combine card members and board admins, get unique user IDs to notify
-      $usersToNotify = $cardMembers->merge($boardAdmins)->unique();
-
-      foreach ($usersToNotify as $memberId) {
-        NotificationsController::createNotification(
-          $memberId,
-          'card_updated',
-          'removed custom field "' . $fieldName . '" from card "' . $card->title . '"',
-          $boardId,
-          $card->id,
-          [
-            'field' => 'custom_fields',
-            'field_name' => $fieldName,
-            'action' => 'removed'
-          ]
-        );
-      }
-
-      return response()->json([
-        'success' => true,
-        'message' => 'Custom field removed successfully'
-      ]);
-    } catch (\Exception $e) {
-      Log::error('Error deleting custom field: ' . $e->getMessage());
-      return response()->json([
-        'success' => false,
-        'message' => 'Error removing custom field: ' . $e->getMessage()
-      ], 500);
-    }
-  }
-
-  /**
-   * Upload attachment for a card
-   */
-  public function uploadAttachment(Request $request)
-  {
-    try {
-      // Validate the request
-      $request->validate([
-        'attachment' => 'required|file|max:10240', // 10MB max
-        'card_id' => 'required|integer|exists:cards,id',
-      ]);
-
-      $file = $request->file('attachment');
-      $cardId = $request->input('card_id');
-      $currentUsername = session('username');
-
-      // Verify user has access to this card
-      $user = User::find($currentUsername);
-      if (! $user) {
-        return response()->json([
-          'success' => false,
-          'message' => 'User not found',
-        ], 403);
-      }
-
-      $userId = $user->id;
-
-      // Check if user has access to the card's board
-      $card = Card::whereHas('list.board.users', function ($query) use ($userId) {
-        $query->where('user_id', $userId)
-          ->where('board_user.isactive', '1');
-      })->find($cardId);
-
-      if (!$card) {
-        return response()->json([
-          'success' => false,
-          'message' => 'Card not found or access denied'
-        ], 403);
-      }
-
-      // Check if a file with the same name already exists for this card
-      $existingAttachment = Attachment::where('card_id', $cardId)
-        ->where('filename', $file->getClientOriginalName())
-        ->where('isactive', '1')
-        ->first();
-
-      if ($existingAttachment) {
-        return response()->json([
-          'success' => false,
-          'message' => 'A file with this name has already been attached to this card',
-          'duplicate' => true
-        ], 409);
-      }
-
-      // Store the file - returns path relative to storage/app/public
-      $path = $file->store('attachments', 'public');
-
-      // Save attachment metadata to DB (store relative path only)
-      $attachment = Attachment::create([
-        'card_id' => $cardId,
-        'filename' => $file->getClientOriginalName(),
-        'file_path' => $path,
-        'type' => $file->getMimeType(),
-        'isactive' => '1',
-        'user_create' => $currentUsername,
-        'user_update' => $currentUsername,
-      ]);
-
-      // Record activity for ALL card members and board admins (including the uploader)
-      // Filtering of own actions happens in display layer
-      $boardId = $card->list->board_id;
-      
-      // Get all card members
-      $cardMembers = $card->users()->pluck('user_id');
-      
-      // Get all board admins
-      $boardAdmins = DB::table('board_user')
-        ->where('board_id', $boardId)
-        ->where('role_in_board', 'admin')
-        ->where('isactive', '1')
-        ->pluck('user_id');
-
-      // Combine card members and board admins, get unique user IDs to notify
-      $usersToNotify = $cardMembers->merge($boardAdmins)->unique();
-
-      foreach ($usersToNotify as $memberId) {
-        NotificationsController::createNotification(
-          $memberId,
-          'attachment_added',
-          'added attachment "' . $file->getClientOriginalName() . '" to card "' . $card->title . '"',
-          $boardId,
-          $card->id
-        );
-      }
-
-      // Return full URL path for frontend
-      return response()->json([
-        'success' => true,
-        'attachment' => [
-          'id' => $attachment->id,
-          'path' => asset('storage/' . $attachment->file_path),
-          'name' => $attachment->filename,
-          'type' => $attachment->type,
-        ]
-      ]);
-    } catch (\Illuminate\Validation\ValidationException $e) {
-      return response()->json([
-        'success' => false,
-        'message' => 'Validation failed',
-        'errors' => $e->errors()
-      ], 422);
-    } catch (\Exception $e) {
-      Log::error('File upload error: ' . $e->getMessage());
-      Log::error($e->getTraceAsString());
-
-      return response()->json([
-        'success' => false,
-        'message' => 'Error uploading file: ' . $e->getMessage(),
-      ], 500);
-    }
-  }
-
-  /**
-   * Move a card to a different list or position
-   */
-  public function moveCard(Request $request, $data)
-  {
-    // Get current user using session (same pattern as other methods)
-    $currentUsername = session('username');
-    $user = User::find($currentUsername);
-    $userId = $user->id;
-    $cardId = $request->get('card_id'); // Get card ID from request body
-    $newListId = $request->get('list_id');
-    $newPosition = $request->get('position');
-
-    // Validate input
-    $request->validate([
-      'card_id' => 'required|integer|exists:cards,id',
-      'list_id' => 'required|integer|exists:lists,id',
-      'position' => 'required|integer|min:0',
-    ]);
-
-    // Find the card and ensure user has access
-    $card = Card::whereHas('list.board.users', function ($query) use ($userId) {
-      $query->where('user_id', $userId)
-        ->where('board_user.isactive', '1');
-    })->findOrFail($cardId);
-
-    // Check if user is admin or card creator
-    $userRole = DB::table('board_user')
-      ->where('board_id', $card->list->board_id)
-      ->where('user_id', $userId)
-      ->where('isactive', '1')
-      ->value('role_in_board');
-
-    $isAdmin = strtolower($userRole) === 'admin';
-
-    if (!$isAdmin) {
-      return response()->json([
-        'success' => false,
-        'message' => 'Only admins can move cards'
-      ], 403);
-    }
-
-    // Verify the target list exists and user has access to it
-    $targetList = BoardList::whereHas('board.users', function ($query) use ($userId) {
-      $query->where('user_id', $userId)
-        ->where('board_user.isactive', '1');
-    })->findOrFail($newListId);
-
-    $oldListId = $card->list_id;
-    $oldList = $card->list;
-
-    // Remove the card from its old list
-    $card->list_id = $newListId;
-    $card->user_update = $currentUsername;
-    // Temporarily set position to -1 to avoid conflicts
-    $card->position = -1;
-    $card->save();
-
-    // Get all cards in the target list except the moved card, ordered by position
-    $cards = Card::where('list_id', $newListId)
-      ->where('isactive', '1')
-      ->where('id', '!=', $card->id)
-      ->orderBy('position', 'asc')
-      ->get();
-
-    // Convert to array and insert the moved card at the new position
-    $cardsArr = $cards->all();
-    array_splice($cardsArr, $newPosition, 0, [$card]);
-
-    // Update positions for all cards
-    foreach ($cardsArr as $index => $c) {
-      $c->update(['position' => $index + 1]);
-    }
-
-    // Record activity for card move - notify ALL card members and board admins
-    // Filtering of own actions happens in display layer
-    if ($oldListId !== $newListId) {
-      $boardId = $targetList->board_id;
-      
-      // Get all card members
-      $cardMembers = $card->users()->pluck('user_id');
-      
-      // Get all board admins
-      $boardAdmins = DB::table('board_user')
-        ->where('board_id', $boardId)
-        ->where('role_in_board', 'admin')
-        ->where('isactive', '1')
-        ->pluck('user_id');
-      
-      // Combine card members and board admins, get unique user IDs to notify
-      $usersToNotify = $cardMembers->merge($boardAdmins)->unique();
-      
-      foreach ($usersToNotify as $memberId) {
-        NotificationsController::createNotification(
-          $memberId,
-          'card_moved',
-          'moved card "' . $card->title . '" from "' . $oldList->title . '" to "' . $targetList->title . '"',
-          $boardId,
-          $card->id
-        );
-      }
-    }
-
-    return response()->json([
-      'success' => true,
-      'message' => 'Card moved successfully',
-      'card' => [
-        'id' => $card->id,
-        'old_list_id' => $oldListId,
-        'new_list_id' => $newListId,
-        'new_position' => $newPosition,
-      ],
-    ]);
-  }
-
-  /**
-   * Move a list to a different position
-   */
-  public function moveList(Request $request, $data)
-  {
-    $currentUsername = session('username');
-    $user = User::find($currentUsername);
-    $userId = $user->id;
-    $listId = $request->get('list_id');
-    $newBoardId = $request->get('board_id'); // Optional, if moving between boards
-    $newPosition = $request->get('position');
-
-    $request->validate([
-      'list_id' => 'required|integer|exists:lists,id',
-      'board_id' => 'required|integer|exists:boards,id',
-      'position' => 'required|integer|min:0',
-    ]);
-
-    // Find the list and ensure user has access (load with board relationship)
-    $list = BoardList::with('board')->whereHas('board.users', function ($query) use ($userId) {
-      $query->where('user_id', $userId)
-        ->where('board_user.isactive', '1');
-    })->findOrFail($listId);
-
-    // Verify the target board exists and user has access
-    $targetBoard = Board::whereHas('users', function ($query) use ($userId) {
-      $query->where('user_id', $userId)
-        ->where('board_user.isactive', '1');
-    })->findOrFail($newBoardId);
-
-    // Store old board info BEFORE any changes
-    $oldBoardId = (int)$list->board_id;
-    $oldBoardTitle = $list->board->title;
-    
-    // Cast new board ID to int for proper comparison
-    $newBoardId = (int)$newBoardId;
-
-    // Check if user is admin of the target board
-    $userRole = DB::table('board_user')
-      ->where('board_id', $newBoardId)
-      ->where('user_id', $userId)
-      ->where('isactive', '1')
-      ->value('role_in_board');
-
-    // Only admins can move lists
-    if (!$userRole || strtolower($userRole) !== 'admin') {
-      return response()->json([
-        'success' => false,
-        'message' => 'Only board admins can move lists'
-      ], 403);
-    }
-
-    // Update the list's board (if moving between boards)
-    $list->board_id = $newBoardId;
-    $list->user_update = $currentUsername;
-    $list->position = -1;
-    $list->save();
-
-    // Get all lists in the target board except the moved list, ordered by position
-    $lists = BoardList::where('board_id', $newBoardId)
-      ->where('isactive', '1')
-      ->where('id', '!=', $list->id)
-      ->orderBy('position', 'asc')
-      ->get();
-
-    $listsArr = $lists->all();
-    array_splice($listsArr, $newPosition, 0, [$list]);
-
-    // Update positions for all lists
-    foreach ($listsArr as $index => $l) {
-      $l->update(['position' => $index + 1]);
-    }
-
-    // Create notification for list move - notify board admins (excluding the person who moved it)
-    if ($oldBoardId !== $newBoardId) {
-      // Moving between different boards
-      
-      // Get source board admins (where list moved FROM)
-      $sourceBoardAdminIds = DB::table('board_user')
-        ->where('board_id', $oldBoardId)
-        ->where('role_in_board', 'admin')
-        ->where('isactive', '1')
-        ->where('user_id', '!=', $userId)
-        ->pluck('user_id');
-      
-      // Get destination board admins (where list moved TO)
-      $targetBoardAdminIds = DB::table('board_user')
-        ->where('board_id', $newBoardId)
-        ->where('role_in_board', 'admin')
-        ->where('isactive', '1')
-        ->where('user_id', '!=', $userId)
-        ->pluck('user_id');
-      
-      // Find admins who belong to BOTH boards
-      $bothBoardAdmins = $sourceBoardAdminIds->intersect($targetBoardAdminIds);
-      
-      // Find admins only in source board
-      $onlySourceAdmins = $sourceBoardAdminIds->diff($targetBoardAdminIds);
-      
-      // Find admins only in destination board
-      $onlyTargetAdmins = $targetBoardAdminIds->diff($sourceBoardAdminIds);
-      
-      // Notify admins who are in BOTH boards (send single notification to new board)
-      foreach ($bothBoardAdmins as $adminId) {
-        NotificationsController::createNotification(
-          $adminId,
-          'list_moved',
-          "moved list \"{$list->title}\" from \"{$oldBoardTitle}\" to \"{$targetBoard->title}\"",
-          $newBoardId
-        );
-      }
-      
-      // Notify admins ONLY in source board
-      foreach ($onlySourceAdmins as $adminId) {
-        NotificationsController::createNotification(
-          $adminId,
-          'list_moved',
-          "moved list \"{$list->title}\" from \"{$oldBoardTitle}\" to \"{$targetBoard->title}\"",
-          $oldBoardId
-        );
-      }
-      
-      // Notify admins ONLY in destination board
-      foreach ($onlyTargetAdmins as $adminId) {
-        NotificationsController::createNotification(
-          $adminId,
-          'list_moved',
-          "moved list \"{$list->title}\" from \"{$oldBoardTitle}\" to \"{$targetBoard->title}\"",
-          $newBoardId
-        );
-      }
-    } else {
-      // Moving within the same board (position change) - notify board admins
-      $boardAdmins = User::whereHas('boards', function ($query) use ($newBoardId) {
-        $query->where('board_id', $newBoardId)
-          ->where('board_user.role_in_board', 'admin')
-          ->where('board_user.isactive', '1');
-      })->where('id', '!=', $userId)->get();
-
-      foreach ($boardAdmins as $admin) {
-        NotificationsController::createNotification(
-          $admin->id,
-          'list_reordered',
-          "reordered list \"{$list->title}\"",
-          $newBoardId
-        );
-      }
-    }
-
-    return response()->json([
-      'success' => true,
-      'message' => 'List moved successfully',
-      'list' => [
-        'id' => $list->id,
-        'old_board_id' => $oldBoardId,
-        'new_board_id' => $newBoardId,
-        'new_position' => $newPosition,
-      ],
-    ]);
-  }
-
-  /**
-   * Fetch available users for member selection with pagination and search
-   */
-  public function getUsers($data = null)
-  {
-    // Get current user using session
-    $currentUsername = session('username');
-    
-    // Validate session
-    if (!$currentUsername) {
-      return response()->json([
-        'success' => false,
-        'message' => 'Unauthorized - No active session',
-      ], 401);
-    }
-    
-    $user = User::find($currentUsername);
-    
-    if (!$user) {
-      return response()->json([
-        'success' => false,
-        'message' => 'User not found',
-      ], 404);
-    }
-
-    // Get pagination and search parameters
-    $perPage = request()->get('per_page', 20); // Default 20 users per page
-    $page = request()->get('page', 1);
-    $search = request()->get('search', '');
-
-    // Build query
-    $query = User::select('id', 'username', 'firstname', 'lastname', 'email', 'image')
-      ->where('isactive', '1')
-      ->where('username', '!=', $currentUsername);
-
-    // Apply search filter if provided
-    if (!empty($search)) {
-      $query->where(function ($q) use ($search) {
-        $q->where('firstname', 'like', '%' . $search . '%')
-          ->orWhere('lastname', 'like', '%' . $search . '%')
-          ->orWhere('username', 'like', '%' . $search . '%')
-          ->orWhere('email', 'like', '%' . $search . '%')
-          ->orWhereRaw("CONCAT(firstname, ' ', lastname) LIKE ?", ['%' . $search . '%']);
-      });
-    }
-
-    // Get paginated results
-    $users = $query->orderBy('firstname', 'asc')
-      ->paginate($perPage, ['*'], 'page', $page);
-
-    // Format users
-    $formattedUsers = $users->map(function ($user) {
-      return [
-        'id' => $user->id,
-        'username' => $user->username,
-        'name' => $user->firstname . ' ' . $user->lastname,
-        'email' => $user->email,
-        'image' => $user->image ? asset('storage/' . $user->image) : asset('assets/img/team-2.jpg'),
-      ];
-    });
-
-    return response()->json([
-      'success' => true,
-      'users' => $formattedUsers,
-      'pagination' => [
-        'current_page' => $users->currentPage(),
-        'last_page' => $users->lastPage(),
-        'per_page' => $users->perPage(),
-        'total' => $users->total(),
-        'has_more' => $users->hasMorePages(),
-      ],
-    ]);
-  }
-
-  /**
-   * Fetch available board members with pagination and search
-   */
-  public function getBoardMembersWithPagination(Request $request)
-  {
-    try {
-      // Get current user using session
-      $currentUsername = session('username');
-      
-      // Validate session
-      if (!$currentUsername) {
-        return response()->json([
-          'success' => false,
-          'message' => 'Unauthorized - No active session',
-        ], 401);
-      }
-      
-      $user = User::find($currentUsername);
-      
-      if (!$user) {
-        return response()->json([
-          'success' => false,
-          'message' => 'User not found',
-        ], 404);
-      }
-
-      $userId = $user->id;
-
-      // Get board ID from request
-      $boardId = $request->get('board_id');
-
-      if (!$boardId) {
-        return response()->json([
-          'success' => false,
-          'message' => 'Board ID is required',
-        ], 400);
-      }
-
-      // Verify user has access to this board
-      $board = Board::whereHas('users', function ($query) use ($userId) {
-        $query->where('user_id', $userId)
-          ->where('board_user.isactive', '1');
-      })->find($boardId);
-
-      if (!$board) {
-        return response()->json([
-          'success' => false,
-          'message' => 'Board not found or access denied',
-        ], 403);
-      }
-
-      // Get pagination and search parameters
-      $perPage = $request->get('per_page', 20); // Default 20 users per page
-      $page = $request->get('page', 1);
-      $search = $request->get('search', '');
-
-      // Fetch only users who are members of this specific board
-      $query = User::select('id', 'username', 'firstname', 'lastname', 'email', 'image')
-        ->whereHas('boards', function ($query) use ($boardId) {
-          $query->where('board_id', $boardId)
-            ->where('board_user.isactive', '1');
-        })
-        ->where('username', '!=', $currentUsername); // Exclude current user
-
-      // Apply search filter if provided
-      if (!empty($search)) {
-        $query->where(function ($q) use ($search) {
-          $q->where('firstname', 'like', '%' . $search . '%')
-            ->orWhere('lastname', 'like', '%' . $search . '%')
-            ->orWhere('username', 'like', '%' . $search . '%')
-            ->orWhere('email', 'like', '%' . $search . '%')
-            ->orWhereRaw("CONCAT(firstname, ' ', lastname) LIKE ?", ['%' . $search . '%']);
-        });
-      }
-
-      // Get paginated results
-      $users = $query->orderBy('firstname', 'asc')
-        ->paginate($perPage, ['*'], 'page', $page);
-
-      // Format users
-      $formattedUsers = $users->map(function ($user) {
-        return [
-          'id' => $user->id,
-          'username' => $user->username,
-          'name' => $user->firstname . ' ' . $user->lastname,
-          'email' => $user->email,
-          'image' => $user->image ? asset('storage/' . $user->image) : asset('assets/img/team-2.jpg'),
-        ];
-      });
-
-      return response()->json([
-        'success' => true,
-        'users' => $formattedUsers,
-        'pagination' => [
-          'current_page' => $users->currentPage(),
-          'last_page' => $users->lastPage(),
-          'per_page' => $users->perPage(),
-          'total' => $users->total(),
-          'has_more' => $users->hasMorePages(),
-        ],
-      ]);
-    } catch (\Exception $e) {
-      Log::error("Error fetching board members: " . $e->getMessage());
-      return response()->json([
-        'success' => false,
-        'message' => 'Failed to fetch board members: ' . $e->getMessage(),
-      ], 500);
-    }
-  }
-
-  /**
-   * Fetch available board members
-   */
-  public function getBoardUsers($data)
-  {
-    try {
-      // Get current user using session (same as other methods)
-      $currentUsername = session('username');
-      $user = User::find($currentUsername);
-      $userId = $user->id;
-
-      // Get board ID from the data array (same pattern as other methods)
-      $boardId = $data['idencrypt'];
-
-      // Verify user has access to this board
-      $board = Board::whereHas('users', function ($query) use ($userId) {
-        $query->where('user_id', $userId)
-          ->where('board_user.isactive', '1');
-      })->findOrFail($boardId);
-
-      // Fetch only users who are members of this specific board
-      $users = User::select('id', 'username', 'firstname', 'lastname', 'email', 'image')
-        ->whereHas('boards', function ($query) use ($boardId) {
-          $query->where('board_id', $boardId)
-            ->where('board_user.isactive', '1');
-        })
-        ->where('username', '!=', $currentUsername) // Exclude current user
-        ->orderBy('firstname', 'asc')
-        ->get();
-
-      $formattedUsers = $users->map(function ($user) {
-        return [
-          'id' => $user->id,
-          'username' => $user->username,
-          'name' => $user->firstname . ' ' . $user->lastname,
-          'email' => $user->email,
-          'image' => $user->image ? asset('storage/' . $user->image) : asset('assets/img/team-2.jpg'), // Default avatar if no image
-        ];
-      });
-
-      return response()->json([
-        'success' => true,
-        'users' => $formattedUsers,
-      ]);
-    } catch (\Exception $e) {
-      return response()->json([
-        'success' => false,
-        'message' => 'Failed to fetch board members: ' . $e->getMessage(),
-      ], 500);
-    }
-  }
-
-  /**
-   * Create a new comment for a card
-   */
-  public function getComments(Request $request)
-  {
-    $cardId = $request->get('card_id');
-
-    if (!$cardId) {
-      return response()->json([
-        'success' => false,
-        'message' => 'Card ID is required'
-      ], 400);
-    }
-
-    try {
-      // Get current user using session
-      $currentUsername = session('username');
-      $user = User::find($currentUsername);
-
-      if (!$user) {
-        return response()->json([
-          'success' => false,
-          'message' => 'User not found'
-        ], 404);
-      }
-
-      $userId = $user->id;
-
-      // Verify user has access to this card through the board
-      $card = Card::with(['list.board'])
-        ->whereHas('list.board.users', function ($query) use ($userId) {
-          $query->where('user_id', $userId)
-            ->where('board_user.isactive', '1');
-        })->find($cardId);
-
-      if (!$card) {
-        return response()->json([
-          'success' => false,
-          'message' => 'Card not found or access denied'
-        ], 404);
-      }
-
-      // Get comments for this card with user information
-      $comments = Comment::with('user')
-        ->where('card_id', $cardId)
-        ->where('isactive', '1')
-        ->orderBy('created_at', 'desc')
-        ->get();
-
-      return response()->json([
-        'success' => true,
-        'comments' => $comments
-      ]);
-    } catch (\Exception $e) {
-      Log::error("Error getting comments: " . $e->getMessage());
-      return response()->json([
-        'success' => false,
-        'message' => 'Error loading comments: ' . $e->getMessage()
-      ], 500);
-    }
-  }
-
   public function createComment(Request $request)
   {
     // Get current user using session (consistent with other methods)
@@ -2988,10 +1311,10 @@ class BoardsController extends Controller
         // Record activity for ALL card members and board admins (including the commenter)
         // Filtering of own actions happens in display layer
         // Exclude mentioned users since they get separate mention notifications
-
+        
         // Get all card members
         $cardMembers = $card->users()->pluck('user_id');
-
+        
         // Get all board admins
         $boardAdmins = DB::table('board_user')
           ->where('board_id', $boardId)
@@ -3519,10 +1842,10 @@ class BoardsController extends Controller
       $boardId = $request->input('board_id');
       $userId = $request->input('user_id');
       $role = $request->input('role', 'member'); // default role is 'member'
-
+      
       // Normalize role to match enum values
       $role = strtolower($role); // Convert to lowercase to match enum values
-
+      
       // Validate role
       $validRoles = ['admin', 'member', 'viewer'];
       if (!in_array($role, $validRoles)) {
@@ -3572,9 +1895,9 @@ class BoardsController extends Controller
         ->where('user_id', $currentUser->id)
         ->where('isactive', '1')
         ->value('role_in_board');
-
+      
       $canManage = $isOwner || $userRole === 'admin';
-
+      
       if (!$canManage) {
         return response()->json([
           'success' => false,
@@ -3611,33 +1934,33 @@ class BoardsController extends Controller
 
           // Send notification to all board members
           $boardMembers = User::whereHas('boards', function ($query) use ($boardId) {
-            $query->where('board_id', $boardId)
-              ->where('board_user.isactive', '1');
+              $query->where('board_id', $boardId)
+                  ->where('board_user.isactive', '1');
           })->get();
-
+          
           foreach ($boardMembers as $member) {
-            // Different description based on if the member is the newly added user
-            if ($member->id == $userId) {
-              // Notification for the newly added user
-              $description = "added you to the board";
-            } else {
-              // Notification for existing board members
-              $userName = trim($user->firstname . ' ' . $user->lastname);
-              if (empty($userName)) {
-                $userName = $user->username;
+              // Different description based on if the member is the newly added user
+              if ($member->id == $userId) {
+                  // Notification for the newly added user
+                  $description = "added you to the board";
+              } else {
+                  // Notification for existing board members
+                  $userName = trim($user->firstname . ' ' . $user->lastname);
+                  if (empty($userName)) {
+                      $userName = $user->username;
+                  }
+                  $description = "added \"{$userName}\" to the board";
               }
-              $description = "added \"{$userName}\" to the board";
-            }
-
-            // Don't send notification to the person who performed the action
-            if ($member->id != $currentUser->id) {
-              NotificationsController::createNotification(
-                $member->id,
-                'board_member_added',
-                $description,
-                $boardId
-              );
-            }
+              
+              // Don't send notification to the person who performed the action
+              if ($member->id != $currentUser->id) {
+                  NotificationsController::createNotification(
+                      $member->id,
+                      'board_member_added',
+                      $description,
+                      $boardId
+                  );
+              }
           }
 
           return response()->json([
@@ -3664,10 +1987,10 @@ class BoardsController extends Controller
 
           // Get all board members BEFORE removing the user (so we can include the removed user)
           $boardMembers = User::whereHas('boards', function ($query) use ($boardId) {
-            $query->where('board_id', $boardId)
-              ->where('board_user.isactive', '1');
+              $query->where('board_id', $boardId)
+                  ->where('board_user.isactive', '1');
           })->get();
-
+          
           // Get the removed user info
           $removedUser = User::find($userId);
 
@@ -3679,28 +2002,28 @@ class BoardsController extends Controller
 
           // Send notifications to all board members
           foreach ($boardMembers as $member) {
-            // Different description based on if the member is the removed user
-            if ($member->id == $userId) {
-              // Notification for the removed user - personalized
-              $description = "removed you from the board";
-            } else {
-              // Notification for other board members
-              $userName = trim($user->firstname . ' ' . $user->lastname);
-              if (empty($userName)) {
-                $userName = $user->username;
+              // Different description based on if the member is the removed user
+              if ($member->id == $userId) {
+                  // Notification for the removed user - personalized
+                  $description = "removed you from the board";
+              } else {
+                  // Notification for other board members
+                  $userName = trim($user->firstname . ' ' . $user->lastname);
+                  if (empty($userName)) {
+                      $userName = $user->username;
+                  }
+                  $description = "removed \"{$userName}\" from the board";
               }
-              $description = "removed \"{$userName}\" from the board";
-            }
-
-            // Don't send notification to the person who performed the action
-            if ($member->id != $currentUser->id) {
-              NotificationsController::createNotification(
-                $member->id,
-                'board_member_removed',
-                $description,
-                $boardId
-              );
-            }
+              
+              // Don't send notification to the person who performed the action
+              if ($member->id != $currentUser->id) {
+                  NotificationsController::createNotification(
+                      $member->id,
+                      'board_member_removed',
+                      $description,
+                      $boardId
+                  );
+              }
           }
 
           return response()->json([
@@ -3727,33 +2050,33 @@ class BoardsController extends Controller
 
           // Send notification to all board members
           $boardMembers = User::whereHas('boards', function ($query) use ($boardId) {
-            $query->where('board_id', $boardId)
-              ->where('board_user.isactive', '1');
+              $query->where('board_id', $boardId)
+                  ->where('board_user.isactive', '1');
           })->get();
-
+          
           foreach ($boardMembers as $member) {
-            // Different description based on if the member is the one whose role changed
-            if ($member->id == $userId) {
-              // Notification for the user whose role was changed
-              $description = "updated your role to \"{$role}\"";
-            } else {
-              // Notification for other board members
-              $userName = trim($user->firstname . ' ' . $user->lastname);
-              if (empty($userName)) {
-                $userName = $user->username;
+              // Different description based on if the member is the one whose role changed
+              if ($member->id == $userId) {
+                  // Notification for the user whose role was changed
+                  $description = "updated your role to \"{$role}\"";
+              } else {
+                  // Notification for other board members
+                  $userName = trim($user->firstname . ' ' . $user->lastname);
+                  if (empty($userName)) {
+                      $userName = $user->username;
+                  }
+                  $description = "updated \"{$userName}\" role to \"{$role}\"";
               }
-              $description = "updated \"{$userName}\" role to \"{$role}\"";
-            }
-
-            // Don't send notification to the person who performed the action
-            if ($member->id != $currentUser->id) {
-              NotificationsController::createNotification(
-                $member->id,
-                'role_updated',
-                $description,
-                $boardId
-              );
-            }
+              
+              // Don't send notification to the person who performed the action
+              if ($member->id != $currentUser->id) {
+                  NotificationsController::createNotification(
+                      $member->id,
+                      'role_updated',
+                      $description,
+                      $boardId
+                  );
+              }
           }
 
           return response()->json([
@@ -3767,6 +2090,7 @@ class BoardsController extends Controller
             'message' => 'Invalid action. Allowed actions: add, remove, set_role'
           ], 400);
       }
+
     } catch (\Exception $e) {
       Log::error("Error managing board member: " . $e->getMessage());
       return response()->json([
@@ -3821,7 +2145,7 @@ class BoardsController extends Controller
         $query->where('users.id', $userId);
       })->with(['lists.cards' => function ($query) use ($dateFrom, $dateTo, $isAdmin, $userId) {
         $query->where('cards.isactive', '1');
-
+        
         // If not admin, only show cards the user is assigned to
         if (!$isAdmin) {
           $query->whereHas('users', function ($q) use ($userId) {
@@ -3829,7 +2153,7 @@ class BoardsController extends Controller
               ->where('card_user.isactive', '1');
           });
         }
-
+        
         // Apply date filter if provided
         if ($dateFrom) {
           $query->whereDate('cards.created_at', '>=', $dateFrom);
@@ -3837,7 +2161,7 @@ class BoardsController extends Controller
         if ($dateTo) {
           $query->whereDate('cards.created_at', '<=', $dateTo);
         }
-
+        
         $query->orderBy('position');
       }])->findOrFail($boardId);
 
@@ -3847,7 +2171,7 @@ class BoardsController extends Controller
       })
         ->whereHas('card', function ($query) use ($isAdmin, $userId) {
           $query->where('isactive', '1');
-
+          
           // If not admin, only include custom fields from cards the user is assigned to
                    if (!$isAdmin) {
             $query->whereHas('users', function ($q) use ($userId) {
@@ -3866,7 +2190,7 @@ class BoardsController extends Controller
 
       // Prepare export data
       $exportData = [];
-
+      
       foreach ($board->lists as $list) {
         foreach ($list->cards as $card) {
           // Get custom fields for this card
@@ -3901,6 +2225,7 @@ class BoardsController extends Controller
       } else {
         return $this->exportToPDF($exportData, $board);
       }
+
     } catch (\Illuminate\Validation\ValidationException $e) {
       return response()->json([
         'success' => false,
@@ -3922,21 +2247,21 @@ class BoardsController extends Controller
   private function exportToExcel($data, $board)
   {
     $filename = 'board_' . $board->id . '_export_' . date('Y-m-d_His') . '.xlsx';
-
+    
     try {
       // Create new Spreadsheet object
       $spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
       $sheet = $spreadsheet->getActiveSheet();
-
+      
       // Set sheet title
       $sheet->setTitle('Board Export');
-
+      
       if (!empty($data)) {
         // Get headers from first row
         $headers = array_keys($data[0]);
-
+        
         // Helper function to convert column index (1-based) to letter
-        $getColumnLetter = function ($index) {
+        $getColumnLetter = function($index) {
           $letter = '';
           while ($index > 0) {
             $index--;
@@ -3945,7 +2270,7 @@ class BoardsController extends Controller
           }
           return $letter;
         };
-
+        
         // Write headers
         $colIndex = 1;
         foreach ($headers as $header) {
@@ -3953,7 +2278,7 @@ class BoardsController extends Controller
           $sheet->setCellValue($colLetter . '1', $header);
           $colIndex++;
         }
-
+        
         // Style header row
         $headerStyle = [
           'font' => [
@@ -3973,7 +2298,7 @@ class BoardsController extends Controller
         $lastColIndex = count($headers);
         $lastCol = $getColumnLetter($lastColIndex);
         $sheet->getStyle('A1:' . $lastCol . '1')->applyFromArray($headerStyle);
-
+        
         // Write data rows
         $row = 2;
         foreach ($data as $rowData) {
@@ -3985,13 +2310,13 @@ class BoardsController extends Controller
           }
           $row++;
         }
-
+        
         // Auto-size columns
         for ($colIndex = 1; $colIndex <= $lastColIndex; $colIndex++) {
           $colLetter = $getColumnLetter($colIndex);
           $sheet->getColumnDimension($colLetter)->setAutoSize(true);
         }
-
+        
         // Add borders to all data
         $styleArray = [
           'borders' => [
@@ -4002,22 +2327,23 @@ class BoardsController extends Controller
           ],
         ];
         $sheet->getStyle('A1:' . $lastCol . ($row - 1))->applyFromArray($styleArray);
-
+        
         // Freeze header row
         $sheet->freezePane('A2');
       }
-
+      
       // Create writer and save to output
       $writer = new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet);
-
+      
       // Set headers for download
       header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
       header('Content-Disposition: attachment; filename="' . $filename . '"');
       header('Cache-Control: max-age=0');
-
+      
       // Write to output
       $writer->save('php://output');
       exit;
+      
     } catch (\Exception $e) {
       Log::error("Error generating Excel file: " . $e->getMessage());
       throw $e;
@@ -4030,9 +2356,9 @@ class BoardsController extends Controller
   private function exportToPDF($data, $board)
   {
     // You'll need to have mpdf installed (which you already have based on vendor folder)
-
+    
     $filename = 'board_' . $board->id . '_export_' . date('Y-m-d_His') . '.pdf';
-
+    
     try {
       $mpdf = new \Mpdf\Mpdf([
         'mode' => 'utf-8',
@@ -4047,7 +2373,7 @@ class BoardsController extends Controller
       $html = '<h1 style="text-align: center;">Board Export: ' . htmlspecialchars($board->title) . '</h1>';
       $html .= '<p style="text-align: center; color: #666;">Generated: ' . date('Y-m-d H:i:s') . '</p>';
       $html .= '<table border="1" cellpadding="5" cellspacing="0" style="width: 100%; border-collapse: collapse; font-size: 10px;">';
-
+      
       if (!empty($data)) {
         // Table headers
         $html .= '<thead><tr style="background-color: #f0f0f0;">';
@@ -4055,7 +2381,7 @@ class BoardsController extends Controller
           $html .= '<th style="text-align: left; font-weight: bold;">' . htmlspecialchars($header) . '</th>';
         }
         $html .= '</tr></thead>';
-
+        
         // Table body
         $html .= '<tbody>';
         foreach ($data as $row) {
@@ -4069,15 +2395,16 @@ class BoardsController extends Controller
       } else {
         $html .= '<tr><td colspan="100%" style="text-align: center; padding: 20px;">No data to export</td></tr>';
       }
-
+      
       $html .= '</table>';
 
       $mpdf->WriteHTML($html);
-
+      
       return response($mpdf->Output($filename, 'S'), 200, [
         'Content-Type' => 'application/pdf',
         'Content-Disposition' => 'attachment; filename="' . $filename . '"',
       ]);
+
     } catch (\Exception $e) {
       Log::error("Error generating PDF: " . $e->getMessage());
       throw $e;
@@ -4137,10 +2464,11 @@ class BoardsController extends Controller
         'success' => true,
         'users' => $formattedUsers
       ]);
+
     } catch (\Exception $e) {
       Log::error('Error fetching members for mention: ' . $e->getMessage());
       Log::error($e->getTraceAsString());
-
+      
       return response()->json([
         'success' => false,
         'message' => 'Error fetching members: ' . $e->getMessage()

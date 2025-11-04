@@ -153,9 +153,6 @@
 
 <script>
     document.addEventListener('DOMContentLoaded', function() {
-        const API_SEARCH_URL = @json(url('api/search'));
-        const BOARD_SHOW_BASE = @json(url('boards/show'));
-
         const searchInput = document.getElementById('global-search');
         const searchResults = document.getElementById('search-results');
         const searchLoading = document.querySelector('.search-loading');
@@ -239,7 +236,7 @@
             showLoading();
 
             // Use relative path for API call with CSRF token
-            fetch(`${API_SEARCH_URL}?q=${encodeURIComponent(query)}`, {
+            fetch(`/api/search?q=${encodeURIComponent(query)}`, {
                     method: 'GET',
                     headers: {
                         'X-Requested-With': 'XMLHttpRequest',
@@ -402,12 +399,12 @@
 
         // Navigation functions
         window.navigateToBoard = function(boardId) {
-            window.location.href = `${BOARD_SHOW_BASE}/${boardId}`;
+            window.location.href = `/boards/show/${boardId}`;
             hideSearchResults();
         };
 
         window.navigateToCard = function(boardId, cardId) {
-            window.location.href = `${BOARD_SHOW_BASE}/${boardId}?card=${cardId}`;
+            window.location.href = `/boards/show/${boardId}?card=${cardId}`;
             hideSearchResults();
         };
     });

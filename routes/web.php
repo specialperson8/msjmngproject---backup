@@ -77,8 +77,7 @@ Route::group(['middleware' => 'auth'], function () {
     // Route for mention autocomplete
     Route::get('/boards/members', [BoardsController::class, 'getMembersForMention'])->name('boards.members.mention');
 
-    // API Routes for board and card operations (MUST be before catch-all routes)
-    Route::get('/api/boards/{id}/members', [BoardsController::class, 'getBoardMembers'])->name('boards.members.get');
+    // Route for card modal from dashboard
     Route::get('/api/cards/{id}', [BoardsController::class, 'getCardForModal'])->name('cards.modal');
 
     // Custom Fields Routes
