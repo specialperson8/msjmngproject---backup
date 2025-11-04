@@ -1887,9 +1887,11 @@
           dragClass: 'sortable-drag',
           filter: '.add-card, .no-drag',
           preventOnFilter: false,
+          disabled: !isAdmin,
 
           // Keep add-card button at bottom during drag operations
           onMove: function(evt, originalEvent) {
+            if (!isAdmin) return false;
             const addCard = evt.to.querySelector('.add-card');
             if (addCard && evt.related !== addCard) {
               evt.to.appendChild(addCard);
@@ -1902,6 +1904,8 @@
             if (addCard) {
               evt.to.appendChild(addCard);
             }
+
+            if (!isAdmin) return;
 
             const cardId = evt.item.dataset.taskId;
             const oldListId = evt.from.dataset.listId;
