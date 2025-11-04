@@ -2386,6 +2386,10 @@
                 reminderDropdown.disabled = false;
                 reminderDropdown.style.cursor = 'pointer';
               }
+              
+              // Set reminder dropdown text from card data
+              const reminderText = card.reminder || 'None';
+              reminderDropdown.textContent = reminderText;
             }
 
             // Populate modal with card data
@@ -3863,7 +3867,7 @@
       }
     }
 
-    // Attach listeners to field inputs to track changes (will save on modal close)
+    // Attach listeners to field inputs for REAL-TIME auto-save
     function attachFieldInputListeners() {
       document.querySelectorAll('.custom-field-input').forEach(input => {
         input.addEventListener('change', function(e) {
@@ -3872,25 +3876,15 @@
             const newValue = this.value;
             viewCardCustomFields[idx].value = newValue;
 
-            // Track the change instead of saving immediately
+            // SAVE IMMEDIATELY to backend (real-time)
             if (viewCardCustomFields[idx].id) {
-              // Check if this field is already tracked
-              const existingIndex = pendingChanges.custom_fields.findIndex(
-                f => f.id === viewCardCustomFields[idx].id
-              );
-
-              if (existingIndex >= 0) {
-                // Update existing tracked change
-                pendingChanges.custom_fields[existingIndex].value = newValue;
-              } else {
-                // Add new tracked change
-                pendingChanges.custom_fields.push({
-                  id: viewCardCustomFields[idx].id,
-                  value: newValue
-                });
-              }
-
-              pendingChanges.hasChanges = true;
+              autoSaveViewCardCustomFields(viewCardCustomFields[idx].id, { value: newValue }, (success) => {
+                if (success) {
+                  console.log('✓ Custom field saved:', viewCardCustomFields[idx].name, '=', newValue);
+                } else {
+                  console.error('✗ Failed to save custom field');
+                }
+              });
             }
           }
         });
@@ -4219,11 +4213,69 @@
     }
   });
 
-  // TODO: implementasi reminder
+  // Set reminder for card
   function setReminder(reminderText) {
-    // Update the dropdown button text
     const dropdownButton = document.getElementById('reminderDropdown');
+    const cardId = document.getElementById('viewCardModal').getAttribute('data-card-id');
+    
+    if (!cardId) {
+      console.error('Card ID not found');
+      return;
+    }
+
+    // Update button text immediately for better UX
+    const oldText = dropdownButton.textContent;
     dropdownButton.textContent = reminderText;
+
+    // Send AJAX request to save reminder
+    fetch(`/cards/${cardId}/reminder`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+      },
+      body: JSON.stringify({
+        reminder: reminderText
+      })
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        // Show success message
+        const Toast = Swal.mixin({
+          toast: true,
+          position: 'top-end',
+          showConfirmButton: false,
+          timer: 3000,
+          timerProgressBar: true,
+        });
+        
+        Toast.fire({
+          icon: 'success',
+          title: reminderText === 'None' ? 'Reminder removed' : 'Reminder set successfully'
+        });
+
+        // Update current card data
+        if (currentCardData) {
+          currentCardData.reminder = reminderText;
+          currentCardData.reminder_sent = false;
+        }
+      } else {
+        throw new Error(data.message || 'Failed to set reminder');
+      }
+    })
+    .catch(error => {
+      console.error('Error setting reminder:', error);
+      // Revert button text on error
+      dropdownButton.textContent = oldText;
+      
+      Swal.fire({
+        icon: 'error',
+        title: 'Error',
+        text: 'Failed to set reminder. Please try again.',
+        confirmButtonColor: '#d33',
+      });
+    });
   }
 
   function hideCardModalLoading() {
@@ -4432,53 +4484,84 @@
     let currentCardId = null;
     let isDataLoadedSuccessfully = false;
 
-    // Track card title changes (will save on modal close)
+    // Track card title changes (REAL-TIME SAVE with debounce)
     const cardTitleElement = document.getElementById('cardTitle');
+    let titleSaveTimeout = null;
+    
     if (cardTitleElement) {
-      const trackTitleChange = () => {
-        // Check if data was loaded successfully before tracking
+      const saveTitleChange = () => {
+        // Check if data was loaded successfully before saving
         if (!isDataLoadedSuccessfully || !currentCardId) return;
 
         const newTitle = cardTitleElement.value.trim();
         const originalTitle = cardTitleElement.getAttribute('data-original-title') || '';
 
         if (newTitle !== originalTitle && newTitle !== '') {
-          // Track the change instead of saving immediately
-          pendingChanges.title = newTitle;
-          pendingChanges.hasChanges = true;
-
           // Update UI immediately for responsiveness
           updateCardInBoard(currentCardId, 'title', newTitle);
+          
+          // SAVE IMMEDIATELY to backend (real-time)
+          autoSaveCardChanges(currentCardId, 'title', newTitle, (success) => {
+            if (success) {
+              // Update original title so we don't save again
+              cardTitleElement.setAttribute('data-original-title', newTitle);
+              console.log('✓ Title saved:', newTitle);
+            }
+          });
         }
       };
 
-      cardTitleElement.addEventListener('blur', trackTitleChange);
+      // Save on blur
+      cardTitleElement.addEventListener('blur', saveTitleChange);
+      
+      // Save on Enter key
       cardTitleElement.addEventListener('keydown', function(e) {
         if (e.key === 'Enter') {
           e.preventDefault();
           this.blur();
         }
       });
+      
+      // Auto-save while typing (debounced - 2 seconds after stop typing)
+      cardTitleElement.addEventListener('input', function() {
+        if (!isDataLoadedSuccessfully || !currentCardId) return;
+        
+        // Clear previous timeout
+        clearTimeout(titleSaveTimeout);
+        
+        // Set new timeout to save after 2 seconds of inactivity
+        titleSaveTimeout = setTimeout(() => {
+          saveTitleChange();
+        }, 2000);
+      });
     }
 
-    // Track due date changes AND update label in real-time
+    // Track due date changes AND update label in real-time (IMMEDIATE SAVE)
     const cardDueDateElement = document.getElementById('cardDueDate');
     if (cardDueDateElement) {
       cardDueDateElement.addEventListener('change', function() {
-        // Check if data was loaded successfully before tracking
+        // Check if data was loaded successfully before saving
         if (!isDataLoadedSuccessfully || !currentCardId) return;
 
         const newDueDate = this.value;
-
-        // Track the change (will save on modal close)
-        pendingChanges.due_date = newDueDate;
-        pendingChanges.hasChanges = true;
 
         // Update priority label IMMEDIATELY (real-time requirement)
         updateCardPriority(newDueDate);
 
         // Update UI immediately for responsiveness
         updateCardInBoard(currentCardId, 'due_date', newDueDate);
+        
+        // SAVE IMMEDIATELY to backend (real-time)
+        autoSaveCardChanges(currentCardId, 'due_date', newDueDate, (success) => {
+          if (success) {
+            console.log('✓ Due date saved:', newDueDate);
+            
+            // Reset reminder_sent flag when due date changes
+            if (currentCardData) {
+              currentCardData.reminder_sent = false;
+            }
+          }
+        });
       });
     }
 
@@ -4721,7 +4804,8 @@
       }
     });
 
-    // Save ALL pending changes when modal is closing (batch save optimization)
+    // Save remaining pending changes when modal is closing (only description and custom fields)
+    // Title and due date are already auto-saved in real-time
     modalElement.addEventListener('hide.bs.modal', function() {
       // Only attempt to save if data was loaded successfully
       if (!isDataLoadedSuccessfully || !currentCardId) return;
@@ -4735,27 +4819,13 @@
       let savedCount = 0;
       let totalChanges = 0;
 
-      // Count total changes
-      if (pendingChanges.title !== null) totalChanges++;
+      // Count total changes (only description and custom fields, title and due_date already saved)
       if (pendingChanges.description !== null) totalChanges++;
-      if (pendingChanges.due_date !== null) totalChanges++;
       if (pendingChanges.custom_fields.length > 0) totalChanges += pendingChanges.custom_fields.length;
 
-      // Save title if changed
-      if (pendingChanges.title !== null) {
-        autoSaveCardChanges(currentCardId, 'title', pendingChanges.title, (success) => {
-          if (success) {
-            const cardTitleElement = document.getElementById('cardTitle');
-            if (cardTitleElement) {
-              cardTitleElement.setAttribute('data-original-title', pendingChanges.title);
-            }
-          }
-          savedCount++;
-          checkAllSaved();
-        });
-      }
+      // Note: Title and due date are already saved in real-time, skip them here
 
-      // Save description if changed
+      // Save description if changed (only field that needs save on close now)
       if (pendingChanges.description !== null) {
         autoSaveCardChanges(currentCardId, 'description', pendingChanges.description, (success) => {
           savedCount++;
@@ -4763,25 +4833,7 @@
         });
       }
 
-      // Save due date if changed
-      if (pendingChanges.due_date !== null) {
-        autoSaveCardChanges(currentCardId, 'due_date', pendingChanges.due_date, (success) => {
-          savedCount++;
-          checkAllSaved();
-        });
-      }
-
-      // Save custom fields if changed
-      if (pendingChanges.custom_fields.length > 0) {
-        pendingChanges.custom_fields.forEach(field => {
-          autoSaveViewCardCustomFields(field.id, {
-            value: field.value
-          }, (success) => {
-            savedCount++;
-            checkAllSaved();
-          });
-        });
-      }
+      // Note: Custom fields are now auto-saved in real-time, no need to save on close
 
       // Check if all saves completed
       function checkAllSaved() {
@@ -4965,9 +5017,31 @@
       return;
     }
 
+    // Get current active filter from localStorage (default to 'comments')
+    const activeFilter = localStorage.getItem('kanban_comments_filter') || 'comments';
+    
+    // Filter items based on active filter
+    let filteredItems = items;
+    if (activeFilter === 'comments') {
+      filteredItems = items.filter(item => item.type === 'comment');
+    } else if (activeFilter === 'activities') {
+      filteredItems = items.filter(item => item.type === 'activity');
+    }
+    // If 'all', show everything (no filtering needed)
+
+    // Check if filtered items is empty
+    if (filteredItems.length === 0) {
+      const emptyMessage = activeFilter === 'comments' ? 'No comments yet' : 
+                          activeFilter === 'activities' ? 'No activities yet' : 
+                          'No comments or activities yet';
+      commentsFeed.innerHTML =
+        `<div class="text-center py-3"><small class="text-muted">${emptyMessage}</small></div>`;
+      return;
+    }
+
     commentsFeed.innerHTML = '';
 
-    items.forEach(item => {
+    filteredItems.forEach(item => {
           const itemElement = document.createElement('div');
           const isActivity = item.type === 'activity';
 
@@ -5029,19 +5103,32 @@
             // Create original message preview for WhatsApp-style reply
             let originalMessageHTML = '';
             if (item.original_message) {
-              const truncatedContent = item.original_message.content.length > 80 ?
-                item.original_message.content.substring(0, 80) + '...' :
-                item.original_message.content;
+              // Parse original_message if it's a string
+              let originalMsg = item.original_message;
+              if (typeof originalMsg === 'string') {
+                try {
+                  originalMsg = JSON.parse(originalMsg);
+                } catch (e) {
+                  console.error('Error parsing original_message:', e);
+                  originalMsg = null;
+                }
+              }
+              
+              if (originalMsg && originalMsg.content) {
+                const truncatedContent = originalMsg.content.length > 80 ?
+                  originalMsg.content.substring(0, 80) + '...' :
+                  originalMsg.content;
 
-              originalMessageHTML = `
+                originalMessageHTML = `
             <div class="original-message-preview">
               <div class="original-message-header">
                 <i class="fas fa-reply me-1"></i>
-                <small class="original-message-author">Replying to <strong>${item.original_message.author}</strong></small>
+                <small class="original-message-author">Replying to <strong>${originalMsg.author}</strong></small>
               </div>
               <div class="original-message-text">${truncatedContent}</div>
             </div>
           `;
+              }
             }
 
             // Check if current user is the comment owner
@@ -5893,19 +5980,32 @@
     // Create original message preview for WhatsApp-style reply
     let originalMessageHTML = '';
     if (comment.original_message) {
-      const truncatedContent = comment.original_message.content.length > 80 ?
-        comment.original_message.content.substring(0, 80) + '...' :
-        comment.original_message.content;
+      // Parse original_message if it's a string
+      let originalMsg = comment.original_message;
+      if (typeof originalMsg === 'string') {
+        try {
+          originalMsg = JSON.parse(originalMsg);
+        } catch (e) {
+          console.error('Error parsing original_message:', e);
+          originalMsg = null;
+        }
+      }
+      
+      if (originalMsg && originalMsg.content) {
+        const truncatedContent = originalMsg.content.length > 80 ?
+          originalMsg.content.substring(0, 80) + '...' :
+          originalMsg.content;
 
-      originalMessageHTML = `
-        <div class="original-message-preview">
-          <div class="original-message-header">
-            <i class="fas fa-reply me-1"></i>
-            <small class="original-message-author">Replying to <strong>${comment.original_message.author}</strong></small>
+        originalMessageHTML = `
+          <div class="original-message-preview">
+            <div class="original-message-header">
+              <i class="fas fa-reply me-1"></i>
+              <small class="original-message-author">Replying to <strong>${originalMsg.author}</strong></small>
+            </div>
+            <div class="original-message-text">${truncatedContent}</div>
           </div>
-          <div class="original-message-text">${truncatedContent}</div>
-        </div>
-      `;
+        `;
+      }
     }
 
     // Check if current user is the comment owner (newly added comment is always owned by current user)

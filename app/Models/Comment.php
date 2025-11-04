@@ -36,6 +36,7 @@ class Comment extends Model
 
   /**
    * Get the user that created the comment.
+   * Note: User model uses 'username' as primary key, but we need to join on 'id' column
    */
   public function user(): BelongsTo
   {

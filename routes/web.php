@@ -90,6 +90,9 @@ Route::group(['middleware' => 'auth'], function () {
     Route::put('/cards/custom-fields/{fieldId}', [BoardsController::class, 'updateCustomField'])->name('cards.custom-fields.update');
     Route::delete('/cards/custom-fields/{fieldId}', [BoardsController::class, 'deleteCustomField'])->name('cards.custom-fields.delete');
 
+    // Card Reminder Route
+    Route::post('/cards/{id}/reminder', [BoardsController::class, 'setCardReminder'])->name('cards.reminder.set');
+
     // Board Export Route
     Route::post('/boards/export', [BoardsController::class, 'export'])->name('boards.export');
 

@@ -18,6 +18,8 @@ class Card extends Model
     'title',
     'description',
     'due_date',
+    'reminder',
+    'reminder_sent',
     'position',
     'user_id',
     'isactive',

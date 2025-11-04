@@ -57,6 +57,13 @@ class User extends Authenticatable
   ];
 
   /**
+   * The accessors to append to the model's array form.
+   *
+   * @var array
+   */
+  protected $appends = ['name'];
+
+  /**
    * Always encrypt the password when it is updated.
    *
    * @param $value
@@ -65,6 +72,16 @@ class User extends Authenticatable
   public function setPasswordAttribute($value)
   {
     $this->attributes['password'] = bcrypt($value);
+  }
+
+  /**
+   * Get the user's full name.
+   *
+   * @return string
+   */
+  public function getNameAttribute()
+  {
+    return trim("{$this->firstname} {$this->lastname}");
   }
 
   /**
