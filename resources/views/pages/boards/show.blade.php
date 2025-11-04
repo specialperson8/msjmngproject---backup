@@ -2287,7 +2287,7 @@
           showAlert('danger', `Gagal memperbarui judul board. Silakan coba lagi.`);
         })
         .finally(() => {
-          inputElement.disabled = false/;c 
+          inputElement.disabled = false;
         });
     }
 
