@@ -201,18 +201,19 @@
                     </div>
                     <div class="dropdown-content pb-0 p-3">
                       <div class="attach-file-section mb-3">
-                        <h6 class="dropdown-label text-dark mb-2">Attach a file from your
+                        <h6 class="dropdown-label text-dark mb-2">Attach files from your
                           computer</h6>
                         <input type="file" class="form-control d-none"
-                               id="viewCustomCardAttachmentInput">
+                               id="viewCustomCardAttachmentInput" multiple>
                         <button type="button"
                                 class="btn btn-outline-primary btn-sm w-100 mb-0"
                                 id="viewCustomChooseFileBtn">
-                          <span class="btn-text">Choose a file</span>
+                          <span class="btn-text">Choose file(s)</span>
                           <span class="btn-loading d-none">
                             <i class="fas fa-spinner fa-spin me-1"></i>Uploading...
                           </span>
                         </button>
+                        <small class="text-muted d-block mt-1">Max 5 files, 10MB each</small>
                       </div>
                       <div class="mb-3">
                         <h6 class="dropdown-label text-dark mb-2">Paste a link</h6>
@@ -3274,10 +3275,10 @@
       customCardAttachmentInput.click();
     });
 
-    // Update the file upload handler
+    // Update the file upload handler - now supports multiple files
     customCardAttachmentInput.addEventListener('change', function(e) {
-      const file = e.target.files[0];
-      if (!file) return;
+      const files = Array.from(e.target.files);
+      if (!files || files.length === 0) return;
 
       const currentCardId = document.getElementById('viewCardModal').getAttribute('data-card-id');
       const btnText = customChooseFileBtn.querySelector('.btn-text');
@@ -3290,84 +3291,134 @@
         return;
       }
 
+      // Validate file count (max 5 files at once)
+      const MAX_FILES = 5;
+      if (files.length > MAX_FILES) {
+        showAlert('danger', `You can only upload up to ${MAX_FILES} files at once.`);
+        e.target.value = '';
+        return;
+      }
+
+      // Validate individual file sizes (10MB each)
+      const MAX_SIZE = 10 * 1024 * 1024; // 10MB in bytes
+      const oversizedFiles = files.filter(file => file.size > MAX_SIZE);
+      if (oversizedFiles.length > 0) {
+        showAlert('danger', `Some files exceed 10MB limit: ${oversizedFiles.map(f => f.name).join(', ')}`);
+        e.target.value = '';
+        return;
+      }
+
       // Show loading state
       btnText.classList.add('d-none');
       btnLoading.classList.remove('d-none');
       customChooseFileBtn.disabled = true;
 
-      const formData = new FormData();
-      formData.append('attachment', file);
-      formData.append('card_id', currentCardId);
+      // Upload files one by one and track results
+      let uploadedCount = 0;
+      let failedCount = 0;
+      let duplicateCount = 0;
+      const failedFiles = [];
 
-      fetch('{{ url('/boards/upload-attachment') }}', {
-          method: 'POST',
-          headers: {
-            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute(
-              'content')
-          },
-          body: formData
-        })
-        .then(response => {
-          // Always parse JSON first, regardless of status
-          return response.json().then(data => {
-            return {
-              ok: response.ok,
-              status: response.status,
-              data: data
-            };
-          });
-        })
-        .then(result => {
+      // Function to upload a single file
+      const uploadFile = (file, index) => {
+        return new Promise((resolve, reject) => {
+          const formData = new FormData();
+          formData.append('attachment', file);
+          formData.append('card_id', currentCardId);
+
+          fetch('{{ url('/boards/upload-attachment') }}', {
+              method: 'POST',
+              headers: {
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute(
+                  'content')
+              },
+              body: formData
+            })
+            .then(response => {
+              return response.json().then(data => {
+                return {
+                  ok: response.ok,
+                  status: response.status,
+                  data: data
+                };
+              });
+            })
+            .then(result => {
+              if (result.ok && result.data.success && result.data.attachment) {
+                // Add to local array with the ID from database
+                const newAttachment = {
+                  id: result.data.attachment.id,
+                  path: result.data.attachment.path,
+                  name: result.data.attachment.name,
+                  type: result.data.attachment.type || 'application/octet-stream',
+                  displayText: result.data.attachment.name,
+                  createdAt: result.data.attachment.created_at || new Date()
+                };
+                
+                viewCardAttachments.push(newAttachment);
+                uploadedCount++;
+                resolve({success: true, file: file.name});
+              } else {
+                const message = result.data.message || 'Unknown error';
+                if (result.data.duplicate || message.toLowerCase().includes(
+                    'file with this name has already been attached')) {
+                  duplicateCount++;
+                  resolve({success: false, file: file.name, reason: 'duplicate'});
+                } else {
+                  failedCount++;
+                  failedFiles.push(file.name);
+                  resolve({success: false, file: file.name, reason: message});
+                }
+              }
+            })
+            .catch(error => {
+              failedCount++;
+              failedFiles.push(file.name);
+              resolve({success: false, file: file.name, reason: error.message});
+            });
+        });
+      };
+
+      // Upload all files sequentially
+      Promise.all(files.map((file, index) => uploadFile(file, index)))
+        .then(results => {
           // Hide loading state
           btnText.classList.remove('d-none');
           btnLoading.classList.add('d-none');
           customChooseFileBtn.disabled = false;
 
-          if (result.ok && result.data.success && result.data.attachment) {
-            // Add to local array with the ID from database
-            const newAttachment = {
-              id: result.data.attachment.id,
-              path: result.data.attachment.path,
-              name: result.data.attachment.name,
-              type: result.data.attachment.type || 'application/octet-stream',
-              displayText: result.data.attachment.name,
-              createdAt: result.data.attachment.created_at || new Date()
-            };
-            
-            console.log('Adding attachment:', newAttachment);
-            viewCardAttachments.push(newAttachment);
-            console.log('Total attachments:', viewCardAttachments.length);
+          // Re-render attachments to show newly uploaded files
+          if (uploadedCount > 0) {
             renderViewCardAttachments();
-
+            
             if (window.updateCardAttachmentCount) {
               window.updateCardAttachmentCount(currentCardId, viewCardAttachments.length);
             }
+          }
 
+          // Show summary message
+          let messages = [];
+          if (uploadedCount > 0) {
+            messages.push(`${uploadedCount} file${uploadedCount > 1 ? 's' : ''} uploaded successfully`);
+          }
+          if (duplicateCount > 0) {
+            messages.push(`${duplicateCount} duplicate${duplicateCount > 1 ? 's' : ''} skipped`);
+          }
+          if (failedCount > 0) {
+            messages.push(`${failedCount} file${failedCount > 1 ? 's' : ''} failed: ${failedFiles.join(', ')}`);
+          }
+
+          if (uploadedCount > 0 && failedCount === 0 && duplicateCount === 0) {
+            showAlert('success', messages[0]);
             // Close the dropdown after successful upload
             dropdownInstance.hide();
-
-            showAlert('success', 'File uploaded successfully');
+          } else if (uploadedCount > 0) {
+            showAlert('warning', messages.join('. '));
           } else {
-            // Handle all error cases here
-            const message = result.data.message || 'Unknown error';
-
-            if (result.data.duplicate || message.toLowerCase().includes(
-                'file with this name has already been attached')) {
-              showAlert('danger', 'A file with this name has already been added.');
-            } else {
-              showAlert('danger', 'Failed to upload file: ' + message);
-            }
+            showAlert('danger', messages.join('. '));
           }
-        })
-        .catch(error => {
-          // Hide loading state
-          btnText.classList.remove('d-none');
-          btnLoading.classList.add('d-none');
-          customChooseFileBtn.disabled = false;
-
-          console.error('Upload error:', error);
-          showAlert('danger', 'Error uploading file: ' + error.message);
         });
+      
       e.target.value = '';
     });
 
