@@ -1224,6 +1224,77 @@
     line-height: 1.5;
     margin: 0;
     word-wrap: break-word;
+    word-break: break-word;
+    overflow-wrap: break-word;
+  }
+
+  /* Link styling in comments and description */
+  .comment-content a,
+  .comment-content a:link,
+  .note-editable a,
+  #cardDescriptionEditor a {
+    color: #007bff;
+    text-decoration: underline;
+    word-break: break-all;
+    cursor: pointer;
+    transition: color 0.2s ease;
+  }
+
+  .comment-content a:hover,
+  .note-editable a:hover {
+    color: #0056b3;
+    text-decoration: underline;
+  }
+
+  .comment-content a:visited {
+    color: #6610f2;
+  }
+
+  /* Ensure links don't overflow the comment bubble */
+  .comment-bubble {
+    overflow: hidden;
+  }
+
+  .comment-bubble a {
+    display: inline;
+    max-width: 100%;
+  }
+
+  /* Summernote editor link styling */
+  .note-editable {
+    word-wrap: break-word;
+    word-break: break-word;
+    overflow-wrap: break-word;
+  }
+
+  .note-editable a {
+    color: #007bff !important;
+    text-decoration: underline !important;
+    word-break: break-all;
+    cursor: pointer !important;
+  }
+
+  .note-editable a:hover {
+    color: #0056b3 !important;
+  }
+
+  /* Prevent link overflow in disabled mode */
+  .note-editor.note-frame.disabled .note-editable a {
+    pointer-events: all !important;
+    cursor: pointer !important;
+  }
+
+  /* Link icon in comment */
+  .comment-link {
+    background: rgba(0, 123, 255, 0.1);
+    padding: 2px 6px;
+    border-radius: 4px;
+    display: inline-block;
+    margin: 2px 0;
+  }
+
+  .comment-link:hover {
+    background: rgba(0, 123, 255, 0.2);
   }
 
   /* Profile Image - Consistent with Activity Icons */
@@ -1296,6 +1367,22 @@
     background: #e7f1ff;
     color: #007bff;
     font-weight: 600;
+  }
+
+  .comment-action-btn.edit-comment-btn:hover {
+    color: #28a745;
+  }
+
+  .comment-action-btn.delete-comment-btn:hover {
+    color: #dc3545;
+  }
+
+  .edit-reply-btn:hover {
+    color: #28a745 !important;
+  }
+
+  .delete-reply-btn:hover {
+    color: #dc3545 !important;
   }
 
   /* Reactions */
@@ -2131,8 +2218,99 @@
   console.log('🚀 VIEW-CARD MODAL SCRIPT LOADED - VERSION 3.0');
   console.log('⏰ Loaded at:', new Date().toLocaleString());
 
+  // Helper function for notifications
+  function showNotification(message, type = 'info') {
+    console.log(`📢 Notification [${type}]:`, message);
+    
+    // Create toast notification element
+    const toastContainer = document.getElementById('toastContainer') || createToastContainer();
+    
+    const toast = document.createElement('div');
+    toast.className = `toast align-items-center text-white bg-${getBootstrapColor(type)} border-0`;
+    toast.setAttribute('role', 'alert');
+    toast.setAttribute('aria-live', 'assertive');
+    toast.setAttribute('aria-atomic', 'true');
+    
+    toast.innerHTML = `
+      <div class="d-flex">
+        <div class="toast-body">
+          <i class="fas ${getIcon(type)} me-2"></i>${message}
+        </div>
+        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+      </div>
+    `;
+    
+    toastContainer.appendChild(toast);
+    
+    const bsToast = new bootstrap.Toast(toast, { delay: 3000 });
+    bsToast.show();
+    
+    toast.addEventListener('hidden.bs.toast', () => {
+      toast.remove();
+    });
+  }
+  
+  function createToastContainer() {
+    const container = document.createElement('div');
+    container.id = 'toastContainer';
+    container.className = 'toast-container position-fixed top-0 end-0 p-3';
+    container.style.zIndex = '9999';
+    document.body.appendChild(container);
+    return container;
+  }
+  
+  function getBootstrapColor(type) {
+    const colors = {
+      'success': 'success',
+      'error': 'danger',
+      'warning': 'warning',
+      'info': 'info',
+      'danger': 'danger'
+    };
+    return colors[type] || 'info';
+  }
+  
+  function getIcon(type) {
+    const icons = {
+      'success': 'fa-check-circle',
+      'error': 'fa-exclamation-circle',
+      'warning': 'fa-exclamation-triangle',
+      'info': 'fa-info-circle',
+      'danger': 'fa-exclamation-circle'
+    };
+    return icons[type] || 'fa-info-circle';
+  }
+
   let currentCardId = null;
   let currentCardData = null;
+
+  // Helper function to convert URLs in text to clickable links
+  function linkify(text) {
+    if (!text) return text;
+    
+    // URL regex pattern - matches http, https, and www URLs
+    const urlPattern = /(https?:\/\/[^\s]+)|(www\.[^\s]+)/gi;
+    
+    return text.replace(urlPattern, function(url) {
+      let hyperlink = url;
+      
+      // Add http:// if URL starts with www.
+      if (url.startsWith('www.')) {
+        hyperlink = 'http://' + url;
+      }
+      
+      // Truncate long URLs for display
+      let displayUrl = url;
+      if (url.length > 50) {
+        displayUrl = url.substring(0, 47) + '...';
+      }
+      
+      return `<a href="${hyperlink}" target="_blank" rel="noopener noreferrer" class="comment-link" title="${url}">${displayUrl}</a>`;
+    });
+  }
+
+  // Make linkify globally accessible
+  window.linkify = linkify;
 
   // Function to open the view card modal
   function openViewCardModal(taskId = null) {
@@ -2202,6 +2380,10 @@
             currentCardData = card;
             window.currentCardData = card;
             window.currentCardCanEdit = card.can_edit;
+            
+            // Set current user ID from backend data
+            window.currentUserId = {{ $current_user_id ?? 'null' }};
+            console.log('Current User ID set to:', window.currentUserId);
 
             // Show/hide edit controls based on permissions
             const addMemberBtn = document.getElementById('viewCardMembersDropdownBtn');
@@ -2425,22 +2607,94 @@
   function initializeViewCardDescription() {
     const editorTextarea = document.getElementById('cardDescriptionEditor');
     let summernoteInitialized = false;
+    let isInitializing = true; // Flag to prevent save during initialization
+    let initialContent = ''; // Store initial content to compare
 
     function initSummernote() {
       if (summernoteInitialized) return;
+      
+      let saveTimeout = null;
+      let isSaving = false; // Flag to prevent multiple simultaneous saves
+      
       $(editorTextarea).summernote({
         height: 160,
         toolbar: [
           ['style', ['bold', 'italic', 'underline', 'clear']],
+          ['insert', ['link']],
           ['color', ['color']],
           ['para', ['ul', 'ol']],
           ['view', ['fullscreen', 'codeview']]
         ],
         callbacks: {
           onBlur: function() {
+            // Don't save during initialization
+            if (isInitializing) {
+              console.log('� onBlur during initialization - skipping');
+              return;
+            }
+            
+            // Only save if content actually changed
+            const currentContent = $(editorTextarea).summernote('code');
+            if (currentContent === initialContent) {
+              console.log('�📝 Description onBlur - no changes detected');
+              return;
+            }
+            
+            console.log('📝 Description onBlur - content changed, saving...');
             saveDescription();
+          },
+          onInit: function() {
+            console.log('✅ Summernote initialized');
+            // Make links in view mode clickable
+            $('.note-editable').on('click', 'a', function(e) {
+              e.stopPropagation();
+              window.open($(this).attr('href'), '_blank');
+            });
+          },
+          onChange: function(contents) {
+            // Don't trigger auto-save during initialization
+            if (isInitializing) {
+              console.log('🔄 onChange during initialization - skipping auto-save');
+              return;
+            }
+            
+            // Don't save if content hasn't actually changed
+            if (contents === initialContent) {
+              console.log('📝 Content unchanged - skipping auto-save');
+              return;
+            }
+            
+            console.log('📝 Description onChange triggered - content changed');
+            
+            // Clear any existing timeout
+            if (saveTimeout) {
+              clearTimeout(saveTimeout);
+            }
+            
+            // Debounced auto-save - save after 3 seconds to give user time to paste/type
+            saveTimeout = setTimeout(() => {
+              console.log('💾 Auto-saving description...');
+              saveDescription();
+            }, 3000);
+          },
+          onKeyup: function(e) {
+            // Save on Ctrl+S
+            if ((e.ctrlKey || e.metaKey) && e.keyCode === 83) {
+              e.preventDefault();
+              console.log('💾 Ctrl+S pressed - saving description');
+              saveDescription();
+            }
+          },
+          onPaste: function(e) {
+            console.log('📋 Content pasted - will auto-save after delay');
+            // Don't interrupt paste, just log it
+            // onChange will handle the auto-save
           }
-        }
+        },
+        // Link configuration
+        linkTargetBlank: true,
+        dialogsInBody: true,
+        disableDragAndDrop: false
       });
       summernoteInitialized = true;
     }
@@ -2448,21 +2702,101 @@
     // Set content and enable/disable editor based on permissions
     window.setViewCardDescription = function(description, canEdit) {
       initSummernote();
+      
+      // Set flag to prevent auto-save during initialization
+      isInitializing = true;
+      
+      // Set content
       $(editorTextarea).summernote('code', description || '');
+      
+      // Store initial content for comparison
+      initialContent = description || '';
+      
+      // Reset initialization flag after a short delay
+      setTimeout(() => {
+        isInitializing = false;
+        console.log('✅ Description editor ready - auto-save enabled');
+      }, 500);
+      
       if (canEdit) {
         $(editorTextarea).summernote('enable');
       } else {
         $(editorTextarea).summernote('disable');
+        
+        // Make links clickable even in disabled mode
+        setTimeout(() => {
+          $('.note-editable a').css('pointer-events', 'all');
+          $('.note-editable a').off('click').on('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            const url = $(this).attr('href');
+            if (url) {
+              window.open(url, '_blank', 'noopener,noreferrer');
+            }
+          });
+        }, 100);
       }
     };
 
 
     // Auto-save saat blur/focus out
     function saveDescription() {
-      const newDesc = $(editorTextarea).summernote('code');
-      const currentCardId = window.currentCardId;
-      if (!currentCardId) return;
-      autoSaveCardChanges(currentCardId, 'description', newDesc);
+      try {
+        console.log('💾 saveDescription called');
+        
+        // Prevent multiple simultaneous saves
+        if (isSaving) {
+          console.log('⏸️ Already saving, skipping duplicate save request');
+          return;
+        }
+        
+        const newDesc = $(editorTextarea).summernote('code');
+        const currentCardId = window.currentCardId;
+        
+        console.log('📋 Description content length:', newDesc ? newDesc.length : 0);
+        console.log('🎯 Card ID:', currentCardId);
+        
+        if (!currentCardId) {
+          console.error('❌ No card ID found, cannot save description');
+          return;
+        }
+        
+        // Validate content
+        if (typeof newDesc === 'undefined' || newDesc === null) {
+          console.error('❌ Description content is undefined or null');
+          showNotification('Konten deskripsi tidak valid', 'error');
+          return;
+        }
+        
+        // Check if content actually changed
+        if (newDesc === initialContent) {
+          console.log('� Content unchanged since last save - skipping');
+          return;
+        }
+        
+        console.log('�📤 Sending auto-save request...');
+        isSaving = true; // Set flag to prevent duplicate saves
+        
+        autoSaveCardChanges(currentCardId, 'description', newDesc, (success, response) => {
+          isSaving = false; // Reset flag when save completes
+          console.log('🔔 Callback received - success:', success, 'response:', response);
+          
+          if (success && response && response.success) {
+            console.log('✅ Description saved successfully');
+            // Update initial content after successful save
+            initialContent = newDesc;
+            showNotification('Deskripsi berhasil ditambahkan', 'success');
+          } else {
+            console.error('❌ Failed to save description');
+            console.error('Response:', response);
+            // Don't show error notification, just log it for debugging
+          }
+        });
+      } catch (error) {
+        isSaving = false; // Reset flag on exception
+        console.error('💥 Exception in saveDescription:', error);
+        // Don't show error notification, just log it for debugging
+      }
     }
   }
 
@@ -3813,6 +4147,13 @@
   function autoSaveCardChanges(cardId, field, value, callback = null) {
     const updateUrl = "{{ url($url_menu) . '/update' }}";
 
+    console.log('🔄 autoSaveCardChanges called:', {
+      cardId: cardId,
+      field: field,
+      valueLength: value ? value.length : 0,
+      url: updateUrl
+    });
+
     fetch(updateUrl, {
         method: 'PUT',
         headers: {
@@ -3827,21 +4168,28 @@
           value: value
         })
       })
-      .then(response => response.json())
+      .then(response => {
+        console.log('📨 Response status:', response.status);
+        if (!response.ok) {
+          throw new Error('Network response was not ok');
+        }
+        return response.json();
+      })
       .then(data => {
+        console.log('📥 Response data:', data);
         if (data.success) {
-          console.log(`Card ${field} updated successfully`);
+          console.log(`✅ Card ${field} updated successfully`);
           // Reload activities to show the new activity
           reloadCardActivities(cardId);
-          if (callback) callback(true);
+          if (callback) callback(true, data);
         } else {
-          console.error(`Failed to update card ${field}:`, data.message);
-          if (callback) callback(false);
+          console.error(`❌ Failed to update card ${field}:`, data.message);
+          if (callback) callback(false, data);
         }
       })
       .catch(error => {
-        console.error(`Error updating card ${field}:`, error);
-        if (callback) callback(false);
+        console.error(`💥 Error updating card ${field}:`, error);
+        if (callback) callback(false, null);
       });
   }
 
@@ -4339,6 +4687,17 @@
     const commentsFeed = document.querySelector('.comments-feed');
     if (!commentsFeed) return;
 
+    // Get current user ID from window variable or data attribute
+    const currentUserId = window.currentUserId || 
+                         parseInt('{{ $current_user_id ?? "" }}') || 
+                         null;
+
+    console.log('=== Display Comments Debug ===');
+    console.log('Current User ID:', currentUserId);
+    console.log('window.currentUserId:', window.currentUserId);
+    console.log('Blade current_user_id:', '{{ $current_user_id ?? "" }}');
+    console.log('Total items:', items ? items.length : 0);
+
     if (!items || items.length === 0) {
       commentsFeed.innerHTML =
         '<div class="text-center py-3"><small class="text-muted">No comments or activities yet</small></div>';
@@ -4434,12 +4793,31 @@
               </div>
               <div class="comment-bubble">
                 ${originalMessageHTML}
-                <p class="comment-content">${item.content}</p>
+                <p class="comment-content">${linkify(item.content)}</p>
               </div>
               <div class="comment-actions">
                 <button class="comment-action-btn reply-btn">
                   <i class="fas fa-reply"></i> Reply
                 </button>
+                ${(() => {
+                  const commentUserId = item.user?.id;
+                  const showButtons = commentUserId && currentUserId && commentUserId == currentUserId;
+                  console.log('🔍 Comment ID:', item.id);
+                  console.log('   Comment User ID:', commentUserId, '(type:', typeof commentUserId, ')');
+                  console.log('   Current User ID:', currentUserId, '(type:', typeof currentUserId, ')');
+                  console.log('   Comparison (==):', commentUserId == currentUserId);
+                  console.log('   Comparison (===):', commentUserId === currentUserId);
+                  console.log('   ✅ Show Edit/Delete buttons:', showButtons);
+                  
+                  return showButtons ? `
+                    <button class="comment-action-btn edit-comment-btn" data-comment-id="${item.id}">
+                      <i class="fas fa-edit"></i> Edit
+                    </button>
+                    <button class="comment-action-btn delete-comment-btn" data-comment-id="${item.id}">
+                      <i class="fas fa-trash"></i> Delete
+                    </button>
+                  ` : '';
+                })()}
               </div>
               ${item.replies && item.replies.length > 0 ? `
                 <div class="reply-thread">
@@ -4479,6 +4857,14 @@
                                 <button class="reply-to-reply-btn btn btn-sm btn-link p-0" data-reply-id="${reply.id}" data-comment-id="${item.id}">
                                   <i class="fas fa-reply me-1"></i> Reply
                                 </button>
+                                ${reply.user && reply.user.id == currentUserId ? `
+                                  <button class="edit-reply-btn btn btn-sm btn-link p-0" data-reply-id="${reply.id}">
+                                    <i class="fas fa-edit me-1"></i> Edit
+                                  </button>
+                                  <button class="delete-reply-btn btn btn-sm btn-link p-0 text-danger" data-reply-id="${reply.id}">
+                                    <i class="fas fa-trash me-1"></i> Delete
+                                  </button>
+                                ` : ''}
                               </div>
                             </div>
                             ${reply.child_replies && reply.child_replies.length > 0 ? `
@@ -4518,6 +4904,14 @@
                                               <button class="reply-to-reply-btn btn btn-sm btn-link p-0" data-reply-id="${childReply.id}" data-comment-id="${item.id}">
                                                 <i class="fas fa-reply me-1"></i> Reply
                                               </button>
+                                              ${childReply.user && childReply.user.id == currentUserId ? `
+                                                <button class="edit-reply-btn btn btn-sm btn-link p-0" data-reply-id="${childReply.id}">
+                                                  <i class="fas fa-edit me-1"></i> Edit
+                                                </button>
+                                                <button class="delete-reply-btn btn btn-sm btn-link p-0 text-danger" data-reply-id="${childReply.id}">
+                                                  <i class="fas fa-trash me-1"></i> Delete
+                                                </button>
+                                              ` : ''}
                                             </div>
                                           </div>
                                         </div>
@@ -4545,11 +4939,24 @@
 
   // Function to add comment
   function initializeCommentSystem() {
+    console.log('🎬 Initializing comment system...');
+    
     const commentInput = document.getElementById('comment-input');
     const commentsFeed = document.querySelector('.comments-feed');
     const addCommentBtn = document.getElementById('addCommentBtn');
 
-    if (!commentInput || !commentsFeed) return;
+    console.log('📋 Comment system elements:', {
+      commentInput: !!commentInput,
+      commentsFeed: !!commentsFeed,
+      addCommentBtn: !!addCommentBtn
+    });
+
+    if (!commentInput || !commentsFeed) {
+      console.error('❌ Comment system elements not found!');
+      return;
+    }
+    
+    console.log('✅ Comment system initialized successfully');
 
     // Auto-save comment input to sessionStorage
     commentInput.addEventListener('input', function() {
@@ -4578,28 +4985,43 @@
 
     // Add event listener for button click
     if (addCommentBtn) {
-      addCommentBtn.addEventListener('click', function() {
+      console.log('✅ Comment button found, attaching click listener');
+      addCommentBtn.addEventListener('click', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        console.log('🖱️ Comment button clicked!');
         addComment();
       });
+    } else {
+      console.error('❌ Comment button not found!');
     }
 
     function addComment() {
+      console.log('💬 addComment function called');
+      
       const content = commentInput.value.trim();
+      console.log('📝 Comment content:', content);
+      
       if (!content) {
-        showAlert('danger', `Please enter a comment`);
+        console.warn('⚠️ Empty comment, aborting');
+        showNotification('Silakan masukkan komentar terlebih dahulu', 'warning');
         return;
       }
 
       // Prevent multiple submissions
       if (commentInput.disabled) {
+        console.warn('⚠️ Comment input disabled, preventing duplicate submission');
         return;
       }
 
       // Get current card ID from modal
       const currentCardId = window.currentCardId || document.getElementById('cardTitle')?.getAttribute(
         'data-card-id');
+      console.log('🎯 Current card ID:', currentCardId);
+      
       if (!currentCardId) {
-        showAlert('danger', 'Card ID not found');
+        console.error('❌ Card ID not found');
+        showNotification('Card ID tidak ditemukan', 'error');
         return;
       }
 
@@ -4636,28 +5058,35 @@
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+            'X-Requested-With': 'XMLHttpRequest',
+            'Accept': 'application/json'
           },
           body: JSON.stringify(requestData)
         })
-        .then(response => response.json())
+        .then(response => {
+          console.log('📨 Comment response status:', response.status);
+          if (!response.ok) {
+            throw new Error('Network response was not ok');
+          }
+          return response.json();
+        })
         .then(data => {
+          console.log('✅ Comment response data:', data);
           if (data.success) {
-            showAlert('success', 'Comment added successfully');
+            showNotification('Komentar berhasil ditambahkan', 'success');
 
-            // Add comment to UI (now with original message preview if it's a reply)
+            // Add comment to UI dynamically (now with Edit/Delete buttons)
             addCommentToTop(data.comment);
 
             // Update comment count in the board view
             if (data.comments_count !== undefined) {
               window.updateCardCommentCount(currentCardId, data.comments_count);
-            } else {
-              // If count not returned, reload card activities to get updated count
-              reloadCardActivities(currentCardId);
             }
 
             // Clear input
             commentInput.value = '';
+            commentInput.style.height = 'auto'; // Reset height
 
             // Clear comment draft from sessionStorage
             const cardId = document.getElementById('viewCardModal').getAttribute('data-card-id');
@@ -4669,13 +5098,20 @@
             if (replyData) {
               hideGlobalReplyPreview();
             }
+
+            // Hide action buttons
+            const actionButtons = document.getElementById('comment-action-buttons');
+            if (actionButtons) {
+              actionButtons.classList.add('d-none');
+            }
           } else {
-            showAlert('danger', 'Error adding comment: ' + (data.message || 'Unknown error'));
+            console.error('❌ Error adding comment:', data.message);
+            showNotification('Gagal menambahkan komentar: ' + (data.message || 'Unknown error'), 'error');
           }
         })
         .catch(error => {
-          console.error('Error adding comment:', error);
-          
+          console.error('💥 Error adding comment:', error);
+          showNotification('Terjadi kesalahan saat menambahkan komentar', 'error');
         })
         .finally(() => {
           // Reset input state
@@ -5268,22 +5704,44 @@
       `;
     }
 
+    // Get current user info to determine if edit/delete should be shown
+    const currentUserId = comment.user?.id || null;
+    const currentUsername = '{{ session("username") }}';
+    const isCurrentUser = comment.user?.username === currentUsername;
+    
+    // Build action buttons HTML
+    let actionButtonsHTML = `
+      <button class="comment-action-btn reply-btn">
+        <i class="fas fa-reply"></i> Reply
+      </button>
+    `;
+    
+    // Add Edit and Delete buttons if user is the comment owner
+    if (isCurrentUser) {
+      actionButtonsHTML += `
+        <button class="comment-action-btn edit-comment-btn" data-comment-id="${comment.id}">
+          <i class="fas fa-edit"></i> Edit
+        </button>
+        <button class="comment-action-btn delete-comment-btn" data-comment-id="${comment.id}">
+          <i class="fas fa-trash"></i> Delete
+        </button>
+      `;
+    }
+
     commentElement.innerHTML = `
       <div class="d-flex align-items-start">
         ${userImage}
         <div class="flex-grow-1 ms-3">
           <div class="comment-author-info">
             <h6 class="comment-author-name">${userName}</h6>
-            <span class="comment-timestamp">${timeStr}</span>
+            <span class="comment-time comment-timestamp">${timeStr}</span>
           </div>
           <div class="comment-bubble">
             ${originalMessageHTML}
-            <p class="comment-content">${comment.content}</p>
+            <p class="comment-content">${linkify(comment.content)}</p>
           </div>
           <div class="comment-actions">
-            <button class="comment-action-btn reply-btn">
-              <i class="fas fa-reply"></i> Reply
-            </button>
+            ${actionButtonsHTML}
           </div>
         </div>
       </div>
@@ -5807,4 +6265,676 @@
     });
   }
 
+  // Handle Edit Comment button click - WhatsApp-like dynamic edit
+  document.addEventListener('click', function(e) {
+    if (e.target.closest('.edit-comment-btn')) {
+      const btn = e.target.closest('.edit-comment-btn');
+      const commentId = btn.dataset.commentId;
+      const commentItem = btn.closest('.comment-item');
+      const commentBubble = commentItem.querySelector('.comment-bubble');
+      const commentContent = commentItem.querySelector('.comment-content');
+      const originalContent = commentContent.textContent.trim();
+      const originalHTML = commentContent.innerHTML; // Store original HTML for cancel
+      const commentActions = commentItem.querySelector('.comment-actions');
+
+      // Prevent multiple edit modes
+      if (commentItem.classList.contains('editing-mode')) return;
+      commentItem.classList.add('editing-mode');
+
+      // Create edit textarea with WhatsApp-like styling
+      const editForm = document.createElement('div');
+      editForm.className = 'comment-edit-form';
+      editForm.style.cssText = 'animation: slideDown 0.2s ease-out;';
+      editForm.innerHTML = `
+        <textarea class="form-control comment-edit-textarea" 
+                  style="resize: none; min-height: 60px; border-radius: 8px; padding: 10px; font-size: 14px;"
+                  placeholder="Edit komentar...">${originalContent}</textarea>
+        <div class="d-flex justify-content-end align-items-center mt-2" style="animation: fadeIn 0.2s ease-out;">
+          <div>
+            <button class="btn btn-sm btn-secondary cancel-edit-btn" style="padding: 4px 12px;">
+              <i class="fas fa-times"></i> Batal
+            </button>
+            <button class="btn btn-sm btn-primary save-edit-btn ms-2" style="padding: 4px 12px;">
+              <i class="fas fa-check"></i> Simpan
+            </button>
+          </div>
+        </div>
+      `;
+
+      // Add CSS animations
+      if (!document.getElementById('comment-edit-animations')) {
+        const style = document.createElement('style');
+        style.id = 'comment-edit-animations';
+        style.textContent = `
+          @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+          }
+          @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+          }
+          @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+          }
+          .comment-edit-textarea:focus {
+            border-color: #5e72e4 !important;
+            box-shadow: 0 0 0 0.2rem rgba(94, 114, 228, 0.25) !important;
+          }
+          .editing-mode .comment-bubble {
+            background-color: #f8f9fe !important;
+            transition: background-color 0.2s ease;
+          }
+        `;
+        document.head.appendChild(style);
+      }
+
+      // Hide original content and actions with smooth transition
+      commentContent.style.opacity = '0';
+      commentContent.style.transition = 'opacity 0.15s ease';
+      commentActions.style.opacity = '0';
+      commentActions.style.transition = 'opacity 0.15s ease';
+      
+      setTimeout(() => {
+        commentContent.style.display = 'none';
+        commentActions.style.display = 'none';
+        
+        // Insert edit form
+        commentBubble.appendChild(editForm);
+        
+        const textarea = editForm.querySelector('.comment-edit-textarea');
+        const saveBtn = editForm.querySelector('.save-edit-btn');
+        const cancelBtn = editForm.querySelector('.cancel-edit-btn');
+        
+        // Auto-resize textarea function
+        const autoResize = () => {
+          textarea.style.height = 'auto';
+          textarea.style.height = Math.min(textarea.scrollHeight, 200) + 'px';
+        };
+        
+        // Initial resize and focus
+        autoResize();
+        textarea.focus();
+        textarea.setSelectionRange(textarea.value.length, textarea.value.length); // Cursor at end
+        
+        // Auto-resize on input
+        textarea.addEventListener('input', autoResize);
+
+        // Function to cancel edit
+        const cancelEdit = () => {
+          editForm.style.animation = 'fadeOut 0.15s ease-out';
+          setTimeout(() => {
+            commentContent.style.display = '';
+            commentActions.style.display = '';
+            commentContent.style.opacity = '1';
+            commentActions.style.opacity = '1';
+            editForm.remove();
+            commentItem.classList.remove('editing-mode');
+          }, 150);
+        };
+
+        // Function to save edit with optimistic UI
+        const saveEdit = () => {
+          console.log('💾 Save button clicked!');
+          
+          const updatedContent = textarea.value.trim();
+          console.log('Updated content:', updatedContent);
+          
+          if (!updatedContent) {
+            textarea.style.borderColor = '#f5365c';
+            textarea.focus();
+            showNotification('Komentar tidak boleh kosong', 'error');
+            setTimeout(() => { textarea.style.borderColor = ''; }, 1500);
+            return;
+          }
+
+          // No change detected
+          if (updatedContent === originalContent) {
+            console.log('No changes detected, canceling edit');
+            cancelEdit();
+            return;
+          }
+
+          console.log('Sending update request...');
+          
+          // Disable buttons
+          saveBtn.disabled = true;
+          cancelBtn.disabled = true;
+          saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Menyimpan...';
+          textarea.disabled = true;
+
+          // Optimistic UI Update - langsung update tampilan
+          const optimisticUpdate = () => {
+            commentContent.innerHTML = updatedContent.replace(/\n/g, '<br>');
+            commentContent.style.display = '';
+            commentActions.style.display = '';
+            commentContent.style.opacity = '1';
+            commentActions.style.opacity = '1';
+            editForm.style.animation = 'fadeOut 0.15s ease-out';
+            setTimeout(() => {
+              editForm.remove();
+              commentItem.classList.remove('editing-mode');
+            }, 150);
+          };
+
+          // Send update request using FormData (MSJ Framework pattern)
+          const formData = new FormData();
+          formData.append('update_comment_id', commentId);
+          formData.append('updated_content', updatedContent);
+          formData.append('_token', document.querySelector('meta[name="csrf-token"]').getAttribute('content'));
+
+          fetch('{{ url("/boards") }}', {
+            method: 'POST',
+            headers: {
+              'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+              'X-Requested-With': 'XMLHttpRequest',
+              'Accept': 'application/json'
+            },
+            body: formData
+          })
+          .then(response => {
+            console.log('Response received:', response.status);
+            if (!response.ok) throw new Error('Network response was not ok');
+            return response.json();
+          })
+          .then(data => {
+            console.log('Response data:', data);
+            if (data.success) {
+              // Apply optimistic update immediately
+              optimisticUpdate();
+              
+              // Update dengan formatted content dari server jika ada (mentions, etc)
+              setTimeout(() => {
+                if (data.comment && data.comment.content) {
+                  commentContent.innerHTML = data.comment.content;
+                }
+                
+                // Add "edited" indicator like WhatsApp
+                const timestamp = commentItem.querySelector('.comment-time');
+                if (timestamp && !timestamp.querySelector('.edited-badge')) {
+                  const editedBadge = document.createElement('small');
+                  editedBadge.className = 'edited-badge text-muted ms-1';
+                  editedBadge.style.fontSize = '10px';
+                  editedBadge.innerHTML = '<i class="fas fa-pencil-alt"></i> diedit';
+                  timestamp.appendChild(editedBadge);
+                }
+              }, 100);
+              
+              // Show subtle success feedback
+              showNotification('Komentar diperbarui', 'success');
+            } else {
+              console.error('Update failed:', data);
+              // Rollback on failure
+              commentContent.innerHTML = originalHTML;
+              commentContent.style.display = '';
+              commentActions.style.display = '';
+              editForm.remove();
+              commentItem.classList.remove('editing-mode');
+              showNotification(data.message || 'Gagal memperbarui komentar', 'error');
+            }
+          })
+          .catch(error => {
+            console.error('Error updating comment:', error);
+            // Rollback on error
+            commentContent.innerHTML = originalHTML;
+            commentContent.style.display = '';
+            commentActions.style.display = '';
+            editForm.remove();
+            commentItem.classList.remove('editing-mode');
+            showNotification('Terjadi kesalahan saat menyimpan', 'error');
+          });
+        };
+
+        // Save button handler - IMPORTANT: Attach immediately!
+        saveBtn.addEventListener('click', function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+          console.log('🖱️ Save button click event triggered!');
+          saveEdit();
+        });
+
+        // Cancel button handler
+        cancelBtn.addEventListener('click', function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+          console.log('🖱️ Cancel button click event triggered!');
+          cancelEdit();
+        });
+
+        // Keyboard shortcuts
+        textarea.addEventListener('keydown', function(e) {
+          // Ctrl/Cmd + Enter = Save
+          if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+            e.preventDefault();
+            console.log('⌨️ Ctrl+Enter pressed!');
+            saveEdit();
+          }
+          // Escape = Cancel
+          else if (e.key === 'Escape') {
+            e.preventDefault();
+            console.log('⌨️ Escape pressed!');
+            cancelEdit();
+          }
+        });
+      }, 150);
+    }
+  });
+
+  // Handle Delete Comment button click
+  document.addEventListener('click', function(e) {
+    if (e.target.closest('.delete-comment-btn')) {
+      e.preventDefault();
+      e.stopPropagation();
+      
+      const btn = e.target.closest('.delete-comment-btn');
+      const commentId = btn.dataset.commentId;
+      const commentItem = btn.closest('.comment-item');
+
+      console.log('🗑️ Delete comment button clicked!');
+      console.log('Comment ID:', commentId);
+      
+      // HAPUS DARI TAMPILAN DULU (OPTIMISTIC DELETE) - INSTANT!
+      commentItem.style.opacity = '0.5';
+      commentItem.style.pointerEvents = 'none';
+      
+      setTimeout(() => {
+        commentItem.remove();
+        console.log('✅ Comment removed from DOM instantly');
+        showNotification('Komentar berhasil dihapus', 'success');
+      }, 100);
+      
+      // Kirim request ke server di background (tidak perlu tunggu response)
+      const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+      const formData = new FormData();
+      formData.append('delete_comment_id', commentId);
+      formData.append('_token', csrfToken);
+      
+      console.log('Sending delete request to server...');
+      
+      // Use correct endpoint: /boards
+      fetch('{{ url("/boards") }}', {
+        method: 'POST',
+        headers: {
+          'X-CSRF-TOKEN': csrfToken,
+          'X-Requested-With': 'XMLHttpRequest',
+          'Accept': 'application/json'
+        },
+        body: formData
+      })
+      .then(response => response.json())
+      .then(data => {
+        console.log('Server response:', data);
+        if (!data.success) {
+          console.error('Server delete failed, but UI already updated');
+        }
+      })
+      .catch(error => {
+        console.error('Delete request error (UI already updated):', error);
+      });
+    }
+  });
+
+  // Handle Edit Reply button click
+  document.addEventListener('click', function(e) {
+    if (e.target.closest('.edit-reply-btn')) {
+      const btn = e.target.closest('.edit-reply-btn');
+      const replyId = btn.dataset.replyId;
+      const replyItem = btn.closest('.reply-item');
+      const replyBubble = replyItem.querySelector('.reply-bubble');
+      const replyContent = replyItem.querySelector('.reply-content');
+      const originalContent = replyContent.textContent;
+      const replyActions = replyItem.querySelector('.reply-actions');
+
+      // Create edit textarea
+      const editForm = document.createElement('div');
+      editForm.className = 'reply-edit-form mt-2';
+      editForm.innerHTML = `
+        <textarea class="form-control" rows="2">${originalContent}</textarea>
+        <div class="mt-2">
+          <button class="btn btn-sm btn-primary save-reply-edit-btn">Save</button>
+          <button class="btn btn-sm btn-secondary cancel-reply-edit-btn ms-2">Cancel</button>
+        </div>
+      `;
+
+      // Hide original content and actions
+      replyContent.style.display = 'none';
+      replyActions.style.display = 'none';
+
+      // Insert edit form
+      replyBubble.appendChild(editForm);
+
+      const textarea = editForm.querySelector('textarea');
+      textarea.focus();
+
+      // Save button handler
+      editForm.querySelector('.save-reply-edit-btn').addEventListener('click', function() {
+        const updatedContent = textarea.value.trim();
+        if (!updatedContent) {
+          showNotification('Balasan tidak boleh kosong', 'error');
+          return;
+        }
+
+        console.log('Updating reply:', replyId, 'with content:', updatedContent);
+
+        // Disable button during save
+        const saveBtn = this;
+        saveBtn.disabled = true;
+        saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Menyimpan...';
+
+        // Send update request using FormData
+        const formData = new FormData();
+        formData.append('update_reply_id', replyId);
+        formData.append('updated_reply_content', updatedContent);
+        formData.append('_token', document.querySelector('meta[name="csrf-token"]').getAttribute('content'));
+
+        // Use correct endpoint: /boards
+        fetch('{{ url("/boards") }}', {
+          method: 'POST',
+          headers: {
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+            'X-Requested-With': 'XMLHttpRequest',
+            'Accept': 'application/json'
+          },
+          body: formData
+        })
+        .then(response => {
+          console.log('Response status:', response.status);
+          if (!response.ok) {
+            throw new Error('Network response was not ok');
+          }
+          return response.json();
+        })
+        .then(data => {
+          console.log('Response data:', data);
+          if (data.success) {
+            // Update reply content
+            replyContent.textContent = updatedContent;
+            replyContent.style.display = '';
+            replyActions.style.display = '';
+            editForm.remove();
+            showNotification('Balasan berhasil diperbarui', 'success');
+            
+            // Reload untuk sinkronisasi
+            setTimeout(() => {
+              const currentCardId = window.currentCardId || document.getElementById('cardTitle')?.getAttribute('data-card-id');
+              if (currentCardId) {
+                loadCardCommentsAndActivities(currentCardId);
+              }
+            }, 300);
+          } else {
+            console.error('Update failed:', data);
+            showNotification(data.message || 'Gagal memperbarui balasan', 'error');
+            saveBtn.disabled = false;
+            saveBtn.innerHTML = 'Save';
+          }
+        })
+        .catch(error => {
+          console.error('Error updating reply:', error);
+          showNotification('Terjadi kesalahan: ' + error.message, 'error');
+          saveBtn.disabled = false;
+          saveBtn.innerHTML = 'Save';
+        });
+      });
+
+      // Cancel button handler
+      editForm.querySelector('.cancel-reply-edit-btn').addEventListener('click', function() {
+        replyContent.style.display = '';
+        replyActions.style.display = '';
+        editForm.remove();
+      });
+    }
+  });
+
+  // Handle Delete Reply button click
+  document.addEventListener('click', function(e) {
+    if (e.target.closest('.delete-reply-btn')) {
+      e.preventDefault();
+      e.stopPropagation();
+      
+      const btn = e.target.closest('.delete-reply-btn');
+      const replyId = btn.dataset.replyId;
+      const replyItem = btn.closest('.reply-item');
+
+      console.log('🗑️ Delete reply button clicked!');
+      console.log('Reply ID:', replyId);
+      
+      // HAPUS DARI TAMPILAN DULU (OPTIMISTIC DELETE) - INSTANT!
+      replyItem.style.opacity = '0.5';
+      replyItem.style.pointerEvents = 'none';
+      
+      setTimeout(() => {
+        replyItem.remove();
+        console.log('✅ Reply removed from DOM instantly');
+        showNotification('Balasan berhasil dihapus', 'success');
+      }, 100);
+      
+      // Kirim request ke server di background (tidak perlu tunggu response)
+      const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+      const formData = new FormData();
+      formData.append('delete_reply_id', replyId);
+      formData.append('_token', csrfToken);
+      
+      console.log('Sending delete request to server...');
+      
+      // Use correct endpoint: /boards
+      fetch('{{ url("/boards") }}', {
+        method: 'POST',
+        headers: {
+          'X-CSRF-TOKEN': csrfToken,
+          'X-Requested-With': 'XMLHttpRequest',
+          'Accept': 'application/json'
+        },
+        body: formData
+      })
+      .then(response => response.json())
+      .then(data => {
+        console.log('Server response:', data);
+        if (!data.success) {
+          console.error('Server delete failed, but UI already updated');
+        }
+      })
+      .catch(error => {
+        console.error('Delete request error (UI already updated):', error);
+      });
+    }
+  });
+
+  // Helper function to update comment count on card
+  function updateCommentCount(cardId) {
+    const cardElement = document.querySelector(`.kanban-card[data-card-id="${cardId}"]`);
+    if (cardElement) {
+      const commentsCountEl = cardElement.querySelector('.comments-count');
+      if (commentsCountEl) {
+        const currentCount = parseInt(commentsCountEl.textContent) || 0;
+        if (currentCount > 0) {
+          commentsCountEl.textContent = currentCount - 1;
+        }
+      }
+    }
+  }
+
+  // Custom confirmation dialog
+  function showConfirmDialog(message, onConfirm, onCancel) {
+    // Remove existing dialog if any
+    const existingDialog = document.getElementById('customConfirmDialog');
+    if (existingDialog) {
+      existingDialog.remove();
+    }
+
+    // Create dialog HTML
+    const dialog = document.createElement('div');
+    dialog.id = 'customConfirmDialog';
+    dialog.className = 'custom-confirm-overlay';
+    dialog.innerHTML = `
+      <div class="custom-confirm-dialog">
+        <div class="custom-confirm-header">
+          <i class="fas fa-exclamation-triangle text-warning"></i>
+          <h5>Konfirmasi Hapus</h5>
+        </div>
+        <div class="custom-confirm-body">
+          <p>${message}</p>
+        </div>
+        <div class="custom-confirm-footer">
+          <button class="btn btn-secondary cancel-btn">
+            <i class="fas fa-times me-1"></i> Batal
+          </button>
+          <button class="btn btn-danger confirm-btn">
+            <i class="fas fa-trash me-1"></i> Hapus
+          </button>
+        </div>
+      </div>
+    `;
+
+    document.body.appendChild(dialog);
+
+    // Show with animation
+    setTimeout(() => {
+      dialog.classList.add('show');
+    }, 10);
+
+    // Handle confirm
+    const confirmBtn = dialog.querySelector('.confirm-btn');
+    confirmBtn.addEventListener('click', function() {
+      dialog.classList.remove('show');
+      setTimeout(() => {
+        dialog.remove();
+        if (onConfirm) onConfirm();
+      }, 300);
+    });
+
+    // Handle cancel
+    const cancelBtn = dialog.querySelector('.cancel-btn');
+    cancelBtn.addEventListener('click', function() {
+      dialog.classList.remove('show');
+      setTimeout(() => {
+        dialog.remove();
+        if (onCancel) onCancel();
+      }, 300);
+    });
+
+    // Close on overlay click
+    dialog.addEventListener('click', function(e) {
+      if (e.target === dialog) {
+        cancelBtn.click();
+      }
+    });
+
+    // Close on ESC key
+    const escHandler = function(e) {
+      if (e.key === 'Escape') {
+        cancelBtn.click();
+        document.removeEventListener('keydown', escHandler);
+      }
+    };
+    document.addEventListener('keydown', escHandler);
+  }
+
 </script>
+
+<style>
+  /* Custom Confirm Dialog Styles */
+  .custom-confirm-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+
+  .custom-confirm-overlay.show {
+    opacity: 1;
+  }
+
+  .custom-confirm-dialog {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+    width: 90%;
+    max-width: 450px;
+    overflow: hidden;
+    transform: scale(0.9);
+    transition: transform 0.3s ease;
+  }
+
+  .custom-confirm-overlay.show .custom-confirm-dialog {
+    transform: scale(1);
+  }
+
+  .custom-confirm-header {
+    padding: 20px;
+    background: #04533aff;
+    color: white;
+    text-align: center;
+  }
+
+  .custom-confirm-header i {
+    font-size: 48px;
+    margin-bottom: 10px;
+    display: block;
+    color: #dc3545;
+  }
+
+  .custom-confirm-header h5 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+    color: white;
+  }
+
+  .custom-confirm-body {
+    padding: 30px;
+    text-align: center;
+  }
+
+  .custom-confirm-body p {
+    margin: 0;
+    font-size: 16px;
+    color: #333;
+    line-height: 1.6;
+  }
+
+  .custom-confirm-footer {
+    padding: 20px;
+    background: #f8f9fa;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+
+  .custom-confirm-footer .btn {
+    padding: 10px 24px;
+    font-weight: 500;
+    border-radius: 8px;
+    transition: all 0.3s ease;
+  }
+
+  .custom-confirm-footer .btn-secondary {
+    background: #6c757d;
+    border: none;
+  }
+
+  .custom-confirm-footer .btn-secondary:hover {
+    background: #5a6268;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(108, 117, 125, 0.3);
+  }
+
+  .custom-confirm-footer .btn-danger {
+    background: #dc3545;
+    border: none;
+  }
+
+  .custom-confirm-footer .btn-danger:hover {
+    background: #c82333;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(220, 53, 69, 0.3);
+  }
+</style>
