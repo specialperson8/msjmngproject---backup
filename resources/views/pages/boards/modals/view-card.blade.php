@@ -1306,7 +1306,18 @@
     margin: 0;
     word-wrap: break-word;
     overflow-wrap: break-word;
+    word-break: break-word; /* Break long words like URLs */
     white-space: pre-wrap;
+    max-width: 100%;
+    overflow: hidden; /* Prevent horizontal overflow */
+  }
+  
+  /* Ensure links inside comments also break properly */
+  .comment-content a {
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    word-break: break-all; /* Force break for very long URLs */
+    display: inline-block;
     max-width: 100%;
   }
 
@@ -1571,7 +1582,18 @@
     line-height: 1.4;
     word-wrap: break-word;
     overflow-wrap: break-word;
+    word-break: break-word; /* Break long words like URLs */
     white-space: pre-wrap;
+    max-width: 100%;
+    overflow: hidden; /* Prevent horizontal overflow */
+  }
+  
+  /* Ensure links inside replies also break properly */
+  .reply-content a {
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    word-break: break-all; /* Force break for very long URLs */
+    display: inline-block;
     max-width: 100%;
   }
 
@@ -2081,6 +2103,8 @@
     font-size: 0.8125rem;
     line-height: 1.4;
     word-wrap: break-word;
+    overflow-wrap: break-word;
+    word-break: break-word; /* Break long words like URLs */
     font-style: italic;
     background: transparent;
     padding: 0;
@@ -2088,6 +2112,17 @@
     margin-top: 0;
     border: none;
     position: relative;
+    max-width: 100%;
+    overflow: hidden; /* Prevent horizontal overflow */
+  }
+  
+  /* Ensure links in original message preview also break properly */
+  .original-message-text a {
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    word-break: break-all; /* Force break for very long URLs */
+    display: inline-block;
+    max-width: 100%;
   }
 
   .original-message-text::before {
@@ -2368,6 +2403,23 @@
             window.currentCardData = card;
             window.currentCardCanEdit = card.can_edit;
 
+            // DEBUG: Log card data received from backend
+            console.log('🔍 Card data received:', {
+              cardId: card.id,
+              title: card.title,
+              hasActivities: !!(card.activities),
+              activitiesCount: card.activities?.length || 0,
+              hasComments: !!(card.comments),
+              commentsCount: card.comments?.length || 0,
+              activities: card.activities?.map(a => ({
+                id: a.id,
+                action: a.action,
+                description: a.description,
+                user_create: a.user_create,
+                created_at: a.created_at
+              }))
+            });
+
             // Show/hide edit controls based on permissions
             const addMemberBtn = document.getElementById('viewCardMembersDropdownBtn');
             if (addMemberBtn) {
@@ -2557,6 +2609,10 @@
 
             // Mark as successfully loaded
             modalElement.setAttribute('data-load-success', 'true');
+            console.log('✅ Card data loaded successfully, set data-load-success=true', {
+              cardId: taskId,
+              modalElement: !!modalElement
+            });
 
             // Hide loading and show content
             setTimeout(() => {
@@ -4529,8 +4585,26 @@
       .then(data => {
         if (data.success) {
           console.log(`✅ Card ${field} updated successfully`);
-          // Reload activities to show the new activity
-          reloadCardActivities(cardId);
+          
+          // Update activities immediately from response (if provided)
+          if (data.activities && (field === 'title' || field === 'description')) {
+            console.log('📥 Received fresh activities from backend', {
+              count: data.activities.length,
+              field: field
+            });
+            
+            // Update currentCardData with new activities
+            if (currentCardData) {
+              currentCardData.activities = data.activities;
+              window.currentCardData = currentCardData;
+              
+              // Reload activities display immediately
+              loadCardCommentsAndActivities(cardId);
+              
+              console.log('🔄 Activities display updated');
+            }
+          }
+          
           if (callback) callback(true);
         } else {
           console.error(`Failed to update card ${field}:`, data.message);
@@ -4545,6 +4619,8 @@
 
   // Function to initialize auto-save for view card modal
   function initializeCardAutoSave() {
+    console.log('🚀 initializeCardAutoSave() called');
+    
     let currentCardId = null;
     let isDataLoadedSuccessfully = false;
 
@@ -4552,13 +4628,33 @@
     const cardTitleElement = document.getElementById('cardTitle');
     let titleSaveTimeout = null;
     
+    console.log('📝 Card title element found:', !!cardTitleElement);
+    
     if (cardTitleElement) {
       const saveTitleChange = () => {
+        console.log('💾 saveTitleChange called - checking conditions', {
+          isDataLoadedSuccessfully,
+          currentCardId,
+          canSave: isDataLoadedSuccessfully && currentCardId
+        });
+        
         // Check if data was loaded successfully before saving
-        if (!isDataLoadedSuccessfully || !currentCardId) return;
+        if (!isDataLoadedSuccessfully || !currentCardId) {
+          console.warn('⚠️ Cannot save: data not loaded or no card ID', {
+            isDataLoadedSuccessfully,
+            currentCardId
+          });
+          return;
+        }
 
         const newTitle = cardTitleElement.value.trim();
         const originalTitle = cardTitleElement.getAttribute('data-original-title') || '';
+
+        console.log('💾 saveTitleChange - proceeding with save', {
+          newTitle,
+          originalTitle,
+          hasChanged: newTitle !== originalTitle
+        });
 
         if (newTitle !== originalTitle && newTitle !== '') {
           // Update UI immediately for responsiveness
@@ -4569,19 +4665,27 @@
             if (success) {
               // Update original title so we don't save again
               cardTitleElement.setAttribute('data-original-title', newTitle);
-              console.log('✓ Title saved:', newTitle);
+              console.log('✓ Title saved and original updated:', newTitle);
             }
           });
+        } else {
+          console.log('⏭️ Title unchanged, skipping save');
         }
       };
 
       // Save on blur
-      cardTitleElement.addEventListener('blur', saveTitleChange);
+      cardTitleElement.addEventListener('blur', function() {
+        console.log('🔵 Blur event triggered');
+        // Clear any pending debounced save
+        clearTimeout(titleSaveTimeout);
+        saveTitleChange();
+      });
       
       // Save on Enter key
       cardTitleElement.addEventListener('keydown', function(e) {
         if (e.key === 'Enter') {
           e.preventDefault();
+          console.log('⏎ Enter pressed, triggering blur');
           this.blur();
         }
       });
@@ -4590,11 +4694,14 @@
       cardTitleElement.addEventListener('input', function() {
         if (!isDataLoadedSuccessfully || !currentCardId) return;
         
+        console.log('⌨️ Input event - setting debounce timer');
+        
         // Clear previous timeout
         clearTimeout(titleSaveTimeout);
         
         // Set new timeout to save after 2 seconds of inactivity
         titleSaveTimeout = setTimeout(() => {
+          console.log('⏱️ Debounce timer fired');
           saveTitleChange();
         }, 2000);
       });
@@ -4814,8 +4921,13 @@
     const observer = new MutationObserver((mutations) => {
       mutations.forEach((mutation) => {
         if (mutation.type === 'attributes' && mutation.attributeName === 'data-load-success') {
-          isDataLoadedSuccessfully = modalElement.getAttribute('data-load-success') ===
-            'true';
+          const newValue = modalElement.getAttribute('data-load-success');
+          isDataLoadedSuccessfully = newValue === 'true';
+          console.log('🔔 MutationObserver: data-load-success changed', {
+            newValue,
+            isDataLoadedSuccessfully,
+            currentCardId
+          });
         }
       });
     });
@@ -4823,9 +4935,39 @@
     observer.observe(modalElement, {
       attributes: true
     });
+    
+    console.log('👁️ MutationObserver initialized for modal', {
+      modalElement: !!modalElement
+    });
+
+    // FALLBACK: Check data-load-success manually every 500ms for 5 seconds
+    // In case MutationObserver doesn't trigger
+    let checkCount = 0;
+    const maxChecks = 10; // 5 seconds total
+    const checkInterval = setInterval(() => {
+      checkCount++;
+      const loadSuccess = modalElement.getAttribute('data-load-success');
+      
+      if (loadSuccess === 'true' && !isDataLoadedSuccessfully) {
+        isDataLoadedSuccessfully = true;
+        console.log('🔄 FALLBACK: Manually detected data-load-success=true', {
+          checkCount,
+          currentCardId,
+          isDataLoadedSuccessfully
+        });
+        clearInterval(checkInterval);
+      } else if (checkCount >= maxChecks) {
+        console.warn('⚠️ FALLBACK: Stopped checking after 5 seconds', {
+          loadSuccess,
+          isDataLoadedSuccessfully
+        });
+        clearInterval(checkInterval);
+      }
+    }, 500);
 
     // Reset when modal closes
     modalElement.addEventListener('hidden.bs.modal', function() {
+      clearInterval(checkInterval); // Clear the fallback check
       currentCardId = null;
       isDataLoadedSuccessfully = false;
 
@@ -4918,7 +5060,12 @@
   // Function to load existing comments and activities for a card
   function loadCardCommentsAndActivities(cardId) {
     const commentsFeed = document.querySelector('.comments-feed');
-    if (!commentsFeed || !cardId) return;
+    if (!commentsFeed || !cardId) {
+      console.error('❌ Cannot load comments: commentsFeed or cardId missing', {commentsFeed: !!commentsFeed, cardId});
+      return;
+    }
+
+    console.log('📥 Loading comments and activities for card:', cardId);
 
     // Show loading state
     commentsFeed.innerHTML =
@@ -4926,14 +5073,37 @@
 
     // Use activities from current card data if available
     if (currentCardData && currentCardData.activities) {
+      console.log('✅ Using currentCardData', {
+        hasComments: !!(currentCardData.comments),
+        commentsCount: currentCardData.comments?.length || 0,
+        hasActivities: !!(currentCardData.activities),
+        activitiesCount: currentCardData.activities?.length || 0
+      });
       // Combine comments and activities
       const comments = currentCardData.comments || [];
       const activities = currentCardData.activities || [];
+
+      // DEBUG: Log all activities before filtering
+      console.log('🔍 ALL Activities before filter:', activities.map(a => ({
+        id: a.id,
+        action: a.action,
+        description: a.description,
+        user_create: a.user_create,
+        created_at: a.created_at,
+        data: a.data
+      })));
 
       // Filter out comment_added activities (we show actual comments instead)
       const filteredActivities = activities.filter(activity =>
         activity.action !== 'comment_added'
       );
+
+      // DEBUG: Log filtered activities
+      console.log('🔍 Activities after filtering comment_added:', filteredActivities.map(a => ({
+        id: a.id,
+        action: a.action,
+        description: a.description
+      })));
 
       // Format activities for display
       const formattedActivities = filteredActivities.map(activity => ({
@@ -4941,6 +5111,14 @@
         type: 'activity',
         content: formatActivityDescription(activity)
       }));
+
+      // DEBUG: Log formatted activities
+      console.log('✨ Formatted activities:', formattedActivities.map(a => ({
+        id: a.id,
+        action: a.action,
+        content: a.content,
+        type: a.type
+      })));
 
       // Format comments for display - PRESERVE replies structure
       const formattedComments = comments.map(comment => {
@@ -4958,6 +5136,10 @@
       displayCommentsAndActivities(combinedItems);
     } else {
       // Fallback to separate API call for comments only
+      console.warn('⚠️ currentCardData not available, falling back to API call', {
+        hasCurrentCardData: !!currentCardData,
+        hasActivities: !!(currentCardData && currentCardData.activities)
+      });
       loadCardComments(cardId);
     }
   }
@@ -5084,6 +5266,12 @@
     // Get current active filter from localStorage (default to 'comments')
     const activeFilter = localStorage.getItem('kanban_comments_filter') || 'comments';
     
+    console.log('📊 Displaying feed with filter:', activeFilter, {
+      totalItems: items.length,
+      comments: items.filter(i => i.type === 'comment').length,
+      activities: items.filter(i => i.type === 'activity').length
+    });
+    
     // Filter items based on active filter
     let filteredItems = items;
     if (activeFilter === 'comments') {
@@ -5093,6 +5281,8 @@
     }
     // If 'all', show everything (no filtering needed)
 
+    console.log('✅ Filtered items count:', filteredItems.length);
+
     // Check if filtered items is empty
     if (filteredItems.length === 0) {
       const emptyMessage = activeFilter === 'comments' ? 'No comments yet' : 
@@ -5100,6 +5290,7 @@
                           'No comments or activities yet';
       commentsFeed.innerHTML =
         `<div class="text-center py-3"><small class="text-muted">${emptyMessage}</small></div>`;
+      console.log('ℹ️ No items to display:', emptyMessage);
       return;
     }
 
@@ -5504,28 +5695,17 @@
 
   // Filter functions for comments and activities
   function filterComments(type) {
-    const commentsFeed = document.querySelector('.comments-feed');
-    if (!commentsFeed) return;
-
-    const commentItems = commentsFeed.querySelectorAll('.comment-item');
-    const activityItems = commentsFeed.querySelectorAll('.activity-item');
     const filterText = document.getElementById('filterText');
 
-    // Update filter text and show/hide items
+    // Update filter text
     switch (type) {
       case 'all':
-        commentItems.forEach(item => item.style.display = 'block');
-        activityItems.forEach(item => item.style.display = 'block');
         filterText.textContent = 'All';
         break;
       case 'comments':
-        commentItems.forEach(item => item.style.display = 'block');
-        activityItems.forEach(item => item.style.display = 'none');
         filterText.textContent = 'Comments';
         break;
       case 'activities':
-        commentItems.forEach(item => item.style.display = 'none');
-        activityItems.forEach(item => item.style.display = 'block');
         filterText.textContent = 'Activities';
         break;
     }
@@ -5533,9 +5713,16 @@
     // Save filter preference to localStorage (persistent across all cards/boards)
     try {
       localStorage.setItem('kanban_comments_filter', type);
-      console.log('Filter saved to localStorage:', type);
+      console.log('🔄 Filter changed to:', type);
     } catch (error) {
       console.error('Failed to save filter preference:', error);
+    }
+
+    // Re-render the feed with new filter by reloading comments and activities
+    const currentCardId = window.currentCardId;
+    if (currentCardId) {
+      console.log('♻️ Re-rendering feed with filter:', type);
+      loadCardCommentsAndActivities(currentCardId);
     }
 
     // Close dropdown after selection
@@ -5550,14 +5737,30 @@
     try {
       // Get saved filter from localStorage, default to 'comments'
       const savedFilter = localStorage.getItem('kanban_comments_filter') || 'comments';
-      console.log('Applying saved filter:', savedFilter);
+      console.log('📂 Applying saved filter on modal open:', savedFilter);
       
-      // Apply the filter
-      filterComments(savedFilter);
+      // Just update the filter text, don't reload data
+      // Data is already loaded by loadCardCommentsAndActivities()
+      const filterText = document.getElementById('filterText');
+      if (filterText) {
+        switch (savedFilter) {
+          case 'all':
+            filterText.textContent = 'All';
+            break;
+          case 'comments':
+            filterText.textContent = 'Comments';
+            break;
+          case 'activities':
+            filterText.textContent = 'Activities';
+            break;
+        }
+      }
+      
+      // The filter is already applied by displayCommentsAndActivities()
+      // which reads from localStorage, so we don't need to do anything else
+      console.log('✅ Filter text updated, data already filtered');
     } catch (error) {
       console.error('Failed to load filter preference:', error);
-      // Fallback to comments filter
-      filterComments('comments');
     }
   }
 

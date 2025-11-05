@@ -536,17 +536,18 @@ class NotificationsController extends Controller
                 $finalDescription = $data['member_name'].' has been removed from this card';
             }
 
-            // Prevent duplicate notifications (same user, action, card within last minute)
+            // Prevent duplicate notifications (same user, action, card within last 2 minutes)
             $query = Activity::where('user_id', $userId)
                 ->where('action', $action)
                 ->where('card_id', $cardId)
                 ->where('board_id', $boardId)
                 ->where('user_create', $currentUsername)
-                ->where('created_at', '>=', now()->subMinute());
+                ->where('created_at', '>=', now()->subMinutes(2));
 
             // For card_updated action, also check the field type to prevent duplicates of same field
+            // Use JSON extraction for more accurate matching
             if ($action === 'card_updated' && $data && isset($data['field'])) {
-                $query->where('data', 'like', '%"field":"' . $data['field'] . '"%');
+                $query->whereRaw("JSON_EXTRACT(data, '$.field') = ?", [$data['field']]);
             }
 
             $recentNotification = $query->first();

@@ -313,35 +313,60 @@ class BoardsController extends Controller
    */
   public function update($data)
   {
+    // DEBUG: Log all incoming requests
+    \Log::info('🔍 BoardsController::update() called', [
+      'is_ajax' => request()->ajax(),
+      'method' => request()->method(),
+      'has_action' => request()->has('action'),
+      'action' => request()->get('action'),
+      'has_title' => request()->has('title'),
+      'has_card_id' => request()->has('card_id'),
+      'has_field' => request()->has('field'),
+      'all_params' => request()->all()
+    ]);
+
     // AJAX: Update board (full edit)
     if (request()->ajax() && request()->has('title')) {
+      \Log::info('📝 Routing to updateBoard()');
       return $this->updateBoard(request(), $data);
     }
 
     // AJAX: Move card
     if (request()->ajax() && request()->has('action') && request()->get('action') === 'move_card') {
+      \Log::info('📝 Routing to moveCard()');
       return $this->moveCard(request(), $data);
     }
 
     // AJAX: Move list
     if (request()->ajax() && request()->has('action') && request()->get('action') === 'move_list') {
+      \Log::info('📝 Routing to moveList()');
       return $this->moveList(request(), $data);
     }
 
     // AJAX: Update board title
     if (request()->ajax() && request()->has('action') && request()->get('action') === 'update_board_title') {
+      \Log::info('📝 Routing to updateBoardTitle()');
       return $this->updateBoardTitle(request(), $data);
     }
 
     // AJAX: Update list title
     if (request()->ajax() && request()->has('action') && request()->get('action') === 'update_list_title') {
+      \Log::info('📝 Routing to updateListTitle()');
       return $this->updateListTitle(request(), $data);
     }
 
     // AJAX: Update card details
     if (request()->ajax() && request()->has('action') && request()->get('action') === 'update_card') {
+      \Log::info('📝 Routing to updateCard()');
       return $this->updateCard(request(), $data);
     }
+
+    // DEBUG: If no condition matched
+    \Log::warning('⚠️ No routing condition matched in update()', [
+      'is_ajax' => request()->ajax(),
+      'action' => request()->get('action'),
+      'has_action' => request()->has('action')
+    ]);
   }
 
   /**
@@ -439,7 +464,11 @@ class BoardsController extends Controller
       'activities' => function ($query) use ($userId) {
         $query->with('user')
           ->where('isactive', '1')
-          ->where('user_id', $userId) // Show ALL activities for current user (including own actions)
+          ->where(function ($q) use ($userId) {
+            // Show global activities (user_id = null) OR user-specific activities
+            $q->whereNull('user_id')
+              ->orWhere('user_id', $userId);
+          })
           ->orderBy('created_at', 'desc');
       },
     ])
@@ -570,14 +599,9 @@ class BoardsController extends Controller
           })->values(),
         'activities' => $card->activities
           ->where('isactive', '1')
-          ->groupBy(function ($activity) {
-            // Group by action + description + created_at + user_create to eliminate duplicate notifications
-            // This ensures we only show one activity per unique action, not one per recipient
-            return $activity->action . '|' . $activity->description . '|' . $activity->created_at->timestamp . '|' . $activity->user_create;
-          })
-          ->map(function ($group) {
-            // Take the first activity from each group (they're all the same action, just different recipients)
-            $activity = $group->first();
+          ->sortByDesc('created_at') // Sort by newest first
+          ->map(function ($activity) {
+            // No need for groupBy anymore since we only create one activity per action (not per user)
 
             // Parse data if it's a JSON string
             $data = $activity->data ?? '{}';
@@ -1365,6 +1389,14 @@ class BoardsController extends Controller
    */
   public function updateCard(Request $request, $data)
   {
+    // DEBUG: Log entry to updateCard
+    \Log::info('🎯 updateCard() called', [
+      'card_id' => $request->get('card_id'),
+      'field' => $request->get('field'),
+      'value' => $request->get('value'),
+      'all_input' => $request->all()
+    ]);
+
     // Get current user using session (same pattern as other methods)
     $currentUsername = session('username');
     $user = User::find($currentUsername);
@@ -1380,6 +1412,8 @@ class BoardsController extends Controller
       'value' => 'nullable',
     ]);
 
+    \Log::info('✅ Validation passed in updateCard()');
+
     try {
       // Find the card and ensure user has access
       $card = Card::whereHas('list.board.users', function ($query) use ($userId) {
@@ -1391,16 +1425,19 @@ class BoardsController extends Controller
       $oldValue = null;
       if (in_array($field, ['title', 'description', 'due_date'])) {
         $oldValue = $card->{$field};
+        \Log::info('📝 Stored old value', ['field' => $field, 'oldValue' => $oldValue]);
       }
 
       // Update based on field type
       switch ($field) {
         case 'title':
+          \Log::info('📌 Case title: Updating card title');
           $request->validate(['value' => 'required|string|max:150']);
           $card->update([
             'title' => $value,
             'user_update' => $currentUsername,
           ]);
+          \Log::info('✅ Card title updated successfully');
           break;
 
         case 'description':
@@ -1684,9 +1721,16 @@ class BoardsController extends Controller
           break;
       }
 
+      \Log::info('🔄 After switch statement, preparing to create activity', [
+        'field' => $field,
+        'will_create_activity' => ($field !== 'members')
+      ]);
+
       // Record activity for ALL card members and board admins (including the updater)
       // Filtering of own actions happens in display layer
       if ($field !== 'members') {
+        \Log::info('✅ Entering activity creation block');
+        
         $boardId = $card->list->board_id;
         
         // Get all card members
@@ -1731,31 +1775,106 @@ class BoardsController extends Controller
             break;
         }
 
-        foreach ($usersToNotify as $memberId) {
-          NotificationsController::createNotification(
-            $memberId,
-            'card_updated',
-            $description,
-            $boardId,
-            $card->id,
-            [
+        // Check for duplicate activities (same card, field, user within last 2 minutes)
+        // Use whereRaw with JSON extraction for more accurate field matching
+        $recentActivity = Activity::where('card_id', $card->id)
+          ->where('action', 'card_updated')
+          ->where('user_create', $currentUsername)
+          ->whereRaw("JSON_EXTRACT(data, '$.field') = ?", [$field])
+          ->where('created_at', '>=', now()->subMinutes(2))
+          ->first();
+
+        // Only create activity if no duplicate found
+        if (!$recentActivity) {
+          $newActivity = Activity::create([
+            'user_id' => null, // Global activity, not user-specific
+            'board_id' => $boardId,
+            'card_id' => $card->id,
+            'action' => 'card_updated',
+            'description' => $description,
+            'data' => json_encode([
               'field' => $field,
               'old_value' => $oldValue,
               'new_value' => $value
-            ]
-          );
+            ]),
+            'is_read' => false,
+            'isactive' => '1',
+            'user_create' => $currentUsername,
+            'user_update' => '',
+          ]);
+
+          // DEBUG LOG: Log detailed activity creation
+          \Log::info('✅ Activity Created Successfully', [
+            'activity_id' => $newActivity->id,
+            'card_id' => $card->id,
+            'board_id' => $boardId,
+            'action' => 'card_updated',
+            'field' => $field,
+            'description' => $description,
+            'old_value' => $oldValue,
+            'new_value' => $value,
+            'user_create' => $currentUsername,
+            'user_id' => null,
+            'isactive' => '1',
+            'created_at' => $newActivity->created_at
+          ]);
+        } else {
+          // DEBUG LOG: Activity prevented due to duplicate
+          \Log::info('⏭️ Activity Prevented (Duplicate Found)', [
+            'card_id' => $card->id,
+            'field' => $field,
+            'old_value' => $oldValue,
+            'new_value' => $value,
+            'user_create' => $currentUsername,
+            'reason' => 'Similar activity found within 2 minutes window'
+          ]);
         }
+        
+        // Note: We don't send email notifications for card updates (title, description, due_date)
+        // Only send notifications for more important events like member_added, card_moved, etc.
       }
 
-      // Note: Removed createCardActivity call to avoid duplication since NotificationsController already logs to activities table
+      // Reload card with fresh activities to return to frontend
+      $card->refresh();
+      $activities = $card->activities()
+        ->where('isactive', '1')
+        ->where(function ($q) use ($userId) {
+          // Show global activities (user_id = null) OR user-specific activities
+          $q->whereNull('user_id')
+            ->orWhere('user_id', $userId);
+        })
+        ->orderBy('created_at', 'desc')
+        ->get()
+        ->map(function ($activity) {
+          return [
+            'id' => $activity->id,
+            'action' => $activity->action,
+            'description' => $activity->description,
+            'data' => is_string($activity->data) ? json_decode($activity->data, true) : $activity->data,
+            'created_at' => $activity->created_at,
+            'user_create' => $activity->user_create,
+          ];
+        });
+
+      \Log::info('📤 Returning response with activities', [
+        'activities_count' => $activities->count()
+      ]);
 
       return response()->json([
         'success' => true,
         'message' => 'Card updated successfully',
         'field' => $field,
         'value' => $value,
+        'activities' => $activities, // Return fresh activities
       ]);
     } catch (\Exception $e) {
+      \Log::error('❌ Exception in updateCard()', [
+        'error' => $e->getMessage(),
+        'file' => $e->getFile(),
+        'line' => $e->getLine(),
+        'trace' => $e->getTraceAsString()
+      ]);
+      
       return response()->json([
         'success' => false,
         'message' => 'Error updating card: ' . $e->getMessage(),
