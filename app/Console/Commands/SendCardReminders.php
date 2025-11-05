@@ -111,30 +111,74 @@ class SendCardReminders extends Command
     }
 
     /**
-     * Send reminder email to all card members
+     * Send reminder email to:
+     * 1. User yang set reminder (user_update)
+     * 2. Semua members di card
+     * (with duplicate prevention)
      */
     private function sendReminderEmail(Card $card)
     {
         $dueDate = Carbon::parse($card->due_date)->format('d F Y');
+        $dueDatetime = Carbon::parse($card->due_date)->format('d M Y, H:i');
         $boardTitle = $card->list->board->title ?? 'Unknown Board';
         $listTitle = $card->list->title ?? 'Unknown List';
+        
+        // Buat URL ke card
+        $cardUrl = url("/board/{$card->list->board_id}?card={$card->id}");
 
-        foreach ($card->users as $user) {
-            $emailData = [
-                'title' => 'Card Reminder: ' . $card->title,
-                'body' => "This is a reminder that the card \"{$card->title}\" in board \"{$boardTitle}\" (List: {$listTitle}) is due on {$dueDate}.",
-                'card_title' => $card->title,
-                'board_title' => $boardTitle,
-                'list_title' => $listTitle,
-                'due_date' => $dueDate,
-                'reminder_type' => $card->reminder,
-                'description' => $card->description ?? 'No description provided',
-            ];
+        // Kumpulkan semua recipients (user yang set reminder + card members)
+        $recipients = collect();
+        
+        // 1. Add user yang set reminder (user_update)
+        if (!empty($card->user_update)) {
+            $reminderSetter = User::find($card->user_update);
+            if ($reminderSetter && !empty($reminderSetter->email)) {
+                $recipients->push($reminderSetter);
+            }
+        }
+        
+        // 2. Add semua card members
+        foreach ($card->users as $member) {
+            if (!empty($member->email)) {
+                $recipients->push($member);
+            }
+        }
+        
+        // Remove duplicates berdasarkan email
+        $recipients = $recipients->unique('email');
+        
+        if ($recipients->isEmpty()) {
+            $this->warn("  ⚠ No recipients found for card: {$card->title}");
+            return;
+        }
+        
+        $this->info("  📧 Sending to " . $recipients->count() . " recipient(s)...");
+
+        // Send email ke setiap recipient
+        foreach ($recipients as $user) {
+            // Format pesan sesuai template notifikasi.blade.php
+            $pesan = "Pengingat: Kartu \"{$card->title}\" akan jatuh tempo pada {$dueDatetime}.\n\n";
+            $pesan .= "List: {$listTitle}\n";
+            $pesan .= "Pengingat: {$card->reminder}";
+            
+            if (!empty($card->description)) {
+                $pesan .= "\n\nDeskripsi:\n" . strip_tags($card->description);
+            }
 
             try {
-                Mail::to($user->email)->send(new NotifikasiEmail($emailData));
+                Mail::to($user->email)->send(new NotifikasiEmail([
+                    'pesan' => $pesan,
+                    'title' => '⏰ Pengingat Kartu: ' . $card->title,
+                    'boardName' => $boardTitle,
+                    'cardTitle' => $card->title,
+                    'actionUrl' => $cardUrl,
+                    'actionText' => 'Lihat Kartu',
+                    'actorName' => null, // Ini dari sistem, bukan user
+                ]));
+                
+                $this->info("     ✓ Email sent to {$user->email} ({$user->name})");
             } catch (\Exception $e) {
-                $this->error("Failed to send email to {$user->email}: " . $e->getMessage());
+                $this->error("     ✗ Failed to send email to {$user->email}: " . $e->getMessage());
             }
         }
     }

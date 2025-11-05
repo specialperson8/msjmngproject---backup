@@ -2601,6 +2601,8 @@
   function initializeViewCardDescription() {
     const editorTextarea = document.getElementById('cardDescriptionEditor');
     let summernoteInitialized = false;
+    let originalDescription = ''; // Track original description
+    let isInitialLoad = false; // Prevent save on initial load
 
     function initSummernote() {
       if (summernoteInitialized) return;
@@ -2617,6 +2619,11 @@
         ],
         callbacks: {
           onChange: function(contents, $editable) {
+            // Skip onChange during initial load
+            if (isInitialLoad) {
+              return;
+            }
+            
             // Clear previous timeout
             if (saveTimeout) {
               clearTimeout(saveTimeout);
@@ -2628,6 +2635,11 @@
             }, 1000);
           },
           onBlur: function() {
+            // Skip onBlur during initial load
+            if (isInitialLoad) {
+              return;
+            }
+            
             // Also save immediately when leaving the editor
             if (saveTimeout) {
               clearTimeout(saveTimeout);
@@ -2643,6 +2655,9 @@
     window.setViewCardDescription = function(description, canEdit) {
       initSummernote();
       
+      // Set flag to prevent save during initial load
+      isInitialLoad = true;
+      
       // Only linkify if description doesn't already contain anchor tags
       // This prevents double-linkifying already saved content
       let contentToSet = description || '';
@@ -2650,7 +2665,15 @@
         contentToSet = linkifyText(contentToSet);
       }
       
+      // Store original description for comparison
+      originalDescription = contentToSet;
+      
       $(editorTextarea).summernote('code', contentToSet);
+      
+      // Reset flag after initialization complete
+      setTimeout(function() {
+        isInitialLoad = false;
+      }, 500);
       
       if (canEdit) {
         $(editorTextarea).summernote('enable');
@@ -2665,6 +2688,18 @@
       const newDesc = $(editorTextarea).summernote('code');
       const currentCardId = window.currentCardId;
       if (!currentCardId) return;
+      
+      console.log('📝 saveDescription called', {
+        original: originalDescription.substring(0, 50),
+        new: newDesc.substring(0, 50),
+        isChanged: newDesc !== originalDescription
+      });
+      
+      // Compare with original - only save if changed
+      if (newDesc === originalDescription) {
+        console.log('⏭️ Description unchanged, skipping auto-save');
+        return;
+      }
       
       // Show saving indicator
       const descSection = document.querySelector('.description-section');
@@ -2686,6 +2721,9 @@
       autoSaveCardChanges(currentCardId, 'description', newDesc, function(success) {
         if (savingIndicator) {
           if (success) {
+            // Update original description after successful save
+            originalDescription = newDesc;
+            
             savingIndicator.innerHTML = '<i class="fas fa-check text-success me-1"></i>Saved';
             setTimeout(() => {
               savingIndicator.innerHTML = '';
@@ -4470,6 +4508,8 @@
   // Function to auto-save card changes
   function autoSaveCardChanges(cardId, field, value, callback = null) {
     const updateUrl = "{{ url($url_menu) . '/update' }}";
+    
+    console.log(`🔄 Auto-saving card field: ${field}`, {cardId, field, value});
 
     fetch(updateUrl, {
         method: 'PUT',
@@ -4488,7 +4528,7 @@
       .then(response => response.json())
       .then(data => {
         if (data.success) {
-          console.log(`Card ${field} updated successfully`);
+          console.log(`✅ Card ${field} updated successfully`);
           // Reload activities to show the new activity
           reloadCardActivities(cardId);
           if (callback) callback(true);

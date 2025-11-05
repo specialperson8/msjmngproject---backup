@@ -58,6 +58,14 @@ class Card extends Model
   }
 
   /**
+   * Get the user who last updated this card (e.g., set reminder).
+   */
+  public function updater(): BelongsTo
+  {
+    return $this->belongsTo(User::class, 'user_update', 'id');
+  }
+
+  /**
    * Get the board through the list.
    */
   public function board()

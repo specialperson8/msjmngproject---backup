@@ -12,21 +12,29 @@ use Illuminate\Queue\SerializesModels;
 class NotifikasiEmail extends Mailable
 {
     use Queueable, SerializesModels;
-    public $pesan;
+    public $data;
 
     /**
      * Create a new message instance.
+     * @param mixed $data - bisa string atau array
      */
-    public function __construct($pesan)
+    public function __construct($data)
     {
-        $this->pesan = $pesan;
+        // Support backward compatibility: jika string, convert ke array
+        if (is_string($data)) {
+            $this->data = ['pesan' => $data];
+        } else {
+            $this->data = $data;
+        }
     }
 
     public function build()
     {
-        return $this->subject('Notifikasi Sistem')
+        $subject = $this->data['title'] ?? 'Notifikasi Sistem';
+        
+        return $this->subject($subject)
                     ->view('emails.notifikasi')
-                    ->with(['pesan' => $this->pesan]);
+                    ->with($this->data);
     }
 
     /**
@@ -34,8 +42,10 @@ class NotifikasiEmail extends Mailable
      */
     public function envelope(): Envelope
     {
+        $subject = $this->data['title'] ?? 'Notifikasi Email';
+        
         return new Envelope(
-            subject: 'Notifikasi Email',
+            subject: $subject,
         );
     }
 

@@ -1706,10 +1706,10 @@ class BoardsController extends Controller
         $description = '';
         switch ($field) {
           case 'title':
-            $description = 'updated card title "' . $oldValue . '" to "' . $value . '"';
+            $description = 'changed card title from "' . $oldValue . '" to "' . $value . '"';
             break;
           case 'description':
-            $description = 'updated card "' . $card->title . '" description';
+            $description = 'updated card description';
             break;
           case 'due_date':
             if ($value) {
@@ -1764,7 +1764,7 @@ class BoardsController extends Controller
   }
 
   /**
-   * Create a new custom field for a card
+   * Create a new custom field
    */
   public function storeCustomField(Request $request)
   {
@@ -2213,7 +2213,7 @@ class BoardsController extends Controller
         ->pluck('user_id');
 
       // Combine and get unique user IDs to notify
-      $usersToNotify = $cardMembers->merge($boardAdmins)->unique();
+      $usersToNotify = $boardAdmins->merge($cardMembers)->unique();
 
       foreach ($usersToNotify as $memberId) {
         NotificationsController::createNotification(
@@ -2551,6 +2551,213 @@ class BoardsController extends Controller
       return response()->json([
         'success' => false,
         'message' => 'Error adding reaction: ' . $e->getMessage()
+      ], 500);
+    }
+  }
+
+  /**
+   * Move a card to a different list or position
+   */
+  public function moveCard(Request $request, $data)
+  {
+    try {
+      // Get current user
+      $currentUsername = session('username');
+      $user = User::find($currentUsername);
+      $userId = $user->id;
+
+      // Validate input
+      $request->validate([
+        'card_id' => 'required|integer|exists:cards,id',
+        'list_id' => 'required|integer|exists:lists,id',
+        'position' => 'required|integer|min:0',
+      ]);
+
+      $cardId = $request->get('card_id');
+      $newListId = $request->get('list_id');
+      $newPosition = $request->get('position');
+
+      // Find the card and ensure user has access
+      $card = Card::whereHas('list.board.users', function ($query) use ($userId) {
+        $query->where('user_id', $userId)
+          ->where('board_user.isactive', '1');
+      })->findOrFail($cardId);
+
+      // Get old list info before update
+      $oldListId = $card->list_id;
+      $oldList = $card->list;
+      
+      // Verify new list exists and user has access
+      $newList = BoardList::whereHas('board.users', function ($query) use ($userId) {
+        $query->where('user_id', $userId)
+          ->where('board_user.isactive', '1');
+      })->findOrFail($newListId);
+
+      // Update card list and position
+      $card->update([
+        'list_id' => $newListId,
+        'position' => $newPosition,
+        'user_update' => $currentUsername,
+      ]);
+
+      // Create notification ONLY if card moved to different list
+      if ($oldListId != $newListId) {
+        $boardId = $newList->board_id;
+        
+        // Get all card members
+        $cardMembers = $card->users()->pluck('user_id');
+        
+        // Get all board admins
+        $boardAdmins = DB::table('board_user')
+          ->where('board_id', $boardId)
+          ->where('role_in_board', 'admin')
+          ->where('isactive', '1')
+          ->pluck('user_id');
+
+        // Combine card members and board admins, get unique user IDs to notify
+        $usersToNotify = $cardMembers->merge($boardAdmins)->unique();
+
+        foreach ($usersToNotify as $memberId) {
+          NotificationsController::createNotification(
+            $memberId,
+            'card_moved',
+            'moved card "' . $card->title . '" from "' . $oldList->title . '" to "' . $newList->title . '"',
+            $boardId,
+            $card->id,
+            [
+              'from_list' => $oldList->title,
+              'to_list' => $newList->title,
+              'from_list_id' => $oldListId,
+              'to_list_id' => $newListId,
+            ]
+          );
+        }
+      }
+
+      return response()->json([
+        'success' => true,
+        'message' => 'Card position updated successfully',
+        'card' => [
+          'id' => $card->id,
+          'list_id' => $card->list_id,
+          'position' => $card->position,
+        ],
+      ]);
+    } catch (\Exception $e) {
+      return response()->json([
+        'success' => false,
+        'message' => 'Error moving card: ' . $e->getMessage(),
+      ], 500);
+    }
+  }
+
+  /**
+   * Move a list to a different board or position
+   */
+  public function moveList(Request $request, $data)
+  {
+    try {
+      // Get current user
+      $currentUsername = session('username');
+      $user = User::find($currentUsername);
+      $userId = $user->id;
+
+      // Validate input
+      $request->validate([
+        'list_id' => 'required|integer|exists:lists,id',
+        'board_id' => 'required|integer|exists:boards,id',
+        'position' => 'required|integer|min:0',
+      ]);
+
+      $listId = $request->get('list_id');
+      $newBoardId = $request->get('board_id');
+      $newPosition = $request->get('position');
+
+      // Find the list and ensure user has access
+      $list = BoardList::whereHas('board.users', function ($query) use ($userId) {
+        $query->where('user_id', $userId)
+          ->where('board_user.isactive', '1')
+          ->where('board_user.role_in_board', 'admin'); // Only admins can move lists
+      })->findOrFail($listId);
+
+      // Get old board info
+      $oldBoardId = $list->board_id;
+      $oldBoard = $list->board;
+
+      // Verify new board exists and user is admin
+      $newBoard = Board::whereHas('users', function ($query) use ($userId) {
+        $query->where('user_id', $userId)
+          ->where('board_user.isactive', '1')
+          ->where('board_user.role_in_board', 'admin');
+      })->findOrFail($newBoardId);
+
+      // Update list board and position
+      $list->update([
+        'board_id' => $newBoardId,
+        'position' => $newPosition,
+        'user_update' => $currentUsername,
+      ]);
+
+      // Create notification ONLY if list moved to different board
+      if ($oldBoardId != $newBoardId) {
+        // Notify members of the old board
+        $oldBoardMembers = User::whereHas('boards', function ($query) use ($oldBoardId) {
+          $query->where('board_id', $oldBoardId)
+            ->where('board_user.isactive', '1');
+        })->where('id', '!=', $userId)->get();
+
+        foreach ($oldBoardMembers as $member) {
+          NotificationsController::createNotification(
+            $member->id,
+            'list_moved',
+            'moved list "' . $list->title . '" from "' . $oldBoard->title . '" to "' . $newBoard->title . '"',
+            $oldBoardId,
+            null,
+            [
+              'list_id' => $list->id,
+              'list_title' => $list->title,
+              'from_board' => $oldBoard->title,
+              'to_board' => $newBoard->title,
+              'new_board_id' => $newBoardId,
+            ]
+          );
+        }
+
+        // Notify members of the new board
+        $newBoardMembers = User::whereHas('boards', function ($query) use ($newBoardId) {
+          $query->where('board_id', $newBoardId)
+            ->where('board_user.isactive', '1');
+        })->where('id', '!=', $userId)->get();
+
+        foreach ($newBoardMembers as $member) {
+          NotificationsController::createNotification(
+            $member->id,
+            'list_added',
+            'moved list "' . $list->title . '" to this board from "' . $oldBoard->title . '"',
+            $newBoardId,
+            null,
+            [
+              'list_id' => $list->id,
+              'list_title' => $list->title,
+              'from_board' => $oldBoard->title,
+            ]
+          );
+        }
+      }
+
+      return response()->json([
+        'success' => true,
+        'message' => 'List moved successfully',
+        'list' => [
+          'id' => $list->id,
+          'board_id' => $list->board_id,
+          'position' => $list->position,
+        ],
+      ]);
+    } catch (\Exception $e) {
+      return response()->json([
+        'success' => false,
+        'message' => 'Error moving list: ' . $e->getMessage(),
       ], 500);
     }
   }
