@@ -30,7 +30,10 @@ class SendCardReminders extends Command
      */
     public function handle()
     {
+        $this->info('===========================================');
         $this->info('Checking for cards that need reminder emails...');
+        $this->info('Current time: ' . now()->format('Y-m-d H:i:s'));
+        $this->info('===========================================');
 
         // Get all active cards with reminders set and not yet sent
         $cards = Card::where('isactive', '1')
@@ -41,44 +44,67 @@ class SendCardReminders extends Command
             ->with(['users', 'list.board'])
             ->get();
 
+        $this->info("Found {$cards->count()} card(s) with active reminders");
+
         $sentCount = 0;
+        $skippedCount = 0;
 
         foreach ($cards as $card) {
+            $dueDate = \Carbon\Carbon::parse($card->due_date)->format('Y-m-d');
+            $daysUntil = \Carbon\Carbon::today()->diffInDays($card->due_date, false);
+            
+            $this->line("Checking: {$card->title} | Due: {$dueDate} | Days until due: {$daysUntil} | Reminder: {$card->reminder}");
+            
             if ($this->shouldSendReminder($card)) {
                 $this->sendReminderEmail($card);
-                // Auto-disable reminder after sending (like Trello)
+                // Tandai reminder sudah dikirim (keep reminder value untuk record)
                 $card->update([
-                    'reminder' => null,
                     'reminder_sent' => true
                 ]);
                 $sentCount++;
-                $this->info("Reminder sent for card: {$card->title}");
+                $this->info("✓ Reminder sent for card: {$card->title} (Reminder: {$card->reminder})");
+            } else {
+                $skippedCount++;
+                $this->line("  → Skipped (not yet time to send)");
             }
         }
 
-        $this->info("Total reminders sent: {$sentCount}");
+        $this->info('===========================================');
+        $this->info("Summary:");
+        $this->info("  - Total checked: {$cards->count()}");
+        $this->info("  - Reminders sent: {$sentCount}");
+        $this->info("  - Skipped: {$skippedCount}");
+        $this->info('===========================================');
+        
         return Command::SUCCESS;
     }
 
     /**
      * Check if reminder should be sent based on due date and reminder setting
+     * Reminder akan dikirim TEPAT pada hari yang ditentukan (exact match)
      */
     private function shouldSendReminder(Card $card): bool
     {
-        $dueDate = Carbon::parse($card->due_date);
-        $today = Carbon::today();
+        $dueDate = Carbon::parse($card->due_date)->startOfDay();
+        $today = Carbon::today()->startOfDay();
         
+        // Hitung selisih hari (positif = masa depan, negatif = masa lalu)
         $daysUntilDue = $today->diffInDays($dueDate, false);
 
+        // Reminder dikirim TEPAT pada hari yang ditentukan
         switch ($card->reminder) {
             case '1 day before':
-                return $daysUntilDue <= 1 && $daysUntilDue >= 0;
+                // Kirim reminder tepat 1 hari sebelum due date
+                return $daysUntilDue == 1;
             case '2 days before':
-                return $daysUntilDue <= 2 && $daysUntilDue >= 0;
+                // Kirim reminder tepat 2 hari sebelum due date
+                return $daysUntilDue == 2;
             case '3 days before':
-                return $daysUntilDue <= 3 && $daysUntilDue >= 0;
+                // Kirim reminder tepat 3 hari sebelum due date
+                return $daysUntilDue == 3;
             case '1 week before':
-                return $daysUntilDue <= 7 && $daysUntilDue >= 0;
+                // Kirim reminder tepat 7 hari sebelum due date
+                return $daysUntilDue == 7;
             default:
                 return false;
         }

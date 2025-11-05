@@ -1034,6 +1034,8 @@
     border: 1px solid #e9ecef;
     border-left: 3px solid #007bff;
     transition: all 0.2s ease;
+    overflow: hidden;
+    word-wrap: break-word;
   }
 
   .comment-item:hover {
@@ -1265,6 +1267,9 @@
     box-shadow: none;
     position: relative;
     margin-top: 0;
+    overflow: hidden;
+    word-wrap: break-word;
+    min-width: 0;
   }
 
   .comment-bubble::before {
@@ -1300,6 +1305,9 @@
     line-height: 1.5;
     margin: 0;
     word-wrap: break-word;
+    overflow-wrap: break-word;
+    white-space: pre-wrap;
+    max-width: 100%;
   }
 
   /* Profile Image - Consistent with Activity Icons */
@@ -1501,6 +1509,8 @@
     border-left: 2px solid #17a2b8;
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
     transition: all 0.2s ease;
+    overflow: hidden;
+    word-wrap: break-word;
   }
 
   .reply-item:hover {
@@ -1537,6 +1547,9 @@
 
   .reply-bubble {
     flex: 1;
+    overflow: hidden;
+    word-wrap: break-word;
+    min-width: 0;
   }
 
   .reply-author {
@@ -1556,6 +1569,10 @@
     font-size: 0.8rem;
     color: #495057;
     line-height: 1.4;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    white-space: pre-wrap;
+    max-width: 100%;
   }
 
   .reply-actions {
@@ -1629,6 +1646,10 @@
   .reply-bubble.nested .reply-content {
     font-size: 0.75rem;
     margin: 3px 0;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    white-space: pre-wrap;
+    max-width: 100%;
   }
 
   .reply-bubble.nested .reply-to-reply-btn {
@@ -2249,9 +2270,12 @@
   .note-editable a {
     color: #0066cc;
     text-decoration: underline;
-    word-break: break-all;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
     cursor: pointer;
     transition: color 0.2s ease;
+    display: inline-block;
+    max-width: 100%;
   }
 
   .comment-content a:hover,
