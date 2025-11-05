@@ -1191,11 +1191,15 @@ class BoardsController extends Controller
       // Combine and get unique user IDs to notify
       $usersToNotify = $boardAdmins->merge($cardMembers)->unique();
 
+      // Format description with bold formatting
+      $userName = '<strong>' . trim($user->firstname . ' ' . $user->lastname) . '</strong>';
+      $cardDescription = $userName . ' created card <strong>"' . htmlspecialchars($card->title) . '"</strong>';
+
       foreach ($usersToNotify as $memberId) {
         NotificationsController::createNotification(
           $memberId,
           'card_created',
-          'created card "' . $card->title . '"',
+          $cardDescription,
           $boardId,
           $card->id
         );
@@ -1746,46 +1750,70 @@ class BoardsController extends Controller
         // Combine card members and board admins, get unique user IDs to notify
         $usersToNotify = $cardMembers->merge($boardAdmins)->unique();
 
-        // Generate description based on field type
+        // Generate description based on field type with bold formatting
+        $userName = '<strong>' . trim($user->firstname . ' ' . $user->lastname) . '</strong>';
         $description = '';
         switch ($field) {
           case 'title':
-            $description = 'changed card title from "' . $oldValue . '" to "' . $value . '"';
+            $description = $userName . ' changed card title from <strong>"' . htmlspecialchars($oldValue) . '"</strong> to <strong>"' . htmlspecialchars($value) . '"</strong>';
             break;
           case 'description':
-            $description = 'updated card description';
+            $description = $userName . ' updated card description';
             break;
           case 'due_date':
             if ($value) {
-              $description = 'set due date for card "' . $card->title . '" to ' . date('M d, Y', strtotime($value));
+              $description = $userName . ' set due date for card <strong>"' . htmlspecialchars($card->title) . '"</strong> to <strong>' . date('M d, Y', strtotime($value)) . '</strong>';
             } else {
-              $description = 'removed due date from card "' . $card->title . '"';
+              $description = $userName . ' removed due date from card <strong>"' . htmlspecialchars($card->title) . '"</strong>';
             }
             break;
           case 'custom_fields':
-            $description = 'updated custom fields on card "' . $card->title . '"';
+            $description = $userName . ' updated custom fields on card <strong>"' . htmlspecialchars($card->title) . '"</strong>';
             break;
           case 'attachments':
             // Note: attachments are handled separately in the uploadAttachment method
             // This case shouldn't normally be reached, but keeping it for completeness
-            $description = 'updated attachments on card "' . $card->title . '"';
+            $description = $userName . ' updated attachments on card <strong>"' . htmlspecialchars($card->title) . '"</strong>';
             break;
           default:
-            $description = 'updated card "' . $card->title . '" (' . $field . ')';
+            $description = $userName . ' updated card <strong>"' . htmlspecialchars($card->title) . '"</strong> (' . $field . ')';
             break;
         }
 
-        // Check for duplicate activities (same card, field, user within last 2 minutes)
-        // Use whereRaw with JSON extraction for more accurate field matching
-        $recentActivity = Activity::where('card_id', $card->id)
-          ->where('action', 'card_updated')
-          ->where('user_create', $currentUsername)
-          ->whereRaw("JSON_EXTRACT(data, '$.field') = ?", [$field])
-          ->where('created_at', '>=', now()->subMinutes(2))
-          ->first();
+        // Skip creating activity if value hasn't actually changed
+        $shouldCreateActivity = true;
+        
+        if ($oldValue === $value) {
+          \Log::info('⏭️ Skipping activity - value unchanged', [
+            'card_id' => $card->id,
+            'field' => $field,
+            'value' => $value
+          ]);
+          $shouldCreateActivity = false;
+        }
 
-        // Only create activity if no duplicate found
-        if (!$recentActivity) {
+        // Check for duplicate activities (same card, field, user within last 30 seconds)
+        if ($shouldCreateActivity) {
+          $recentActivity = Activity::where('card_id', $card->id)
+            ->where('action', 'card_updated')
+            ->where('user_create', $currentUsername)
+            ->whereRaw("JSON_UNQUOTE(JSON_EXTRACT(data, '$.field')) = ?", [$field])
+            ->where('created_at', '>=', now()->subSeconds(30))
+            ->first();
+
+          if ($recentActivity) {
+            \Log::info('⏭️ Skipping duplicate activity', [
+              'card_id' => $card->id,
+              'field' => $field,
+              'recent_activity_id' => $recentActivity->id,
+              'recent_created_at' => $recentActivity->created_at
+            ]);
+            $shouldCreateActivity = false;
+          }
+        }
+
+        // Only create activity if value changed and no recent duplicate
+        if ($shouldCreateActivity) {
           $newActivity = Activity::create([
             'user_id' => null, // Global activity, not user-specific
             'board_id' => $boardId,
@@ -1818,16 +1846,6 @@ class BoardsController extends Controller
             'isactive' => '1',
             'created_at' => $newActivity->created_at
           ]);
-        } else {
-          // DEBUG LOG: Activity prevented due to duplicate
-          \Log::info('⏭️ Activity Prevented (Duplicate Found)', [
-            'card_id' => $card->id,
-            'field' => $field,
-            'old_value' => $oldValue,
-            'new_value' => $value,
-            'user_create' => $currentUsername,
-            'reason' => 'Similar activity found within 2 minutes window'
-          ]);
         }
         
         // Note: We don't send email notifications for card updates (title, description, due_date)
@@ -1846,6 +1864,9 @@ class BoardsController extends Controller
         ->orderBy('created_at', 'desc')
         ->get()
         ->map(function ($activity) {
+          // Get actor user info
+          $actor = $activity->user_create ? User::where('username', $activity->user_create)->first() : null;
+          
           return [
             'id' => $activity->id,
             'action' => $activity->action,
@@ -1853,6 +1874,12 @@ class BoardsController extends Controller
             'data' => is_string($activity->data) ? json_decode($activity->data, true) : $activity->data,
             'created_at' => $activity->created_at,
             'user_create' => $activity->user_create,
+            'user' => $actor ? [
+              'id' => $actor->id,
+              'name' => trim($actor->firstname . ' ' . $actor->lastname),
+              'email' => $actor->email,
+              'image' => $actor->image ? asset('storage/' . $actor->image) : asset('assets/img/team-2.jpg')
+            ] : null
           ];
         });
 

@@ -5146,13 +5146,10 @@
 
   // Function to format activity description
   function formatActivityDescription(activity) {
-    // Use the description from the database if available (already formatted by NotificationHelper)
+    // Use the description from the database if available (already formatted by backend with username and bold tags)
     if (activity.description) {
-      // Get the username to prepend
-      const username = activity.user ? activity.user.name : activity.user_create;
-      // The description doesn't include username anymore (for consistency)
-      // Prepend it here
-      return `${username} ${activity.description}`;
+      // Backend now includes username and bold formatting, so just return it directly
+      return activity.description;
     }
 
     // Fallback for activities without description (legacy support)
