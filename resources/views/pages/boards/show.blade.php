@@ -153,7 +153,7 @@
                         </div>
                       </div>
                       <div class="d-flex justify-content-between align-items-center mb-2 pt-2">
-                        <small class="text-muted d-block mb-3" id="filterStatus">Gunakan filter untuk menyaring kartu</small>
+                        <small class="text-muted d-block mb-3" id="filterStatus">Gunakan filter untuk menyaring kartu.</small>
                         <small class="text-primary d-none" id="filterCount"></small>
                         <div class="text-end">
                           <button type="button" class="btn btn-sm btn-outline-secondary"
@@ -2706,13 +2706,13 @@
             filterCount.classList.remove('d-none');
 
             if (visibleCount === 0) {
-              filterCount.textContent = `No cards match your filters`;
+              filterCount.textContent = `Tidak ada kartu yang sesuai.`;
               filterCount.className = 'text-warning d-block mb-3';
             } else if (visibleCount === totalCount) {
-              filterCount.textContent = `All ${totalCount} cards visible`;
+              filterCount.textContent = `Ditemukan ${totalCount} card.`;
               filterCount.className = 'text-success d-block mb-3';
             } else {
-              filterCount.textContent = `${visibleCount} of ${totalCount} cards visible`;
+              filterCount.textContent = `Ditemukan ${visibleCount} dari ${totalCount} card.`;
               filterCount.className = 'text-primary d-block mb-3';
             }
           } else {
