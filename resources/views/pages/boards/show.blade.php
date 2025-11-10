@@ -33,7 +33,7 @@
                         <input type="text" class="form-control" id="archiveSearchCard"
                                placeholder="Cari cards..">
                         <button type="button"
-                                class="btn btn-primary btn-sm ms-2 mt-3 px-3 py-2 flex-shrink-0"
+                                class="btn btn-primary btn-sm ms-2 mt-3 px-3 py-2 shrink-0"
                                 onclick="switchToLists()">Ubah ke lists</button>
                       </div>
                       @forelse($archived_cards as $card)
@@ -66,7 +66,7 @@
                         <input type="text" class="form-control" id="archiveSearchList"
                                placeholder="Cari lists..">
                         <button type="button"
-                                class="btn btn-primary btn-sm ms-2 mt-3 px-3 py-2 flex-shrink-0"
+                                class="btn btn-primary btn-sm ms-2 mt-3 px-3 py-2 shrink-0"
                                 onclick="switchToCards()">Ubah ke cards</button>
                       </div>
                       @forelse($archived_lists as $list)
@@ -76,12 +76,12 @@
                               <div class="list-title">{{ $list->title }}</div>
                               <div class="d-flex">
                                 <button
-                                        class="btn btn-outline-primary btn-sm ms-2 mt-3 px-3 py-2 flex-shrink-0"
+                                        class="btn btn-outline-primary btn-sm ms-2 mt-3 px-3 py-2 shrink-0"
                                         onclick="restoreList({{ $list->id }})">
                                   <i class="fas fa-redo me-2"></i>Kembalikan
                                 </button>
                                 <button
-                                        class="btn btn-outline-danger btn-sm ms-2 mt-3 px-3 py-2 flex-shrink-0"
+                                        class="btn btn-outline-danger btn-sm ms-2 mt-3 px-3 py-2 shrink-0"
                                         onclick="deleteList({{ $list->id }})">
                                   <i class="fas fa-trash"></i>
                                 </button>
