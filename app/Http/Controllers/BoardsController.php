@@ -505,7 +505,10 @@ class BoardsController extends Controller
               'raw_content' => $comment->content,
               'original_message' => $comment->original_message, // Include original_message for reply context
               'created_at' => $comment->created_at,
+              'updated_at' => $comment->updated_at,
+              'is_edited' => $comment->created_at->ne($comment->updated_at), // Check if edited
               'user_create' => $comment->user_create,
+              'user_id' => $comment->user_id,
               'user' => $comment->user ? [
                 'id' => $comment->user->id,
                 'name' => trim($comment->user->firstname . ' ' . $comment->user->lastname),
@@ -517,6 +520,9 @@ class BoardsController extends Controller
                   'id' => $reply->id,
                   'content' => $reply->content,
                   'created_at' => $reply->created_at,
+                  'updated_at' => $reply->updated_at,
+                  'is_edited' => $reply->created_at->ne($reply->updated_at), // Check if edited
+                  'user_id' => $reply->user_id,
                   'user' => $reply->user ? [
                     'id' => $reply->user->id,
                     'name' => trim($reply->user->firstname . ' ' . $reply->user->lastname),
@@ -3374,6 +3380,298 @@ class BoardsController extends Controller
   }
 
   /**
+   * Update a comment
+   */
+  public function updateComment(Request $request, $commentId)
+  {
+    // Get current user using session
+    $currentUsername = session('username');
+    $user = User::find($currentUsername);
+
+    if (!$user) {
+      return response()->json([
+        'success' => false,
+        'message' => 'User not found'
+      ], 404);
+    }
+
+    $userId = $user->id;
+
+    // Validate input
+    $request->validate([
+      'content' => 'required|string|max:1000',
+    ]);
+
+    try {
+      // Get the comment with its card and board
+      $comment = Comment::with(['card.list.board'])
+        ->where('id', $commentId)
+        ->where('isactive', '1')
+        ->first();
+
+      if (!$comment) {
+        return response()->json([
+          'success' => false,
+          'message' => 'Comment not found'
+        ], 404);
+      }
+
+      // Verify user is the comment author
+      if ($comment->user_id !== $userId) {
+        return response()->json([
+          'success' => false,
+          'message' => 'You can only edit your own comments'
+        ], 403);
+      }
+
+      // Update the comment
+      $comment->content = $request->input('content');
+      $comment->user_update = $currentUsername;
+      $comment->save();
+
+      // Load user relationship
+      $comment->load('user');
+
+      return response()->json([
+        'success' => true,
+        'message' => 'Comment updated successfully',
+        'comment' => [
+          'id' => $comment->id,
+          'content' => NotificationsController::formatMentionsInContent($comment->content),
+          'raw_content' => $comment->content,
+          'updated_at' => $comment->updated_at,
+          'is_edited' => true, // Always true after editing
+          'user' => [
+            'id' => $comment->user->id,
+            'name' => trim($comment->user->firstname . ' ' . $comment->user->lastname),
+            'image' => $comment->user->image ? asset('storage/' . $comment->user->image) : asset('assets/img/team-2.jpg')
+          ]
+        ]
+      ]);
+    } catch (\Exception $e) {
+      Log::error("Error updating comment: " . $e->getMessage());
+      return response()->json([
+        'success' => false,
+        'message' => 'Error updating comment: ' . $e->getMessage()
+      ], 500);
+    }
+  }
+
+  /**
+   * Delete a comment
+   */
+  public function deleteComment(Request $request, $commentId)
+  {
+    // Get current user using session
+    $currentUsername = session('username');
+    $user = User::find($currentUsername);
+
+    if (!$user) {
+      return response()->json([
+        'success' => false,
+        'message' => 'User not found'
+      ], 404);
+    }
+
+    $userId = $user->id;
+
+    try {
+      // Get the comment with its card and board
+      $comment = Comment::with(['card.list.board'])
+        ->where('id', $commentId)
+        ->where('isactive', '1')
+        ->first();
+
+      if (!$comment) {
+        return response()->json([
+          'success' => false,
+          'message' => 'Comment not found'
+        ], 404);
+      }
+
+      // Verify user is the comment author
+      if ($comment->user_id !== $userId) {
+        return response()->json([
+          'success' => false,
+          'message' => 'You can only delete your own comments'
+        ], 403);
+      }
+
+      // Soft delete the comment
+      $comment->isactive = '0';
+      $comment->user_update = $currentUsername;
+      $comment->save();
+
+      // Also soft delete all replies to this comment
+      CommentReply::where('parent_comment_id', $commentId)
+        ->update([
+          'isactive' => '0',
+          'user_update' => $currentUsername
+        ]);
+
+      // Get updated comments count for this card
+      $commentsCount = Comment::where('card_id', $comment->card_id)
+        ->where('isactive', '1')
+        ->count();
+
+      return response()->json([
+        'success' => true,
+        'message' => 'Comment deleted successfully',
+        'comments_count' => $commentsCount
+      ]);
+    } catch (\Exception $e) {
+      Log::error("Error deleting comment: " . $e->getMessage());
+      return response()->json([
+        'success' => false,
+        'message' => 'Error deleting comment: ' . $e->getMessage()
+      ], 500);
+    }
+  }
+
+  /**
+   * Update a reply
+   */
+  public function updateReply(Request $request, $replyId)
+  {
+    // Get current user using session
+    $currentUsername = session('username');
+    $user = User::find($currentUsername);
+
+    if (!$user) {
+      return response()->json([
+        'success' => false,
+        'message' => 'User not found'
+      ], 404);
+    }
+
+    $userId = $user->id;
+
+    // Validate input
+    $request->validate([
+      'content' => 'required|string|max:1000',
+    ]);
+
+    try {
+      // Get the reply with its parent comment
+      $reply = CommentReply::with(['parentComment.card.list.board'])
+        ->where('id', $replyId)
+        ->where('isactive', '1')
+        ->first();
+
+      if (!$reply) {
+        return response()->json([
+          'success' => false,
+          'message' => 'Reply not found'
+        ], 404);
+      }
+
+      // Verify user is the reply author
+      if ($reply->user_id !== $userId) {
+        return response()->json([
+          'success' => false,
+          'message' => 'You can only edit your own replies'
+        ], 403);
+      }
+
+      // Update the reply
+      $reply->content = $request->input('content');
+      $reply->user_update = $currentUsername;
+      $reply->save();
+
+      // Load user relationship
+      $reply->load('user');
+
+      return response()->json([
+        'success' => true,
+        'message' => 'Reply updated successfully',
+        'reply' => [
+          'id' => $reply->id,
+          'content' => NotificationsController::formatMentionsInContent($reply->content),
+          'raw_content' => $reply->content,
+          'updated_at' => $reply->updated_at,
+          'is_edited' => true, // Always true after editing
+          'user' => [
+            'id' => $reply->user->id,
+            'name' => trim($reply->user->firstname . ' ' . $reply->user->lastname),
+            'image' => $reply->user->image ? asset('storage/' . $reply->user->image) : asset('assets/img/team-2.jpg')
+          ]
+        ]
+      ]);
+    } catch (\Exception $e) {
+      Log::error("Error updating reply: " . $e->getMessage());
+      return response()->json([
+        'success' => false,
+        'message' => 'Error updating reply: ' . $e->getMessage()
+      ], 500);
+    }
+  }
+
+  /**
+   * Delete a reply
+   */
+  public function deleteReply(Request $request, $replyId)
+  {
+    // Get current user using session
+    $currentUsername = session('username');
+    $user = User::find($currentUsername);
+
+    if (!$user) {
+      return response()->json([
+        'success' => false,
+        'message' => 'User not found'
+      ], 404);
+    }
+
+    $userId = $user->id;
+
+    try {
+      // Get the reply with its parent comment
+      $reply = CommentReply::with(['parentComment.card'])
+        ->where('id', $replyId)
+        ->where('isactive', '1')
+        ->first();
+
+      if (!$reply) {
+        return response()->json([
+          'success' => false,
+          'message' => 'Reply not found'
+        ], 404);
+      }
+
+      // Verify user is the reply author
+      if ($reply->user_id !== $userId) {
+        return response()->json([
+          'success' => false,
+          'message' => 'You can only delete your own replies'
+        ], 403);
+      }
+
+      // Soft delete the reply
+      $reply->isactive = '0';
+      $reply->user_update = $currentUsername;
+      $reply->save();
+
+      // Also soft delete all child replies (nested replies)
+      CommentReply::where('reply_to_reply_id', $replyId)
+        ->update([
+          'isactive' => '0',
+          'user_update' => $currentUsername
+        ]);
+
+      return response()->json([
+        'success' => true,
+        'message' => 'Reply deleted successfully'
+      ]);
+    } catch (\Exception $e) {
+      Log::error("Error deleting reply: " . $e->getMessage());
+      return response()->json([
+        'success' => false,
+        'message' => 'Error deleting reply: ' . $e->getMessage()
+      ], 500);
+    }
+  }
+
+  /**
    * Recursively map child replies with their nested replies
    */
   private function mapChildReplies($childReplies)
@@ -3383,6 +3681,9 @@ class BoardsController extends Controller
         'id' => $childReply->id,
         'content' => $childReply->content,
         'created_at' => $childReply->created_at,
+        'updated_at' => $childReply->updated_at,
+        'is_edited' => $childReply->created_at->ne($childReply->updated_at),
+        'user_id' => $childReply->user_id,
         'user' => $childReply->user ? [
           'id' => $childReply->user->id,
           'name' => trim($childReply->user->firstname . ' ' . $childReply->user->lastname),

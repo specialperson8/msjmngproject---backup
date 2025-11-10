@@ -435,6 +435,54 @@
                   </div>
                 </div>
               </div>
+
+              {{-- Confirm Delete Comment Dropdown --}}
+              <div id="confirmDeleteCommentDropdown" class="dropdown-menu py-0"
+                   style="width: 320px; display: none; position: fixed; z-index: 9999;">
+                <div class="dropdown-header text-center bg-danger">
+                  <h5 class="dropdown-title fw-bold mt-2 text-white">
+                    <i class="fas fa-exclamation-triangle me-2"></i>Delete Comment
+                  </h5>
+                </div>
+                <div class="dropdown-content pb-0 p-3">
+                  <p class="mb-2">Are you sure you want to delete this comment? This action cannot be undone.</p>
+                  <div class="d-flex justify-content-end gap-2">
+                    <button type="button" class="btn btn-secondary btn-sm"
+                            id="cancelDeleteCommentBtn">Cancel</button>
+                    <button type="button" class="btn btn-danger btn-sm"
+                            id="confirmDeleteCommentBtn">
+                      <span class="btn-text">Delete</span>
+                      <span class="btn-loading d-none text-white">
+                        <i class="fas fa-spinner fa-spin me-1"></i>Deleting...
+                      </span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {{-- Confirm Delete Reply Dropdown --}}
+              <div id="confirmDeleteReplyDropdown" class="dropdown-menu py-0"
+                   style="width: 320px; display: none; position: fixed; z-index: 9999;">
+                <div class="dropdown-header text-center bg-danger">
+                  <h5 class="dropdown-title fw-bold mt-2 text-white">
+                    <i class="fas fa-exclamation-triangle me-2"></i>Delete Reply
+                  </h5>
+                </div>
+                <div class="dropdown-content pb-0 p-3">
+                  <p class="mb-2">Are you sure you want to delete this reply? This action cannot be undone.</p>
+                  <div class="d-flex justify-content-end gap-2">
+                    <button type="button" class="btn btn-secondary btn-sm"
+                            id="cancelDeleteReplyBtn">Cancel</button>
+                    <button type="button" class="btn btn-danger btn-sm"
+                            id="confirmDeleteReplyBtn">
+                      <span class="btn-text">Delete</span>
+                      <span class="btn-loading d-none text-white">
+                        <i class="fas fa-spinner fa-spin me-1"></i>Deleting...
+                      </span>
+                    </button>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -4912,14 +4960,41 @@
                 item.original_message.content;
 
               originalMessageHTML = `
-            <div class="original-message-preview">
-              <div class="original-message-header">
-                <i class="fas fa-reply me-1"></i>
-                <small class="original-message-author">Replying to <strong>${item.original_message.author}</strong></small>
-              </div>
-              <div class="original-message-text">${truncatedContent}</div>
-            </div>
-          `;
+                <div class="original-message-preview">
+                  <div class="original-message-header">
+                    <i class="fas fa-reply me-1"></i>
+                    <small class="original-message-author">Replying to <strong>${item.original_message.author}</strong></small>
+                  </div>
+                  <div class="original-message-text">${truncatedContent}</div>
+                </div>
+              `;
+                }
+
+            // Check if current user is the comment author
+            const currentUserId = window.currentUserId || (@json($current_user_id ?? null) ? parseInt(@json($current_user_id ?? null)) : null);
+            const commentAuthorId = item.user?.id || item.user_id;
+            const isCommentAuthor = currentUserId && commentAuthorId && parseInt(currentUserId) === parseInt(commentAuthorId);
+
+            // Build action buttons - only show edit/delete if user is the author
+            let actionButtonsHTML = `
+              <button class="comment-action-btn reply-btn">
+                <i class="fas fa-reply"></i> Reply
+              </button>`;
+            
+            if (isCommentAuthor) {
+              actionButtonsHTML += `
+              <button class="comment-action-btn edit-comment-btn" data-comment-id="${item.id}">
+                <i class="fas fa-edit"></i> Edit
+              </button>
+              <button class="comment-action-btn delete-comment-btn" data-comment-id="${item.id}">
+                <i class="fas fa-trash"></i> Delete
+              </button>`;
+            }
+
+            // Add edited indicator if comment was edited
+            let editedIndicatorHTML = '';
+            if (item.is_edited) {
+              editedIndicatorHTML = ' <small class="edited-indicator text-muted" style="font-size: 0.75em; margin-left: 0.5em;">(edited)</small>';
             }
 
             itemElement.innerHTML = `
@@ -4932,12 +5007,10 @@
               </div>
               <div class="comment-bubble">
                 ${originalMessageHTML}
-                <p class="comment-content">${item.content}</p>
+                <p class="comment-content">${item.content}${editedIndicatorHTML}</p>
               </div>
               <div class="comment-actions">
-                <button class="comment-action-btn reply-btn">
-                  <i class="fas fa-reply"></i> Reply
-                </button>
+                ${actionButtonsHTML}
               </div>
               ${item.replies && item.replies.length > 0 ? `
                 <div class="reply-thread">
@@ -4961,6 +5034,29 @@
                     // Get reply user avatar
                     let replyAvatar = reply.user?.image || '/assets/img/team-2.jpg';
                     
+                    // Check if current user is the reply author
+                    const replyAuthorId = reply.user?.id || reply.user_id;
+                    const isReplyAuthor = currentUserId && replyAuthorId && parseInt(currentUserId) === parseInt(replyAuthorId);
+                    
+                    // Build reply action buttons
+                    let replyActionButtons = `
+                      <button class="reply-to-reply-btn btn btn-sm btn-link p-0" data-reply-id="${reply.id}" data-comment-id="${item.id}">
+                        <i class="fas fa-reply me-1"></i> Reply
+                      </button>`;
+                    
+                    if (isReplyAuthor) {
+                      replyActionButtons += `
+                      <button class="edit-reply-btn btn btn-sm btn-link p-0" data-reply-id="${reply.id}" data-comment-id="${item.id}">
+                        <i class="fas fa-edit me-1"></i> Edit
+                      </button>
+                      <button class="delete-reply-btn btn btn-sm btn-link p-0" data-reply-id="${reply.id}" data-comment-id="${item.id}">
+                        <i class="fas fa-trash me-1"></i> Delete
+                      </button>`;
+                    }
+                    
+                    // Add edited indicator for reply if edited
+                    let replyEditedIndicator = reply.is_edited ? ' <small class="edited-indicator text-muted" style="font-size: 0.75em; margin-left: 0.5em;">(edited)</small>' : '';
+                    
                     return `
                       <div class="reply-item" data-reply-id="${reply.id}">
                         <div class="d-flex align-items-start">
@@ -4972,11 +5068,9 @@
                                 <strong class="reply-author">${reply.user?.name || 'User'}</strong>
                                 <small class="reply-time">${replyTimeStr}</small>
                               </div>
-                              <p class="reply-content">${reply.content}</p>
+                              <p class="reply-content">${reply.content}${replyEditedIndicator}</p>
                               <div class="reply-actions">
-                                <button class="reply-to-reply-btn btn btn-sm btn-link p-0" data-reply-id="${reply.id}" data-comment-id="${item.id}">
-                                  <i class="fas fa-reply me-1"></i> Reply
-                                </button>
+                                ${replyActionButtons}
                               </div>
                             </div>
                             ${reply.child_replies && reply.child_replies.length > 0 ? `
@@ -5000,6 +5094,29 @@
                                   
                                   let childAvatar = childReply.user?.image || '/assets/img/team-2.jpg';
                                   
+                                  // Check if current user is the child reply author
+                                  const childReplyAuthorId = childReply.user?.id || childReply.user_id;
+                                  const isChildReplyAuthor = currentUserId && childReplyAuthorId && parseInt(currentUserId) === parseInt(childReplyAuthorId);
+                                  
+                                  // Build child reply action buttons
+                                  let childReplyActionButtons = `
+                                    <button class="reply-to-reply-btn btn btn-sm btn-link p-0" data-reply-id="${childReply.id}" data-comment-id="${item.id}">
+                                      <i class="fas fa-reply me-1"></i> Reply
+                                    </button>`;
+                                  
+                                  if (isChildReplyAuthor) {
+                                    childReplyActionButtons += `
+                                    <button class="edit-reply-btn btn btn-sm btn-link p-0" data-reply-id="${childReply.id}" data-comment-id="${item.id}">
+                                      <i class="fas fa-edit me-1"></i> Edit
+                                    </button>
+                                    <button class="delete-reply-btn btn btn-sm btn-link p-0" data-reply-id="${childReply.id}" data-comment-id="${item.id}">
+                                      <i class="fas fa-trash me-1"></i> Delete
+                                    </button>`;
+                                  }
+                                  
+                                  // Add edited indicator for child reply if edited
+                                  let childReplyEditedIndicator = childReply.is_edited ? ' <small class="edited-indicator text-muted" style="font-size: 0.75em; margin-left: 0.5em;">(edited)</small>' : '';
+                                  
                                   return `
                                     <div class="reply-item nested" data-reply-id="${childReply.id}">
                                       <div class="d-flex align-items-start">
@@ -5011,11 +5128,9 @@
                                               <strong class="reply-author">${childReply.user?.name || 'User'}</strong>
                                               <small class="reply-time">${childTimeStr}</small>
                                             </div>
-                                            <p class="reply-content">${childReply.content}</p>
+                                            <p class="reply-content">${childReply.content}${childReplyEditedIndicator}</p>
                                             <div class="reply-actions">
-                                              <button class="reply-to-reply-btn btn btn-sm btn-link p-0" data-reply-id="${childReply.id}" data-comment-id="${item.id}">
-                                                <i class="fas fa-reply me-1"></i> Reply
-                                              </button>
+                                              ${childReplyActionButtons}
                                             </div>
                                           </div>
                                         </div>
@@ -5243,6 +5358,22 @@
       else if (e.target.closest('.reply-to-reply-btn')) {
         handleReplyToReplyClick(e.target.closest('.reply-to-reply-btn'));
       }
+      // Handle edit comment button clicks
+      else if (e.target.closest('.edit-comment-btn')) {
+        handleEditCommentClick(e.target.closest('.edit-comment-btn'));
+      }
+      // Handle delete comment button clicks
+      else if (e.target.closest('.delete-comment-btn')) {
+        handleDeleteCommentClick(e.target.closest('.delete-comment-btn'));
+      }
+      // Handle edit reply button clicks
+      else if (e.target.closest('.edit-reply-btn')) {
+        handleEditReplyClick(e.target.closest('.edit-reply-btn'));
+      }
+      // Handle delete reply button clicks
+      else if (e.target.closest('.delete-reply-btn')) {
+        handleDeleteReplyClick(e.target.closest('.delete-reply-btn'));
+      }
     });
   }
 
@@ -5313,6 +5444,461 @@
       commentInput.focus();
       commentInput.placeholder = `Reply to ${authorName}...`;
     }
+  }
+
+  // Handle edit comment button click
+  function handleEditCommentClick(editBtn) {
+    const commentItem = editBtn.closest('.comment-item');
+    const commentId = commentItem.dataset.commentId;
+    const commentBubble = commentItem.querySelector('.comment-bubble');
+    const commentContent = commentItem.querySelector('.comment-content');
+    const originalText = commentContent.textContent.trim();
+
+    // Check if edit form already exists
+    const existingEditForm = commentItem.querySelector('.comment-edit-form');
+    if (existingEditForm) {
+      return; // Already in edit mode
+    }
+
+    // Create edit form
+    const editForm = document.createElement('div');
+    editForm.className = 'comment-edit-form mt-2';
+    editForm.innerHTML = `
+      <textarea class="form-control comment-edit-input" rows="3">${originalText}</textarea>
+      <div class="d-flex gap-2 mt-2">
+        <button class="btn btn-sm btn-primary save-edit-btn">
+          <i class="fas fa-check me-1"></i> Save
+        </button>
+        <button class="btn btn-sm btn-secondary cancel-edit-btn">
+          <i class="fas fa-times me-1"></i> Cancel
+        </button>
+      </div>
+    `;
+
+    // Hide original content and show edit form
+    commentBubble.style.display = 'none';
+    commentItem.querySelector('.comment-actions').style.display = 'none';
+    commentItem.querySelector('.flex-grow-1').appendChild(editForm);
+
+    const editInput = editForm.querySelector('.comment-edit-input');
+    editInput.focus();
+    editInput.setSelectionRange(editInput.value.length, editInput.value.length);
+
+    // Handle save
+    editForm.querySelector('.save-edit-btn').addEventListener('click', function() {
+      const newText = editInput.value.trim();
+      if (!newText) {
+        showAlert('danger', 'Comment cannot be empty');
+        return;
+      }
+
+      // Show loading state
+      this.disabled = true;
+      this.innerHTML = '<i class="fas fa-spinner fa-spin me-1 text-white"></i> <span class="text-white">Saving...</span>';
+
+      // Call backend API to save edited comment
+      fetch(`{{ url('/boards/comments') }}/${commentId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+        },
+        body: JSON.stringify({
+          content: newText
+        })
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          commentContent.textContent = newText;
+          
+          // Add edited indicator at the end of comment content
+          let editedIndicator = commentContent.querySelector('.edited-indicator');
+          if (!editedIndicator) {
+            editedIndicator = document.createElement('small');
+            editedIndicator.className = 'edited-indicator text-muted';
+            editedIndicator.style.fontSize = '0.75em';
+            editedIndicator.style.marginLeft = '0.5em';
+            editedIndicator.textContent = '(edited)';
+            commentContent.appendChild(document.createTextNode(' '));
+            commentContent.appendChild(editedIndicator);
+          }
+          
+          // Remove edit form and show original content
+          editForm.remove();
+          commentBubble.style.display = 'block';
+          commentItem.querySelector('.comment-actions').style.display = 'flex';
+          
+          showAlert('success', 'Comment updated successfully');
+        } else {
+          showAlert('danger', 'Error updating comment: ' + (data.message || 'Unknown error'));
+          // Re-enable button
+          this.disabled = false;
+          this.innerHTML = '<i class="fas fa-check me-1"></i> Save';
+        }
+      })
+      .catch(error => {
+        console.error('Error updating comment:', error);
+        showAlert('danger', 'Error updating comment');
+        // Re-enable button
+        this.disabled = false;
+        this.innerHTML = '<i class="fas fa-check me-1"></i> Save';
+      });
+    });
+
+    // Handle cancel
+    editForm.querySelector('.cancel-edit-btn').addEventListener('click', function() {
+      editForm.remove();
+      commentBubble.style.display = 'block';
+      commentItem.querySelector('.comment-actions').style.display = 'flex';
+    });
+
+    // Handle Escape key
+    editInput.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') {
+        editForm.querySelector('.cancel-edit-btn').click();
+      }
+    });
+  }
+
+  // Handle delete comment button click
+  function handleDeleteCommentClick(deleteBtn) {
+    const commentItem = deleteBtn.closest('.comment-item');
+    const commentId = commentItem.dataset.commentId;
+
+    // Get button position for dropdown placement
+    const btnRect = deleteBtn.getBoundingClientRect();
+    const dropdown = document.getElementById('confirmDeleteCommentDropdown');
+    
+    // Position dropdown near the button
+    dropdown.style.display = 'block';
+    dropdown.style.top = (btnRect.bottom + window.scrollY + 5) + 'px';
+    dropdown.style.left = (btnRect.left + window.scrollX) + 'px';
+
+    // Store comment info for later use
+    dropdown.dataset.commentId = commentId;
+    dropdown.dataset.commentItemId = commentItem.dataset.commentId;
+  }
+
+  // Handle confirm delete comment
+  function confirmDeleteComment() {
+    const dropdown = document.getElementById('confirmDeleteCommentDropdown');
+    const commentId = dropdown.dataset.commentId;
+    const commentItem = document.querySelector(`.comment-item[data-comment-id="${commentId}"]`);
+    
+    if (!commentItem) return;
+
+    const btnText = document.querySelector('#confirmDeleteCommentBtn .btn-text');
+    const btnLoading = document.querySelector('#confirmDeleteCommentBtn .btn-loading');
+    const confirmBtn = document.getElementById('confirmDeleteCommentBtn');
+    const cancelBtn = document.getElementById('cancelDeleteCommentBtn');
+
+    // Show loading state
+    btnText.classList.add('d-none');
+    btnLoading.classList.remove('d-none');
+    confirmBtn.disabled = true;
+    cancelBtn.disabled = true;
+    commentItem.style.opacity = '0.5';
+
+    // Call backend API to delete comment
+    fetch(`{{ url('/boards/comments') }}/${commentId}`, {
+      method: 'DELETE',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+      }
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        // Hide dropdown
+        dropdown.style.display = 'none';
+        
+        // Add fade-out animation
+        commentItem.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+        commentItem.style.opacity = '0';
+        commentItem.style.transform = 'translateX(-20px)';
+
+        setTimeout(() => {
+          commentItem.remove();
+          showAlert('success', 'Comment deleted successfully');
+
+          // Update comment count in the board view
+          const currentCardId = window.currentCardId || document.getElementById('cardTitle')?.getAttribute('data-card-id');
+          if (currentCardId && data.comments_count !== undefined) {
+            window.updateCardCommentCount(currentCardId, data.comments_count);
+          }
+
+          // Check if comments feed is empty
+          const commentsFeed = document.querySelector('.comments-feed');
+          if (commentsFeed && commentsFeed.children.length === 0) {
+            commentsFeed.innerHTML = '<div class="text-center py-3"><small class="text-muted">No comments or activities yet</small></div>';
+          }
+        }, 300);
+      } else {
+        showAlert('danger', 'Error deleting comment: ' + (data.message || 'Unknown error'));
+        // Reset loading state
+        commentItem.style.opacity = '1';
+        btnText.classList.remove('d-none');
+        btnLoading.classList.add('d-none');
+        confirmBtn.disabled = false;
+        cancelBtn.disabled = false;
+      }
+    })
+    .catch(error => {
+      console.error('Error deleting comment:', error);
+      showAlert('danger', 'Error deleting comment');
+      // Reset loading state
+      commentItem.style.opacity = '1';
+      btnText.classList.remove('d-none');
+      btnLoading.classList.add('d-none');
+      confirmBtn.disabled = false;
+      cancelBtn.disabled = false;
+    })
+    .finally(() => {
+      // Reset button state
+      btnText.classList.remove('d-none');
+      btnLoading.classList.add('d-none');
+      confirmBtn.disabled = false;
+      cancelBtn.disabled = false;
+    });
+  }
+
+  // Handle cancel delete comment
+  function cancelDeleteComment() {
+    const dropdown = document.getElementById('confirmDeleteCommentDropdown');
+    dropdown.style.display = 'none';
+  }
+
+  // Handle edit reply button click
+  function handleEditReplyClick(editBtn) {
+    const replyItem = editBtn.closest('.reply-item');
+    const replyId = editBtn.dataset.replyId;
+    const commentId = editBtn.dataset.commentId;
+    const replyBubble = replyItem.querySelector('.reply-bubble');
+    const replyContent = replyItem.querySelector('.reply-content');
+    const originalText = replyContent.textContent.trim();
+
+    // Check if edit form already exists
+    const existingEditForm = replyItem.querySelector('.reply-edit-form');
+    if (existingEditForm) {
+      return; // Already in edit mode
+    }
+
+    // Create edit form
+    const editForm = document.createElement('div');
+    editForm.className = 'reply-edit-form mt-2';
+    editForm.innerHTML = `
+      <textarea class="form-control reply-edit-input" rows="2">${originalText}</textarea>
+      <div class="d-flex gap-2 mt-2">
+        <button class="btn btn-sm btn-primary save-reply-edit-btn">
+          <i class="fas fa-check me-1"></i> Save
+        </button>
+        <button class="btn btn-sm btn-secondary cancel-reply-edit-btn">
+          <i class="fas fa-times me-1"></i> Cancel
+        </button>
+      </div>
+    `;
+
+    // Hide original content and show edit form
+    replyContent.style.display = 'none';
+    replyItem.querySelector('.reply-actions').style.display = 'none';
+    replyItem.querySelector('.flex-grow-1').appendChild(editForm);
+
+    const editInput = editForm.querySelector('.reply-edit-input');
+    editInput.focus();
+    editInput.setSelectionRange(editInput.value.length, editInput.value.length);
+
+    // Handle save
+    editForm.querySelector('.save-reply-edit-btn').addEventListener('click', function() {
+      const newText = editInput.value.trim();
+      if (!newText) {
+        showAlert('danger', 'Reply cannot be empty');
+        return;
+      }
+
+      // Show loading state
+      this.disabled = true;
+      this.innerHTML = '<i class="fas fa-spinner fa-spin me-1 text-white"></i> <span class="text-white">Saving...</span>';
+
+      // Call backend API to save edited reply
+      fetch(`{{ url('/boards/comments/replies') }}/${replyId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+        },
+        body: JSON.stringify({
+          content: newText
+        })
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          replyContent.textContent = newText;
+          
+          // Add edited indicator at the end of reply content
+          let editedIndicator = replyContent.querySelector('.edited-indicator');
+          if (!editedIndicator) {
+            editedIndicator = document.createElement('small');
+            editedIndicator.className = 'edited-indicator text-muted';
+            editedIndicator.style.fontSize = '0.75em';
+            editedIndicator.style.marginLeft = '0.5em';
+            editedIndicator.textContent = '(edited)';
+            replyContent.appendChild(document.createTextNode(' '));
+            replyContent.appendChild(editedIndicator);
+          }
+          
+          // Remove edit form and show original content
+          editForm.remove();
+          replyContent.style.display = 'block';
+          replyItem.querySelector('.reply-actions').style.display = 'flex';
+          
+          showAlert('success', 'Reply updated successfully');
+        } else {
+          showAlert('danger', 'Error updating reply: ' + (data.message || 'Unknown error'));
+          // Re-enable button
+          this.disabled = false;
+          this.innerHTML = '<i class="fas fa-check me-1"></i> Save';
+        }
+      })
+      .catch(error => {
+        console.error('Error updating reply:', error);
+        showAlert('danger', 'Error updating reply');
+        // Re-enable button
+        this.disabled = false;
+        this.innerHTML = '<i class="fas fa-check me-1"></i> Save';
+      });
+    });
+
+    // Handle cancel
+    editForm.querySelector('.cancel-reply-edit-btn').addEventListener('click', function() {
+      editForm.remove();
+      replyContent.style.display = 'block';
+      replyItem.querySelector('.reply-actions').style.display = 'flex';
+    });
+
+    // Handle Escape key
+    editInput.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') {
+        editForm.querySelector('.cancel-reply-edit-btn').click();
+      }
+    });
+  }
+
+  // Handle delete reply button click
+  function handleDeleteReplyClick(deleteBtn) {
+    const replyItem = deleteBtn.closest('.reply-item');
+    const replyId = deleteBtn.dataset.replyId;
+    const commentId = deleteBtn.dataset.commentId;
+
+    // Get button position for dropdown placement
+    const btnRect = deleteBtn.getBoundingClientRect();
+    const dropdown = document.getElementById('confirmDeleteReplyDropdown');
+    
+    // Position dropdown near the button
+    dropdown.style.display = 'block';
+    dropdown.style.top = (btnRect.bottom + window.scrollY + 5) + 'px';
+    dropdown.style.left = (btnRect.left + window.scrollX) + 'px';
+
+    // Store reply info for later use
+    dropdown.dataset.replyId = replyId;
+    dropdown.dataset.commentId = commentId;
+  }
+
+  // Handle confirm delete reply
+  function confirmDeleteReply() {
+    const dropdown = document.getElementById('confirmDeleteReplyDropdown');
+    const replyId = dropdown.dataset.replyId;
+    const commentId = dropdown.dataset.commentId;
+    const replyItem = document.querySelector(`.reply-item[data-reply-id="${replyId}"]`);
+    
+    if (!replyItem) return;
+
+    const btnText = document.querySelector('#confirmDeleteReplyBtn .btn-text');
+    const btnLoading = document.querySelector('#confirmDeleteReplyBtn .btn-loading');
+    const confirmBtn = document.getElementById('confirmDeleteReplyBtn');
+    const cancelBtn = document.getElementById('cancelDeleteReplyBtn');
+
+    // Show loading state
+    btnText.classList.add('d-none');
+    btnLoading.classList.remove('d-none');
+    confirmBtn.disabled = true;
+    cancelBtn.disabled = true;
+    replyItem.style.opacity = '0.5';
+
+    // Call backend API to delete reply
+    fetch(`{{ url('/boards/comments/replies') }}/${replyId}`, {
+      method: 'DELETE',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+      }
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        // Hide dropdown
+        dropdown.style.display = 'none';
+        
+        // Add fade-out animation
+        replyItem.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+        replyItem.style.opacity = '0';
+        replyItem.style.transform = 'translateX(-20px)';
+
+        setTimeout(() => {
+          // Check if this is the last reply in the thread
+          const replyThread = replyItem.closest('.reply-thread, .nested-replies');
+          const remainingReplies = replyThread.querySelectorAll('.reply-item').length;
+
+          replyItem.remove();
+          showAlert('success', 'Reply deleted successfully');
+
+          // If no more replies, remove the thread container
+          if (remainingReplies <= 1) {
+            replyThread.remove();
+          } else {
+            // Update reply count badge
+            const badge = replyThread.querySelector('.badge');
+            if (badge) {
+              const newCount = remainingReplies - 1;
+              badge.innerHTML = `<i class="fas fa-comments me-1"></i>${newCount} ${newCount === 1 ? 'Reply' : 'Replies'}`;
+            }
+          }
+        }, 300);
+      } else {
+        showAlert('danger', 'Error deleting reply: ' + (data.message || 'Unknown error'));
+        // Reset loading state
+        replyItem.style.opacity = '1';
+        btnText.classList.remove('d-none');
+        btnLoading.classList.add('d-none');
+        confirmBtn.disabled = false;
+        cancelBtn.disabled = false;
+      }
+    })
+    .catch(error => {
+      console.error('Error deleting reply:', error);
+      showAlert('danger', 'Error deleting reply');
+      // Reset loading state
+      replyItem.style.opacity = '1';
+      btnText.classList.remove('d-none');
+      btnLoading.classList.add('d-none');
+      confirmBtn.disabled = false;
+      cancelBtn.disabled = false;
+    })
+    .finally(() => {
+      // Reset button state
+      btnText.classList.remove('d-none');
+      btnLoading.classList.add('d-none');
+      confirmBtn.disabled = false;
+      cancelBtn.disabled = false;
+    });
+  }
+
+  // Handle cancel delete reply
+  function cancelDeleteReply() {
+    const dropdown = document.getElementById('confirmDeleteReplyDropdown');
+    dropdown.style.display = 'none';
   }
 
   // Show global reply preview in main comment form
@@ -5386,67 +5972,6 @@
   // Make functions globally accessible
   window.hideGlobalReplyPreview = hideGlobalReplyPreview;
   window.closeReplyPreview = closeReplyPreview;
-
-  // Handle reaction button click (emoji picker)
-  function handleReactionClick(reactionBtn) {
-    // Remove any existing emoji picker
-    document.querySelectorAll('.emoji-picker').forEach(picker => picker.remove());
-
-    // Create emoji picker
-    const emojiPicker = document.createElement('div');
-    emojiPicker.className = 'emoji-picker';
-
-    const emojis = ['👍', '❤️', '🤪', '🤬', '�', '🤮', '👏', '🎉', '😵‍💫', '👀', '🔥', '💯'];
-
-    emojis.forEach(emoji => {
-      const emojiOption = document.createElement('button');
-      emojiOption.className = 'emoji-option';
-      emojiOption.textContent = emoji;
-      emojiOption.dataset.emoji = emoji;
-      emojiPicker.appendChild(emojiOption);
-    });
-
-    // Position relative to reaction button
-    reactionBtn.style.position = 'relative';
-    reactionBtn.appendChild(emojiPicker);
-
-    // Close picker when clicking outside
-    setTimeout(() => {
-      document.addEventListener('click', function closeEmojiPicker(e) {
-        if (!e.target.closest('.emoji-picker')) {
-          emojiPicker.remove();
-          document.removeEventListener('click', closeEmojiPicker);
-        }
-      });
-    }, 100);
-  }
-
-  // Handle emoji selection
-  function handleEmojiSelection(emojiOption) {
-    const emoji = emojiOption.dataset.emoji;
-    const commentItem = emojiOption.closest('.comment-item');
-    const commentId = commentItem.dataset.commentId;
-
-    // Add reaction to backend
-    addReaction(commentId, emoji);
-
-    // Remove emoji picker
-    emojiOption.closest('.emoji-picker').remove();
-  }
-
-  // Handle clicking on existing reaction
-  function handleReactionItemClick(reactionItem) {
-    const emoji = reactionItem.dataset.emoji;
-    const commentId = reactionItem.closest('.comment-item').dataset.commentId;
-
-    if (reactionItem.classList.contains('user-reacted')) {
-      // Remove reaction
-      removeReaction(commentId, emoji);
-    } else {
-      // Add reaction
-      addReaction(commentId, emoji);
-    }
-  }
 
   // Handle reply form submission
   function handleReplySubmit(submitBtn) {
@@ -5708,6 +6233,27 @@
       `;
     }
 
+    // Check if current user is the comment author
+    const currentUserId = window.currentUserId || (@json($current_user_id ?? null) ? parseInt(@json($current_user_id ?? null)) : null);
+    const commentAuthorId = comment.user?.id || comment.user_id;
+    const isCommentAuthor = currentUserId && commentAuthorId && parseInt(currentUserId) === parseInt(commentAuthorId);
+
+    // Build action buttons - only show edit/delete if user is the author
+    let actionButtonsHTML = `
+      <button class="comment-action-btn reply-btn">
+        <i class="fas fa-reply"></i> Reply
+      </button>`;
+    
+    if (isCommentAuthor) {
+      actionButtonsHTML += `
+      <button class="comment-action-btn edit-comment-btn" data-comment-id="${comment.id}">
+        <i class="fas fa-edit"></i> Edit
+      </button>
+      <button class="comment-action-btn delete-comment-btn" data-comment-id="${comment.id}">
+        <i class="fas fa-trash"></i> Delete
+      </button>`;
+    }
+
     commentElement.innerHTML = `
       <div class="d-flex align-items-start">
         ${userImage}
@@ -5721,9 +6267,7 @@
             <p class="comment-content">${comment.content}</p>
           </div>
           <div class="comment-actions">
-            <button class="comment-action-btn reply-btn">
-              <i class="fas fa-reply"></i> Reply
-            </button>
+            ${actionButtonsHTML}
           </div>
         </div>
       </div>
@@ -6124,6 +6668,45 @@
     if (typeof hideGlobalReplyPreview === 'function') {
       hideGlobalReplyPreview();
     }
+
+    // Initialize delete confirmation dropdowns
+    const confirmDeleteCommentBtn = document.getElementById('confirmDeleteCommentBtn');
+    const cancelDeleteCommentBtn = document.getElementById('cancelDeleteCommentBtn');
+    const confirmDeleteReplyBtn = document.getElementById('confirmDeleteReplyBtn');
+    const cancelDeleteReplyBtn = document.getElementById('cancelDeleteReplyBtn');
+
+    if (confirmDeleteCommentBtn) {
+      confirmDeleteCommentBtn.addEventListener('click', confirmDeleteComment);
+    }
+    if (cancelDeleteCommentBtn) {
+      cancelDeleteCommentBtn.addEventListener('click', cancelDeleteComment);
+    }
+    if (confirmDeleteReplyBtn) {
+      confirmDeleteReplyBtn.addEventListener('click', confirmDeleteReply);
+    }
+    if (cancelDeleteReplyBtn) {
+      cancelDeleteReplyBtn.addEventListener('click', cancelDeleteReply);
+    }
+
+    // Close dropdowns when clicking outside
+    document.addEventListener('click', function(e) {
+      const commentDropdown = document.getElementById('confirmDeleteCommentDropdown');
+      const replyDropdown = document.getElementById('confirmDeleteReplyDropdown');
+      
+      // Close comment delete dropdown if clicking outside
+      if (commentDropdown && commentDropdown.style.display === 'block' &&
+          !commentDropdown.contains(e.target) &&
+          !e.target.closest('.delete-comment-btn')) {
+        commentDropdown.style.display = 'none';
+      }
+      
+      // Close reply delete dropdown if clicking outside
+      if (replyDropdown && replyDropdown.style.display === 'block' &&
+          !replyDropdown.contains(e.target) &&
+          !e.target.closest('.delete-reply-btn')) {
+        replyDropdown.style.display = 'none';
+      }
+    });
   });
 
   // Reset reply state before page unload (refresh/close)
