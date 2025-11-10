@@ -72,7 +72,7 @@
                                             </div>
 
                                             {{-- Notification Content --}}
-                                            <div class="flex-grow-1 notification-content">
+                                            <div class="grow notification-content">
                                                 <div class="notification-header">
                                                     <span
                                                         class="fw-bold text-dark">{{ \App\Helpers\NotificationHelper::getDisplayName($notification->actor) }}</span>
@@ -152,9 +152,9 @@
                                     <i class="fas fa-user"></i>
                                 </div>
                             </div>
-                            <div class="flex-grow-1">
+                            <div class="grow">
                                 <div class="d-flex justify-content-between align-items-start">
-                                    <div class="flex-grow-1">
+                                    <div class="grow">
                                         <h6 class="mb-2 text-dark fs-6" id="modalUserName">User Name</h6>
                                         <div id="modalDateTime">Date and time</div>
                                     </div>
@@ -206,7 +206,7 @@
                                 <div class="card-body p-2">
                                     <div class="d-flex align-items-center">
                                         <i class="fas fa-info-circle text-info me-2"></i>
-                                        <div class="flex-grow-1">
+                                        <div class="grow">
                                             <small class="text-muted d-block">Board / Project</small>
                                             <span class="fw-bold small" id="modalBoardName" style="color: #2dce89;">Board
                                                 Name</span>
