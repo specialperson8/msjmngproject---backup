@@ -2047,6 +2047,22 @@
     display: inline;
   }
 
+  /* Comment link styling */
+  .comment-link {
+    color: #0d6efd;
+    text-decoration: underline;
+    word-break: break-all;
+  }
+
+  .comment-link:hover {
+    color: #0a58ca;
+    text-decoration: underline;
+  }
+
+  .comment-link:visited {
+    color: #6610f2;
+  }
+
   .custom-field-item {
     padding: 12px;
     border-radius: 6px;
@@ -2684,11 +2700,22 @@
           ['style', ['bold', 'italic', 'underline', 'clear']],
           ['color', ['color']],
           ['para', ['ul', 'ol']],
+          ['insert', ['link']],
           ['view', ['fullscreen', 'codeview']]
         ],
         callbacks: {
           onBlur: function() {
             saveDescription();
+          },
+          onPaste: function(e) {
+            // Auto-linkify URLs when pasting
+            const clipboardData = e.originalEvent.clipboardData || window.clipboardData;
+            const pastedText = clipboardData.getData('text/plain');
+            if (pastedText) {
+              e.preventDefault();
+              const linkedText = linkifyText(pastedText);
+              document.execCommand('insertHTML', false, linkedText);
+            }
           }
         }
       });
@@ -5214,6 +5241,19 @@
         commentsFeed.innerHTML =
           '<div class="text-center py-3"><small class="text-muted text-danger">Failed to load comments</small></div>';
       });
+  } 
+
+  // Function to convert URLs to clickable links
+  function linkifyText(text) {
+    if (!text) return text;
+    
+    // Regular expression to match URLs
+    const urlRegex = /(https?:\/\/[^\s<]+[^<.,:;"')\]\s])/g;
+    
+    // Replace URLs with clickable links
+    return text.replace(urlRegex, function(url) {
+      return `<a href="${url}" target="_blank" rel="noopener noreferrer" class="comment-link">${url}</a>`;
+    });
   }
 
   // Function to display comments and activities in the UI
@@ -5343,7 +5383,7 @@
               </div>
               <div class="comment-bubble">
                 ${originalMessageHTML}
-                <p class="comment-content">${item.content}${editedIndicatorHTML}</p>
+                <p class="comment-content">${linkifyText(item.content)}${editedIndicatorHTML}</p>
               </div>
               <div class="comment-actions">
                 ${actionButtonsHTML}
@@ -5404,7 +5444,7 @@
                                 <strong class="reply-author">${reply.user?.name || 'User'}</strong>
                                 <small class="reply-time">${replyTimeStr}</small>
                               </div>
-                              <p class="reply-content">${reply.content}${replyEditedIndicator}</p>
+                              <p class="reply-content">${linkifyText(reply.content)}${replyEditedIndicator}</p>
                               <div class="reply-actions">
                                 ${replyActionButtons}
                               </div>
@@ -5464,7 +5504,7 @@
                                               <strong class="reply-author">${childReply.user?.name || 'User'}</strong>
                                               <small class="reply-time">${childTimeStr}</small>
                                             </div>
-                                            <p class="reply-content">${childReply.content}${childReplyEditedIndicator}</p>
+                                            <p class="reply-content">${linkifyText(childReply.content)}${childReplyEditedIndicator}</p>
                                             <div class="reply-actions">
                                               ${childReplyActionButtons}
                                             </div>
@@ -5909,7 +5949,8 @@
         .then(response => response.json())
         .then(data => {
           if (data.success) {
-            commentContent.textContent = newText;
+            // Clear existing content and apply linkifyText
+            commentContent.innerHTML = linkifyText(newText);
 
             // Add edited indicator at the end of comment content
             let editedIndicator = commentContent.querySelector('.edited-indicator');
@@ -6134,7 +6175,8 @@
         .then(response => response.json())
         .then(data => {
           if (data.success) {
-            replyContent.textContent = newText;
+            // Clear existing content and apply linkifyText
+            replyContent.innerHTML = linkifyText(newText);
 
             // Add edited indicator at the end of reply content
             let editedIndicator = replyContent.querySelector('.edited-indicator');
@@ -6627,7 +6669,7 @@
             <i class="fas fa-reply me-1"></i>
             <small class="original-message-author">Replying to <strong>${comment.original_message.author}</strong></small>
           </div>
-          <div class="original-message-text">${truncatedContent}</div>
+          <div class="original-message-text">${linkifyText(truncatedContent)}</div>
         </div>
       `;
     }
@@ -6663,7 +6705,7 @@
           </div>
           <div class="comment-bubble">
             ${originalMessageHTML}
-            <p class="comment-content">${comment.content}</p>
+            <p class="comment-content">${linkifyText(comment.content)}</p>
           </div>
           <div class="comment-actions">
             ${actionButtonsHTML}
