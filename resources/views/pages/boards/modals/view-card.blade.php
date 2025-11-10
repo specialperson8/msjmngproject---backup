@@ -424,7 +424,7 @@
               </div>
 
               {{-- Comments and Activities Feed --}}
-              <div class="comments-feed-wrapper flex-grow-1">
+              <div class="comments-feed-wrapper grow">
                 <div class="comments-feed">
                   {{-- Dynamic content will be populated here by JavaScript --}}
                   <div class="text-center text-muted py-4" id="commentsLoadingPlaceholder">
@@ -2297,6 +2297,12 @@
       modalElement.setAttribute('data-load-success', 'false');
       modal.show();
 
+      // Set the filter text to the saved state for this card
+      if (typeof restoreFilterState === 'function') {
+        // Use a small delay to ensure modal is fully shown
+        setTimeout(() => restoreFilterState(taskId), 100);
+      }
+
       // Show loading state and hide content
       document.getElementById('cardModalLoading').classList.remove('d-none');
       document.getElementById('cardModalContent').classList.add('loading');
@@ -2445,7 +2451,7 @@
                 createdAt: att.created_at
               };
             }) : [];
-            
+
             if (typeof viewCardAttachments !== 'undefined') {
               viewCardAttachments = attachmentsFromBackend;
             } else {
@@ -3012,7 +3018,7 @@
         link.addEventListener('click', function(e) {
           e.preventDefault();
           const idx = parseInt(this.getAttribute('data-idx'));
-          
+
           // Store index for confirmation
           const confirmDropdown = document.getElementById('viewConfirmRemoveAttachmentDropdown');
           confirmDropdown.setAttribute('data-remove-idx', idx);
@@ -3165,7 +3171,7 @@
         const btnText = this.querySelector('.btn-text');
         const btnLoading = this.querySelector('.btn-loading');
         const currentCardId = document.getElementById('viewCardModal').getAttribute('data-card-id');
-        
+
         const attachment = viewCardAttachments[idx];
 
         // Show loading state
@@ -3201,7 +3207,7 @@
             if (data.success) {
               // Remove from local array
               viewCardAttachments.splice(idx, 1);
-              
+
               // Re-render
               renderViewCardAttachments();
               confirmDropdown.style.display = 'none';
@@ -3235,12 +3241,12 @@
       document.addEventListener('click', function(e) {
         const dropdown = document.getElementById('viewEditLinkDropdown');
         const confirmDropdown = document.getElementById('viewConfirmRemoveAttachmentDropdown');
-        
+
         if (dropdown.style.display === 'block' && !dropdown.contains(e.target) && !e.target.classList
           .contains('edit-attachment')) {
           dropdown.style.display = 'none';
         }
-        
+
         if (confirmDropdown.style.display === 'block' && !confirmDropdown.contains(e.target) && !e.target.classList
           .contains('remove-attachment')) {
           confirmDropdown.style.display = 'none';
@@ -3402,27 +3408,42 @@
                   displayText: result.data.attachment.name,
                   createdAt: result.data.attachment.created_at || new Date()
                 };
-                
+
                 viewCardAttachments.push(newAttachment);
                 uploadedCount++;
-                resolve({success: true, file: file.name});
+                resolve({
+                  success: true,
+                  file: file.name
+                });
               } else {
                 const message = result.data.message || 'Unknown error';
                 if (result.data.duplicate || message.toLowerCase().includes(
                     'file with this name has already been attached')) {
                   duplicateCount++;
-                  resolve({success: false, file: file.name, reason: 'duplicate'});
+                  resolve({
+                    success: false,
+                    file: file.name,
+                    reason: 'duplicate'
+                  });
                 } else {
                   failedCount++;
                   failedFiles.push(file.name);
-                  resolve({success: false, file: file.name, reason: message});
+                  resolve({
+                    success: false,
+                    file: file.name,
+                    reason: message
+                  });
                 }
               }
             })
             .catch(error => {
               failedCount++;
               failedFiles.push(file.name);
-              resolve({success: false, file: file.name, reason: error.message});
+              resolve({
+                success: false,
+                file: file.name,
+                reason: error.message
+              });
             });
         });
       };
@@ -3438,7 +3459,7 @@
           // Re-render attachments to show newly uploaded files
           if (uploadedCount > 0) {
             renderViewCardAttachments();
-            
+
             if (window.updateCardAttachmentCount) {
               window.updateCardAttachmentCount(currentCardId, viewCardAttachments.length);
             }
@@ -3466,7 +3487,7 @@
             showAlert('danger', messages.join('. '));
           }
         });
-      
+
       e.target.value = '';
     });
 
@@ -3535,7 +3556,7 @@
               const lastLink = viewCardAttachments[viewCardAttachments.length - 1];
               lastLink.id = data.attachment.id;
             }
-            
+
             renderViewCardAttachments();
             dropdownInstance.hide();
             // Don't call autoSaveViewCardAttachments() - link is already saved above
@@ -4968,7 +4989,7 @@
                   <div class="original-message-text">${truncatedContent}</div>
                 </div>
               `;
-                }
+            }
 
             // Check if current user is the comment author
             const currentUserId = window.currentUserId || (@json($current_user_id ?? null) ? parseInt(@json($current_user_id ?? null)) : null);
@@ -4980,7 +5001,7 @@
               <button class="comment-action-btn reply-btn">
                 <i class="fas fa-reply"></i> Reply
               </button>`;
-            
+
             if (isCommentAuthor) {
               actionButtonsHTML += `
               <button class="comment-action-btn edit-comment-btn" data-comment-id="${item.id}">
@@ -5043,21 +5064,21 @@
                       <button class="reply-to-reply-btn btn btn-sm btn-link p-0" data-reply-id="${reply.id}" data-comment-id="${item.id}">
                         <i class="fas fa-reply me-1"></i> Reply
                       </button>`;
-                    
-                    if (isReplyAuthor) {
-                      replyActionButtons += `
+
+            if (isReplyAuthor) {
+              replyActionButtons += `
                       <button class="edit-reply-btn btn btn-sm btn-link p-0" data-reply-id="${reply.id}" data-comment-id="${item.id}">
                         <i class="fas fa-edit me-1"></i> Edit
                       </button>
                       <button class="delete-reply-btn btn btn-sm btn-link p-0" data-reply-id="${reply.id}" data-comment-id="${item.id}">
                         <i class="fas fa-trash me-1"></i> Delete
                       </button>`;
-                    }
-                    
-                    // Add edited indicator for reply if edited
-                    let replyEditedIndicator = reply.is_edited ? ' <small class="edited-indicator text-muted" style="font-size: 0.75em; margin-left: 0.5em;">(edited)</small>' : '';
-                    
-                    return `
+            }
+
+            // Add edited indicator for reply if edited
+            let replyEditedIndicator = reply.is_edited ? ' <small class="edited-indicator text-muted" style="font-size: 0.75em; margin-left: 0.5em;">(edited)</small>' : '';
+
+            return `
                       <div class="reply-item" data-reply-id="${reply.id}">
                         <div class="d-flex align-items-start">
                           <i class="fas fa-corner-down-right reply-icon"></i>
@@ -5103,21 +5124,21 @@
                                     <button class="reply-to-reply-btn btn btn-sm btn-link p-0" data-reply-id="${childReply.id}" data-comment-id="${item.id}">
                                       <i class="fas fa-reply me-1"></i> Reply
                                     </button>`;
-                                  
-                                  if (isChildReplyAuthor) {
-                                    childReplyActionButtons += `
+
+            if (isChildReplyAuthor) {
+              childReplyActionButtons += `
                                     <button class="edit-reply-btn btn btn-sm btn-link p-0" data-reply-id="${childReply.id}" data-comment-id="${item.id}">
                                       <i class="fas fa-edit me-1"></i> Edit
                                     </button>
                                     <button class="delete-reply-btn btn btn-sm btn-link p-0" data-reply-id="${childReply.id}" data-comment-id="${item.id}">
                                       <i class="fas fa-trash me-1"></i> Delete
                                     </button>`;
-                                  }
-                                  
-                                  // Add edited indicator for child reply if edited
-                                  let childReplyEditedIndicator = childReply.is_edited ? ' <small class="edited-indicator text-muted" style="font-size: 0.75em; margin-left: 0.5em;">(edited)</small>' : '';
-                                  
-                                  return `
+            }
+
+            // Add edited indicator for child reply if edited
+            let childReplyEditedIndicator = childReply.is_edited ? ' <small class="edited-indicator text-muted" style="font-size: 0.75em; margin-left: 0.5em;">(edited)</small>' : '';
+
+            return `
                                     <div class="reply-item nested" data-reply-id="${childReply.id}">
                                       <div class="d-flex align-items-start">
                                         <i class="fas fa-level-down-alt nested-reply-icon"></i>
@@ -5156,6 +5177,15 @@
 
   commentsFeed.appendChild(itemElement);
   });
+
+    // Restore the filter state for this card after all items are rendered
+    const modalElement = document.getElementById('viewCardModal');
+    if (modalElement) {
+      const cardId = modalElement.getAttribute('data-card-id');
+      if (cardId) {
+        restoreFilterState(cardId);
+      }
+    }
   }
 
   // Function to add comment
@@ -5306,39 +5336,93 @@
     window.addComment = addComment;
   }
 
+  // Store filter state per card using localStorage for persistence
+  const FILTER_STORAGE_KEY = 'cardFilterStates';
+
+  // Get filter states from localStorage
+  function getCardFilterStates() {
+    try {
+      const stored = localStorage.getItem(FILTER_STORAGE_KEY);
+      return stored ? JSON.parse(stored) : {};
+    } catch (e) {
+      console.error('Error reading filter states from localStorage:', e);
+      return {};
+    }
+  }
+
+  // Save filter state to localStorage
+  function saveCardFilterState(cardId, filterType) {
+    try {
+      const filterStates = getCardFilterStates();
+      filterStates[cardId] = filterType;
+      localStorage.setItem(FILTER_STORAGE_KEY, JSON.stringify(filterStates));
+    } catch (e) {
+      console.error('Error saving filter state to localStorage:', e);
+    }
+  }
+
+  // Get filter state for a specific card
+  function getCardFilterState(cardId) {
+    const filterStates = getCardFilterStates();
+    return filterStates[cardId] || 'all'; // Default to 'all'
+  }
+
   // Filter functions for comments and activities
   function filterComments(type) {
-    const commentsFeed = document.querySelector('.comments-feed');
+    const modalElement = document.getElementById('viewCardModal');
+    if (!modalElement) return;
+    
+    const cardId = modalElement.getAttribute('data-card-id');
+    if (!cardId) return;
+
+    const commentsFeed = modalElement.querySelector('.comments-feed');
     if (!commentsFeed) return;
 
     const commentItems = commentsFeed.querySelectorAll('.comment-item');
     const activityItems = commentsFeed.querySelectorAll('.activity-item');
-    const filterText = document.getElementById('filterText');
+    const filterText = modalElement.querySelector('#filterText');
+
+    // Store the filter state for this specific card in localStorage
+    saveCardFilterState(cardId, type);
 
     // Update filter text and show/hide items
     switch (type) {
       case 'all':
         commentItems.forEach(item => item.style.display = 'block');
         activityItems.forEach(item => item.style.display = 'block');
-        filterText.textContent = 'All';
+        if (filterText) filterText.textContent = 'All';
         break;
       case 'comments':
         commentItems.forEach(item => item.style.display = 'block');
         activityItems.forEach(item => item.style.display = 'none');
-        filterText.textContent = 'Comments';
+        if (filterText) filterText.textContent = 'Comments';
         break;
       case 'activities':
         commentItems.forEach(item => item.style.display = 'none');
         activityItems.forEach(item => item.style.display = 'block');
-        filterText.textContent = 'Activities';
+        if (filterText) filterText.textContent = 'Activities';
         break;
     }
 
     // Close dropdown after selection
-    const dropdown = bootstrap.Dropdown.getInstance(document.getElementById('filterDropdown'));
-    if (dropdown) {
-      dropdown.hide();
+    const filterDropdown = modalElement.querySelector('#filterDropdown');
+    if (filterDropdown) {
+      const dropdown = bootstrap.Dropdown.getInstance(filterDropdown);
+      if (dropdown) {
+        dropdown.hide();
+      }
     }
+  }
+
+  // Function to restore filter state for current card
+  function restoreFilterState(cardId) {
+    if (!cardId) return;
+    
+    // Get the saved filter state from localStorage
+    const savedFilter = getCardFilterState(cardId);
+    
+    // Apply the saved filter
+    filterComments(savedFilter);
   }
 
   // Functions for Reply System
@@ -5498,52 +5582,52 @@
 
       // Call backend API to save edited comment
       fetch(`{{ url('/boards/comments') }}/${commentId}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-        },
-        body: JSON.stringify({
-          content: newText
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+          },
+          body: JSON.stringify({
+            content: newText
+          })
         })
-      })
-      .then(response => response.json())
-      .then(data => {
-        if (data.success) {
-          commentContent.textContent = newText;
-          
-          // Add edited indicator at the end of comment content
-          let editedIndicator = commentContent.querySelector('.edited-indicator');
-          if (!editedIndicator) {
-            editedIndicator = document.createElement('small');
-            editedIndicator.className = 'edited-indicator text-muted';
-            editedIndicator.style.fontSize = '0.75em';
-            editedIndicator.style.marginLeft = '0.5em';
-            editedIndicator.textContent = '(edited)';
-            commentContent.appendChild(document.createTextNode(' '));
-            commentContent.appendChild(editedIndicator);
+        .then(response => response.json())
+        .then(data => {
+          if (data.success) {
+            commentContent.textContent = newText;
+
+            // Add edited indicator at the end of comment content
+            let editedIndicator = commentContent.querySelector('.edited-indicator');
+            if (!editedIndicator) {
+              editedIndicator = document.createElement('small');
+              editedIndicator.className = 'edited-indicator text-muted';
+              editedIndicator.style.fontSize = '0.75em';
+              editedIndicator.style.marginLeft = '0.5em';
+              editedIndicator.textContent = '(edited)';
+              commentContent.appendChild(document.createTextNode(' '));
+              commentContent.appendChild(editedIndicator);
+            }
+
+            // Remove edit form and show original content
+            editForm.remove();
+            commentBubble.style.display = 'block';
+            commentItem.querySelector('.comment-actions').style.display = 'flex';
+
+            showAlert('success', 'Comment updated successfully');
+          } else {
+            showAlert('danger', 'Error updating comment: ' + (data.message || 'Unknown error'));
+            // Re-enable button
+            this.disabled = false;
+            this.innerHTML = '<i class="fas fa-check me-1"></i> Save';
           }
-          
-          // Remove edit form and show original content
-          editForm.remove();
-          commentBubble.style.display = 'block';
-          commentItem.querySelector('.comment-actions').style.display = 'flex';
-          
-          showAlert('success', 'Comment updated successfully');
-        } else {
-          showAlert('danger', 'Error updating comment: ' + (data.message || 'Unknown error'));
+        })
+        .catch(error => {
+          console.error('Error updating comment:', error);
+          showAlert('danger', 'Error updating comment');
           // Re-enable button
           this.disabled = false;
           this.innerHTML = '<i class="fas fa-check me-1"></i> Save';
-        }
-      })
-      .catch(error => {
-        console.error('Error updating comment:', error);
-        showAlert('danger', 'Error updating comment');
-        // Re-enable button
-        this.disabled = false;
-        this.innerHTML = '<i class="fas fa-check me-1"></i> Save';
-      });
+        });
     });
 
     // Handle cancel
@@ -5569,7 +5653,7 @@
     // Get button position for dropdown placement
     const btnRect = deleteBtn.getBoundingClientRect();
     const dropdown = document.getElementById('confirmDeleteCommentDropdown');
-    
+
     // Position dropdown near the button
     dropdown.style.display = 'block';
     dropdown.style.top = (btnRect.bottom + window.scrollY + 5) + 'px';
@@ -5585,7 +5669,7 @@
     const dropdown = document.getElementById('confirmDeleteCommentDropdown');
     const commentId = dropdown.dataset.commentId;
     const commentItem = document.querySelector(`.comment-item[data-comment-id="${commentId}"]`);
-    
+
     if (!commentItem) return;
 
     const btnText = document.querySelector('#confirmDeleteCommentBtn .btn-text');
@@ -5602,66 +5686,66 @@
 
     // Call backend API to delete comment
     fetch(`{{ url('/boards/comments') }}/${commentId}`, {
-      method: 'DELETE',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-      }
-    })
-    .then(response => response.json())
-    .then(data => {
-      if (data.success) {
-        // Hide dropdown
-        dropdown.style.display = 'none';
-        
-        // Add fade-out animation
-        commentItem.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
-        commentItem.style.opacity = '0';
-        commentItem.style.transform = 'translateX(-20px)';
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+        }
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          // Hide dropdown
+          dropdown.style.display = 'none';
 
-        setTimeout(() => {
-          commentItem.remove();
-          showAlert('success', 'Comment deleted successfully');
+          // Add fade-out animation
+          commentItem.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+          commentItem.style.opacity = '0';
+          commentItem.style.transform = 'translateX(-20px)';
 
-          // Update comment count in the board view
-          const currentCardId = window.currentCardId || document.getElementById('cardTitle')?.getAttribute('data-card-id');
-          if (currentCardId && data.comments_count !== undefined) {
-            window.updateCardCommentCount(currentCardId, data.comments_count);
-          }
+          setTimeout(() => {
+            commentItem.remove();
+            showAlert('success', 'Comment deleted successfully');
 
-          // Check if comments feed is empty
-          const commentsFeed = document.querySelector('.comments-feed');
-          if (commentsFeed && commentsFeed.children.length === 0) {
-            commentsFeed.innerHTML = '<div class="text-center py-3"><small class="text-muted">No comments or activities yet</small></div>';
-          }
-        }, 300);
-      } else {
-        showAlert('danger', 'Error deleting comment: ' + (data.message || 'Unknown error'));
+            // Update comment count in the board view
+            const currentCardId = window.currentCardId || document.getElementById('cardTitle')?.getAttribute('data-card-id');
+            if (currentCardId && data.comments_count !== undefined) {
+              window.updateCardCommentCount(currentCardId, data.comments_count);
+            }
+
+            // Check if comments feed is empty
+            const commentsFeed = document.querySelector('.comments-feed');
+            if (commentsFeed && commentsFeed.children.length === 0) {
+              commentsFeed.innerHTML = '<div class="text-center py-3"><small class="text-muted">No comments or activities yet</small></div>';
+            }
+          }, 300);
+        } else {
+          showAlert('danger', 'Error deleting comment: ' + (data.message || 'Unknown error'));
+          // Reset loading state
+          commentItem.style.opacity = '1';
+          btnText.classList.remove('d-none');
+          btnLoading.classList.add('d-none');
+          confirmBtn.disabled = false;
+          cancelBtn.disabled = false;
+        }
+      })
+      .catch(error => {
+        console.error('Error deleting comment:', error);
+        showAlert('danger', 'Error deleting comment');
         // Reset loading state
         commentItem.style.opacity = '1';
         btnText.classList.remove('d-none');
         btnLoading.classList.add('d-none');
         confirmBtn.disabled = false;
         cancelBtn.disabled = false;
-      }
-    })
-    .catch(error => {
-      console.error('Error deleting comment:', error);
-      showAlert('danger', 'Error deleting comment');
-      // Reset loading state
-      commentItem.style.opacity = '1';
-      btnText.classList.remove('d-none');
-      btnLoading.classList.add('d-none');
-      confirmBtn.disabled = false;
-      cancelBtn.disabled = false;
-    })
-    .finally(() => {
-      // Reset button state
-      btnText.classList.remove('d-none');
-      btnLoading.classList.add('d-none');
-      confirmBtn.disabled = false;
-      cancelBtn.disabled = false;
-    });
+      })
+      .finally(() => {
+        // Reset button state
+        btnText.classList.remove('d-none');
+        btnLoading.classList.add('d-none');
+        confirmBtn.disabled = false;
+        cancelBtn.disabled = false;
+      });
   }
 
   // Handle cancel delete comment
@@ -5723,52 +5807,52 @@
 
       // Call backend API to save edited reply
       fetch(`{{ url('/boards/comments/replies') }}/${replyId}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-        },
-        body: JSON.stringify({
-          content: newText
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+          },
+          body: JSON.stringify({
+            content: newText
+          })
         })
-      })
-      .then(response => response.json())
-      .then(data => {
-        if (data.success) {
-          replyContent.textContent = newText;
-          
-          // Add edited indicator at the end of reply content
-          let editedIndicator = replyContent.querySelector('.edited-indicator');
-          if (!editedIndicator) {
-            editedIndicator = document.createElement('small');
-            editedIndicator.className = 'edited-indicator text-muted';
-            editedIndicator.style.fontSize = '0.75em';
-            editedIndicator.style.marginLeft = '0.5em';
-            editedIndicator.textContent = '(edited)';
-            replyContent.appendChild(document.createTextNode(' '));
-            replyContent.appendChild(editedIndicator);
+        .then(response => response.json())
+        .then(data => {
+          if (data.success) {
+            replyContent.textContent = newText;
+
+            // Add edited indicator at the end of reply content
+            let editedIndicator = replyContent.querySelector('.edited-indicator');
+            if (!editedIndicator) {
+              editedIndicator = document.createElement('small');
+              editedIndicator.className = 'edited-indicator text-muted';
+              editedIndicator.style.fontSize = '0.75em';
+              editedIndicator.style.marginLeft = '0.5em';
+              editedIndicator.textContent = '(edited)';
+              replyContent.appendChild(document.createTextNode(' '));
+              replyContent.appendChild(editedIndicator);
+            }
+
+            // Remove edit form and show original content
+            editForm.remove();
+            replyContent.style.display = 'block';
+            replyItem.querySelector('.reply-actions').style.display = 'flex';
+
+            showAlert('success', 'Reply updated successfully');
+          } else {
+            showAlert('danger', 'Error updating reply: ' + (data.message || 'Unknown error'));
+            // Re-enable button
+            this.disabled = false;
+            this.innerHTML = '<i class="fas fa-check me-1"></i> Save';
           }
-          
-          // Remove edit form and show original content
-          editForm.remove();
-          replyContent.style.display = 'block';
-          replyItem.querySelector('.reply-actions').style.display = 'flex';
-          
-          showAlert('success', 'Reply updated successfully');
-        } else {
-          showAlert('danger', 'Error updating reply: ' + (data.message || 'Unknown error'));
+        })
+        .catch(error => {
+          console.error('Error updating reply:', error);
+          showAlert('danger', 'Error updating reply');
           // Re-enable button
           this.disabled = false;
           this.innerHTML = '<i class="fas fa-check me-1"></i> Save';
-        }
-      })
-      .catch(error => {
-        console.error('Error updating reply:', error);
-        showAlert('danger', 'Error updating reply');
-        // Re-enable button
-        this.disabled = false;
-        this.innerHTML = '<i class="fas fa-check me-1"></i> Save';
-      });
+        });
     });
 
     // Handle cancel
@@ -5795,7 +5879,7 @@
     // Get button position for dropdown placement
     const btnRect = deleteBtn.getBoundingClientRect();
     const dropdown = document.getElementById('confirmDeleteReplyDropdown');
-    
+
     // Position dropdown near the button
     dropdown.style.display = 'block';
     dropdown.style.top = (btnRect.bottom + window.scrollY + 5) + 'px';
@@ -5812,7 +5896,7 @@
     const replyId = dropdown.dataset.replyId;
     const commentId = dropdown.dataset.commentId;
     const replyItem = document.querySelector(`.reply-item[data-reply-id="${replyId}"]`);
-    
+
     if (!replyItem) return;
 
     const btnText = document.querySelector('#confirmDeleteReplyBtn .btn-text');
@@ -5829,70 +5913,70 @@
 
     // Call backend API to delete reply
     fetch(`{{ url('/boards/comments/replies') }}/${replyId}`, {
-      method: 'DELETE',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-      }
-    })
-    .then(response => response.json())
-    .then(data => {
-      if (data.success) {
-        // Hide dropdown
-        dropdown.style.display = 'none';
-        
-        // Add fade-out animation
-        replyItem.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
-        replyItem.style.opacity = '0';
-        replyItem.style.transform = 'translateX(-20px)';
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+        }
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          // Hide dropdown
+          dropdown.style.display = 'none';
 
-        setTimeout(() => {
-          // Check if this is the last reply in the thread
-          const replyThread = replyItem.closest('.reply-thread, .nested-replies');
-          const remainingReplies = replyThread.querySelectorAll('.reply-item').length;
+          // Add fade-out animation
+          replyItem.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+          replyItem.style.opacity = '0';
+          replyItem.style.transform = 'translateX(-20px)';
 
-          replyItem.remove();
-          showAlert('success', 'Reply deleted successfully');
+          setTimeout(() => {
+            // Check if this is the last reply in the thread
+            const replyThread = replyItem.closest('.reply-thread, .nested-replies');
+            const remainingReplies = replyThread.querySelectorAll('.reply-item').length;
 
-          // If no more replies, remove the thread container
-          if (remainingReplies <= 1) {
-            replyThread.remove();
-          } else {
-            // Update reply count badge
-            const badge = replyThread.querySelector('.badge');
-            if (badge) {
-              const newCount = remainingReplies - 1;
-              badge.innerHTML = `<i class="fas fa-comments me-1"></i>${newCount} ${newCount === 1 ? 'Reply' : 'Replies'}`;
+            replyItem.remove();
+            showAlert('success', 'Reply deleted successfully');
+
+            // If no more replies, remove the thread container
+            if (remainingReplies <= 1) {
+              replyThread.remove();
+            } else {
+              // Update reply count badge
+              const badge = replyThread.querySelector('.badge');
+              if (badge) {
+                const newCount = remainingReplies - 1;
+                badge.innerHTML = `<i class="fas fa-comments me-1"></i>${newCount} ${newCount === 1 ? 'Reply' : 'Replies'}`;
+              }
             }
-          }
-        }, 300);
-      } else {
-        showAlert('danger', 'Error deleting reply: ' + (data.message || 'Unknown error'));
+          }, 300);
+        } else {
+          showAlert('danger', 'Error deleting reply: ' + (data.message || 'Unknown error'));
+          // Reset loading state
+          replyItem.style.opacity = '1';
+          btnText.classList.remove('d-none');
+          btnLoading.classList.add('d-none');
+          confirmBtn.disabled = false;
+          cancelBtn.disabled = false;
+        }
+      })
+      .catch(error => {
+        console.error('Error deleting reply:', error);
+        showAlert('danger', 'Error deleting reply');
         // Reset loading state
         replyItem.style.opacity = '1';
         btnText.classList.remove('d-none');
         btnLoading.classList.add('d-none');
         confirmBtn.disabled = false;
         cancelBtn.disabled = false;
-      }
-    })
-    .catch(error => {
-      console.error('Error deleting reply:', error);
-      showAlert('danger', 'Error deleting reply');
-      // Reset loading state
-      replyItem.style.opacity = '1';
-      btnText.classList.remove('d-none');
-      btnLoading.classList.add('d-none');
-      confirmBtn.disabled = false;
-      cancelBtn.disabled = false;
-    })
-    .finally(() => {
-      // Reset button state
-      btnText.classList.remove('d-none');
-      btnLoading.classList.add('d-none');
-      confirmBtn.disabled = false;
-      cancelBtn.disabled = false;
-    });
+      })
+      .finally(() => {
+        // Reset button state
+        btnText.classList.remove('d-none');
+        btnLoading.classList.add('d-none');
+        confirmBtn.disabled = false;
+        cancelBtn.disabled = false;
+      });
   }
 
   // Handle cancel delete reply
@@ -6243,7 +6327,7 @@
       <button class="comment-action-btn reply-btn">
         <i class="fas fa-reply"></i> Reply
       </button>`;
-    
+
     if (isCommentAuthor) {
       actionButtonsHTML += `
       <button class="comment-action-btn edit-comment-btn" data-comment-id="${comment.id}">
@@ -6281,6 +6365,15 @@
       behavior: 'smooth',
       block: 'nearest'
     });
+
+    // Restore the filter state for this card
+    const modalElement = document.getElementById('viewCardModal');
+    if (modalElement) {
+      const cardId = modalElement.getAttribute('data-card-id');
+      if (cardId) {
+        restoreFilterState(cardId);
+      }
+    }
   }
 
   // Add smooth scroll animation to comments feed
@@ -6692,18 +6785,18 @@
     document.addEventListener('click', function(e) {
       const commentDropdown = document.getElementById('confirmDeleteCommentDropdown');
       const replyDropdown = document.getElementById('confirmDeleteReplyDropdown');
-      
+
       // Close comment delete dropdown if clicking outside
       if (commentDropdown && commentDropdown.style.display === 'block' &&
-          !commentDropdown.contains(e.target) &&
-          !e.target.closest('.delete-comment-btn')) {
+        !commentDropdown.contains(e.target) &&
+        !e.target.closest('.delete-comment-btn')) {
         commentDropdown.style.display = 'none';
       }
-      
+
       // Close reply delete dropdown if clicking outside
       if (replyDropdown && replyDropdown.style.display === 'block' &&
-          !replyDropdown.contains(e.target) &&
-          !e.target.closest('.delete-reply-btn')) {
+        !replyDropdown.contains(e.target) &&
+        !e.target.closest('.delete-reply-btn')) {
         replyDropdown.style.display = 'none';
       }
     });
