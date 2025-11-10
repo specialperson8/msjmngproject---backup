@@ -495,6 +495,7 @@ class BoardsController extends Controller
         'is_admin' => $isAdmin,
         'is_creator' => $isCardCreator,
         'due_date' => $card->due_date ? $card->due_date->format('Y-m-d') : null,
+        'reminder_days_before' => $card->reminder_days_before,
         'created_at' => $card->created_at->format('Y-m-d'),
         'comments' => $card->comments
           ->where('isactive', '1')
@@ -3667,6 +3668,77 @@ class BoardsController extends Controller
       return response()->json([
         'success' => false,
         'message' => 'Error deleting reply: ' . $e->getMessage()
+      ], 500);
+    }
+  }
+
+  /**
+   * Update card reminder
+   */
+  public function updateReminder(Request $request)
+  {
+    // Get current user using session
+    $currentUsername = session('username');
+    $user = User::find($currentUsername);
+
+    if (!$user) {
+      return response()->json([
+        'success' => false,
+        'message' => 'User not found'
+      ], 404);
+    }
+
+    $userId = $user->id;
+
+    // Validate input
+    $request->validate([
+      'card_id' => 'required|integer|exists:cards,id',
+      'reminder_days_before' => 'nullable|integer|in:1,2,3,7',
+    ]);
+
+    try {
+      $cardId = $request->input('card_id');
+      $reminderDaysBefore = $request->input('reminder_days_before');
+
+      // Get the card with its board
+      $card = Card::with(['list.board'])->find($cardId);
+
+      if (!$card) {
+        return response()->json([
+          'success' => false,
+          'message' => 'Card not found'
+        ], 404);
+      }
+
+      // Check if user has access to this board
+      $board = $card->list->board;
+      $hasAccess = $board->users()
+        ->where('user_id', $userId)
+        ->where('board_user.isactive', '1')
+        ->exists();
+
+      if (!$hasAccess) {
+        return response()->json([
+          'success' => false,
+          'message' => 'You do not have access to this card'
+        ], 403);
+      }
+
+      // Update the reminder
+      $card->reminder_days_before = $reminderDaysBefore;
+      $card->user_update = $currentUsername;
+      $card->save();
+
+      return response()->json([
+        'success' => true,
+        'message' => $reminderDaysBefore ? 'Reminder set successfully' : 'Reminder cleared successfully',
+        'reminder_days_before' => $reminderDaysBefore
+      ]);
+    } catch (\Exception $e) {
+      Log::error("Error updating reminder: " . $e->getMessage());
+      return response()->json([
+        'success' => false,
+        'message' => 'Error updating reminder: ' . $e->getMessage()
       ], 500);
     }
   }

@@ -78,6 +78,9 @@ Route::group(['middleware' => 'auth'], function () {
     Route::post('/boards/comments/reactions', [BoardsController::class, 'addReaction'])->name('boards.comments.reactions.add');
     Route::delete('/boards/comments/reactions', [BoardsController::class, 'removeReaction'])->name('boards.comments.reactions.remove');
 
+    // Route for card reminder
+    Route::post('/boards/cards/reminder', [BoardsController::class, 'updateReminder'])->name('boards.cards.reminder.update');
+
     // Route for mention autocomplete
     Route::get('/boards/members', [BoardsController::class, 'getMembersForMention'])->name('boards.members.mention');
 

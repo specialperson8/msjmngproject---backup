@@ -26,6 +26,7 @@ class NotificationHelper
             'list_deleted' => 'danger',
             'list_moved' => 'warning',
             'list_reordered' => 'info',
+            'reminder_sent' => 'warning',
             'default' => 'secondary'
         ];
         
@@ -64,7 +65,11 @@ class NotificationHelper
             'list_reordered' => 'reordered a list',
             'archive_list' => 'archived a list',
             'restore_list' => 'restored a list',
-            'delete_list' => 'permanently deleted a list'
+            'delete_list' => 'permanently deleted a list',
+            'reminder_sent' => 'sent a reminder',
+            'user_mentioned' => 'mentioned you',
+            'member_added' => 'added as member',
+            'member_removed' => 'removed as member'
         ];
         
         return $actions[$action] ?? 'performed an action';
@@ -106,7 +111,9 @@ class NotificationHelper
             'list_updated' => 'list-alt',
             'list_deleted' => 'list-minus',
             'list_moved' => 'exchange-alt',
-            'list_reordered' => 'sort'
+            'list_reordered' => 'sort',
+            'reminder_sent' => 'bell',
+            'user_mentioned' => 'at'
         ];
         
         return $icons[$action] ?? 'bell';
@@ -135,7 +142,9 @@ class NotificationHelper
             'list_updated' => 'info',
             'list_deleted' => 'danger',
             'list_moved' => 'warning',
-            'list_reordered' => 'info'
+            'list_reordered' => 'info',
+            'reminder_sent' => 'warning',
+            'user_mentioned' => 'primary'
         ];
         
         return $colors[$action] ?? 'secondary';
@@ -147,14 +156,18 @@ class NotificationHelper
     public static function getDisplayName($user)
     {
         if (!$user) {
-            return 'Unknown User';
+            return 'System';
         }
         
         $firstName = trim($user->firstname ?? '');
         $lastName = trim($user->lastname ?? '');
         
-        // If both first and last name are empty, return username
+        // If both first and last name are empty, check if it's a system username
         if (empty($firstName) && empty($lastName)) {
+            // Check for system-related usernames
+            if (in_array(strtolower($user->username ?? ''), ['system', 'bot', 'automated'])) {
+                return 'System';
+            }
             return $user->username;
         }
         

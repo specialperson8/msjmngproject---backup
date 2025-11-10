@@ -12,7 +12,8 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule): void
     {
-        // $schedule->command('inspire')->hourly();
+        // Check for card reminders every hour
+        $schedule->command('reminders:check')->hourly();
     }
 
     /**

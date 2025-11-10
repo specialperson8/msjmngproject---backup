@@ -962,13 +962,15 @@
                         `<img src="${avatarElement.src}" alt="User" class="rounded-circle" width="45" height="45">`;
                 } else if (avatarElement) {
                     let avatarLetter = 'S';
+                    const displayUserName = data.userName;
                     if (displayUserName === 'Admin MIS') {
                         avatarLetter = 'A';
-                    } else if (displayUserName && displayUserName !== 'System') {
+                    } else if (displayUserName && displayUserName !== 'System' && displayUserName !== 'Unknown User') {
                         avatarLetter = displayUserName.charAt(0).toUpperCase();
                     }
+                    // Keep the original color classes from the notification item
                     modalAvatar.innerHTML =
-                        `<div class="avatar-circle ${avatarElement.className.replace(/bg-\w+/, 'bg-primary')}">${avatarLetter}</div>`;
+                        `<div class="avatar-circle ${avatarElement.className}">${avatarLetter}</div>`;
                 } else {
                     modalAvatar.innerHTML = '<div class="avatar-circle bg-secondary">S</div>';
                 }

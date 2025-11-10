@@ -56,21 +56,54 @@
                             class="btn btn-outline-primary btn-sm dropdown-toggle w-100 view-card-action-btn"
                             type="button" id="reminderDropdown" data-bs-toggle="dropdown"
                             aria-expanded="false">
-                      None
+                      <i class="fas fa-bell me-1"></i>
+                      <span id="reminderButtonText">None</span>
                     </button>
-                    <ul class="dropdown-menu view-card-dropdown-menu"
+                    <div class="dropdown-menu view-card-dropdown-menu p-3" style="width: 280px;"
                         aria-labelledby="reminderDropdown">
-                      <li><a class="dropdown-item view-card-dropdown-item" href="#"
-                           onclick="setReminder('None')">None</a></li>
-                      <li><a class="dropdown-item view-card-dropdown-item" href="#"
-                           onclick="setReminder('1 day before')">1 day before</a></li>
-                      <li><a class="dropdown-item view-card-dropdown-item" href="#"
-                           onclick="setReminder('2 days before')">2 days before</a></li>
-                      <li><a class="dropdown-item view-card-dropdown-item" href="#"
-                           onclick="setReminder('3 days before')">3 days before</a></li>
-                      <li><a class="dropdown-item view-card-dropdown-item" href="#"
-                           onclick="setReminder('1 week before')">1 week before</a></li>
-                    </ul>
+                      <h6 class="dropdown-header px-0 text-dark fw-bold mb-3">
+                        <i class="fas fa-bell me-2"></i>Set Reminder
+                      </h6>
+                      
+                      {{-- Quick Options --}}
+                      <small class="text-muted d-block mb-2">Relative to due date</small>
+                      <div class="d-grid gap-2">
+                        <button class="btn btn-sm btn-outline-secondary text-start reminder-option" 
+                                data-type="quick" data-value="none">
+                          <i class="fas fa-bell-slash me-2"></i>None
+                        </button>
+                        <button class="btn btn-sm btn-outline-secondary text-start reminder-option" 
+                                data-type="quick" data-value="1">
+                          <i class="fas fa-clock me-2"></i>1 day before due date
+                        </button>
+                        <button class="btn btn-sm btn-outline-secondary text-start reminder-option" 
+                                data-type="quick" data-value="2">
+                          <i class="fas fa-clock me-2"></i>2 days before due date
+                        </button>
+                        <button class="btn btn-sm btn-outline-secondary text-start reminder-option" 
+                                data-type="quick" data-value="3">
+                          <i class="fas fa-clock me-2"></i>3 days before due date
+                        </button>
+                        <button class="btn btn-sm btn-outline-secondary text-start reminder-option" 
+                                data-type="quick" data-value="7">
+                          <i class="fas fa-clock me-2"></i>1 week before due date
+                        </button>
+                      </div>
+
+                      {{-- Active Reminder Display --}}
+                      <div id="activeReminderDisplay" class="alert alert-info mt-3 mb-0 d-none" style="font-size: 0.875rem;">
+                        <div class="d-flex justify-content-between align-items-start">
+                          <div>
+                            <i class="fas fa-bell me-2"></i>
+                            <strong>Active:</strong>
+                            <div class="mt-1" id="activeReminderText"></div>
+                          </div>
+                          <button class="btn btn-sm btn-link text-danger p-0" id="clearReminderBtn" title="Clear reminder">
+                            <i class="fas fa-times"></i>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -2249,6 +2282,75 @@
     font-size: 11px;
     font-weight: bold;
   }
+
+  /* Reminder System Styles */
+  .reminder-dropdown .dropdown-menu {
+    max-height: none !important;
+  }
+
+  .reminder-option {
+    transition: all 0.2s ease;
+    border: 1px solid #dee2e6;
+    margin-bottom: 6px;
+  }
+
+  .reminder-option:last-child {
+    margin-bottom: 0;
+  }
+
+  .reminder-option:hover {
+    background-color: #f8f9fa;
+    border-color: #1890FF;
+    transform: translateX(2px);
+  }
+
+  .reminder-option.active,
+  .reminder-option.btn-primary {
+    background-color: #1890FF !important;
+    border-color: #1890FF !important;
+    color: white !important;
+  }
+
+  .reminder-option i {
+    width: 20px;
+    text-align: center;
+  }
+
+  #customReminderDateTime {
+    font-size: 0.875rem;
+  }
+
+  #activeReminderDisplay {
+    padding: 10px 12px;
+    background-color: #e3f2fd;
+    border: 1px solid #90caf9;
+    border-radius: 6px;
+  }
+
+  #activeReminderDisplay .btn-link {
+    text-decoration: none;
+    opacity: 0.7;
+    transition: opacity 0.2s;
+  }
+
+  #activeReminderDisplay .btn-link:hover {
+    opacity: 1;
+  }
+
+  #reminderDropdown.btn-success {
+    background-color: #28a745;
+    border-color: #28a745;
+    color: white;
+  }
+
+  #reminderDropdown.btn-success:hover {
+    background-color: #218838;
+    border-color: #1e7e34;
+  }
+
+  #reminderButtonText {
+    font-weight: 500;
+  }
 </style>
 
 <script>
@@ -2288,6 +2390,11 @@
     if (commentInput) {
       commentInput.value = '';
       commentInput.placeholder = 'Write a comment...';
+    }
+
+    // Reset reminder to default state before loading card data
+    if (typeof clearReminder === 'function') {
+      clearReminder();
     }
 
     if (taskId) {
@@ -2525,6 +2632,11 @@
 
             // Load comments and activities for this card
             loadCardCommentsAndActivities(taskId);
+
+            // Load reminder data
+            if (typeof window.loadReminderFromCard === 'function') {
+              window.loadReminderFromCard(card);
+            }
 
             // Mark as successfully loaded
             modalElement.setAttribute('data-load-success', 'true');
@@ -4177,12 +4289,217 @@
     }
   });
 
-  // TODO: implementasi reminder
-  function setReminder(reminderText) {
-    // Update the dropdown button text
-    const dropdownButton = document.getElementById('reminderDropdown');
-    dropdownButton.textContent = reminderText;
+  // Reminder System Implementation
+  let currentReminder = {
+    type: null, // 'quick' or 'custom' or null
+    value: null, // days before (for quick) or datetime string (for custom)
+    datetime: null, // calculated datetime for the reminder
+    displayText: 'None'
+  };
+
+  function initializeReminderSystem() {
+    const reminderDropdown = document.getElementById('reminderDropdown');
+    const clearReminderBtn = document.getElementById('clearReminderBtn');
+
+    // Quick reminder options
+    document.querySelectorAll('.reminder-option').forEach(btn => {
+      btn.addEventListener('click', function() {
+        const type = this.getAttribute('data-type');
+        const value = this.getAttribute('data-value');
+        
+        if (value === 'none') {
+          clearReminder();
+        } else {
+          setQuickReminder(parseInt(value));
+        }
+
+        // Close dropdown
+        const dropdown = bootstrap.Dropdown.getInstance(reminderDropdown);
+        if (dropdown) dropdown.hide();
+      });
+    });
+
+    // Clear reminder button
+    if (clearReminderBtn) {
+      clearReminderBtn.addEventListener('click', function(e) {
+        e.preventDefault();
+        clearReminder();
+      });
+    }
   }
+
+  function setQuickReminder(daysBefore) {
+    const dueDateInput = document.getElementById('cardDueDate');
+    const dueDate = dueDateInput?.value;
+
+    if (!dueDate) {
+      showAlert('warning', 'Please set a due date first before setting a reminder.');
+      return;
+    }
+
+    // Calculate reminder datetime
+    const due = new Date(dueDate);
+    const reminderDate = new Date(due);
+    reminderDate.setDate(reminderDate.getDate() - daysBefore);
+    reminderDate.setHours(9, 0, 0, 0); // Set to 9:00 AM
+
+    // Check if reminder is in the past
+    if (reminderDate < new Date()) {
+      showAlert('warning', `The reminder date (${formatDateTime(reminderDate)}) is in the past. Please choose a different option.`);
+      return;
+    }
+
+    currentReminder = {
+      type: 'quick',
+      value: daysBefore,
+      datetime: reminderDate.toISOString(),
+      displayText: `${daysBefore} ${daysBefore === 1 ? 'day' : daysBefore === 7 ? 'week' : 'days'} before`
+    };
+
+    updateReminderUI();
+    showAlert('success', `Reminder set for ${formatDateTime(reminderDate)}`);
+    
+    // TODO: Save to backend when implemented
+    saveReminderToBackend();
+  }
+
+  function clearReminder() {
+    currentReminder = {
+      type: null,
+      value: null,
+      datetime: null,
+      displayText: 'None'
+    };
+
+    updateReminderUI();
+    
+    // TODO: Save to backend when implemented
+    saveReminderToBackend();
+  }
+
+  function updateReminderUI() {
+    const buttonText = document.getElementById('reminderButtonText');
+    const activeDisplay = document.getElementById('activeReminderDisplay');
+    const activeText = document.getElementById('activeReminderText');
+    const reminderBtn = document.getElementById('reminderDropdown');
+
+    // Update button text
+    if (buttonText) {
+      buttonText.textContent = currentReminder.displayText;
+    }
+
+    // Update button style
+    if (reminderBtn) {
+      if (currentReminder.type) {
+        reminderBtn.classList.remove('btn-outline-primary');
+        reminderBtn.classList.add('btn-success');
+      } else {
+        reminderBtn.classList.remove('btn-success');
+        reminderBtn.classList.add('btn-outline-primary');
+      }
+    }
+
+    // Update active reminder display
+    if (currentReminder.type && activeDisplay && activeText) {
+      const reminderDate = new Date(currentReminder.datetime);
+      activeText.innerHTML = `
+        <small class="text-muted">Remind on:</small><br>
+        <strong>${formatDateTime(reminderDate)}</strong>
+      `;
+      activeDisplay.classList.remove('d-none');
+    } else if (activeDisplay) {
+      activeDisplay.classList.add('d-none');
+    }
+
+    // Highlight active option in dropdown
+    document.querySelectorAll('.reminder-option').forEach(btn => {
+      btn.classList.remove('active', 'btn-primary');
+      btn.classList.add('btn-outline-secondary');
+      
+      const btnValue = btn.getAttribute('data-value');
+      if (currentReminder.type === 'quick') {
+        if (btnValue === currentReminder.value.toString()) {
+          btn.classList.remove('btn-outline-secondary');
+          btn.classList.add('btn-primary', 'active');
+        }
+      } else if (currentReminder.type === null && btnValue === 'none') {
+        btn.classList.remove('btn-outline-secondary');
+        btn.classList.add('btn-primary', 'active');
+      }
+    });
+  }
+
+  function formatDateTime(date) {
+    const options = {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true
+    };
+    return date.toLocaleDateString('en-US', options);
+  }
+
+  function saveReminderToBackend() {
+    const currentCardId = document.getElementById('viewCardModal')?.getAttribute('data-card-id');
+    if (!currentCardId) return;
+
+    // Save reminder to backend
+    fetch('{{ url('/boards/cards/reminder') }}', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+      },
+      body: JSON.stringify({
+        card_id: currentCardId,
+        reminder_days_before: currentReminder.type === 'quick' ? currentReminder.value : null
+      })
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (!data.success) {
+        showAlert('danger', 'Failed to save reminder: ' + data.message);
+        console.error('Error saving reminder:', data.message);
+      }
+    })
+    .catch(error => {
+      console.error('Error saving reminder:', error);
+      showAlert('danger', 'Error saving reminder. Please try again.');
+    });
+  }
+
+  function loadReminderFromCard(cardData) {
+    if (!cardData) return;
+
+    // Load reminder from card data
+    if (cardData.reminder_days_before && cardData.due_date) {
+      const daysBefore = cardData.reminder_days_before;
+      
+      // Calculate reminder datetime
+      const dueDate = new Date(cardData.due_date);
+      const reminderDate = new Date(dueDate);
+      reminderDate.setDate(reminderDate.getDate() - daysBefore);
+      reminderDate.setHours(9, 0, 0, 0); // Set to 9:00 AM
+
+      currentReminder = {
+        type: 'quick',
+        value: daysBefore,
+        datetime: reminderDate.toISOString(),
+        displayText: `${daysBefore} ${daysBefore === 1 ? 'day' : daysBefore === 7 ? 'week' : 'days'} before`
+      };
+      updateReminderUI();
+    } else {
+      // No reminder set, reset to default
+      clearReminder();
+    }
+  }
+
+  // Make functions globally accessible
+  window.setQuickReminder = setQuickReminder;
+  window.clearReminder = clearReminder;
+  window.loadReminderFromCard = loadReminderFromCard;
 
   function hideCardModalLoading() {
     const modalDialog = document.getElementById('viewCardModalDialog');
@@ -4223,6 +4540,9 @@
     if (cardId) {
       sessionStorage.removeItem(`commentDraft_${cardId}`);
     }
+
+    // Don't clear reminder - it should persist and be loaded from backend
+    // The reminder will be reset/loaded when a new card is opened
   });
 
   // Reset reply state when modal is shown
@@ -4798,7 +5118,11 @@
     // Use the description from the database if available (already formatted by NotificationHelper)
     if (activity.description) {
       // Get the username to prepend
-      const username = activity.user ? activity.user.name : activity.user_create;
+      let username = activity.user ? activity.user.name : activity.user_create;
+      // Capitalize "system" to "System"
+      if (username && username.toLowerCase() === 'system') {
+        username = 'System';
+      }
       // The description doesn't include username anymore (for consistency)
       // Prepend it here
       return `${username} ${activity.description}`;
@@ -6755,6 +7079,11 @@
 
     if (typeof initializeMentionSystem === 'function') {
       initializeMentionSystem();
+    }
+
+    // Initialize reminder system
+    if (typeof initializeReminderSystem === 'function') {
+      initializeReminderSystem();
     }
 
     // Reset reply state on page load
