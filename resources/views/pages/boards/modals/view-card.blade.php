@@ -2298,16 +2298,8 @@
     margin-bottom: 0;
   }
 
-  .reminder-option:hover {
-    background-color: #f8f9fa;
-    border-color: #1890FF;
-    transform: translateX(2px);
-  }
-
   .reminder-option.active,
   .reminder-option.btn-primary {
-    background-color: #1890FF !important;
-    border-color: #1890FF !important;
     color: white !important;
   }
 
@@ -2320,13 +2312,6 @@
     font-size: 0.875rem;
   }
 
-  #activeReminderDisplay {
-    padding: 10px 12px;
-    background-color: #e3f2fd;
-    border: 1px solid #90caf9;
-    border-radius: 6px;
-  }
-
   #activeReminderDisplay .btn-link {
     text-decoration: none;
     opacity: 0.7;
@@ -2337,19 +2322,21 @@
     opacity: 1;
   }
 
-  #reminderDropdown.btn-success {
-    background-color: #28a745;
-    border-color: #28a745;
-    color: white;
-  }
-
-  #reminderDropdown.btn-success:hover {
-    background-color: #218838;
-    border-color: #1e7e34;
-  }
-
   #reminderButtonText {
     font-weight: 500;
+  }
+
+  #reminderDropdown:disabled {
+    opacity: 0.5;
+    cursor: not-allowed !important;
+    background-color: #e9ecef !important;
+    border-color: #dee2e6 !important;
+    color: #6c757d !important;
+  }
+
+  #reminderDropdown:disabled:hover {
+    background-color: #e9ecef !important;
+    border-color: #dee2e6 !important;
   }
 </style>
 
@@ -2485,12 +2472,16 @@
 
             const reminderDropdown = document.getElementById('reminderDropdown');
             if (reminderDropdown) {
-              if (!card.can_edit) {
+              // Only card creator or board admin can set reminders
+              const canSetReminder = card.is_creator || card.is_admin;
+              if (!canSetReminder) {
                 reminderDropdown.disabled = true;
                 reminderDropdown.style.cursor = 'not-allowed';
+                reminderDropdown.title = 'Only the card creator or board admin can set reminders';
               } else {
                 reminderDropdown.disabled = false;
                 reminderDropdown.style.cursor = 'pointer';
+                reminderDropdown.title = '';
               }
             }
 

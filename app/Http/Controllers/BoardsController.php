@@ -3724,6 +3724,27 @@ class BoardsController extends Controller
         ], 403);
       }
 
+      // Check if user is card creator or board admin
+      $cardCreator = User::where('username', $card->user_create)->first();
+      $isCardCreator = $cardCreator && $cardCreator->id === $userId;
+      
+      // Check if user is board admin
+      $userRole = DB::table('board_user')
+        ->where('board_id', $board->id)
+        ->where('user_id', $userId)
+        ->where('isactive', '1')
+        ->value('role_in_board');
+      
+      $isBoardAdmin = $userRole && strtolower($userRole) === 'admin';
+
+      // Only card creator or board admin can set/modify reminders
+      if (!$isCardCreator && !$isBoardAdmin) {
+        return response()->json([
+          'success' => false,
+          'message' => 'Only the card creator or board admin can set reminders'
+        ], 403);
+      }
+
       // Update the reminder
       $card->reminder_days_before = $reminderDaysBefore;
       $card->user_update = $currentUsername;
