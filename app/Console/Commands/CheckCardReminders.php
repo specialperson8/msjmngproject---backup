@@ -17,7 +17,7 @@ class CheckCardReminders extends Command
      *
      * @var string
      */
-    protected $signature = 'reminders:check';
+    protected $signature = 'reminders:check {--test : Run in test mode (ignore time window check)}';
 
     /**
      * The console command description.
@@ -31,6 +31,12 @@ class CheckCardReminders extends Command
      */
     public function handle()
     {
+        $testMode = $this->option('test');
+        
+        if ($testMode) {
+            $this->warn('Running in TEST MODE - Time window check disabled');
+        }
+        
         $this->info('Checking for card reminders...');
         
         $now = Carbon::now();
@@ -52,19 +58,29 @@ class CheckCardReminders extends Command
                 $reminderDate = $dueDate->copy()->subDays($card->reminder_days_before)->setTime(9, 0, 0);
 
                 // Check if we should send reminder now
-                // Send if current time is between reminder time and 1 hour after
+                // In test mode, skip time window check
+                // In production mode, send if current time is between reminder time and 1 hour after
                 $reminderEndTime = $reminderDate->copy()->addHour();
+                
+                $shouldSendReminder = $testMode || $now->between($reminderDate, $reminderEndTime);
 
-                if ($now->between($reminderDate, $reminderEndTime)) {
-                    // Check if reminder was already sent today for this card
-                    $alreadySent = \App\Models\Activity::where('card_id', $card->id)
-                        ->where('action', 'reminder_sent')
-                        ->whereDate('created_at', $now->toDateString())
-                        ->exists();
+                if ($shouldSendReminder) {
+                    if ($testMode) {
+                        $this->line("  - [TEST] Reminder date: {$reminderDate->format('Y-m-d H:i')} (would send between {$reminderDate->format('H:i')} - {$reminderEndTime->format('H:i')})");
+                    }
+                    // Check if reminder was already sent today for this card (skip in test mode)
+                    if (!$testMode) {
+                        $alreadySent = \App\Models\Activity::where('card_id', $card->id)
+                            ->where('action', 'reminder_sent')
+                            ->whereDate('created_at', $now->toDateString())
+                            ->exists();
 
-                    if ($alreadySent) {
-                        $this->line("  - Reminder already sent for card: {$card->title}");
-                        continue;
+                        if ($alreadySent) {
+                            $this->line("  - Reminder already sent for card: {$card->title}");
+                            continue;
+                        }
+                    } else {
+                        $this->line("  - [TEST] Skipping duplicate check");
                     }
 
                     // Get card creator
