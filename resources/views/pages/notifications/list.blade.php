@@ -72,7 +72,7 @@
                                             </div>
 
                                             {{-- Notification Content --}}
-                                            <div class="grow notification-content">
+                                            <div class="flex-grow-1 notification-content me-2">
                                                 <div class="notification-header">
                                                     <span
                                                         class="fw-bold text-dark">{{ \App\Helpers\NotificationHelper::getDisplayName($notification->actor) }}</span>
@@ -91,7 +91,7 @@
                                             </div>
 
                                             {{-- Close Button --}}
-                                            <button type="button" class="btn-close-notification"
+                                            <button type="button" class="btn-close-notification ms-auto"
                                                 data-id="{{ $notification->id }}" aria-label="Close">
                                                 <i class="fas fa-times text-muted"></i>
                                             </button>
