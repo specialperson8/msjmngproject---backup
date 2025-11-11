@@ -2407,10 +2407,10 @@
       modalElement.setAttribute('data-load-success', 'false');
       modal.show();
 
-      // Set the filter text to the saved state for this card
+      // Set the filter text to the global saved state
       if (typeof restoreFilterState === 'function') {
         // Use a small delay to ensure modal is fully shown
-        setTimeout(() => restoreFilterState(taskId), 100);
+        setTimeout(() => restoreFilterState(), 100);
       }
 
       // Show loading state and hide content
@@ -5533,14 +5533,8 @@
   commentsFeed.appendChild(itemElement);
   });
 
-    // Restore the filter state for this card after all items are rendered
-    const modalElement = document.getElementById('viewCardModal');
-    if (modalElement) {
-      const cardId = modalElement.getAttribute('data-card-id');
-      if (cardId) {
-        restoreFilterState(cardId);
-      }
-    }
+    // Restore the global filter state after all items are rendered
+    restoreFilterState();
   }
 
   // Function to add comment
@@ -5691,44 +5685,33 @@
     window.addComment = addComment;
   }
 
-  // Store filter state per card using localStorage for persistence
-  const FILTER_STORAGE_KEY = 'cardFilterStates';
+  // Store global filter state using localStorage for persistence
+  const FILTER_STORAGE_KEY = 'globalCardFilterState';
 
-  // Get filter states from localStorage
-  function getCardFilterStates() {
+  // Get global filter state from localStorage
+  function getGlobalFilterState() {
     try {
       const stored = localStorage.getItem(FILTER_STORAGE_KEY);
-      return stored ? JSON.parse(stored) : {};
+      return stored || 'all'; // Default to 'all'
     } catch (e) {
-      console.error('Error reading filter states from localStorage:', e);
-      return {};
+      console.error('Error reading filter state from localStorage:', e);
+      return 'all';
     }
   }
 
-  // Save filter state to localStorage
-  function saveCardFilterState(cardId, filterType) {
+  // Save global filter state to localStorage
+  function saveGlobalFilterState(filterType) {
     try {
-      const filterStates = getCardFilterStates();
-      filterStates[cardId] = filterType;
-      localStorage.setItem(FILTER_STORAGE_KEY, JSON.stringify(filterStates));
+      localStorage.setItem(FILTER_STORAGE_KEY, filterType);
     } catch (e) {
       console.error('Error saving filter state to localStorage:', e);
     }
-  }
-
-  // Get filter state for a specific card
-  function getCardFilterState(cardId) {
-    const filterStates = getCardFilterStates();
-    return filterStates[cardId] || 'all'; // Default to 'all'
   }
 
   // Filter functions for comments and activities
   function filterComments(type) {
     const modalElement = document.getElementById('viewCardModal');
     if (!modalElement) return;
-    
-    const cardId = modalElement.getAttribute('data-card-id');
-    if (!cardId) return;
 
     const commentsFeed = modalElement.querySelector('.comments-feed');
     if (!commentsFeed) return;
@@ -5737,8 +5720,8 @@
     const activityItems = commentsFeed.querySelectorAll('.activity-item');
     const filterText = modalElement.querySelector('#filterText');
 
-    // Store the filter state for this specific card in localStorage
-    saveCardFilterState(cardId, type);
+    // Store the global filter state in localStorage
+    saveGlobalFilterState(type);
 
     // Update filter text and show/hide items
     switch (type) {
@@ -5769,12 +5752,10 @@
     }
   }
 
-  // Function to restore filter state for current card
-  function restoreFilterState(cardId) {
-    if (!cardId) return;
-    
-    // Get the saved filter state from localStorage
-    const savedFilter = getCardFilterState(cardId);
+  // Function to restore global filter state
+  function restoreFilterState() {
+    // Get the global filter state from localStorage
+    const savedFilter = getGlobalFilterState();
     
     // Apply the saved filter
     filterComments(savedFilter);
@@ -6723,14 +6704,8 @@
       block: 'nearest'
     });
 
-    // Restore the filter state for this card
-    const modalElement = document.getElementById('viewCardModal');
-    if (modalElement) {
-      const cardId = modalElement.getAttribute('data-card-id');
-      if (cardId) {
-        restoreFilterState(cardId);
-      }
-    }
+    // Restore the global filter state
+    restoreFilterState();
   }
 
   // Add smooth scroll animation to comments feed
