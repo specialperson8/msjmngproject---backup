@@ -6843,10 +6843,17 @@
       const currentCardId = getCurrentCardId();
       const currentBoardId = getCurrentBoardId();
 
+      // Ensure board_id is present - this is critical for filtering board members only
+      if (!currentBoardId) {
+        console.error('Board ID not available for mention system');
+        showNoUsersMessage();
+        return;
+      }
+
       // Build URL with proper parameters
       const url = new URL("{{ url($url_menu) . '/members' }}", window.location.origin);
       if (query) url.searchParams.append('query', query);
-      if (currentBoardId) url.searchParams.append('board_id', currentBoardId);
+      url.searchParams.append('board_id', currentBoardId); // Always include board_id
 
       fetch(url)
         .then(response => {
@@ -7005,11 +7012,19 @@
 
     // Helper functions
     function getCurrentCardId() {
-      return currentCardData?.id || null;
+      return currentCardData?.id || 
+             window.currentCardId || 
+             document.getElementById('viewCardModal')?.getAttribute('data-card-id') || 
+             null;
     }
 
     function getCurrentBoardId() {
-      return currentCardData?.board_id || null;
+      // Try multiple sources to get board_id
+      return currentCardData?.board_id || 
+             window.currentCardData?.board_id || 
+             document.getElementById('viewCardModal')?.getAttribute('data-board-id') ||
+             document.querySelector('[data-board-id]')?.getAttribute('data-board-id') ||
+             null;
     }
   }
 
