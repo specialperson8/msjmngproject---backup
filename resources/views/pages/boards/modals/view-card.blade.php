@@ -6841,40 +6841,58 @@
 
     function fetchAndShowMentionSuggestions(query) {
       const currentCardId = getCurrentCardId();
-      const currentBoardId = getCurrentBoardId();
-
-      // Ensure board_id is present - this is critical for filtering board members only
-      if (!currentBoardId) {
-        console.error('Board ID not available for mention system');
+      
+      // Get card members from currentCardData
+      const cardMembers = (currentCardData?.members || window.currentCardData?.members || []);
+      
+      if (!cardMembers || cardMembers.length === 0) {
+        console.log('No card members available for mentions');
         showNoUsersMessage();
         return;
       }
 
-      // Build URL with proper parameters
-      const url = new URL("{{ url($url_menu) . '/members' }}", window.location.origin);
-      if (query) url.searchParams.append('query', query);
-      url.searchParams.append('board_id', currentBoardId); // Always include board_id
+      console.log('Card members available:', cardMembers.length);
 
-      fetch(url)
-        .then(response => {
-          if (!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
-          }
-          return response.json();
-        })
-        .then(data => {
-          availableUsers = data.users || data || [];
+      // Get current user ID
+      const currentUserId = window.currentUserId || (@json($current_user_id ?? null) ? parseInt(@json($current_user_id ?? null)) : null);
 
-          if (availableUsers.length > 0) {
-            showMentionDropdown(availableUsers);
-          } else {
-            showNoUsersMessage();
-          }
-        })
-        .catch(error => {
-          console.error('Error fetching mention suggestions:', error);
-          hideMentionDropdown();
+      // Filter out current user (can't mention yourself)
+      let filteredUsers = cardMembers.filter(member => {
+        return member.id && currentUserId && parseInt(member.id) !== parseInt(currentUserId);
+      });
+
+      // Filter card members based on search query
+      if (query && query.trim() !== '') {
+        const searchQuery = query.toLowerCase();
+        filteredUsers = filteredUsers.filter(member => {
+          const fullName = member.name || `${member.firstname || ''} ${member.lastname || ''}`.trim();
+          const username = member.username || member.email?.split('@')[0] || '';
+          const email = member.email || '';
+          
+          return fullName.toLowerCase().includes(searchQuery) ||
+                 username.toLowerCase().includes(searchQuery) ||
+                 email.toLowerCase().includes(searchQuery);
         });
+      }
+
+      // Format users for display
+      availableUsers = filteredUsers.map(member => {
+        const fullName = member.name || `${member.firstname || ''} ${member.lastname || ''}`.trim();
+        return {
+          id: member.id,
+          name: fullName || member.username,
+          username: member.username || member.email?.split('@')[0] || 'user',
+          email: member.email,
+          image: member.image || member.avatar || '/img/default-avatar.png',
+          avatar: member.image || member.avatar || '/img/default-avatar.png'
+        };
+      });
+
+      if (availableUsers.length > 0) {
+        showMentionDropdown(availableUsers);
+      } else {
+        showNoUsersMessage();
+      }
     }
 
     function showMentionDropdown(users) {
