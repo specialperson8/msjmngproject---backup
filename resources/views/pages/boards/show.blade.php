@@ -2157,7 +2157,7 @@
             'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
           },
           body: JSON.stringify({
-            list_id: listId,
+            list_id: parseInt(listId),
             title: newTitle,
             action: 'update_list_title'
           })
@@ -2169,9 +2169,11 @@
             showAlert('success', `Berhasil memperbarui judul list!`);
             inputElement.defaultValue = newTitle; // Update the default value
           } else {
-            console.error('Failed to update list title:', data.message);
+            console.error('Failed to update list title:', data);
+            console.error('Validation errors:', data.errors);
             inputElement.value = originalTitle; // Revert on error
-            showAlert('danger', `Gagal memperbarui judul list: ${data.message || 'Unknown error'}.`);
+            const errorMsg = data.errors ? Object.values(data.errors).flat().join(', ') : (data.message || 'Unknown error');
+            showAlert('danger', `Gagal memperbarui judul list: ${errorMsg}`);
           }
         })
         .catch(error => {
@@ -2268,7 +2270,7 @@
             'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
           },
           body: JSON.stringify({
-            board_id: boardId,
+            board_id: parseInt(boardId),
             title: newTitle,
             action: 'update_board_title'
           })
@@ -2280,9 +2282,11 @@
             showAlert('success', `Judul board telah diperbarui!`);
             inputElement.defaultValue = newTitle;
           } else {
-            console.error('Failed to update board title:', data.message);
+            console.error('Failed to update board title:', data);
+            console.error('Validation errors:', data.errors);
             inputElement.value = originalTitle;
-            showAlert('danger', `Gagal memperbarui judul board: ${data.message || 'Unknown error'}.`);
+            const errorMsg = data.errors ? Object.values(data.errors).flat().join(', ') : (data.message || 'Unknown error');
+            showAlert('danger', `Gagal memperbarui judul board: ${errorMsg}`);
           }
         })
         .catch(error => {

@@ -2407,10 +2407,10 @@
       modalElement.setAttribute('data-load-success', 'false');
       modal.show();
 
-      // Set the filter text to the saved state for this card
+      // Set the filter text to the global saved state
       if (typeof restoreFilterState === 'function') {
         // Use a small delay to ensure modal is fully shown
-        setTimeout(() => restoreFilterState(taskId), 100);
+        setTimeout(() => restoreFilterState(), 100);
       }
 
       // Show loading state and hide content
@@ -5533,14 +5533,8 @@
   commentsFeed.appendChild(itemElement);
   });
 
-    // Restore the filter state for this card after all items are rendered
-    const modalElement = document.getElementById('viewCardModal');
-    if (modalElement) {
-      const cardId = modalElement.getAttribute('data-card-id');
-      if (cardId) {
-        restoreFilterState(cardId);
-      }
-    }
+    // Restore the global filter state after all items are rendered
+    restoreFilterState();
   }
 
   // Function to add comment
@@ -5691,44 +5685,33 @@
     window.addComment = addComment;
   }
 
-  // Store filter state per card using localStorage for persistence
-  const FILTER_STORAGE_KEY = 'cardFilterStates';
+  // Store global filter state using localStorage for persistence
+  const FILTER_STORAGE_KEY = 'globalCardFilterState';
 
-  // Get filter states from localStorage
-  function getCardFilterStates() {
+  // Get global filter state from localStorage
+  function getGlobalFilterState() {
     try {
       const stored = localStorage.getItem(FILTER_STORAGE_KEY);
-      return stored ? JSON.parse(stored) : {};
+      return stored || 'all'; // Default to 'all'
     } catch (e) {
-      console.error('Error reading filter states from localStorage:', e);
-      return {};
+      console.error('Error reading filter state from localStorage:', e);
+      return 'all';
     }
   }
 
-  // Save filter state to localStorage
-  function saveCardFilterState(cardId, filterType) {
+  // Save global filter state to localStorage
+  function saveGlobalFilterState(filterType) {
     try {
-      const filterStates = getCardFilterStates();
-      filterStates[cardId] = filterType;
-      localStorage.setItem(FILTER_STORAGE_KEY, JSON.stringify(filterStates));
+      localStorage.setItem(FILTER_STORAGE_KEY, filterType);
     } catch (e) {
       console.error('Error saving filter state to localStorage:', e);
     }
-  }
-
-  // Get filter state for a specific card
-  function getCardFilterState(cardId) {
-    const filterStates = getCardFilterStates();
-    return filterStates[cardId] || 'all'; // Default to 'all'
   }
 
   // Filter functions for comments and activities
   function filterComments(type) {
     const modalElement = document.getElementById('viewCardModal');
     if (!modalElement) return;
-    
-    const cardId = modalElement.getAttribute('data-card-id');
-    if (!cardId) return;
 
     const commentsFeed = modalElement.querySelector('.comments-feed');
     if (!commentsFeed) return;
@@ -5737,8 +5720,8 @@
     const activityItems = commentsFeed.querySelectorAll('.activity-item');
     const filterText = modalElement.querySelector('#filterText');
 
-    // Store the filter state for this specific card in localStorage
-    saveCardFilterState(cardId, type);
+    // Store the global filter state in localStorage
+    saveGlobalFilterState(type);
 
     // Update filter text and show/hide items
     switch (type) {
@@ -5769,12 +5752,10 @@
     }
   }
 
-  // Function to restore filter state for current card
-  function restoreFilterState(cardId) {
-    if (!cardId) return;
-    
-    // Get the saved filter state from localStorage
-    const savedFilter = getCardFilterState(cardId);
+  // Function to restore global filter state
+  function restoreFilterState() {
+    // Get the global filter state from localStorage
+    const savedFilter = getGlobalFilterState();
     
     // Apply the saved filter
     filterComments(savedFilter);
@@ -6723,14 +6704,8 @@
       block: 'nearest'
     });
 
-    // Restore the filter state for this card
-    const modalElement = document.getElementById('viewCardModal');
-    if (modalElement) {
-      const cardId = modalElement.getAttribute('data-card-id');
-      if (cardId) {
-        restoreFilterState(cardId);
-      }
-    }
+    // Restore the global filter state
+    restoreFilterState();
   }
 
   // Add smooth scroll animation to comments feed
@@ -6841,33 +6816,58 @@
 
     function fetchAndShowMentionSuggestions(query) {
       const currentCardId = getCurrentCardId();
-      const currentBoardId = getCurrentBoardId();
+      
+      // Get card members from currentCardData
+      const cardMembers = (currentCardData?.members || window.currentCardData?.members || []);
+      
+      if (!cardMembers || cardMembers.length === 0) {
+        console.log('No card members available for mentions');
+        showNoUsersMessage();
+        return;
+      }
 
-      // Build URL with proper parameters
-      const url = new URL("{{ url($url_menu) . '/members' }}", window.location.origin);
-      if (query) url.searchParams.append('query', query);
-      if (currentBoardId) url.searchParams.append('board_id', currentBoardId);
+      console.log('Card members available:', cardMembers.length);
 
-      fetch(url)
-        .then(response => {
-          if (!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
-          }
-          return response.json();
-        })
-        .then(data => {
-          availableUsers = data.users || data || [];
+      // Get current user ID
+      const currentUserId = window.currentUserId || (@json($current_user_id ?? null) ? parseInt(@json($current_user_id ?? null)) : null);
 
-          if (availableUsers.length > 0) {
-            showMentionDropdown(availableUsers);
-          } else {
-            showNoUsersMessage();
-          }
-        })
-        .catch(error => {
-          console.error('Error fetching mention suggestions:', error);
-          hideMentionDropdown();
+      // Filter out current user (can't mention yourself)
+      let filteredUsers = cardMembers.filter(member => {
+        return member.id && currentUserId && parseInt(member.id) !== parseInt(currentUserId);
+      });
+
+      // Filter card members based on search query
+      if (query && query.trim() !== '') {
+        const searchQuery = query.toLowerCase();
+        filteredUsers = filteredUsers.filter(member => {
+          const fullName = member.name || `${member.firstname || ''} ${member.lastname || ''}`.trim();
+          const username = member.username || member.email?.split('@')[0] || '';
+          const email = member.email || '';
+          
+          return fullName.toLowerCase().includes(searchQuery) ||
+                 username.toLowerCase().includes(searchQuery) ||
+                 email.toLowerCase().includes(searchQuery);
         });
+      }
+
+      // Format users for display
+      availableUsers = filteredUsers.map(member => {
+        const fullName = member.name || `${member.firstname || ''} ${member.lastname || ''}`.trim();
+        return {
+          id: member.id,
+          name: fullName || member.username,
+          username: member.username || member.email?.split('@')[0] || 'user',
+          email: member.email,
+          image: member.image || member.avatar || '/img/default-avatar.png',
+          avatar: member.image || member.avatar || '/img/default-avatar.png'
+        };
+      });
+
+      if (availableUsers.length > 0) {
+        showMentionDropdown(availableUsers);
+      } else {
+        showNoUsersMessage();
+      }
     }
 
     function showMentionDropdown(users) {
@@ -7005,11 +7005,19 @@
 
     // Helper functions
     function getCurrentCardId() {
-      return currentCardData?.id || null;
+      return currentCardData?.id || 
+             window.currentCardId || 
+             document.getElementById('viewCardModal')?.getAttribute('data-card-id') || 
+             null;
     }
 
     function getCurrentBoardId() {
-      return currentCardData?.board_id || null;
+      // Try multiple sources to get board_id
+      return currentCardData?.board_id || 
+             window.currentCardData?.board_id || 
+             document.getElementById('viewCardModal')?.getAttribute('data-board-id') ||
+             document.querySelector('[data-board-id]')?.getAttribute('data-board-id') ||
+             null;
     }
   }
 
