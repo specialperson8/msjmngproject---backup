@@ -2784,7 +2784,8 @@ class BoardsController extends Controller
           $query->where('board_id', $boardId)
             ->where('board_user.isactive', '1');
         })
-        ->where('username', '!=', $currentUsername); // Exclude current user
+        ->where('username', '!=', $currentUsername) // Exclude current user
+        ->where('idroles', '!=', 'admins'); // Exclude super admin
 
       // Apply search filter if provided
       if (!empty($search)) {
@@ -2936,6 +2937,7 @@ class BoardsController extends Controller
         ->where('board_user.board_id', $id)
         ->where('board_user.isactive', '1')
         ->where('users.username', '!=', $currentUsername) // Exclude current user
+        ->where('users.idroles', '!=', 'admins') // Exclude super admin
         ->orderBy('users.firstname', 'asc')
         ->get();
 
@@ -4579,7 +4581,8 @@ class BoardsController extends Controller
       // Start building the user query
       $usersQuery = User::query()
         ->select('id', 'firstname', 'lastname', 'username', 'email', 'image')
-        ->where('isactive', '1');
+        ->where('isactive', '1')
+        ->where('idroles', '!=', 'admins'); // Exclude super admin
 
       // If board ID is provided, filter by board members
       if ($boardId) {
