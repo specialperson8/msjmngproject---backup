@@ -4,8 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Attachment;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
-use App\Models\Activity;
 use App\Models\Board;
 use App\Models\BoardList;
 use App\Models\Card;
