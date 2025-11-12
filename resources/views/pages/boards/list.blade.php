@@ -6,7 +6,6 @@
   @include('components.kanban-alert')
   <div class="container-fluid py-4">
 
-    {{-- FIXME: Implementasi masih salah. Kayake perlu ganti database --}}
     {{-- Recently Viewed Section --}}
     @if (isset($recently_viewed) && $recently_viewed->count() > 0)
       <div class="row mb-4">
@@ -427,23 +426,17 @@
       border-radius: 8px 8px 0 0;
       padding: 16px 20px;
       margin: 0;
-      /* border: none; */
-      /* border-bottom: none; */
     }
 
-    /* Override Bootstrap card-header defaults for board headers */
     .board-card .card-header.board-header {
       padding: 16px 20px;
       margin-bottom: 0;
       background-color: transparent;
-      /* border-bottom: none; */
       border-radius: 8px 8px 0 0;
     }
 
-    /* Ensure card container has proper border radius */
     .board-card.card {
       border-radius: 8px;
-      /* border: none; */
       overflow: hidden;
     }
 
@@ -470,7 +463,7 @@
       align-items: center;
     }
 
-    /* Create Board Card */
+    /* Create New Board Card */
     .create-board-card {
       cursor: pointer;
       transition: all 0.2s ease;
@@ -507,7 +500,7 @@
       font-weight: 600;
     }
 
-    /* Shared Board Label */
+    /* Shared Board Labels */
     .shared-board-label {
       border: none;
       background: rgba(0, 0, 0, 0.3);
@@ -528,16 +521,14 @@
 
     .admin-board-label {
       background: rgba(0, 0, 0, 0.3);
-      /* hijau transparan */
     }
 
-    /* Shared Badge */
     .backdrop-blur {
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
     }
 
-    /* Dropdown Menu */
+    /* Dropdown Styles */
     #createBoardModal .dropdown-toggle {
       width: 112px;
     }
@@ -546,7 +537,6 @@
       display: none !important;
     }
 
-    /* Member Dropdown Button */
     #membersDropdownBtn {
       display: inline-flex;
       align-items: center;
@@ -578,7 +568,21 @@
       background-color: #f8f9fa;
     }
 
-    /* Modal Styles */
+    .dropdown-header {
+      border-bottom: 1px solid #dee2e6;
+      border-top-left-radius: 8px;
+      border-top-right-radius: 8px;
+    }
+
+    .dropdown-header .dropdown-title {
+      font-size: 16px;
+    }
+
+    .dropdown-label {
+      font-size: 14px;
+    }
+
+    /* Modal - Background Selection */
     .background-option {
       min-height: 80px;
       min-width: 120px;
@@ -597,7 +601,7 @@
       font-weight: bold;
     }
 
-    /* Custom Image Upload */
+    /* Modal - Custom Image Upload */
     .custom-image-upload-container {
       width: 100%;
     }
@@ -650,7 +654,7 @@
       background-color: #fff;
     }
 
-    /* User Selection */
+    /* Modal - Member Selection */
     .user-item {
       display: flex;
       align-items: center;
@@ -735,110 +739,84 @@
       border-top: 1px solid #dee2e6;
       padding: 16px 24px;
     }
-
-    .dropdown-header {
-      border-bottom: 1px solid #dee2e6;
-      border-top-left-radius: 8px;
-      border-top-right-radius: 8px;
-    }
-
-    .dropdown-header .dropdown-title {
-      font-size: 16px;
-    }
-
-    .dropdown-label {
-      font-size: 14px;
-    }
   </style>
 @endpush
 
 @push('js')
   <script>
-    // Search functionality
-    const searchInput = document.getElementById('searchInput');
-    if (searchInput) {
-      searchInput.addEventListener('input', function(e) {
-        const searchTerm = e.target.value.toLowerCase();
-        const allCards = document.querySelectorAll('.board-card');
+    // Global variables
+    let selectedMembers = [];
 
-        allCards.forEach(card => {
+    // Utility functions
+    const getElement = (id) => document.getElementById(id);
+    const getElements = (selector) => document.querySelectorAll(selector);
+
+    // Search functionality
+    const searchInput = getElement('searchInput');
+    if (searchInput) {
+      searchInput.addEventListener('input', (e) => {
+        const searchTerm = e.target.value.toLowerCase();
+        getElements('.board-card').forEach(card => {
           const title = card.querySelector('h6');
           if (title) {
-            const titleText = title.textContent.toLowerCase();
-            card.style.display = titleText.includes(searchTerm) ? '' : 'none';
+            card.style.display = title.textContent.toLowerCase().includes(searchTerm) ? '' : 'none';
           }
         });
       });
     }
 
-    // Open board function
+    // Navigation
     function openBoard(projectId) {
       window.location.href = `{{ url('boards/show') }}/${projectId}`;
     }
 
-    // Archive board function
+    // Archive board
     function archiveBoard(boardId, boardTitle) {
-
-      // Close any open dropdown menu
-      const dropdownBtn = document.getElementById('boardOptions' + boardId);
+      const dropdownBtn = getElement(`boardOptions${boardId}`);
       if (dropdownBtn) {
-        const dropdownInstance = bootstrap.Dropdown.getOrCreateInstance(dropdownBtn);
-        dropdownInstance.hide();
+        bootstrap.Dropdown.getOrCreateInstance(dropdownBtn).hide();
       }
 
-      const allBoardCards = document.querySelectorAll(`[data-project-id="${boardId}"]`);
-
-      document.getElementById('archiveBoardTitle').textContent = boardTitle;
-      const confirmBtn = document.getElementById('confirmArchive');
+      const allBoardCards = getElements(`[data-project-id="${boardId}"]`);
+      const confirmBtn = getElement('confirmArchive');
+      
+      getElement('archiveBoardTitle').textContent = boardTitle;
       confirmBtn.setAttribute('data-board-id', boardId);
       confirmBtn.setAttribute('data-board-title', boardTitle);
       confirmBtn.allBoardCardElements = Array.from(allBoardCards).map(card => card.closest('.col-xl-3'));
 
-      const modal = new bootstrap.Modal(document.getElementById('archiveModal'));
-      modal.show();
+      new bootstrap.Modal(getElement('archiveModal')).show();
     }
 
-    // Global variables for member selection
-    let selectedMembers = [];
-
-    // Reset custom image function
+    // Reset custom image
     function resetCustomImage() {
-      const customImageInput = document.getElementById('customImageInput');
-      const imagePreviewContainer = document.getElementById('imagePreviewContainer');
-      const imagePreview = document.getElementById('imagePreview');
-      const customImageUploadBtn = document.getElementById('customImageUploadBtn');
+      const elements = {
+        input: getElement('customImageInput'),
+        container: getElement('imagePreviewContainer'),
+        preview: getElement('imagePreview'),
+        button: getElement('customImageUploadBtn')
+      };
 
-      if (customImageInput) {
-        customImageInput.value = '';
-      }
-      if (imagePreviewContainer) {
-        imagePreviewContainer.style.display = 'none';
-      }
-      if (imagePreview) {
-        imagePreview.src = '';
-      }
-      if (customImageUploadBtn) {
-        customImageUploadBtn.classList.remove('has-image');
-      }
+      if (elements.input) elements.input.value = '';
+      if (elements.container) elements.container.style.display = 'none';
+      if (elements.preview) elements.preview.src = '';
+      if (elements.button) elements.button.classList.remove('has-image');
     }
 
-    // Update hidden input with selected member IDs (global function)
+    // Update hidden input with selected member IDs
     function updateHiddenInput() {
-      const memberIds = selectedMembers.map(member => member.id).join(',');
-      const memberIdsInput = document.getElementById('selectedMemberIds');
+      const memberIdsInput = getElement('selectedMemberIds');
       if (memberIdsInput) {
-        memberIdsInput.value = memberIds;
+        memberIdsInput.value = selectedMembers.map(member => member.id).join(',');
       }
     }
 
-    // Render selected members display (global function)
+    // Render selected members display
     function renderSelectedMembers() {
-      const container = document.getElementById('selectedMembersDisplay');
-      const boardMembersContainer = document.getElementById('boardMembers');
+      const container = getElement('selectedMembersDisplay');
+      const boardMembersContainer = getElement('boardMembers');
 
-      if (!container || !boardMembersContainer) {
-        return;
-      }
+      if (!container || !boardMembersContainer) return;
 
       if (selectedMembers.length === 0) {
         container.innerHTML = `
@@ -847,22 +825,17 @@
             <small>Klik "Tambah" untuk menambahkan anggota tim</small>
           </div>
         `;
-        boardMembersContainer.innerHTML =
-          '<p class="dropdown-label text-muted mb-0 text-center py-2">Tidak ada anggota</p>';
+        boardMembersContainer.innerHTML = '<p class="dropdown-label text-muted mb-0 text-center py-2">Tidak ada anggota</p>';
         return;
       }
 
-      // Update selected members display
-      const selectedItems = selectedMembers.map(member => `
+      container.innerHTML = selectedMembers.map(member => `
         <div class="selected-member-item" data-user-id="${member.id}">
           <img src="${member.image}" alt="${member.name}" class="selected-member-avatar">
         </div>
       `).join('');
 
-      container.innerHTML = selectedItems;
-
-      // Update board members section in dropdown
-      const boardMemberItems = selectedMembers.map(member => `
+      boardMembersContainer.innerHTML = selectedMembers.map(member => `
         <div class="selected-member-dropdown-item" data-user-id="${member.id}">
           <img src="${member.image}" alt="${member.name}" class="user-avatar">
           <div class="user-info flex-grow-1">
@@ -872,225 +845,261 @@
         </div>
       `).join('');
 
-      boardMembersContainer.innerHTML = boardMemberItems;
-
-      // Add click handlers for member removal
       boardMembersContainer.querySelectorAll('.remove-member-btn').forEach(btn => {
         btn.addEventListener('click', function(e) {
           e.stopPropagation();
-          const userId = parseInt(this.dataset.userId);
-          selectedMembers = selectedMembers.filter(member => member.id !== userId);
-          // Note: renderAvailableUsers is inside DOMContentLoaded, so we skip it here
+          selectedMembers = selectedMembers.filter(member => member.id !== parseInt(this.dataset.userId));
           renderSelectedMembers();
           updateHiddenInput();
         });
       });
     }
 
-    // Reset form function (global so it can be called from openCreateBoardModal)
+    // Reset form
     function resetForm() {
-      const form = document.getElementById('createBoardForm');
-      if (form) {
-        form.reset();
-      }
+      const form = getElement('createBoardForm');
+      if (form) form.reset();
 
-      // Reset background selection
-      document.querySelectorAll('.background-option').forEach((btn, index) => {
+      getElements('.background-option').forEach((btn, index) => {
         btn.classList.toggle('selected', index === 0);
         const checkmark = btn.querySelector('.background-check');
-        if (checkmark) {
-          checkmark.style.display = index === 0 ? 'block' : 'none';
-        }
+        if (checkmark) checkmark.style.display = index === 0 ? 'block' : 'none';
       });
       
-      const selectedBg = document.getElementById('selectedBackground');
-      const bgType = document.getElementById('backgroundType');
+      const selectedBg = getElement('selectedBackground');
+      const bgType = getElement('backgroundType');
       if (selectedBg) selectedBg.value = '#1e8c94';
       if (bgType) bgType.value = 'color';
 
-      // Reset custom image
       resetCustomImage();
 
-      // Reset members
       selectedMembers = [];
       renderSelectedMembers();
       updateHiddenInput();
 
-      // Clear search
-      const memberSearch = document.getElementById('memberSearch');
+      const memberSearch = getElement('memberSearch');
       if (memberSearch) memberSearch.value = '';
     }
 
     // Open create board modal
     function openCreateBoardModal() {
       resetForm();
-      document.getElementById('createBoardModalLabel').textContent = 'Buat Board Baru';
-      document.getElementById('submitBtnText').textContent = 'Buat Board';
-      document.getElementById('boardId').value = '';
-      const modal = new bootstrap.Modal(document.getElementById('createBoardModal'));
-      modal.show();
+      getElement('createBoardModalLabel').textContent = 'Buat Board Baru';
+      getElement('submitBtnText').textContent = 'Buat Board';
+      getElement('boardId').value = '';
+      new bootstrap.Modal(getElement('createBoardModal')).show();
     }
 
     // Edit board function
     function editBoard(boardId, boardTitle, imagePath) {
-      // Close any open dropdown menu
-      const dropdownBtn = document.getElementById('boardOptions' + boardId);
+      const dropdownBtn = getElement(`boardOptions${boardId}`);
       if (dropdownBtn) {
-        const dropdownInstance = bootstrap.Dropdown.getOrCreateInstance(dropdownBtn);
-        dropdownInstance.hide();
+        bootstrap.Dropdown.getOrCreateInstance(dropdownBtn).hide();
       }
 
-      // Reset form first - this clears all old data
       resetForm();
-
-      // Clear selected members array
       selectedMembers = [];
 
-      // Update modal title and button text
-      const modalLabel = document.getElementById('createBoardModalLabel');
-      const submitBtnText = document.getElementById('submitBtnText');
-      const boardIdInput = document.getElementById('boardId');
-      
-      if (modalLabel) modalLabel.textContent = 'Ubah Board'; 
-      if (submitBtnText) submitBtnText.textContent = 'Perbarui Board';
+      // Update modal elements
+      const elements = {
+        modalLabel: getElement('createBoardModalLabel'),
+        submitBtnText: getElement('submitBtnText'),
+        boardIdInput: getElement('boardId'),
+        boardTitleInput: getElement('boardTitle'),
+        bgTypeInput: getElement('backgroundType'),
+        selectedBgInput: getElement('selectedBackground'),
+        container: getElement('selectedMembersDisplay')
+      };
 
-      // Set board ID for editing
-      if (boardIdInput) boardIdInput.value = boardId;
-      
-      // Set board title - use setTimeout to ensure form reset is complete
-      const boardTitleInput = document.getElementById('boardTitle');
-      if (boardTitleInput) {
+      if (elements.modalLabel) elements.modalLabel.textContent = 'Ubah Board';
+      if (elements.submitBtnText) elements.submitBtnText.textContent = 'Perbarui Board';
+      if (elements.boardIdInput) elements.boardIdInput.value = boardId;
+
+      // Set board title after form reset completes
+      if (elements.boardTitleInput) {
         setTimeout(() => {
-          boardTitleInput.value = boardTitle;
-          boardTitleInput.focus();
-          boardTitleInput.blur();
+          elements.boardTitleInput.value = boardTitle;
+          elements.boardTitleInput.focus();
+          elements.boardTitleInput.blur();
         }, 0);
       }
 
-      // Set background - first reset all selections
-      const bgTypeInput = document.getElementById('backgroundType');
-      const selectedBgInput = document.getElementById('selectedBackground');
-      
-      // Deselect all color options first
-      document.querySelectorAll('.background-option').forEach(btn => {
-        btn.classList.remove('selected');
-        const checkmark = btn.querySelector('.background-check');
-        if (checkmark) checkmark.style.display = 'none';
-      });
-      
-      if (imagePath) {
-        const isCustomImage = imagePath.includes('/') || imagePath.includes('\\');
-        const isHexColor = imagePath.startsWith('#');
+      // Handle background selection
+      setBackgroundSelection(imagePath, elements.bgTypeInput, elements.selectedBgInput);
 
-        if (isCustomImage) {
-          // It's a custom image - we can't set it directly, just store the value
-          if (bgTypeInput) bgTypeInput.value = 'image';
-          if (selectedBgInput) selectedBgInput.value = imagePath;
-        } else if (isHexColor) {
-          // It's a hex color
-          if (bgTypeInput) bgTypeInput.value = 'color';
-          if (selectedBgInput) selectedBgInput.value = imagePath;
-          
-          // Select the matching color option
-          document.querySelectorAll('.background-option').forEach(btn => {
-            if (btn.dataset.bg === imagePath) {
-              btn.classList.add('selected');
-              const checkmark = btn.querySelector('.background-check');
-              if (checkmark) checkmark.style.display = 'block';
-            }
-          });
-        }
-      } else {
-        // No background set, use default
-        if (bgTypeInput) bgTypeInput.value = 'color';
-        if (selectedBgInput) selectedBgInput.value = '#1e8c94';
-        
-        // Select the first color option (default)
-        const firstOption = document.querySelector('.background-option');
-        if (firstOption) {
-          firstOption.classList.add('selected');
-          const checkmark = firstOption.querySelector('.background-check');
-          if (checkmark) checkmark.style.display = 'block';
-        }
-      }
-
-      // Show loading state while fetching members
-      const container = document.getElementById('selectedMembersDisplay');
-      if (container) {
-        container.innerHTML = `
+      // Show loading state
+      if (elements.container) {
+        elements.container.innerHTML = `
           <div class="text-center text-muted py-3">
-            <i class="fas fa-spinner fa-spin mb-2" style="font-size: 24px;"></i>
-            <p class="mb-0">Memuat anggota...</p>
+            <i class="fas fa-spinner fa-spin mb-2" style="font-size: 14px;"></i>
+            <p class="dropdown-label mb-0">Memuat anggota...</p>
           </div>
         `;
       }
 
-      // Fetch board members via AJAX
-      fetch(`{{ url('api/boards') }}/${boardId}/members`, {
+      // Fetch and load board members
+      loadBoardMembers(boardId, elements.container);
+
+      new bootstrap.Modal(getElement('createBoardModal')).show();
+    }
+
+    // Helper: Set background selection
+    function setBackgroundSelection(imagePath, bgTypeInput, selectedBgInput) {
+      const DEFAULT_BG = '#1e8c94';
+      
+      // Reset all background options
+      getElements('.background-option').forEach(btn => {
+        btn.classList.remove('selected');
+        const checkmark = btn.querySelector('.background-check');
+        if (checkmark) checkmark.style.display = 'none';
+      });
+
+      if (!imagePath) {
+        // Use default background
+        if (bgTypeInput) bgTypeInput.value = 'color';
+        if (selectedBgInput) selectedBgInput.value = DEFAULT_BG;
+        selectBackgroundOption(getElements('.background-option')[0]);
+        return;
+      }
+
+      const isCustomImage = imagePath.includes('/') || imagePath.includes('\\');
+      const isHexColor = imagePath.startsWith('#');
+
+      if (isCustomImage) {
+        if (bgTypeInput) bgTypeInput.value = 'image';
+        if (selectedBgInput) selectedBgInput.value = imagePath;
+      } else if (isHexColor) {
+        if (bgTypeInput) bgTypeInput.value = 'color';
+        if (selectedBgInput) selectedBgInput.value = imagePath;
+        
+        // Find and select matching color option
+        getElements('.background-option').forEach(btn => {
+          if (btn.dataset.bg === imagePath) {
+            selectBackgroundOption(btn);
+          }
+        });
+      }
+    }
+
+    // Helper: Select background option visually
+    function selectBackgroundOption(option) {
+      if (!option) return;
+      option.classList.add('selected');
+      const checkmark = option.querySelector('.background-check');
+      if (checkmark) checkmark.style.display = 'block';
+    }
+
+    // Helper: Load board members via AJAX
+    const memberCache = new Map();
+    const CACHE_DURATION = 60000; // 1 minute cache
+
+    function loadBoardMembers(boardId, container) {
+      // Check cache first
+      const cacheKey = `board_${boardId}`;
+      const cached = memberCache.get(cacheKey);
+      
+      if (cached && Date.now() - cached.timestamp < CACHE_DURATION) {
+        selectedMembers = cached.members;
+        renderSelectedMembers();
+        updateHiddenInput();
+        return Promise.resolve(cached.members);
+      }
+
+      // Show loading state
+      if (container) {
+        container.innerHTML = `
+          <div class="text-center text-muted py-3">
+            <i class="fas fa-spinner fa-spin mb-2" style="font-size: 14px;"></i>
+            <p class="dropdown-label mb-0">Memuat anggota...</p>
+          </div>
+        `;
+      }
+
+      return fetch(`{{ url('api/boards') }}/${boardId}/members`, {
         method: 'GET',
         headers: {
           'X-CSRF-TOKEN': '{{ csrf_token() }}',
           'X-Requested-With': 'XMLHttpRequest',
           'Accept': 'application/json',
-        }
+        },
+        signal: AbortSignal.timeout(10000) // 10 second timeout
       })
-      .then(response => response.json())
+      .then(response => {
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return response.json();
+      })
       .then(data => {
         if (data.success && data.members) {
-          // Filter out admins and only get regular members
-          const regularMembers = data.members.filter(member => member.role !== 'admin');
+          const nonAdminMembers = data.members.filter(member => member.role !== 'admin');
           
-          // Set selected members
-          selectedMembers = regularMembers;
+          // Cache the result
+          memberCache.set(cacheKey, {
+            members: nonAdminMembers,
+            timestamp: Date.now()
+          });
           
-          // Update the display
-          renderSelectedMembers();
-          updateHiddenInput();
+          selectedMembers = nonAdminMembers;
         } else {
-          // Show empty state if no members
           selectedMembers = [];
-          renderSelectedMembers();
         }
+        
+        renderSelectedMembers();
+        updateHiddenInput();
+        return selectedMembers;
       })
       .catch(error => {
         console.error('Error loading board members:', error);
-        // Show error state
+        selectedMembers = [];
+        
         if (container) {
+          const errorMsg = error.name === 'TimeoutError' 
+            ? 'Waktu tunggu habis. Silakan coba lagi.' 
+            : 'Gagal memuat anggota';
+          
           container.innerHTML = `
             <div class="text-center text-danger py-3">
-              <i class="fas fa-exclamation-triangle mb-2"></i>
-              <p class="mb-0">Gagal memuat anggota</p>
+              <i class="fas fa-exclamation-triangle mb-2" style="font-size: 14px;"></i>
+              <p class="dropdown-label mb-0">${errorMsg}</p>
             </div>
           `;
         }
+        
+        renderSelectedMembers();
+        updateHiddenInput();
+        throw error;
       });
-
-      // Open modal
-      const modal = new bootstrap.Modal(document.getElementById('createBoardModal'));
-      modal.show();
     }
 
-    // Add new board to page function (global)
-    function addNewBoardToPage(board) {
-      const myBoardsContainer = document.getElementById('my-boards');
-      const createBoardCard = myBoardsContainer.querySelector('.create-board-card').parentElement;
-
-      // Determine background style
-      let backgroundStyle = '';
-
-      if (board.background_type === 'image') {
-        // Custom image background
-        backgroundStyle =
-          `background-image: url('{{ asset('storage') }}/${board.background}'); background-size: cover; background-position: center;`;
-      } else if (board.background && board.background.startsWith('#')) {
-        // Hex color background
-        backgroundStyle = `background-color: ${board.background};`;
+    // Clear member cache when board is updated
+    function clearMemberCache(boardId) {
+      if (boardId) {
+        memberCache.delete(`board_${boardId}`);
       } else {
-        // Default fallback
-        backgroundStyle = 'background-color: #1e8c94;';
+        memberCache.clear();
       }
+    }
 
-      // Create new board HTML
+    // Helper: Get board background style
+    function getBoardBackgroundStyle(board) {
+      const DEFAULT_BG = '#1e8c94';
+      
+      if (board.background_type === 'image') {
+        return `background-image: url('{{ asset('storage') }}/${board.background}'); background-size: cover; background-position: center;`;
+      }
+      
+      if (board.background && board.background.startsWith('#')) {
+        return `background-color: ${board.background};`;
+      }
+      
+      return `background-color: ${DEFAULT_BG};`;
+    }
+
+    // Add new board to page
+    function addNewBoardToPage(board) {
+      const myBoardsContainer = getElement('my-boards');
+      const createBoardCard = myBoardsContainer.querySelector('.create-board-card').parentElement;
+      const backgroundStyle = getBoardBackgroundStyle(board);
+
       const newBoardHtml = `
         <div class="col-xl-3 col-md-6 mb-4" style="opacity: 0; transform: scale(0.8);">
           <div class="card board-card h-100" data-project-id="${board.id}" onclick="openBoard(${board.id})">
@@ -1130,109 +1139,156 @@
         </div>
       `;
 
-      // Insert before the create board card
       createBoardCard.insertAdjacentHTML('beforebegin', newBoardHtml);
 
-      // Get the newly added card and animate it in
       const newBoardCard = createBoardCard.previousElementSibling;
-      setTimeout(() => {
+      requestAnimationFrame(() => {
         newBoardCard.style.transition = 'all 0.3s ease';
         newBoardCard.style.opacity = '1';
         newBoardCard.style.transform = 'scale(1)';
-      }, 50);
+      });
 
-      // Update board count
-      const myBoardsSection = myBoardsContainer.closest('.card');
-      const myBoardsCount = myBoardsSection.querySelector('.card-header .badge');
-      if (myBoardsCount) {
-        const currentCount = parseInt(myBoardsCount.textContent.split(' ')[0]);
-        myBoardsCount.textContent = `${currentCount + 1} boards`;
+      updateBoardCount(myBoardsContainer, 1);
+    }
+
+    // Helper: Update board count badge
+    function updateBoardCount(container, delta) {
+      const badge = container.closest('.card').querySelector('.card-header .badge');
+      if (badge) {
+        const currentCount = parseInt(badge.textContent.split(' ')[0]);
+        badge.textContent = `${currentCount + delta} boards`;
       }
     }
 
-    // Update existing board on page after edit (global)
+    // Update existing board on page
     function updateBoardOnPage(board) {
-      // Find ALL board cards with this ID (might be in multiple sections)
-      const boardCards = document.querySelectorAll(`.board-card[data-project-id="${board.id}"]`);
-      
-      if (boardCards.length === 0) {
+      const boardCards = getElements(`.board-card[data-project-id="${board.id}"]`);
+      if (boardCards.length === 0) return;
+
+      const myBoardCard = getElement('my-boards')?.querySelector(`.board-card[data-project-id="${board.id}"]`);
+      const backgroundStyle = getBoardBackgroundStyle(board);
+
+      boardCards.forEach(boardCard => {
+        const titleElement = boardCard.querySelector('.board-title');
+        if (titleElement) titleElement.textContent = board.title;
+
+        const headerElement = boardCard.querySelector('.board-header');
+        if (headerElement) headerElement.style.cssText = backgroundStyle;
+
+        updateEditButton(boardCard, board);
+      });
+
+      if (myBoardCard) {
+        highlightBoard(myBoardCard);
+      }
+
+      // Clear member cache for this board
+      clearMemberCache(board.id);
+    }
+
+    // Helper: Update edit button with event listener
+    function updateEditButton(boardCard, board) {
+      const editLink = boardCard.querySelector('.dropdown-item[onclick*="editBoard"]');
+      if (!editLink) return;
+
+      editLink.removeAttribute('onclick');
+      const newEditLink = editLink.cloneNode(true);
+      editLink.parentNode.replaceChild(newEditLink, editLink);
+
+      newEditLink.addEventListener('click', (e) => {
+        e.stopPropagation();
+        editBoard(board.id, board.title, board.background || '');
+      });
+    }
+
+    // Helper: Highlight board temporarily
+    function highlightBoard(boardCard) {
+      boardCard.style.transition = 'box-shadow 0.3s ease';
+      boardCard.style.boxShadow = '0 0 20px rgba(30, 140, 148, 0.6)';
+      setTimeout(() => {
+        boardCard.style.boxShadow = '';
+      }, 1000);
+    }
+
+    // Helper: Set loading state for buttons
+    function setLoadingState(button, isLoading, loadingText = 'Loading...') {
+      if (isLoading) {
+        button.disabled = true;
+        button.dataset.originalHtml = button.innerHTML;
+        button.innerHTML = `<span class="text-white"><i class="fas fa-spinner fa-spin me-1"></i> ${loadingText}</span>`;
+      } else {
+        button.disabled = false;
+        button.innerHTML = button.dataset.originalHtml || '<i class="fas fa-archive me-1"></i> Arsipkan Board';
+      }
+    }
+
+    // Helper: Handle successful archive
+    function handleArchiveSuccess(boardId, boardTitle, presetBoardElements) {
+      let boardColumnsToRemove = presetBoardElements || [];
+
+      if (boardColumnsToRemove.length === 0) {
+        boardColumnsToRemove = Array.from(getElements(`[data-project-id="${boardId}"]`))
+          .map(card => card.closest('.col-xl-3'))
+          .filter(col => col !== null);
+      }
+
+      if (boardColumnsToRemove.length === 0) {
+        showAlert('error', 'Board berhasil diarsipkan tetapi tidak dapat memperbarui tampilan.');
         return;
       }
 
-      // Find the one in My Boards section specifically for highlighting
-      const myBoardsSection = document.getElementById('my-boards');
-      const myBoardCard = myBoardsSection ? myBoardsSection.querySelector(`.board-card[data-project-id="${board.id}"]`) : null;
+      const sectionsToUpdate = new Set();
 
-      // Update each board card found
-      boardCards.forEach(boardCard => {
-        // Update title
-        const titleElement = boardCard.querySelector('.board-title');
-        if (titleElement) {
-          titleElement.textContent = board.title;
-        }
+      boardColumnsToRemove.forEach((boardColumn, index) => {
+        if (!boardColumn) return;
 
-        // Update background
-        const headerElement = boardCard.querySelector('.board-header');
-        if (headerElement) {
-          let backgroundStyle = '';
+        if (boardColumn.closest('#recently-viewed')) sectionsToUpdate.add('recently-viewed');
+        if (boardColumn.closest('#my-boards')) sectionsToUpdate.add('my-boards');
 
-          if (board.background_type === 'image') {
-            // Custom image background
-            backgroundStyle =
-              `background-image: url('{{ asset('storage') }}/${board.background}'); background-size: cover; background-position: center;`;
-          } else if (board.background && board.background.startsWith('#')) {
-            // Hex color background
-            backgroundStyle = `background-color: ${board.background};`;
-          } else {
-            // Default fallback
-            backgroundStyle = 'background-color: #1e8c94;';
-          }
-
-          headerElement.style.cssText = backgroundStyle;
-        }
-
-        // Update edit button - use addEventListener instead of onclick attribute
-        const editLink = boardCard.querySelector('.dropdown-item[onclick*="editBoard"]');
-        if (editLink) {
-          // Remove old onclick attribute
-          editLink.removeAttribute('onclick');
-          
-          // Clone element to remove old listeners
-          const newEditLink = editLink.cloneNode(true);
-          editLink.parentNode.replaceChild(newEditLink, editLink);
-          
-          const imagePath = board.background || '';
-          newEditLink.addEventListener('click', function(e) {
-            e.stopPropagation();
-            editBoard(board.id, board.title, imagePath);
-          });
-        }
-      });
-
-      // Only highlight the board in "My Boards" section
-      if (myBoardCard) {
-        myBoardCard.style.transition = 'box-shadow 0.3s ease';
-        myBoardCard.style.boxShadow = '0 0 20px rgba(30, 140, 148, 0.6)';
         setTimeout(() => {
-          myBoardCard.style.boxShadow = '';
-        }, 1000);
-      }
+          boardColumn.style.transition = 'all 0.3s ease';
+          boardColumn.style.opacity = '0';
+          boardColumn.style.transform = 'scale(0.8)';
+
+          setTimeout(() => {
+            boardColumn.remove();
+
+            if (index === boardColumnsToRemove.length - 1) {
+              updateArchivedSectionCounts(sectionsToUpdate);
+              showAlert('success', `Board "${boardTitle}" berhasil diarsipkan!`);
+            }
+          }, 300);
+        }, index * 100);
+      });
     }
 
-    // Create board functionality
-    document.addEventListener('DOMContentLoaded', function() {
-      const createBoardSubmit = document.getElementById('createBoardSubmit');
+    // Helper: Update section counts after archive
+    function updateArchivedSectionCounts(sectionsToUpdate) {
+      sectionsToUpdate.forEach(sectionName => {
+        if (sectionName === 'my-boards') {
+          const container = getElement('my-boards');
+          if (container) updateBoardCount(container, -1);
+        }
+      });
+    }
 
-      // Handle confirm archive button click
-      document.getElementById('confirmArchive').addEventListener('click', function() {
+    // Initialize app
+    document.addEventListener('DOMContentLoaded', function() {
+      const createBoardSubmit = getElement('createBoardSubmit');
+
+      // Handle archive confirmation
+      getElement('confirmArchive')?.addEventListener('click', function() {
         const boardId = this.getAttribute('data-board-id');
         const boardTitle = this.getAttribute('data-board-title');
+        const confirmButton = this;
 
         if (!boardId) return;
 
-        this.disabled = true;
-        this.innerHTML =
-          '<span class="text-white"><i class="fas fa-spinner fa-spin me-1"></i> Archiving...</span>';
+        setLoadingState(confirmButton, true, 'Archiving...');
+
+        // Optimistic UI update - hide modal immediately for better perceived performance
+        const modal = bootstrap.Modal.getInstance(getElement('archiveModal'));
+        modal.hide();
 
         fetch(`{{ url('boards') }}/${boardId}/archive`, {
             method: 'POST',
@@ -1241,141 +1297,82 @@
               'X-Requested-With': 'XMLHttpRequest',
               'Content-Type': 'application/json'
             },
-            body: JSON.stringify({
-              action: 'archive'
-            })
+            body: JSON.stringify({ action: 'archive' }),
+            signal: AbortSignal.timeout(15000), // 15 second timeout
+            keepalive: true // Keep connection alive for better performance
           })
-          .then(response => response.json())
+          .then(response => {
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            return response.json();
+          })
           .then(data => {
             if (data.success) {
-              const modal = bootstrap.Modal.getInstance(document.getElementById(
-                'archiveModal'));
-              modal.hide();
-
-              let boardColumnsToRemove = this.allBoardCardElements || [];
-
-              if (boardColumnsToRemove.length === 0) {
-                const allBoardCards = document.querySelectorAll(
-                  `[data-project-id="${boardId}"]`);
-                boardColumnsToRemove = Array.from(allBoardCards).map(card => card
-                  .closest('.col-xl-3')).filter(col => col !== null);
-              }
-
-              if (boardColumnsToRemove.length > 0) {
-                const sectionsToUpdate = new Set();
-
-                boardColumnsToRemove.forEach((boardColumn, index) => {
-                  if (boardColumn) {
-                    if (boardColumn.closest('#recently-viewed')) {
-                      sectionsToUpdate.add('recently-viewed');
-                    }
-                    if (boardColumn.closest('#my-boards')) {
-                      sectionsToUpdate.add('my-boards');
-                    }
-
-                    setTimeout(() => {
-                      boardColumn.style.transition =
-                        'all 0.3s ease';
-                      boardColumn.style.opacity = '0';
-                      boardColumn.style.transform = 'scale(0.8)';
-
-                      setTimeout(() => {
-                        boardColumn.remove();
-
-                        if (index ===
-                          boardColumnsToRemove
-                          .length - 1) {
-                          updateSectionCounts(
-                            sectionsToUpdate);
-                          showAlert('success',
-                            `Board "${boardTitle}" berhasil diarsipkan!`
-                          );
-                        }
-                      }, 300);
-                    }, index * 100);
-                  }
-                });
-              } else {
-                showAlert('error', 'Board berhasil diarsipkan tetapi tidak dapat memperbarui tampilan.');
-              }
-
-              function updateSectionCounts(sectionsToUpdate) {
-                sectionsToUpdate.forEach(sectionName => {
-                  if (sectionName === 'my-boards') {
-                    const myBoardsSection = document.querySelector(
-                      '#my-boards').closest('.card');
-                    const myBoardsCount = myBoardsSection.querySelector(
-                      '.card-header .badge');
-                    if (myBoardsCount) {
-                      const currentCount = parseInt(myBoardsCount
-                        .textContent.split(' ')[0]);
-                      myBoardsCount.textContent =
-                        `${currentCount - 1} boards`;
-                    }
-                  }
-                });
-              }
+              handleArchiveSuccess(boardId, boardTitle, confirmButton.allBoardCardElements);
+              
+              // Clear member cache for archived board
+              clearMemberCache(boardId);
             } else {
-              const modal = bootstrap.Modal.getInstance(document.getElementById(
-                'archiveModal'));
-              modal.hide();
               showAlert('error', data.message || 'Gagal untuk mengarsipkan board.');
             }
           })
           .catch(error => {
-            const modal = bootstrap.Modal.getInstance(document.getElementById(
-              'archiveModal'));
-            modal.hide();
-            showAlert('error', 'Terjadi kesalahan saat mengarsipkan board.');
+            console.error('Archive error:', error);
+            
+            const errorMsg = error.name === 'TimeoutError' 
+              ? 'Waktu tunggu habis. Board mungkin sudah diarsipkan. Silakan refresh halaman.' 
+              : 'Terjadi kesalahan saat mengarsipkan board.';
+            
+            showAlert('error', errorMsg);
           })
           .finally(() => {
-            this.disabled = false;
-            this.innerHTML = '<i class="fas fa-archive me-1"></i> Arsipkan Board';
+            setLoadingState(confirmButton, false);
           });
       });
 
       // User selection with pagination and search
-      let availableUsers = @json($available_users ?? []); // Initial load (for backward compatibility)
-      // selectedMembers is now global (declared earlier)
+      let availableUsers = @json($available_users ?? []);
       let currentPage = 1;
       let hasMoreUsers = true;
       let isLoadingUsers = false;
       let currentSearchTerm = '';
+      let currentUserRequest = null; // Track ongoing request
 
-      // Load users when dropdown is shown (Bootstrap event)
-      const membersDropdown = document.getElementById('membersDropdownBtn');
+      const membersDropdown = getElement('membersDropdownBtn');
       if (membersDropdown) {
-        membersDropdown.addEventListener('shown.bs.dropdown', function() {
-          // Reset and load users with pagination
+        membersDropdown.addEventListener('shown.bs.dropdown', () => {
           currentPage = 1;
           hasMoreUsers = true;
           availableUsers = [];
           loadAvailableUsers(true);
         });
 
-        // Prevent dropdown from closing when clicking inside it
         const dropdownMenu = document.querySelector('#membersDropdownBtn + .dropdown-menu');
         if (dropdownMenu) {
-          dropdownMenu.addEventListener('click', function(e) {
-            e.stopPropagation();
-          });
+          dropdownMenu.addEventListener('click', (e) => e.stopPropagation());
         }
       }
 
-      // Load available users with AJAX (paginated)
+      // Load available users with AJAX
       function loadAvailableUsers(reset = false) {
         if (isLoadingUsers || (!hasMoreUsers && !reset)) return;
+        
+        // Cancel previous request if still pending
+        if (currentUserRequest) {
+          currentUserRequest.abort();
+        }
 
         isLoadingUsers = true;
-        const container = document.getElementById('availableUsers');
+        const container = getElement('availableUsers');
+        
+        // Create AbortController for this request
+        const controller = new AbortController();
+        currentUserRequest = controller;
 
         if (reset) {
           currentPage = 1;
           hasMoreUsers = true;
-          container.innerHTML =
-            '<p class="text-center py-2"><i class="fas fa-spinner fa-spin"></i> Memuat anggota...</p>';
+          container.innerHTML = '<p class="dropdown-label text-center py-2"><i class="fas fa-spinner fa-spin" style="font-size: 14px;"></i> Memuat anggota...</p>';
         } else {
-          // Show loading indicator at bottom
           const loadingDiv = document.createElement('div');
           loadingDiv.className = 'text-center py-2';
           loadingDiv.id = 'loadingMoreUsers';
@@ -1383,7 +1380,6 @@
           container.appendChild(loadingDiv);
         }
 
-        // Make AJAX request to fetch users
         fetch(`{{ url('/api/users') }}?page=${currentPage}&per_page=20&search=${encodeURIComponent(currentSearchTerm)}`, {
             method: 'GET',
             headers: {
@@ -1391,96 +1387,100 @@
               'X-CSRF-TOKEN': '{{ csrf_token() }}',
               'Accept': 'application/json',
             },
-            credentials: 'same-origin' // Include cookies for session
+            credentials: 'same-origin',
+            signal: controller.signal, // Use controller signal for manual + timeout abort
+            priority: 'high' // Prioritize this request
           })
           .then(response => {
-            if (!response.ok) {
-              throw new Error(`HTTP error! status: ${response.status}`);
-            }
+            if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
             return response.json();
           })
           .then(data => {
+            getElement('loadingMoreUsers')?.remove();
+
             if (data.success) {
-              // Remove loading indicator
-              const loadingIndicator = document.getElementById('loadingMoreUsers');
-              if (loadingIndicator) loadingIndicator.remove();
-
-              if (reset) {
-                availableUsers = data.users;
-              } else {
-                availableUsers = [...availableUsers, ...data.users];
-              }
-
+              // Use Set for faster duplicate checking on large lists
+              const existingIds = new Set(availableUsers.map(u => u.id));
+              const newUsers = data.users.filter(u => !existingIds.has(u.id));
+              
+              availableUsers = reset ? data.users : [...availableUsers, ...newUsers];
               hasMoreUsers = data.pagination.has_more;
-              renderAvailableUsers();
+              
+              // Use requestIdleCallback for non-critical rendering
+              if (window.requestIdleCallback) {
+                requestIdleCallback(() => renderAvailableUsers(), { timeout: 100 });
+              } else {
+                renderAvailableUsers();
+              }
             } else {
-              const errorMsg = data.message || 'Gagal memuat anggota';
-              console.error('API Error:', errorMsg);
-              container.innerHTML = `<p class="text-danger text-center py-2">${errorMsg}</p>`;
+              container.innerHTML = `<p class="dropdown-label text-danger text-center py-2">${data.message || 'Gagal memuat anggota'}</p>`;
             }
           })
           .catch(error => {
+            // Don't show error for aborted requests (user typed new search)
+            if (error.name === 'AbortError') {
+              return;
+            }
+            
+            getElement('loadingMoreUsers')?.remove();
             console.error('Error loading users:', error);
-            container.innerHTML =
-              '<p class="text-danger text-center py-2">Gagal memuat anggota. Silakan muat ulang halaman.</p>';
+            
+            const errorMsg = error.name === 'TimeoutError'
+              ? 'Waktu tunggu habis. Silakan coba lagi.'
+              : 'Gagal memuat anggota. Silakan muat ulang halaman.';
+            
+            container.innerHTML = `<p class="dropdown-label text-danger text-center py-2">${errorMsg}</p>`;
           })
           .finally(() => {
             isLoadingUsers = false;
+            currentUserRequest = null;
           });
       }
 
-      // Render available users list (only show non-selected users)
+      // Render available users list
       function renderAvailableUsers() {
-        const container = document.getElementById('availableUsers');
+        const container = getElement('availableUsers');
 
-        // Filter out already selected users
         const unselectedUsers = availableUsers.filter(user =>
           !selectedMembers.some(member => member.id === user.id)
         );
 
         if (unselectedUsers.length === 0 && !hasMoreUsers) {
-          container.innerHTML =
-            '<p class="dropdown-label text-muted text-center py-2">Tidak ada anggota yang tersedia</p>';
+          container.innerHTML = '<p class="dropdown-label text-muted text-center py-2">Tidak ada anggota yang tersedia</p>';
           return;
         }
 
-        const userItems = unselectedUsers.map(user => {
-          return `
-            <div class="user-item" data-user-id="${user.id}">
-              <img src="${user.image}" alt="${user.name}" class="user-avatar">
-              <div class="user-info flex-grow-1">
-                <h6>${user.name}</h6>
-                <small>${user.email}</small>
-              </div>
+        const userItems = unselectedUsers.map(user => `
+          <div class="user-item" data-user-id="${user.id}">
+            <img src="${user.image}" alt="${user.name}" class="user-avatar">
+            <div class="user-info flex-grow-1">
+              <h6>${user.name}</h6>
+              <small>${user.email}</small>
             </div>
-          `;
-        }).join('');
+          </div>
+        `).join('');
 
         container.innerHTML = userItems;
 
-        // Add "Load More" button if there are more users
         if (hasMoreUsers) {
           const loadMoreBtn = document.createElement('div');
           loadMoreBtn.className = 'text-center py-2';
-          loadMoreBtn.innerHTML =
-            '<button type="button" class="btn btn-sm btn-outline-primary" id="loadMoreUsersBtn">Muat lebih banyak anggota</button>';
+          loadMoreBtn.innerHTML = '<button type="button" class="btn btn-sm btn-outline-primary" id="loadMoreUsersBtn">Muat lebih banyak anggota</button>';
           container.appendChild(loadMoreBtn);
 
-          document.getElementById('loadMoreUsersBtn').addEventListener('click', function(e) {
+          getElement('loadMoreUsersBtn').addEventListener('click', (e) => {
             e.stopPropagation();
             currentPage++;
             loadAvailableUsers(false);
           });
         }
 
-        // Add click handlers for user selection
         container.querySelectorAll('.user-item').forEach(item => {
           item.addEventListener('click', function() {
             const userId = parseInt(this.dataset.userId);
             const user = availableUsers.find(u => u.id === userId);
 
             if (user && !selectedMembers.some(member => member.id === userId)) {
-              // Add to selected
               selectedMembers.push(user);
               renderAvailableUsers();
               renderSelectedMembers();
@@ -1489,43 +1489,32 @@
           });
         });
 
-        // Setup infinite scroll
         setupInfiniteScroll();
       }
 
-      // Setup infinite scroll for the users container
+      // Setup infinite scroll
       function setupInfiniteScroll() {
-        const container = document.getElementById('availableUsers');
-
-        container.removeEventListener('scroll', handleUserScroll); // Remove old listener
+        const container = getElement('availableUsers');
+        container.removeEventListener('scroll', handleUserScroll);
         container.addEventListener('scroll', handleUserScroll);
       }
 
       function handleUserScroll(e) {
-        const container = e.target;
-        const scrollTop = container.scrollTop;
-        const scrollHeight = container.scrollHeight;
-        const clientHeight = container.clientHeight;
-
-        // Check if scrolled near bottom (within 50px)
+        const { scrollTop, scrollHeight, clientHeight } = e.target;
+        
         if (scrollHeight - scrollTop - clientHeight < 50 && hasMoreUsers && !isLoadingUsers) {
           currentPage++;
           loadAvailableUsers(false);
         }
       }
 
-      // Search functionality for members with debounce
+      // Search functionality with debounce
       let searchTimeout;
-      document.getElementById('memberSearch').addEventListener('input', function(e) {
-        const searchTerm = e.target.value.toLowerCase();
-        currentSearchTerm = searchTerm;
-
-        // Clear previous timeout
+      getElement('memberSearch').addEventListener('input', (e) => {
+        currentSearchTerm = e.target.value.toLowerCase();
         clearTimeout(searchTimeout);
 
-        // Debounce search (wait 300ms after user stops typing)
         searchTimeout = setTimeout(() => {
-          // Reset and load users with search term
           currentPage = 1;
           hasMoreUsers = true;
           availableUsers = [];
@@ -1533,208 +1522,166 @@
         }, 300);
       });
 
-      // Search functionality for members
-      document.getElementById('memberSearch').addEventListener('input', function(e) {
-        const searchTerm = e.target.value.toLowerCase();
-        const userItems = document.querySelectorAll('#availableUsers .user-item');
+      // Background selection
+      document.addEventListener('click', (e) => {
+        const backgroundBtn = e.target.closest('.background-option');
+        if (!backgroundBtn) return;
 
-        userItems.forEach(item => {
-          const userName = item.querySelector('.user-info h6').textContent.toLowerCase();
-          item.style.display = userName.includes(searchTerm) ? 'flex' : 'none';
+        getElements('.background-option').forEach(btn => {
+          btn.classList.remove('selected');
+          const checkmark = btn.querySelector('.background-check');
+          if (checkmark) checkmark.style.display = 'none';
         });
+
+        backgroundBtn.classList.add('selected');
+        const checkmark = backgroundBtn.querySelector('.background-check');
+        if (checkmark) checkmark.style.display = 'block';
+
+        getElement('selectedBackground').value = backgroundBtn.dataset.bg;
+        getElement('backgroundType').value = 'color';
+        resetCustomImage();
       });
 
-      // Background selection functionality
-      document.addEventListener('click', function(e) {
-        if (e.target.closest('.background-option')) {
-          const backgroundBtn = e.target.closest('.background-option');
-          const selectedBg = backgroundBtn.dataset.bg;
+      // Custom image upload
+      const customImageInput = getElement('customImageInput');
+      const imagePreview = getElement('imagePreview');
+      const imagePreviewContainer = getElement('imagePreviewContainer');
+      const customImageUploadBtn = getElement('customImageUploadBtn');
+      const removeImageBtn = getElement('removeImageBtn');
 
-          // Remove selected class from all options and hide checkmarks
-          document.querySelectorAll('.background-option').forEach(btn => {
+      const handleImageLoad = (file) => {
+        if (!file || !file.type.startsWith('image/')) return;
+
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          imagePreview.src = event.target.result;
+          imagePreviewContainer.style.display = 'block';
+          customImageUploadBtn.classList.add('has-image');
+
+          getElements('.background-option').forEach(btn => {
             btn.classList.remove('selected');
             const checkmark = btn.querySelector('.background-check');
-            if (checkmark) {
-              checkmark.style.display = 'none';
-            }
+            if (checkmark) checkmark.style.display = 'none';
           });
 
-          // Add selected class to clicked option and show checkmark
-          backgroundBtn.classList.add('selected');
-          const checkmark = backgroundBtn.querySelector('.background-check');
-          if (checkmark) {
-            checkmark.style.display = 'block';
-          }
+          getElement('backgroundType').value = 'image';
+          getElement('selectedBackground').value = '';
+        };
+        reader.readAsDataURL(file);
+      };
 
-          // Update hidden inputs
-          document.getElementById('selectedBackground').value = selectedBg;
-          document.getElementById('backgroundType').value = 'color';
-
-          // Reset custom image if color is selected
-          resetCustomImage();
-        }
-      });
-
-      // Custom image upload functionality
-      const customImageInput = document.getElementById('customImageInput');
-      const imagePreview = document.getElementById('imagePreview');
-      const imagePreviewContainer = document.getElementById('imagePreviewContainer');
-      const customImageUploadBtn = document.getElementById('customImageUploadBtn');
-      const removeImageBtn = document.getElementById('removeImageBtn');
-
-      // Handle file selection
       if (customImageInput) {
-        customImageInput.addEventListener('change', function(e) {
-          const file = e.target.files[0];
+        customImageInput.addEventListener('change', (e) => handleImageLoad(e.target.files[0]));
+
+        customImageUploadBtn.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          customImageUploadBtn.style.borderColor = '#5e72e4';
+          customImageUploadBtn.style.backgroundColor = '#f0f2ff';
+        });
+
+        customImageUploadBtn.addEventListener('dragleave', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (!customImageUploadBtn.classList.contains('has-image')) {
+            customImageUploadBtn.style.borderColor = '';
+            customImageUploadBtn.style.backgroundColor = '';
+          }
+        });
+
+        customImageUploadBtn.addEventListener('drop', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          customImageUploadBtn.style.borderColor = '';
+          customImageUploadBtn.style.backgroundColor = '';
+
+          const file = e.dataTransfer.files[0];
           if (file && file.type.startsWith('image/')) {
-            const reader = new FileReader();
-
-            reader.onload = function(event) {
-              imagePreview.src = event.target.result;
-              imagePreviewContainer.style.display = 'block';
-              customImageUploadBtn.classList.add('has-image');
-
-              // Deselect all color options
-              document.querySelectorAll('.background-option').forEach(btn => {
-                btn.classList.remove('selected');
-                const checkmark = btn.querySelector('.background-check');
-                if (checkmark) {
-                  checkmark.style.display = 'none';
-                }
-              });
-
-              // Update background type to image
-              document.getElementById('backgroundType').value = 'image';
-              document.getElementById('selectedBackground').value = '';
-            };
-
-            reader.readAsDataURL(file);
+            customImageInput.files = e.dataTransfer.files;
+            customImageInput.dispatchEvent(new Event('change', { bubbles: true }));
           }
         });
 
-        // Handle drag and drop
-        customImageUploadBtn.addEventListener('dragover', function(e) {
-          e.preventDefault();
-          e.stopPropagation();
-          this.style.borderColor = '#5e72e4';
-          this.style.backgroundColor = '#f0f2ff';
-        });
-
-        customImageUploadBtn.addEventListener('dragleave', function(e) {
-          e.preventDefault();
-          e.stopPropagation();
-          if (!this.classList.contains('has-image')) {
-            this.style.borderColor = '';
-            this.style.backgroundColor = '';
-          }
-        });
-
-        customImageUploadBtn.addEventListener('drop', function(e) {
-          e.preventDefault();
-          e.stopPropagation();
-          this.style.borderColor = '';
-          this.style.backgroundColor = '';
-
-          const files = e.dataTransfer.files;
-          if (files.length > 0 && files[0].type.startsWith('image/')) {
-            customImageInput.files = files;
-            // Trigger change event
-            const event = new Event('change', {
-              bubbles: true
-            });
-            customImageInput.dispatchEvent(event);
-          }
-        });
-
-        // Remove image button
         if (removeImageBtn) {
-          removeImageBtn.addEventListener('click', function(e) {
+          removeImageBtn.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
             resetCustomImage();
 
-            // Select first color option by default
-            const firstColorOption = document.querySelector(
-              '.background-option[data-type="color"]');
+            const firstColorOption = document.querySelector('.background-option[data-type="color"]');
             if (firstColorOption) {
               firstColorOption.classList.add('selected');
               const checkmark = firstColorOption.querySelector('.background-check');
-              if (checkmark) {
-                checkmark.style.display = 'block';
-              }
-              document.getElementById('selectedBackground').value = firstColorOption.dataset
-                .bg;
-              document.getElementById('backgroundType').value = 'color';
+              if (checkmark) checkmark.style.display = 'block';
+              getElement('selectedBackground').value = firstColorOption.dataset.bg;
+              getElement('backgroundType').value = 'color';
             }
           });
         }
       }
 
-      // Create board form submission
+      // Form submission
       if (createBoardSubmit) {
-        createBoardSubmit.addEventListener('click', function(e) {
+        createBoardSubmit.addEventListener('click', (e) => {
           e.preventDefault();
 
-          const form = document.getElementById('createBoardForm');
+          const form = getElement('createBoardForm');
           const formData = new FormData(form);
-          const boardId = document.getElementById('boardId').value;
+          const boardId = getElement('boardId').value;
           const isEditMode = boardId !== '';
 
-          // Determine URL and method
           const url = isEditMode ? `{{ url('boards') }}/${boardId}` : '{{ url('boards') }}';
-          const method = isEditMode ? 'PUT' : 'POST';
-          
-          // If PUT, need to add _method field
-          if (isEditMode) {
-            formData.append('_method', 'PUT');
-          }
+          if (isEditMode) formData.append('_method', 'PUT');
 
-          // Show loading state
-          createBoardSubmit.disabled = true;
           const loadingText = isEditMode ? 'Memperbarui...' : 'Membuat...';
-          createBoardSubmit.innerHTML = `<i class="fas fa-spinner fa-spin me-1"></i> ${loadingText}`;
-
+          setLoadingState(createBoardSubmit, true, loadingText);
           clearBoardValidationErrors();
 
-          // Submit via AJAX
+          // Optimistic UI: Close modal immediately for better perceived performance
+          const modal = bootstrap.Modal.getInstance(getElement('createBoardModal'));
+          const modalElement = getElement('createBoardModal');
+          
           fetch(url, {
-              method: 'POST', // Always use POST with _method for Laravel
+              method: 'POST',
               body: formData,
               headers: {
                 'X-CSRF-TOKEN': '{{ csrf_token() }}',
                 'X-Requested-With': 'XMLHttpRequest'
-              }
+              },
+              signal: AbortSignal.timeout(20000), // 20 second timeout for file uploads
+              keepalive: true, // Keep connection alive for better performance
+              priority: 'high' // Prioritize this critical request
             })
-            .then(response => response.json())
+            .then(response => {
+              // Check response status early
+              if (!response.ok) {
+                return response.json().then(data => {
+                  throw { status: response.status, data };
+                });
+              }
+              return response.json();
+            })
             .then(data => {
               if (data.success) {
-
-                // Close modal
-                const modal = bootstrap.Modal.getInstance(document.getElementById(
-                  'createBoardModal'));
+                // Close modal and reset form
                 modal.hide();
-
-                // Reset form and state
-                resetForm();
+                
+                // Reset form after modal transition completes
+                setTimeout(() => resetForm(), 300);
 
                 if (isEditMode) {
-                  // Update existing board card on the page
-                  console.log('Updating board on page:', data.board);
                   updateBoardOnPage(data.board);
-                  
-                  // Show success message
-                  showAlert('success',
-                    `Board "${data.board.title}" berhasil diperbarui!`);
+                  showAlert('success', `Board "${data.board.title}" berhasil diperbarui!`);
                 } else {
-                  // Add the new board to the page dynamically
                   addNewBoardToPage(data.board);
-
-                  // Show success message
-                  showAlert('success',
-                    `Board "${data.board.title}" berhasil dibuat!`);
+                  showAlert('success', `Board "${data.board.title}" berhasil dibuat!`);
                 }
               } else {
-                // Handle validation errors
+                // Reopen modal if there are errors
+                if (!modalElement.classList.contains('show')) {
+                  modal.show();
+                }
+                
                 if (data.errors) {
                   displayBoardValidationErrors(data.errors);
                 } else {
@@ -1745,90 +1692,92 @@
             })
             .catch(error => {
               console.error('Error:', error);
-              const errorMessage = isEditMode ? 'Terjadi kesalahan saat memperbarui board.' : 'Terjadi kesalahan saat membuat board.';
-              alert(errorMessage);
+              
+              // Reopen modal if there's an error
+              if (!modalElement.classList.contains('show')) {
+                modal.show();
+              }
+              
+              let errorMessage;
+              if (error.name === 'TimeoutError') {
+                errorMessage = 'Waktu tunggu habis. Silakan coba lagi.';
+              } else if (error.status === 422 && error.data?.errors) {
+                // Handle validation errors
+                displayBoardValidationErrors(error.data.errors);
+                return;
+              } else if (error.status === 413) {
+                errorMessage = 'File terlalu besar. Maksimal ukuran file adalah 2MB.';
+              } else {
+                errorMessage = isEditMode 
+                  ? 'Terjadi kesalahan saat memperbarui board.' 
+                  : 'Terjadi kesalahan saat membuat board.';
+              }
+              
+              showAlert('danger', errorMessage);
             })
             .finally(() => {
-              // Reset button state
-              createBoardSubmit.disabled = false;
-              const submitBtnTextEl = document.getElementById('submitBtnText');
+              const submitBtnTextEl = getElement('submitBtnText');
               const btnText = submitBtnTextEl ? submitBtnTextEl.textContent : (isEditMode ? 'Perbarui Board' : 'Buat Board');
-              createBoardSubmit.innerHTML = `<i class="fas fa-check me-1"></i> ${btnText}`;
+              setLoadingState(createBoardSubmit, false, btnText);
             });
         });
       }
 
-      // Display validation errors
+      // Validation functions
       function displayBoardValidationErrors(errors) {
-        let errorMessages = [];
+        const errorMessages = [];
 
         if (errors.title) {
           showBoardFieldError('boardTitle', errors.title[0]);
           errorMessages.push(errors.title[0]);
         }
-        if (errors.background) {
-          errorMessages.push(errors.background[0]);
-        }
-        if (errors.custom_image) {
-          errorMessages.push(errors.custom_image[0]);
-        }
+        if (errors.background) errorMessages.push(errors.background[0]);
+        if (errors.custom_image) errorMessages.push(errors.custom_image[0]);
 
-        // Show alert with all validation errors
         if (errorMessages.length > 0) {
           showAlert('danger', errorMessages.join(' '));
         }
       }
 
-      // Show error for specific field
       function showBoardFieldError(inputId, message) {
-        const input = document.getElementById(inputId);
+        const input = getElement(inputId);
         if (!input) return;
 
         input.classList.add('is-invalid');
+        input.parentElement.querySelector('.invalid-feedback')?.remove();
 
-        // Remove existing error
-        const existingError = input.parentElement.querySelector('.invalid-feedback');
-        if (existingError) existingError.remove();
-
-        // Add error message
         const errorDiv = document.createElement('div');
         errorDiv.className = 'invalid-feedback d-block';
         errorDiv.textContent = message;
         input.parentElement.appendChild(errorDiv);
       }
 
-      // Clear validation errors
       function clearBoardValidationErrors() {
-        document.querySelectorAll('.is-invalid').forEach(el => {
-          el.classList.remove('is-invalid');
-        });
-        document.querySelectorAll('.invalid-feedback').forEach(el => {
-          el.remove();
-        });
+        getElements('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+        getElements('.invalid-feedback').forEach(el => el.remove());
       }
 
-      // Clear error when user types
-      document.getElementById('boardTitle')?.addEventListener('input', function() {
+      // Clear error on input
+      getElement('boardTitle')?.addEventListener('input', function() {
         this.classList.remove('is-invalid');
-        const errorMsg = this.parentElement.querySelector('.invalid-feedback');
-        if (errorMsg) errorMsg.remove();
+        this.parentElement.querySelector('.invalid-feedback')?.remove();
       });
     });
 
-    // Check for auto-open card parameter
-    document.addEventListener('DOMContentLoaded', function() {
-      const urlParams = new URLSearchParams(window.location.search);
-      const autoOpenCardId = urlParams.get('auto_open_card');
-
-      if (autoOpenCardId) {
-        // Find the board that contains this card
-        findBoardForCard(autoOpenCardId);
-      }
+    // Auto-open card functionality
+    document.addEventListener('DOMContentLoaded', () => {
+      const autoOpenCardId = new URLSearchParams(window.location.search).get('auto_open_card');
+      if (autoOpenCardId) findBoardForCard(autoOpenCardId);
     });
 
-    // Function to find board for a specific card
+    const removeCardParam = () => {
+      const newUrl = new URL(window.location);
+      newUrl.searchParams.delete('auto_open_card');
+      window.history.replaceState({}, '', newUrl);
+    };
+
+    // TODO: Optimize this function
     function findBoardForCard(cardId) {
-      // Make API call to get card info
       fetch(`{{ url('/api/cards') }}/${cardId}`, {
           method: 'GET',
           headers: {
@@ -1838,24 +1787,16 @@
         })
         .then(response => response.json())
         .then(data => {
-          if (data.success && data.card && data.card.list && data.card.list.board) {
-            const boardId = data.card.list.board.id;
-            // Navigate to the board with card parameter
-            window.location.href = `{{ url('boards/show') }}/${boardId}?card=${cardId}`;
+          if (data.success && data.card?.list?.board) {
+            window.location.href = `{{ url('boards/show') }}/${data.card.list.board.id}?card=${cardId}`;
           } else {
             console.error('Could not find board for card:', cardId);
-            // Remove the parameter from URL
-            const newUrl = new URL(window.location);
-            newUrl.searchParams.delete('auto_open_card');
-            window.history.replaceState({}, '', newUrl);
+            removeCardParam();
           }
         })
         .catch(error => {
           console.error('Error finding board for card:', error);
-          // Remove the parameter from URL
-          const newUrl = new URL(window.location);
-          newUrl.searchParams.delete('auto_open_card');
-          window.history.replaceState({}, '', newUrl);
+          removeCardParam();
         });
     }
   </script>

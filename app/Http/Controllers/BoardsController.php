@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Log;
 class BoardsController extends Controller
 {
   /**
-   * Check if current user is super admin (has role 'admins')
+   * Check if current user is super admin
    */
   private function isSuperAdmin($user)
   {
@@ -33,81 +33,61 @@ class BoardsController extends Controller
    */
   public function index($data)
   {
-    // Get current user using session (same as PageController)
     $currentUsername = session('username');
     $user = User::find($currentUsername);
+    
+    // Early return if user not found
+    if (!$user) {
+      abort(401, 'User not authenticated');
+    }
+    
     $userId = $user->id;
     $isSuperAdmin = $this->isSuperAdmin($user);
+
+    // Optimize queries by selecting only needed columns
+    $boardColumns = ['id', 'title', 'image_path', 'user_create', 'created_at', 'updated_at', 'isactive'];
 
     // Get recently viewed boards (last 5 boards ordered by updated_at)
     if ($isSuperAdmin) {
       // Super admin can see all recently viewed boards
-      $data['recently_viewed'] = Board::active()
+      $data['recently_viewed'] = Board::select($boardColumns)
+        ->active()
         ->orderBy('updated_at', 'desc')
-        ->take(5)
+        ->limit(5)
         ->get();
     } else {
-      $data['recently_viewed'] = Board::recentlyViewed($userId, 5)->get();
+      $data['recently_viewed'] = Board::select($boardColumns)
+        ->recentlyViewed($userId, 5)
+        ->get();
     }
 
-    // Get my boards (boards created by the current user)
+    // Get my boards and shared boards
     if ($isSuperAdmin) {
       // Super admin sees ALL boards as "my boards"
-      $data['my_boards'] = Board::active()
+      $data['my_boards'] = Board::select($boardColumns)
+        ->active()
         ->orderBy('created_at', 'desc')
         ->get();
+      $data['shared_boards'] = collect();
     } else {
-      // Regular users only see their own boards
-      $data['my_boards'] = Board::active()
-        ->where('user_create', $currentUsername) // Only boards created by this user
+      $allUserBoards = Board::select($boardColumns)
+        ->active()
         ->whereHas('users', function ($query) use ($userId) {
           $query->where('user_id', $userId)
             ->where('board_user.isactive', '1');
         })
         ->orderBy('created_at', 'desc')
         ->get();
-    }
-
-    // Get shared boards (boards where user has access but is not the creator)
-    if ($isSuperAdmin) {
-      // Super admin doesn't need shared boards section (they see everything in "my boards")
-      $data['shared_boards'] = collect(); // Empty collection
-    } else {
-      $data['shared_boards'] = Board::active()
-        ->where('user_create', '!=', $currentUsername) // Exclude boards created by this user
-        ->whereHas('users', function ($query) use ($userId) {
-          $query->where('user_id', $userId)
-            ->where('board_user.isactive', '1');
-        })
-        ->orderBy('created_at', 'desc')
-        ->get();
+      
+      // Split boards in memory
+      $data['my_boards'] = $allUserBoards->where('user_create', $currentUsername)->values();
+      $data['shared_boards'] = $allUserBoards->where('user_create', '!=', $currentUsername)->values();
     }
 
     // Get available users for board creation
-    $users = User::select('id', 'username', 'firstname', 'lastname', 'email', 'image')
-      ->where('isactive', '1') // Only active users
-      ->where('username', '!=', $currentUsername) // Exclude current user
-      ->orderBy('firstname', 'asc')
-      ->get();
-    $data['available_users'] = $users->map(function ($userItem) {
-      return [
-        'id' => $userItem->id,
-        'username' => $userItem->username,
-        'name' => $userItem->firstname . ' ' . $userItem->lastname,
-        'email' => $userItem->email,
-        'image' => $userItem->image ? asset('storage/' . $userItem->image) : asset('assets/img/team-2.jpg'), // Default avatar if no image
-      ];
-    });
+    $data['available_users'] = collect([]); // Empty collection, loaded via AJAX
 
     return view($data['url'], $data);
-  }
-
-  /**
-   * Show the form for creating a new resource.
-   */
-  public function create()
-  {
-    //
   }
 
   /**
@@ -128,11 +108,6 @@ class BoardsController extends Controller
     // Handle AJAX request for creating a new list
     if (request()->ajax() && request()->has('list_title')) {
       return $this->createList(request());
-    }
-
-    // Handle AJAX request for creating a new comment
-    if (request()->ajax() && request()->has('comment_content')) {
-      return $this->createComment(request());
     }
 
     // Handle AJAX request for creating a new comment
