@@ -807,7 +807,11 @@
     function updateHiddenInput() {
       const memberIdsInput = getElement('selectedMemberIds');
       if (memberIdsInput) {
-        memberIdsInput.value = selectedMembers.map(member => member.id).join(',');
+        // Send "0" when no members to explicitly signal removal, otherwise comma-separated IDs
+        const memberIds = selectedMembers.length > 0 
+          ? selectedMembers.map(member => member.id).join(',')
+          : '0';
+        memberIdsInput.value = memberIds;
       }
     }
 
@@ -848,7 +852,8 @@
       boardMembersContainer.querySelectorAll('.remove-member-btn').forEach(btn => {
         btn.addEventListener('click', function(e) {
           e.stopPropagation();
-          selectedMembers = selectedMembers.filter(member => member.id !== parseInt(this.dataset.userId));
+          const userIdToRemove = parseInt(this.dataset.userId);
+          selectedMembers = selectedMembers.filter(member => member.id !== userIdToRemove);
           renderSelectedMembers();
           updateHiddenInput();
         });
@@ -1182,8 +1187,16 @@
         highlightBoard(myBoardCard);
       }
 
-      // Clear member cache for this board
-      clearMemberCache(board.id);
+      // Update cache with current member list to avoid stale data on next edit
+      if (selectedMembers.length > 0 || board.id) {
+        const cacheKey = `board_${board.id}`;
+        memberCache.set(cacheKey, {
+          members: [...selectedMembers],
+          timestamp: Date.now()
+        });
+      } else {
+        clearMemberCache(board.id);
+      }
     }
 
     // Helper: Update edit button with event listener
