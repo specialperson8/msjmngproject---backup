@@ -1,8 +1,8 @@
 ﻿{{-- View Card Modal --}}
 <div class="modal fade" id="viewCardModal" tabindex="-1" aria-labelledby="viewCardModalLabel" aria-hidden="true"
      data-modal-version="3.0">
-  <div class="modal-dialog modal-dialog-centered modal-xl" id="viewCardModalDialog">
-    <div class="modal-content position-relative view-card-modal-content" id="viewCardModalContent">
+  <div class="modal-dialog modal-dialog-centered" id="viewCardModalDialog" style="height: 90vh; max-width: 80vw;">
+    <div class="modal-content position-relative view-card-modal-content" id="viewCardModalContent" style="height: 90vh;">
       {{-- Loading Overlay - Covers entire modal --}}
       <div id="cardModalLoading" class="loading-overlay d-none">
         <div class="loading-content">
@@ -22,9 +22,9 @@
       <div class="modal-body p-0">
 
         {{-- Main Content --}}
-        <div id="cardModalContent" class="row g-0">
+        <div id="cardModalContent" class="row g-0" style="height: 100%;">
           {{-- Left Column - Card Details --}}
-          <div class="col-md-7 p-4">
+          <div class="col-md-7 p-4" style="overflow-y: auto; max-height: 100%;">
             <div class="mb-4">
               <h6 class="text-center view-card-priority" id="cardPriority"
                   style="background: #1890FF; color: #ffffff;">NORMAL</h6>
@@ -377,7 +377,7 @@
           </div>
 
           {{-- Right Column - Comments and Activities --}}
-          <div class="col-md-5">
+          <div class="col-md-5" style="overflow-y: auto; max-height: 100%;">
             <div class="bg-light h-100 p-4 d-flex flex-column view-card-comments-section">
               {{-- Header Section --}}
               <div class="comments-section-header mb-0">
@@ -549,6 +549,41 @@
   /* Modal Content Customizations */
   .view-card-modal-content {
     border: none;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  #viewCardModal .modal-body {
+    flex: 1;
+    overflow: hidden !important;
+  }
+
+  #cardModalContent {
+    height: 100% !important;
+  }
+
+  #cardModalContent > .col-md-7,
+  #cardModalContent > .col-md-5 {
+    overflow-y: auto !important;
+    overflow-x: visible !important;
+    max-height: 100% !important;
+  }
+
+  /* Allow dropdowns to overflow outside scrollable areas */
+  #viewCardModal .modal-dialog {
+    overflow: visible !important;
+  }
+
+  /* Ensure dropdown menus appear above everything with fixed positioning */
+  #viewCardModal .dropdown-menu {
+    position: fixed !important;
+    z-index: 10500 !important;
+  }
+
+  /* Ensure dropdown containers don't clip */
+  #viewCardModal .dropdown {
+    position: static !important;
   }
 
   .view-card-form-input {
@@ -1029,35 +1064,15 @@
 
   /* Comments Feed Wrapper */
   .comments-feed-wrapper {
-    overflow: hidden;
+    overflow: hidden; 
     display: flex;
     flex-direction: column;
   }
 
   /* Comments Feed Styling */
   .comments-feed {
-    max-height: 100vh;
     overflow-y: auto;
     padding-right: 4px;
-    scrollbar-width: thin;
-    scrollbar-color: #dee2e6 transparent;
-  }
-
-  .comments-feed::-webkit-scrollbar {
-    width: 5px;
-  }
-
-  .comments-feed::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
-  .comments-feed::-webkit-scrollbar-thumb {
-    background: #dee2e6;
-    border-radius: 3px;
-  }
-
-  .comments-feed::-webkit-scrollbar-thumb:hover {
-    background: #adb5bd;
   }
 
   /* Activity Item Styling - Consistent with other cards */
@@ -2357,10 +2372,38 @@
 </style>
 
 <script>
-  // VERSION 5.0 - Immediate Save with Debouncing
-  // Immediate save with debouncing for: title, description, due_date
-  // Real-time: urgent/normal label (updates immediately on due date change)
-  // Immediate save: members, attachments, custom fields (create/edit/delete operations)
+
+  // Initialize Bootstrap dropdowns with boundary detection
+  document.addEventListener('DOMContentLoaded', function() {
+    const dropdownElementList = document.querySelectorAll('#viewCardModal [data-bs-toggle="dropdown"]');
+    const dropdownList = [...dropdownElementList].map(dropdownToggleEl => {
+      return new bootstrap.Dropdown(dropdownToggleEl, {
+        boundary: 'viewport',
+        popperConfig: {
+          strategy: 'fixed',
+          modifiers: [
+            {
+              name: 'preventOverflow',
+              options: {
+                boundary: 'viewport',
+                padding: 8,
+                altAxis: true,
+                tether: false
+              }
+            },
+            {
+              name: 'flip',
+              options: {
+                fallbackPlacements: ['top', 'bottom'],
+                allowedAutoPlacements: ['top', 'bottom'],
+                padding: 8
+              }
+            }
+          ]
+        }
+      });
+    });
+  });
 
   let currentCardId = null;
   let currentCardData = null;
