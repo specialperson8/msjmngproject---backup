@@ -2357,21 +2357,19 @@
 </style>
 
 <script>
-  // VERSION 4.0 - Batch Save Optimization
-  // Batch save: title, description, due_date (saved on modal close)
+  // VERSION 5.0 - Immediate Save with Debouncing
+  // Immediate save with debouncing for: title, description, due_date
   // Real-time: urgent/normal label (updates immediately on due date change)
   // Immediate save: members, attachments, custom fields (create/edit/delete operations)
 
   let currentCardId = null;
   let currentCardData = null;
 
-  // Pending changes object to batch save on modal close
-  let pendingChanges = {
+  // Debounce timers for optimized saving
+  let saveTimers = {
     title: null,
     description: null,
-    due_date: null,
-    custom_fields: [], // Array to track changed custom fields
-    hasChanges: false
+    due_date: null
   };
 
   // Function to open the view card modal
@@ -2727,15 +2725,21 @@
     };
 
 
-    // Track description changes (will save on modal close)
+    // Track description changes with immediate save (debounced)
     function saveDescription() {
       const newDesc = $(editorTextarea).summernote('code');
       const currentCardId = window.currentCardId;
       if (!currentCardId) return;
 
-      // Track the change instead of saving immediately
-      pendingChanges.description = newDesc;
-      pendingChanges.hasChanges = true;
+      // Clear existing timer
+      if (saveTimers.description) {
+        clearTimeout(saveTimers.description);
+      }
+
+      // Save with debouncing (longer delay for description as it's typically more content)
+      saveTimers.description = setTimeout(() => {
+        autoSaveCardChanges(currentCardId, 'description', newDesc, (success) => {});
+      }, 1000);
     }
   }
 
@@ -3881,7 +3885,7 @@
       }
     }
 
-    // Attach listeners to field inputs to track changes (will save on modal close)
+    // Attach listeners to field inputs for immediate save
     function attachFieldInputListeners() {
       document.querySelectorAll('.custom-field-input').forEach(input => {
         input.addEventListener('change', function(e) {
@@ -3890,25 +3894,15 @@
             const newValue = this.value;
             viewCardCustomFields[idx].value = newValue;
 
-            // Track the change instead of saving immediately
-            if (viewCardCustomFields[idx].id) {
-              // Check if this field is already tracked
-              const existingIndex = pendingChanges.custom_fields.findIndex(
-                f => f.id === viewCardCustomFields[idx].id
-              );
-
-              if (existingIndex >= 0) {
-                // Update existing tracked change
-                pendingChanges.custom_fields[existingIndex].value = newValue;
-              } else {
-                // Add new tracked change
-                pendingChanges.custom_fields.push({
-                  id: viewCardCustomFields[idx].id,
-                  value: newValue
-                });
-              }
-
-              pendingChanges.hasChanges = true;
+            // Save immediately when custom field value changes
+            if (viewCardCustomFields[idx].id && typeof window.autoSaveViewCardCustomFields === 'function') {
+              window.autoSaveViewCardCustomFields(viewCardCustomFields[idx].id, {
+                value: newValue
+              }, (success) => {
+                if (!success) {
+                  console.error('Failed to save custom field value');
+                }
+              });
             }
           }
         });
@@ -4631,53 +4625,83 @@
     let currentCardId = null;
     let isDataLoadedSuccessfully = false;
 
-    // Track card title changes (will save on modal close)
+    // Debounced save function with optimization
+    const debouncedSave = (field, value, delay = 500) => {
+      // Clear existing timer for this field
+      if (saveTimers[field]) {
+        clearTimeout(saveTimers[field]);
+      }
+
+      // Set new timer
+      saveTimers[field] = setTimeout(() => {
+        if (isDataLoadedSuccessfully && currentCardId) {
+          autoSaveCardChanges(currentCardId, field, value, (success) => {
+            if (success && field === 'title') {
+              const cardTitleElement = document.getElementById('cardTitle');
+              if (cardTitleElement) {
+                cardTitleElement.setAttribute('data-original-title', value);
+              }
+            }
+          });
+        }
+      }, delay);
+    };
+
+    // Track card title changes with immediate save
     const cardTitleElement = document.getElementById('cardTitle');
     if (cardTitleElement) {
-      const trackTitleChange = () => {
-        // Check if data was loaded successfully before tracking
+      const saveTitleChange = () => {
+        // Check if data was loaded successfully before saving
         if (!isDataLoadedSuccessfully || !currentCardId) return;
 
         const newTitle = cardTitleElement.value.trim();
         const originalTitle = cardTitleElement.getAttribute('data-original-title') || '';
 
         if (newTitle !== originalTitle && newTitle !== '') {
-          // Track the change instead of saving immediately
-          pendingChanges.title = newTitle;
-          pendingChanges.hasChanges = true;
-
           // Update UI immediately for responsiveness
           updateCardInBoard(currentCardId, 'title', newTitle);
+          
+          // Save with debouncing
+          debouncedSave('title', newTitle, 500);
         }
       };
 
-      cardTitleElement.addEventListener('blur', trackTitleChange);
+      cardTitleElement.addEventListener('blur', saveTitleChange);
       cardTitleElement.addEventListener('keydown', function(e) {
         if (e.key === 'Enter') {
           e.preventDefault();
           this.blur();
         }
       });
+      
+      // Optional: Also save on input with longer debounce for real-time feel
+      cardTitleElement.addEventListener('input', function() {
+        if (!isDataLoadedSuccessfully || !currentCardId) return;
+        const newTitle = this.value.trim();
+        const originalTitle = this.getAttribute('data-original-title') || '';
+        if (newTitle !== originalTitle && newTitle !== '') {
+          updateCardInBoard(currentCardId, 'title', newTitle);
+        }
+      });
     }
 
-    // Track due date changes AND update label in real-time
+    // Track due date changes with immediate save
     const cardDueDateElement = document.getElementById('cardDueDate');
     if (cardDueDateElement) {
       cardDueDateElement.addEventListener('change', function() {
-        // Check if data was loaded successfully before tracking
+        // Check if data was loaded successfully before saving
         if (!isDataLoadedSuccessfully || !currentCardId) return;
 
         const newDueDate = this.value;
-
-        // Track the change (will save on modal close)
-        pendingChanges.due_date = newDueDate;
-        pendingChanges.hasChanges = true;
 
         // Update priority label IMMEDIATELY (real-time requirement)
         updateCardPriority(newDueDate);
 
         // Update UI immediately for responsiveness
         updateCardInBoard(currentCardId, 'due_date', newDueDate);
+
+        // Save immediately (no debounce needed for date picker)
+        autoSaveCardChanges(currentCardId, 'due_date', newDueDate, (success) => {});
       });
     }
 
@@ -4831,14 +4855,13 @@
       currentCardId = taskId;
       isDataLoadedSuccessfully = false; // Reset on each open
 
-      // Reset pending changes for new card
-      pendingChanges = {
-        title: null,
-        description: null,
-        due_date: null,
-        custom_fields: [],
-        hasChanges: false
-      };
+      // Clear any pending save timers
+      Object.keys(saveTimers).forEach(key => {
+        if (saveTimers[key]) {
+          clearTimeout(saveTimers[key]);
+          saveTimers[key] = null;
+        }
+      });
 
       originalOpenViewCardModal(taskId);
     };
@@ -4876,19 +4899,55 @@
       attributes: true
     });
 
+    // Trigger any pending saves when modal is closing
+    modalElement.addEventListener('hide.bs.modal', function() {
+      // Flush any pending debounced saves immediately
+      if (isDataLoadedSuccessfully && currentCardId) {
+        // Execute any pending saves immediately before closing
+        Object.keys(saveTimers).forEach(field => {
+          if (saveTimers[field]) {
+            clearTimeout(saveTimers[field]);
+            
+            // Get current values and save immediately
+            if (field === 'title') {
+              const cardTitleElement = document.getElementById('cardTitle');
+              if (cardTitleElement) {
+                const newTitle = cardTitleElement.value.trim();
+                const originalTitle = cardTitleElement.getAttribute('data-original-title') || '';
+                if (newTitle !== originalTitle && newTitle !== '') {
+                  autoSaveCardChanges(currentCardId, 'title', newTitle, (success) => {
+                    if (success) {
+                      cardTitleElement.setAttribute('data-original-title', newTitle);
+                    }
+                  });
+                }
+              }
+            } else if (field === 'description') {
+              const editorTextarea = document.getElementById('cardDescriptionEditor');
+              if (editorTextarea && $(editorTextarea).data('summernote')) {
+                const newDesc = $(editorTextarea).summernote('code');
+                autoSaveCardChanges(currentCardId, 'description', newDesc, (success) => {});
+              }
+            }
+            
+            saveTimers[field] = null;
+          }
+        });
+      }
+    });
+
     // Reset when modal closes
     modalElement.addEventListener('hidden.bs.modal', function() {
       currentCardId = null;
       isDataLoadedSuccessfully = false;
 
-      // Reset pending changes after modal is fully closed
-      pendingChanges = {
-        title: null,
-        description: null,
-        due_date: null,
-        custom_fields: [],
-        hasChanges: false
-      };
+      // Clear all save timers
+      Object.keys(saveTimers).forEach(key => {
+        if (saveTimers[key]) {
+          clearTimeout(saveTimers[key]);
+          saveTimers[key] = null;
+        }
+      });
 
       // Re-enable fields in case they were disabled due to error
       document.getElementById('cardTitle').disabled = false;
@@ -4917,83 +4976,6 @@
       if (commentInput) {
         commentInput.value = '';
         commentInput.placeholder = 'Write a comment...';
-      }
-    });
-
-    // Save ALL pending changes when modal is closing (batch save optimization)
-    modalElement.addEventListener('hide.bs.modal', function() {
-      // Only attempt to save if data was loaded successfully
-      if (!isDataLoadedSuccessfully || !currentCardId) return;
-
-      // Check if there are any pending changes to save
-      if (!pendingChanges.hasChanges) {
-        return;
-      }
-
-      // Save each field that has changes
-      let savedCount = 0;
-      let totalChanges = 0;
-
-      // Count total changes
-      if (pendingChanges.title !== null) totalChanges++;
-      if (pendingChanges.description !== null) totalChanges++;
-      if (pendingChanges.due_date !== null) totalChanges++;
-      if (pendingChanges.custom_fields.length > 0) totalChanges += pendingChanges.custom_fields.length;
-
-      // Save title if changed
-      if (pendingChanges.title !== null) {
-        autoSaveCardChanges(currentCardId, 'title', pendingChanges.title, (success) => {
-          if (success) {
-            const cardTitleElement = document.getElementById('cardTitle');
-            if (cardTitleElement) {
-              cardTitleElement.setAttribute('data-original-title', pendingChanges.title);
-            }
-          }
-          savedCount++;
-          checkAllSaved();
-        });
-      }
-
-      // Save description if changed
-      if (pendingChanges.description !== null) {
-        autoSaveCardChanges(currentCardId, 'description', pendingChanges.description, (success) => {
-          savedCount++;
-          checkAllSaved();
-        });
-      }
-
-      // Save due date if changed
-      if (pendingChanges.due_date !== null) {
-        autoSaveCardChanges(currentCardId, 'due_date', pendingChanges.due_date, (success) => {
-          savedCount++;
-          checkAllSaved();
-        });
-      }
-
-      // Save custom fields if changed
-      if (pendingChanges.custom_fields.length > 0) {
-        pendingChanges.custom_fields.forEach(field => {
-          autoSaveViewCardCustomFields(field.id, {
-            value: field.value
-          }, (success) => {
-            savedCount++;
-            checkAllSaved();
-          });
-        });
-      }
-
-      // Check if all saves completed
-      function checkAllSaved() {
-        if (savedCount === totalChanges) {
-          // Reset pending changes
-          pendingChanges = {
-            title: null,
-            description: null,
-            due_date: null,
-            custom_fields: [],
-            hasChanges: false
-          };
-        }
       }
     });
   }
