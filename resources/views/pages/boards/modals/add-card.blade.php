@@ -631,12 +631,12 @@
       }
     }
 
-    // Load available users (board members only) with AJAX pagination
     function loadCardAvailableUsers(reset = false) {
       if (isLoadingUsers || (!hasMoreUsers && !reset)) return;
 
       isLoadingUsers = true;
       const container = document.getElementById('cardAvailableUsers');
+      const apiUrl = `{{ url('/boards/board-members') }}?board_id=${BOARD_ID}&page=${currentPage}&per_page=20&search=${encodeURIComponent(currentSearchTerm)}`;
 
       if (reset) {
         currentPage = 1;
@@ -644,7 +644,6 @@
         cardAvailableUsers = [];
         container.innerHTML = '<p class="text-center py-2"><i class="fas fa-spinner fa-spin"></i> Loading...</p>';
       } else {
-        // Show loading indicator at bottom
         const loadingDiv = document.createElement('div');
         loadingDiv.className = 'text-center py-2';
         loadingDiv.id = 'loadingMoreCardUsers';
@@ -652,45 +651,32 @@
         container.appendChild(loadingDiv);
       }
 
-      // Fetch board members via API
-      fetch(`{{ url('/boards/board-members') }}?board_id=${BOARD_ID}&page=${currentPage}&per_page=20&search=${encodeURIComponent(currentSearchTerm)}`, {
+      fetch(apiUrl, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
-          'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+          'X-CSRF-TOKEN': CSRF_TOKEN,
           'Accept': 'application/json',
         },
         credentials: 'same-origin'
       })
-        .then(response => {
-          if (!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
-          }
-          return response.json();
-        })
+        .then(response => response.ok ? response.json() : Promise.reject(`HTTP error! status: ${response.status}`))
         .then(data => {
           if (data.success) {
-            // Remove loading indicator
             const loadingIndicator = document.getElementById('loadingMoreCardUsers');
             if (loadingIndicator) loadingIndicator.remove();
 
-            if (reset) {
-              cardAvailableUsers = data.users;
-            } else {
-              cardAvailableUsers = [...cardAvailableUsers, ...data.users];
-            }
-
+            cardAvailableUsers = reset ? data.users : [...cardAvailableUsers, ...data.users];
             hasMoreUsers = data.pagination.has_more;
             renderCardAvailableUsers();
           } else {
-            const errorMsg = data.message || 'Failed to load board members';
-            console.error('API Error:', errorMsg);
-            container.innerHTML = `<p class="text-danger text-center py-2">${errorMsg}</p>`;
+            throw new Error(data.message || 'Failed to load board members');
           }
         })
         .catch(error => {
           console.error('Error loading board members:', error);
-          container.innerHTML = '<p class="text-danger text-center py-2">Error loading members. Please refresh.</p>';
+          const errorMsg = typeof error === 'string' ? error : error.message;
+          container.innerHTML = `<p class="text-danger text-center py-2">${errorMsg}</p>`;
         })
         .finally(() => {
           isLoadingUsers = false;
@@ -1588,13 +1574,11 @@
 
     clearValidationErrors();
 
-    // Disable the create button to prevent double submission
     const createBtn = document.getElementById('createCardBtn');
     const originalText = createBtn.innerHTML;
     createBtn.disabled = true;
     createBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Creating...';
 
-    // Build FormData
     const formData = new FormData();
     formData.append('card_title', title);
     formData.append('list_id', listId);
@@ -1603,8 +1587,7 @@
     formData.append('description', description || '');
     formData.append('member_ids', memberIds || '');
 
-    // Add custom fields data
-    if (cardCustomFields && cardCustomFields.length > 0) {
+    if (cardCustomFields?.length > 0) {
       formData.append('custom_fields', JSON.stringify(cardCustomFields));
     }
 
@@ -1612,7 +1595,6 @@
       if (att.file) {
         formData.append('attachments[]', att.file);
       } else if (att.link) {
-        // Send as an object with link and displayText
         formData.append('attachment_links[]', JSON.stringify({
           link: att.link,
           displayText: att.displayText || ''
@@ -1620,38 +1602,31 @@
       }
     });
 
-    fetch('{{ url('boards') }}', {
+    const createCardUrl = '{{ url('boards') }}';
+
+    fetch(createCardUrl, {
         method: 'POST',
         headers: {
           'X-Requested-With': 'XMLHttpRequest',
-          'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+          'X-CSRF-TOKEN': CSRF_TOKEN
         },
         body: formData
       })
       .then(response => response.json())
       .then(data => {
         if (data.success) {
-          // Close modal
-          const modalInstance = bootstrap.Modal.getInstance(modal);
-          modalInstance.hide();
-
+          bootstrap.Modal.getInstance(modal).hide();
           addCardToList(data.card);
-          showAlert('success', `Card has been created successfully!`);
+          showAlert('success', 'Card has been created successfully!');
         } else {
-          // Handle validation errors
-          if (data.errors) {
-            displayValidationErrors(data.errors);
-          } else {
-            showAlert('danger', data.message || 'Failed to create card');
-          }
+          data.errors ? displayValidationErrors(data.errors) : showAlert('danger', data.message || 'Failed to create card');
         }
       })
       .catch(error => {
         console.error('Error creating card:', error);
-        showAlert('danger', `Error creating card. Please try again.`);
+        showAlert('danger', 'Error creating card. Please try again.');
       })
       .finally(() => {
-        // Re-enable the create button
         createBtn.disabled = false;
         createBtn.innerHTML = originalText;
       });
