@@ -1299,9 +1299,7 @@
 
         setLoadingState(confirmButton, true, 'Archiving...');
 
-        // Optimistic UI update - hide modal immediately for better perceived performance
         const modal = bootstrap.Modal.getInstance(getElement('archiveModal'));
-        modal.hide();
 
         fetch(`{{ url('boards') }}/${boardId}/archive`, {
             method: 'POST',
@@ -1311,8 +1309,8 @@
               'Content-Type': 'application/json'
             },
             body: JSON.stringify({ action: 'archive' }),
-            signal: AbortSignal.timeout(15000), // 15 second timeout
-            keepalive: true // Keep connection alive for better performance
+            signal: AbortSignal.timeout(15000),
+            keepalive: true
           })
           .then(response => {
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -1321,9 +1319,8 @@
           .then(data => {
             if (data.success) {
               handleArchiveSuccess(boardId, boardTitle, confirmButton.allBoardCardElements);
-              
-              // Clear member cache for archived board
               clearMemberCache(boardId);
+              modal.hide();
             } else {
               showAlert('error', data.message || 'Gagal untuk mengarsipkan board.');
             }
