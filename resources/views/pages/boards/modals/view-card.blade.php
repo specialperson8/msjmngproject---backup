@@ -2423,11 +2423,9 @@
       document.getElementById('cardCreatedAt').value = '';
       document.getElementById('cardDueDate').value = '';
 
-      // Create URL with card_id parameter
       const url = new URL(window.location.href);
       url.searchParams.set('card_id', taskId);
 
-      // Fetch card data via AJAX
       fetch(url.toString(), {
           method: 'GET',
           headers: {
@@ -2435,12 +2433,7 @@
             'Content-Type': 'application/json',
           }
         })
-        .then(response => {
-          if (!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
-          }
-          return response.json();
-        })
+        .then(response => response.ok ? response.json() : Promise.reject(`HTTP error! status: ${response.status}`))
         .then(data => {
           if (data.success) {
             const card = data.card;
@@ -2807,45 +2800,34 @@
         container.appendChild(loadingDiv);
       }
 
-      // Fetch board members via API
-      fetch(`{{ url('/boards/board-members') }}?board_id=${BOARD_ID}&page=${currentPage}&per_page=20&search=${encodeURIComponent(currentSearchTerm)}`, {
+      const apiUrl = `{{ url('/boards/board-members') }}?board_id=${BOARD_ID}&page=${currentPage}&per_page=20&search=${encodeURIComponent(currentSearchTerm)}`;
+
+      fetch(apiUrl, {
           method: 'GET',
           headers: {
             'Content-Type': 'application/json',
-            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+            'X-CSRF-TOKEN': CSRF_TOKEN,
             'Accept': 'application/json',
           },
           credentials: 'same-origin'
         })
-        .then(response => {
-          if (!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
-          }
-          return response.json();
-        })
+        .then(response => response.ok ? response.json() : Promise.reject(`HTTP error! status: ${response.status}`))
         .then(data => {
           if (data.success) {
-            // Remove loading indicator
             const loadingIndicator = document.getElementById('loadingMoreViewCardUsers');
             if (loadingIndicator) loadingIndicator.remove();
 
-            if (reset) {
-              viewCardAvailableUsers = data.users;
-            } else {
-              viewCardAvailableUsers = [...viewCardAvailableUsers, ...data.users];
-            }
-
+            viewCardAvailableUsers = reset ? data.users : [...viewCardAvailableUsers, ...data.users];
             hasMoreUsers = data.pagination.has_more;
             renderViewCardAvailableUsers();
           } else {
-            const errorMsg = data.message || 'Failed to load board members';
-            console.error('API Error:', errorMsg);
-            container.innerHTML = `<p class="text-danger text-center py-2">${errorMsg}</p>`;
+            throw new Error(data.message || 'Failed to load board members');
           }
         })
         .catch(error => {
           console.error('Error loading board members:', error);
-          container.innerHTML = '<p class="text-danger text-center py-2">Error loading members. Please refresh.</p>';
+          const errorMsg = typeof error === 'string' ? error : error.message;
+          container.innerHTML = `<p class="text-danger text-center py-2">${errorMsg}</p>`;
         })
         .finally(() => {
           isLoadingUsers = false;
@@ -3235,13 +3217,14 @@
         btnLoading.classList.remove('d-none');
         this.disabled = true;
 
-        // Save to backend
-        fetch('{{ url('/boards/update') }}', {
+        const updateUrl = '{{ url('/boards/update') }}';
+
+        fetch(updateUrl, {
             method: 'PUT',
             headers: {
               'X-Requested-With': 'XMLHttpRequest',
               'Content-Type': 'application/json',
-              'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+              'X-CSRF-TOKEN': CSRF_TOKEN
             },
             body: JSON.stringify({
               action: 'update_card',
@@ -3252,29 +3235,23 @@
           })
           .then(response => response.json())
           .then(data => {
-            // Hide loading state
             btnText.classList.remove('d-none');
             btnLoading.classList.add('d-none');
             this.disabled = false;
 
             if (data.success) {
-              // Re-render and hide dropdown
               renderViewCardAttachments();
               dropdown.style.display = 'none';
-
               showAlert('success', 'Link updated successfully');
             } else {
-              // Rollback changes
               viewCardAttachments[idx].link = oldLink;
               viewCardAttachments[idx].displayText = oldDisplayText;
               viewCardAttachments[idx].path = oldLink;
               viewCardAttachments[idx].name = oldDisplayText || oldLink;
-
-              showAlert('danger', 'Failed to update link: ' + (data.message || 'Unknown error'));
+              showAlert('danger', `Failed to update link: ${data.message || 'Unknown error'}`);
             }
           })
           .catch(error => {
-            // Hide loading state
             btnText.classList.remove('d-none');
             btnLoading.classList.add('d-none');
             this.disabled = false;
@@ -3309,16 +3286,15 @@
         btnLoading.classList.remove('d-none');
         this.disabled = true;
 
-        // Create a copy without the item to remove
         const updatedAttachments = viewCardAttachments.filter((_, i) => i !== idx);
+        const updateUrl = '{{ url('/boards/update') }}';
 
-        // Save to backend
-        fetch('{{ url('/boards/update') }}', {
+        fetch(updateUrl, {
             method: 'PUT',
             headers: {
               'X-Requested-With': 'XMLHttpRequest',
               'Content-Type': 'application/json',
-              'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+              'X-CSRF-TOKEN': CSRF_TOKEN
             },
             body: JSON.stringify({
               action: 'update_card',
@@ -3329,36 +3305,29 @@
           })
           .then(response => response.json())
           .then(data => {
-            // Hide loading state
             btnText.classList.remove('d-none');
             btnLoading.classList.add('d-none');
             this.disabled = false;
 
             if (data.success) {
-              // Remove from local array
               viewCardAttachments.splice(idx, 1);
-
-              // Re-render
               renderViewCardAttachments();
               confirmDropdown.style.display = 'none';
 
-              // Update count
               if (window.updateCardAttachmentCount && currentCardId) {
                 window.updateCardAttachmentCount(currentCardId, viewCardAttachments.length);
               }
 
               showAlert('success', 'Attachment removed successfully');
             } else {
-              showAlert('danger', 'Failed to remove attachment: ' + (data.message || 'Unknown error'));
+              showAlert('danger', `Failed to remove attachment: ${data.message || 'Unknown error'}`);
             }
           })
           .catch(error => {
-            // Hide loading state
             btnText.classList.remove('d-none');
             btnLoading.classList.add('d-none');
             this.disabled = false;
-
-            showAlert('danger', 'Error removing attachment: ' + error.message);
+            showAlert('danger', `Error removing attachment: ${error.message}`);
           });
       });
 
@@ -3503,33 +3472,28 @@
       let duplicateCount = 0;
       const failedFiles = [];
 
-      // Function to upload a single file
+      const uploadUrl = '{{ url('/boards/upload-attachment') }}';
+
       const uploadFile = (file, index) => {
-        return new Promise((resolve, reject) => {
+        return new Promise((resolve) => {
           const formData = new FormData();
           formData.append('attachment', file);
           formData.append('card_id', currentCardId);
 
-          fetch('{{ url('/boards/upload-attachment') }}', {
+          fetch(uploadUrl, {
               method: 'POST',
               headers: {
-                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute(
-                  'content')
+                'X-CSRF-TOKEN': CSRF_TOKEN
               },
               body: formData
             })
-            .then(response => {
-              return response.json().then(data => {
-                return {
-                  ok: response.ok,
-                  status: response.status,
-                  data: data
-                };
-              });
-            })
+            .then(response => response.json().then(data => ({
+              ok: response.ok,
+              status: response.status,
+              data: data
+            })))
             .then(result => {
               if (result.ok && result.data.success && result.data.attachment) {
-                // Add to local array with the ID from database
                 const newAttachment = {
                   id: result.data.attachment.id,
                   path: result.data.attachment.path,
@@ -3541,39 +3505,25 @@
 
                 viewCardAttachments.push(newAttachment);
                 uploadedCount++;
-                resolve({
-                  success: true,
-                  file: file.name
-                });
+                resolve({ success: true, file: file.name });
               } else {
                 const message = result.data.message || 'Unknown error';
-                if (result.data.duplicate || message.toLowerCase().includes(
-                    'file with this name has already been attached')) {
+                const isDuplicate = result.data.duplicate || message.toLowerCase().includes('file with this name has already been attached');
+                
+                if (isDuplicate) {
                   duplicateCount++;
-                  resolve({
-                    success: false,
-                    file: file.name,
-                    reason: 'duplicate'
-                  });
+                  resolve({ success: false, file: file.name, reason: 'duplicate' });
                 } else {
                   failedCount++;
                   failedFiles.push(file.name);
-                  resolve({
-                    success: false,
-                    file: file.name,
-                    reason: message
-                  });
+                  resolve({ success: false, file: file.name, reason: message });
                 }
               }
             })
             .catch(error => {
               failedCount++;
               failedFiles.push(file.name);
-              resolve({
-                success: false,
-                file: file.name,
-                reason: error.message
-              });
+              resolve({ success: false, file: file.name, reason: error.message });
             });
         });
       };
@@ -3657,14 +3607,14 @@
       // Temporarily add to array for sending to backend
       viewCardAttachments.push(newLink);
 
-      // Send the full array to backend
-      fetch('{{ url('/boards/update') }}', {
+      const updateUrl = '{{ url('/boards/update') }}';
+
+      fetch(updateUrl, {
           method: 'PUT',
           headers: {
             'X-Requested-With': 'XMLHttpRequest',
             'Content-Type': 'application/json',
-            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute(
-              'content')
+            'X-CSRF-TOKEN': CSRF_TOKEN
           },
           body: JSON.stringify({
             action: 'update_card',
@@ -3675,48 +3625,39 @@
         })
         .then(response => response.json())
         .then(data => {
-          // Hide loading state
           btnText.classList.remove('d-none');
           btnLoading.classList.add('d-none');
           this.disabled = false;
 
           if (data.success) {
-            // Update the link with ID from backend if returned
-            if (data.attachment && data.attachment.id) {
+            if (data.attachment?.id) {
               const lastLink = viewCardAttachments[viewCardAttachments.length - 1];
               lastLink.id = data.attachment.id;
             }
 
             renderViewCardAttachments();
             dropdownInstance.hide();
-            // Don't call autoSaveViewCardAttachments() - link is already saved above
 
             if (window.updateCardAttachmentCount && currentCardId) {
               window.updateCardAttachmentCount(currentCardId, viewCardAttachments.length);
             }
 
-            // Reset fields
             linkInput.value = '';
             displayInput.value = '';
-
             showAlert('success', 'Link added successfully');
-          } else if (data.duplicate || (data.message && data.message.toLowerCase().includes(
-              'already been attached'))) {
+          } else if (data.duplicate || data.message?.toLowerCase().includes('already been attached')) {
             showAlert('danger', 'This link has already been attached to this card.');
-            // Remove the duplicate from local array
             viewCardAttachments.pop();
           } else {
-            showAlert('danger', 'Failed to add link: ' + (data.message || 'Unknown error'));
+            showAlert('danger', `Failed to add link: ${data.message || 'Unknown error'}`);
             viewCardAttachments.pop();
           }
         })
         .catch(error => {
-          // Hide loading state
           btnText.classList.remove('d-none');
           btnLoading.classList.add('d-none');
           this.disabled = false;
-
-          showAlert('danger', 'Error adding link: ' + error.message);
+          showAlert('danger', `Error adding link: ${error.message}`);
           viewCardAttachments.pop();
         });
     });
@@ -3833,53 +3774,42 @@
             btnLoading.classList.remove('d-none');
             this.disabled = true;
 
-            // Delete from backend if it has an ID
             if (field.id) {
-              fetch(`{{ url('/cards/custom-fields') }}/${field.id}`, {
+              const deleteUrl = `{{ url('/cards/custom-fields') }}/${field.id}`;
+
+              fetch(deleteUrl, {
                   method: 'DELETE',
                   headers: {
                     'X-Requested-With': 'XMLHttpRequest',
                     'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': document.querySelector(
-                      'meta[name="csrf-token"]').getAttribute('content')
+                    'X-CSRF-TOKEN': CSRF_TOKEN
                   }
                 })
                 .then(response => response.json())
                 .then(data => {
-                  // Hide loading state
                   btnText.classList.remove('d-none');
                   btnLoading.classList.add('d-none');
                   this.disabled = false;
-
-                  // Hide dropdown
                   dropdown.style.display = 'none';
 
                   if (data.success) {
-                    // Only remove from local array after successful deletion
                     viewCardCustomFields.splice(idx, 1);
                     renderViewCardCustomFields();
                     showAlert('success', 'Custom field removed successfully');
                   } else {
-                    showAlert('danger', 'Failed to remove custom field: ' + (
-                      data.message || 'Unknown error'));
+                    showAlert('danger', `Failed to remove custom field: ${data.message || 'Unknown error'}`);
                   }
                 })
                 .catch(error => {
-                  // Hide loading state
                   btnText.classList.remove('d-none');
                   btnLoading.classList.add('d-none');
                   this.disabled = false;
-
-                  // Hide dropdown
                   dropdown.style.display = 'none';
-
-                  showAlert('danger', 'Error removing custom field: ' + error.message);
+                  showAlert('danger', `Error removing custom field: ${error.message}`);
                 });
             } else {
-              // No backend deletion needed, remove from local array immediately
               viewCardCustomFields.splice(idx, 1);
               renderViewCardCustomFields();
-
               btnText.classList.remove('d-none');
               btnLoading.classList.add('d-none');
               this.disabled = false;
@@ -4029,19 +3959,18 @@
       }
 
       const currentCardId = document.getElementById('viewCardModal').getAttribute('data-card-id');
+      const createFieldUrl = '{{ url('/cards/custom-fields') }}';
 
-      // Show loading state
       btnText.classList.add('d-none');
       btnLoading.classList.remove('d-none');
       this.disabled = true;
 
-      fetch('{{ url('/cards/custom-fields') }}', {
+      fetch(createFieldUrl, {
           method: 'POST',
           headers: {
             'X-Requested-With': 'XMLHttpRequest',
             'Content-Type': 'application/json',
-            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute(
-              'content')
+            'X-CSRF-TOKEN': CSRF_TOKEN
           },
           body: JSON.stringify({
             card_id: currentCardId,
@@ -4052,13 +3981,11 @@
         })
         .then(response => response.json())
         .then(data => {
-          // Hide loading state
           btnText.classList.remove('d-none');
           btnLoading.classList.add('d-none');
           this.disabled = false;
 
           if (data.success) {
-            // Add to local array with the ID from backend
             const newField = {
               id: data.custom_field.id,
               name: name,
@@ -4067,27 +3994,21 @@
               createdAt: new Date()
             };
             viewCardCustomFields.push(newField);
-
             renderViewCardCustomFields();
             dropdownInstance.hide();
 
-            // Reset fields
             nameInput.value = '';
             typeSelect.value = '';
-
             showAlert('success', 'Custom field added successfully');
           } else {
-            showAlert('danger', 'Failed to add custom field: ' + (data.message ||
-              'Unknown error'));
+            showAlert('danger', `Failed to add custom field: ${data.message || 'Unknown error'}`);
           }
         })
         .catch(error => {
-          // Hide loading state
           btnText.classList.remove('d-none');
           btnLoading.classList.add('d-none');
           this.disabled = false;
-
-          showAlert('danger', 'Error adding custom field: ' + error.message);
+          showAlert('danger', `Error adding custom field: ${error.message}`);
         });
     });
 
@@ -4105,32 +4026,30 @@
       }
     }
 
-    // Auto-save function (globally accessible for batch save)
     window.autoSaveViewCardCustomFields = function(fieldId = null, updateData = null, callback = null) {
       const currentCardId = document.getElementById('viewCardModal').getAttribute('data-card-id');
 
       if (fieldId && updateData) {
-        // Update specific field
-        fetch(`{{ url('/cards/custom-fields') }}/${fieldId}`, {
+        const updateUrl = `{{ url('/cards/custom-fields') }}/${fieldId}`;
+
+        fetch(updateUrl, {
             method: 'PUT',
             headers: {
               'X-Requested-With': 'XMLHttpRequest',
               'Content-Type': 'application/json',
-              'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute(
-                'content')
+              'X-CSRF-TOKEN': CSRF_TOKEN
             },
             body: JSON.stringify(updateData)
           })
           .then(response => response.json())
           .then(data => {
             if (!data.success) {
-              showAlert('danger', 'Failed to update custom field: ' + (data.message ||
-                'Unknown error'));
+              showAlert('danger', `Failed to update custom field: ${data.message || 'Unknown error'}`);
             }
             if (callback) callback(data.success);
           })
           .catch(error => {
-            showAlert('danger', 'Error updating custom field: ' + error.message);
+            showAlert('danger', `Error updating custom field: ${error.message}`);
             if (callback) callback(false);
           });
       }
@@ -4183,53 +4102,47 @@
         updateData.type = type;
       }
 
-      // Show loading state
       btnText.classList.add('d-none');
       btnLoading.classList.remove('d-none');
       this.disabled = true;
 
-      // Auto-save to backend
       if (field.id) {
-        fetch(`{{ url('/cards/custom-fields') }}/${field.id}`, {
+        const updateFieldUrl = `{{ url('/cards/custom-fields') }}/${field.id}`;
+
+        fetch(updateFieldUrl, {
             method: 'PUT',
             headers: {
               'X-Requested-With': 'XMLHttpRequest',
               'Content-Type': 'application/json',
-              'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+              'X-CSRF-TOKEN': CSRF_TOKEN
             },
             body: JSON.stringify(updateData)
           })
           .then(response => response.json())
           .then(data => {
-            // Hide loading state
             btnText.classList.remove('d-none');
             btnLoading.classList.add('d-none');
             this.disabled = false;
 
             if (data.success) {
-              // Update local field
               field.name = name;
               if (typeChanged) {
                 field.type = type;
                 field.value = getDefaultValue(type);
               }
 
-              // Re-render
               renderViewCardCustomFields();
               dropdown.style.display = 'none';
-
               showAlert('success', 'Custom field updated successfully');
             } else {
-              showAlert('danger', 'Failed to update custom field: ' + (data.message || 'Unknown error'));
+              showAlert('danger', `Failed to update custom field: ${data.message || 'Unknown error'}`);
             }
           })
           .catch(error => {
-            // Hide loading state
             btnText.classList.remove('d-none');
             btnLoading.classList.add('d-none');
             this.disabled = false;
-
-            showAlert('danger', 'Error updating custom field: ' + error.message);
+            showAlert('danger', `Error updating custom field: ${error.message}`);
           });
       }
     });
@@ -4463,12 +4376,13 @@
     const currentCardId = document.getElementById('viewCardModal')?.getAttribute('data-card-id');
     if (!currentCardId) return;
 
-    // Save reminder to backend
-    fetch('{{ url('/boards/cards/reminder') }}', {
+    const reminderUrl = '{{ url('/boards/cards/reminder') }}';
+
+    fetch(reminderUrl, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+        'X-CSRF-TOKEN': CSRF_TOKEN
       },
       body: JSON.stringify({
         card_id: currentCardId,
@@ -4478,7 +4392,7 @@
     .then(response => response.json())
     .then(data => {
       if (!data.success) {
-        showAlert('danger', 'Failed to save reminder: ' + data.message);
+        showAlert('danger', `Failed to save reminder: ${data.message}`);
         console.error('Error saving reminder:', data.message);
       }
     })
@@ -4688,7 +4602,7 @@
         headers: {
           'X-Requested-With': 'XMLHttpRequest',
           'Content-Type': 'application/json',
-          'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+          'X-CSRF-TOKEN': CSRF_TOKEN
         },
         body: JSON.stringify({
           action: 'update_card',
@@ -5221,25 +5135,22 @@
     commentsFeed.innerHTML =
       '<div class="text-center py-3"><small class="text-muted">Loading comments...</small></div>';
 
-    // Fetch comments from server
-    fetch(`{{ url('/boards/comments') }}?card_id=${cardId}`, {
+    const commentsUrl = `{{ url('/boards/comments') }}?card_id=${cardId}`;
+
+    fetch(commentsUrl, {
         headers: {
           'X-Requested-With': 'XMLHttpRequest'
         }
       })
       .then(response => response.json())
       .then(data => {
-        if (data.success && data.comments) {
-          displayComments(data.comments);
-        } else {
-          commentsFeed.innerHTML =
-            '<div class="text-center py-3"><small class="text-muted">No comments yet</small></div>';
-        }
+        commentsFeed.innerHTML = data.success && data.comments ? 
+          displayComments(data.comments) : 
+          '<div class="text-center py-3"><small class="text-muted">No comments yet</small></div>';
       })
       .catch(error => {
         console.error('Error loading comments:', error);
-        commentsFeed.innerHTML =
-          '<div class="text-center py-3"><small class="text-muted text-danger">Failed to load comments</small></div>';
+        commentsFeed.innerHTML = '<div class="text-center py-3"><small class="text-muted text-danger">Failed to load comments</small></div>';
       });
   } 
 
@@ -5916,24 +5827,21 @@
       this.disabled = true;
       this.innerHTML = '<i class="fas fa-spinner fa-spin me-1 text-white"></i> <span class="text-white">Saving...</span>';
 
-      // Call backend API to save edited comment
-      fetch(`{{ url('/boards/comments') }}/${commentId}`, {
+      const updateCommentUrl = `{{ url('/boards/comments') }}/${commentId}`;
+
+      fetch(updateCommentUrl, {
           method: 'PUT',
           headers: {
             'Content-Type': 'application/json',
-            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+            'X-CSRF-TOKEN': CSRF_TOKEN
           },
-          body: JSON.stringify({
-            content: newText
-          })
+          body: JSON.stringify({ content: newText })
         })
         .then(response => response.json())
         .then(data => {
           if (data.success) {
-            // Clear existing content and apply linkifyText
             commentContent.innerHTML = linkifyText(newText);
 
-            // Add edited indicator at the end of comment content
             let editedIndicator = commentContent.querySelector('.edited-indicator');
             if (!editedIndicator) {
               editedIndicator = document.createElement('small');
@@ -5945,15 +5853,12 @@
               commentContent.appendChild(editedIndicator);
             }
 
-            // Remove edit form and show original content
             editForm.remove();
             commentBubble.style.display = 'block';
             commentItem.querySelector('.comment-actions').style.display = 'flex';
-
             showAlert('success', 'Comment updated successfully');
           } else {
-            showAlert('danger', 'Error updating comment: ' + (data.message || 'Unknown error'));
-            // Re-enable button
+            showAlert('danger', `Error updating comment: ${data.message || 'Unknown error'}`);
             this.disabled = false;
             this.innerHTML = '<i class="fas fa-check me-1"></i> Save';
           }
@@ -5961,7 +5866,6 @@
         .catch(error => {
           console.error('Error updating comment:', error);
           showAlert('danger', 'Error updating comment');
-          // Re-enable button
           this.disabled = false;
           this.innerHTML = '<i class="fas fa-check me-1"></i> Save';
         });
