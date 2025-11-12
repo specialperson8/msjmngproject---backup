@@ -38,6 +38,9 @@
   <link rel="stylesheet" href="{{ asset('/') }}assets/css/select2.min.css">
   <script src="{{ asset('/') }}assets/js/select2.min.js" crossorigin="anonymous"></script>
 
+  {{-- Sortable --}}
+  <script src="{{ asset('/') }}assets/js/Sortable.min.js" crossorigin="anonymous"></script>
+
   {{-- Global Alert Styles --}}
   <style>
     /* Global Alert Container */

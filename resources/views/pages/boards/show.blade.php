@@ -1415,7 +1415,6 @@
 @endpush
 
 @push('js')
-  <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
   <script>
     const BOARD_ID = {{ $board->id }};
     const currentUserRole = '{{ $current_user_role }}';
