@@ -336,7 +336,7 @@
                               <div class="user-item" data-user-id="{{ $user['id'] }}">
                                 <img src="{{ $user['image'] }}"
                                      alt="{{ $user['name'] }}" class="user-avatar">
-                                <div class="user-info flex-grow-1">
+                                <div class="user-info grow">
                                   <h6>{{ $user['name'] }}</h6>
                                 </div>
                               </div>
