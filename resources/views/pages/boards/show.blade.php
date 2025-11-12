@@ -1419,15 +1419,12 @@
     const BOARD_ID = {{ $board->id }};
     const currentUserRole = '{{ $current_user_role }}';
     const isAdmin = currentUserRole === 'admin';
-
-    // ======================= SORT LIST BY =======================
     let CURRENT_SORT_LIST_ID = null;
 
     function openSortListModal(listId) {
       CURRENT_SORT_LIST_ID = listId;
       const modalEl = document.getElementById('sortListModal');
       const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
-      // default selections
       document.getElementById('sortCriteria').value = 'title';
       document.getElementById('sortAsc').checked = true;
       document.getElementById('persistSort').checked = false;
@@ -1474,7 +1471,7 @@
             return parseInt(ds.createdAt || '0', 10);
           case 'due_date': {
             const v = ds.dueDate ? parseInt(ds.dueDate, 10) : Number
-              .POSITIVE_INFINITY; // null due last for asc
+              .POSITIVE_INFINITY;
             return v;
           }
           case 'comments':
@@ -1482,7 +1479,7 @@
           case 'attachments':
             return parseInt(ds.attachmentsCount || '0', 10);
           case 'priority':
-            return parseInt(ds.priority || '0', 10); // 2=high(red),1=normal(blue),0=low(green)
+            return parseInt(ds.priority || '0', 10);
           default:
             return 0;
         }
@@ -1513,27 +1510,28 @@
       });
     }
 
-    // Persist urutan kartu pada list (kirim update posisi berurutan)
+    const UPDATE_URL = "{{ url($url_menu) . '/update' }}";
+    const CSRF_TOKEN = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+
     async function persistListOrder(listId) {
       const container = document.querySelector(`#list-${listId}-cards`);
       if (!container) return;
+      
       const cards = Array.from(container.querySelectorAll('.task-card'));
-      for (let i = 0; i < cards.length; i++) {
-        const card = cards[i];
-        const cardId = card.dataset.taskId;
-        await updateCardPositionAsync(cardId, listId, i);
-      }
+      const updates = cards.map((card, i) => 
+        updateCardPositionAsync(card.dataset.taskId, listId, i)
+      );
+      
+      await Promise.all(updates);
     }
 
-    // Versi async dari updateCardPosition untuk chaining
     function updateCardPositionAsync(cardId, newListId, newPosition) {
-      const updateUrl = "{{ url($url_menu) . '/update' }}";
-      return fetch(updateUrl, {
+      return fetch(UPDATE_URL, {
         method: 'PUT',
         headers: {
           'X-Requested-With': 'XMLHttpRequest',
           'Content-Type': 'application/json',
-          'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+          'X-CSRF-TOKEN': CSRF_TOKEN
         },
         body: JSON.stringify({
           card_id: cardId,
@@ -1548,37 +1546,32 @@
         return data;
       });
     }
-    // ===================== END SORT LIST BY =====================
 
-    // ======================= MOVE LIST TO ANOTHER BOARD =======================
     let CURRENT_MOVE_LIST_ID = null;
+    const CREATE_LIST_URL = "{{ url($url_menu) }}";
 
     function openMoveListModal(listId) {
       CURRENT_MOVE_LIST_ID = listId;
 
       const boardSelect = document.getElementById('moveListBoardSelect');
       const moveBtn = document.getElementById('confirmMoveListBtn');
+      const hasValidOptions = boardSelect && boardSelect.options.length > 0 && 
+                              !(boardSelect.options.length === 1 && boardSelect.options[0].disabled);
 
-      // Disable move when no target board
-      if (!boardSelect || boardSelect.options.length === 0 || (boardSelect.options.length === 1 && boardSelect
-          .options[0].disabled)) {
-        if (moveBtn) moveBtn.disabled = true;
-      } else {
-        if (moveBtn) moveBtn.disabled = false;
-      }
+      if (moveBtn) moveBtn.disabled = !hasValidOptions;
 
       const modalEl = document.getElementById('moveListModal');
-      const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
-      modal.show();
+      bootstrap.Modal.getOrCreateInstance(modalEl).show();
     }
 
     function submitMoveList() {
-      const boardSelect = document.getElementById('moveListBoardSelect');
       if (!CURRENT_MOVE_LIST_ID) return;
 
+      const boardSelect = document.getElementById('moveListBoardSelect');
       const targetBoardId = boardSelect?.value;
+      
       if (!targetBoardId) {
-        showAlert && showAlert('warning', 'Silakan pilih board tujuan.');
+        showAlert?.('warning', 'Silakan pilih board tujuan.');
         return;
       }
 
@@ -1587,7 +1580,6 @@
       btn.disabled = true;
       btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Memindahkan...';
 
-      // Gunakan posisi sangat besar agar otomatis di-append di akhir
       const payload = {
         action: 'move_list',
         list_id: CURRENT_MOVE_LIST_ID,
@@ -1595,23 +1587,22 @@
         position: 9999
       };
 
-      fetch("{{ url($url_menu) . '/update' }}", {
+      fetch(UPDATE_URL, {
           method: 'PUT',
           headers: {
             'X-Requested-With': 'XMLHttpRequest',
             'Content-Type': 'application/json',
-            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+            'X-CSRF-TOKEN': CSRF_TOKEN
           },
           body: JSON.stringify(payload)
         })
         .then(res => res.json())
         .then(data => {
           if (data?.success) {
-            showAlert && showAlert('success', 'Berhasil memindahkan list!');
-            // Tutup modal lalu reload untuk sinkronisasi UI
+            showAlert?.('success', 'Berhasil memindahkan list!');
+            
             const modalEl = document.getElementById('moveListModal');
-            const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
-            modal.hide();
+            bootstrap.Modal.getOrCreateInstance(modalEl).hide();
             setTimeout(() => window.location.reload(), 400);
           } else {
             throw new Error(data?.message || 'Failed to move list');
@@ -1619,128 +1610,105 @@
         })
         .catch(err => {
           console.error(err);
-          showAlert && showAlert('danger', err.message || 'Gagal memindahkan list.');
+          showAlert?.('danger', err.message || 'Gagal memindahkan list.');
         })
         .finally(() => {
           btn.disabled = false;
           btn.innerHTML = originalHtml;
         });
     }
-    // ===================== END MOVE LIST =====================
 
-    // Add new list function
     function addNewList() {
       const addListBtn = document.getElementById('add-list-btn');
       const addListForm = document.getElementById('add-list-form');
       const listTitleInput = document.getElementById('list-title-input');
 
-      // Hide the add list button and show the form
       addListBtn.style.display = 'none';
       addListForm.style.display = 'block';
-
-      // Focus on the input field
-      setTimeout(() => {
-        listTitleInput.focus();
-      }, 100);
+      setTimeout(() => listTitleInput.focus(), 100);
     }
 
-    // Function to create a new list
     function createNewList() {
       const listTitleInput = document.getElementById('list-title-input');
       const title = listTitleInput.value.trim();
 
-      if (title === '') {
-        showAlert('danger', `Masukan judul list.`);
+      if (!title) {
+        showAlert('danger', 'Masukan judul list.');
         listTitleInput.focus();
         return;
       }
 
-      // Disable the button to prevent double submission
       const addButton = document.querySelector('.btn-add-list');
       addButton.disabled = true;
       addButton.textContent = 'Membuat...';
+      
+      const boardId = window.location.pathname.split('/').pop();
 
-      // Send AJAX request to create the list  
-      // Based on the routing pattern: /{page}/{action}/{id} becomes boards/store/{board_id}
-      const pathParts = window.location.pathname.split('/');
-      const boardId = pathParts[pathParts.length - 1]; // Get the board ID from URL
-      const createListUrl = "{{ url($url_menu) }}"; // POST to /boards (which goes to store action)
-
-      fetch(createListUrl, {
+      fetch(CREATE_LIST_URL, {
           method: 'POST',
           headers: {
             'X-Requested-With': 'XMLHttpRequest',
             'Content-Type': 'application/json',
-            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+            'X-CSRF-TOKEN': CSRF_TOKEN
           },
           body: JSON.stringify({
             list_title: title,
             board_id: boardId
           })
         })
-        .then(response => response.json())
+        .then(res => res.json())
         .then(data => {
           if (data.success) {
-            // Create new column HTML
+            const list = data.list;
+            const adminActions = isAdmin ? `
+              <div class="list-action-dropdown dropdown dropstart">
+                <button class="list-action-btn" type="button" id="listActionDropdownBtn-${list.id}" data-bs-toggle="dropdown" aria-expanded="false">
+                  <i class="fas fa-ellipsis-h"></i>
+                </button>
+                <ul class="dropdown-menu" aria-labelledby="listActionDropdownBtn-${list.id}" data-bs-popper="static" data-bs-offset="0,10">
+                  <div class="dropdown-header text-center">
+                    <h5 class="dropdown-title fw-bold">Aksi List</h5>
+                  </div>
+                  <li class="mt-2">
+                    <a class="dropdown-item text-dark" href="#" onclick="archiveList(${list.id}); event.preventDefault();">
+                      <i class="fas fa-archive me-2"></i>Arsipkan list
+                    </a>
+                  </li>
+                  <li class="mt-2">
+                    <a class="dropdown-item text-dark" href="#" onclick="openMoveListModal(${list.id}); event.preventDefault();">
+                      <i class="fas fa-arrows-alt me-2"></i>Pindahkan list ini ke board lain
+                    </a>
+                  </li>
+                  <li class="mt-2">
+                    <a class="dropdown-item text-dark" href="#" onclick="event.preventDefault(); event.stopPropagation(); openSortListModal(${list.id})">
+                      <i class="fas fa-sort-amount-down me-2"></i>Urutkan list berdasarkan.. 
+                    </a>
+                  </li>
+                </ul>
+              </div>` : '';
+
             const newColumnHTML = `
-              <div class="kanban-column" data-list-id="${data.list.id}" data-board-id="${data.list.board_id}">
+              <div class="kanban-column" data-list-id="${list.id}" data-board-id="${list.board_id}">
                 <div class="column-container">
                   <div class="column-header${isAdmin ? '' : ' non-draggable'}">
-                    <p class="column-title-display">${data.list.title}</p>
-                    <input type="text" class="d-none column-title-input column-title-edit" value="${data.list.title}" data-list-id="${data.list.id}" onblur="updateListTitle(this)" onkeydown="handleListTitleKeydown(event, this)">
-                    ${isAdmin ? `
-                      <div class="list-action-dropdown dropdown dropstart">
-                        <button class="list-action-btn" type="button" id="listActionDropdownBtn-${data.list.id}" data-bs-toggle="dropdown" aria-expanded="false">
-                          <i class="fas fa-ellipsis-h"></i>
-                        </button>
-                        <ul class="dropdown-menu" aria-labelledby="listActionDropdownBtn-${data.list.id}" data-bs-popper="static" data-bs-offset="0,10">
-                          <div class="dropdown-header text-center">
-                            <h5 class="dropdown-title fw-bold">Aksi List</h5>
-                          </div>
-                          <li class="mt-2">
-                            <a class="dropdown-item text-dark" href="#" onclick="archiveList(${data.list.id}); event.preventDefault();">
-                              <i class="fas fa-archive me-2"></i>Arsipkan list
-                            </a>
-                          </li>
-                          <li class="mt-2">
-                            <a class="dropdown-item text-dark" href="#" onclick="openMoveListModal(${data.list.id}); event.preventDefault();">
-                              <i class="fas fa-arrows-alt me-2"></i>Pindahkan list ini ke board lain
-                            </a>
-                          </li>
-                          <li class="mt-2">
-                            <a class="dropdown-item text-dark" href="#" onclick="event.preventDefault(); event.stopPropagation(); openSortListModal(${data.list.id})">
-                              <i class="fas fa-sort-amount-down me-2"></i>Urutkan list berdasarkan.. 
-                            </a>
-                          </li>
-                        </ul>
-                      </div>
-                    ` : ``}
+                    <p class="column-title-display">${list.title}</p>
+                    <input type="text" class="d-none column-title-input column-title-edit" value="${list.title}" data-list-id="${list.id}" onblur="updateListTitle(this)" onkeydown="handleListTitleKeydown(event, this)">
+                    ${adminActions}
                   </div>
-                  <div id="list-${data.list.id}-cards" class="cards-container" data-list-id="${data.list.id}">
-                    <div class="add-card" onclick="openCreateCardModal(${data.list.id})">
+                  <div id="list-${list.id}-cards" class="cards-container" data-list-id="${list.id}">
+                    <div class="add-card" onclick="openCreateCardModal(${list.id})">
                       <small class="add-card-text"><i class="fas fa-plus me-2"></i>Tambah card baru</small>
                     </div>
                   </div>
                 </div>
-              </div>
-            `;
+              </div>`;
 
-            // Insert the new column before the "Add List" column
-            const addListColumn = document.querySelector('.kanban-column:last-child');
-            addListColumn.insertAdjacentHTML('beforebegin', newColumnHTML);
+            document.querySelector('.kanban-column:last-child').insertAdjacentHTML('beforebegin', newColumnHTML);
 
-            // Reset the form and show success
             cancelAddList();
-            console.log('List created successfully:', data.list);
-            showAlert('success', `Berhasil membuat list!`);
-
-            // Update the add list button text
+            showAlert('success', 'Berhasil membuat list!');
             updateAddListButtonText();
-
-            // Re-initialize sortable for the new list
             reinitializeSortableAfterListAdd();
-
-            // Re-attach inline edit event listeners for new columns
             initializeInlineEditForColumns();
           } else {
             showAlert('danger', `Gagal membuat list: ${data.message || 'Unknown error'}.`);
@@ -1748,58 +1716,46 @@
         })
         .catch(error => {
           console.error('Error creating list:', error);
-          showAlert('danger', `Gagal membuat list. Silakan coba lagi.`);
+          showAlert('danger', 'Gagal membuat list. Silakan coba lagi.');
         })
         .finally(() => {
-          // Re-enable the button
           addButton.disabled = false;
           addButton.textContent = 'Tambah List';
         });
     }
 
-    // Function to cancel adding a new list
     function cancelAddList() {
-      const addListBtn = document.getElementById('add-list-btn');
-      const addListForm = document.getElementById('add-list-form');
       const listTitleInput = document.getElementById('list-title-input');
-
-      // Clear the input
       listTitleInput.value = '';
-
-      // Hide the form and show the add button
-      addListForm.style.display = 'none';
-      addListBtn.style.display = 'block';
+      
+      document.getElementById('add-list-form').style.display = 'none';
+      document.getElementById('add-list-btn').style.display = 'block';
     }
 
-    // Handle click vs drag on column title input
     document.addEventListener('DOMContentLoaded', function() {
-      document.querySelectorAll('.column-title-input').forEach(function(input) {
+      const dragThreshold = 5;
+      
+      document.querySelectorAll('.column-title-input').forEach(input => {
         let isDragging = false;
-        let dragThreshold = 5; // px
-        let startX, startY, timer;
+        let startX, startY;
 
-        input.addEventListener('mousedown', function(e) {
+        input.addEventListener('mousedown', e => {
           isDragging = false;
           startX = e.clientX;
           startY = e.clientY;
-
-          // Only focus after mouseup if not dragging
-          timer = setTimeout(() => {}, 200); // Optional: can use for long-press if needed
         });
 
-        input.addEventListener('mousemove', function(e) {
-          if (typeof startX === 'number' && typeof startY === 'number') {
-            if (Math.abs(e.clientX - startX) > dragThreshold || Math.abs(e.clientY -
-                startY) > dragThreshold) {
+        input.addEventListener('mousemove', e => {
+          if (startX !== undefined && startY !== undefined) {
+            if (Math.abs(e.clientX - startX) > dragThreshold || 
+                Math.abs(e.clientY - startY) > dragThreshold) {
               isDragging = true;
             }
           }
         });
 
-        input.addEventListener('mouseup', function(e) {
-          clearTimeout(timer);
+        input.addEventListener('mouseup', e => {
           if (!isDragging) {
-            // Only focus if it was a click, not a drag
             input.focus();
           }
           isDragging = false;
@@ -1979,23 +1935,13 @@
       }
     }
 
-    // Function to update card position via AJAX
     function updateCardPosition(cardId, newListId, newPosition) {
-      console.log('Updating card position:', {
-        cardId: cardId,
-        newListId: newListId,
-        newPosition: newPosition
-      });
-
-      // Use the correct route pattern: /{page}/{action}
-      const updateUrl = "{{ url($url_menu) . '/update' }}";
-
-      fetch(updateUrl, {
+      fetch(UPDATE_URL, {
           method: 'PUT',
           headers: {
             'X-Requested-With': 'XMLHttpRequest',
             'Content-Type': 'application/json',
-            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+            'X-CSRF-TOKEN': CSRF_TOKEN
           },
           body: JSON.stringify({
             card_id: cardId,
@@ -2004,34 +1950,22 @@
             action: 'move_card'
           })
         })
-        .then(response => {
-          console.log('Response status:', response.status);
-          return response.json();
-        })
+        .then(res => res.json())
         .then(data => {
-          console.log('Server response:', data);
-          if (data.success) {
-            console.log('Card position updated successfully');
-          } else {
+          if (!data.success) {
             console.error('Failed to update card position:', data.message);
-            // Optionally reload the page or revert the change
           }
         })
-        .catch(error => {
-          console.error('Error updating card position:', error);
-          // Optionally reload the page or show error message
-        });
+        .catch(error => console.error('Error updating card position:', error));
     }
 
     function updateListPosition(listId, boardId, newPosition) {
-      const updateUrl = "{{ url($url_menu) . '/update' }}";
-
-      fetch(updateUrl, {
+      fetch(UPDATE_URL, {
           method: 'PUT',
           headers: {
             'X-Requested-With': 'XMLHttpRequest',
             'Content-Type': 'application/json',
-            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+            'X-CSRF-TOKEN': CSRF_TOKEN
           },
           body: JSON.stringify({
             action: 'move_list',
@@ -2040,24 +1974,17 @@
             position: newPosition
           })
         })
-        .then(response => response.json())
+        .then(res => res.json())
         .then(data => {
-          if (data.success) {
-            console.log('List position updated successfully');
-          } else {
+          if (!data.success) {
             console.error('Failed to update list position:', data.message);
-            // Optionally revert UI or show error
           }
         })
-        .catch(error => {
-          console.error('Error updating list position:', error);
-          // Optionally revert UI or show error
-        });
+        .catch(error => console.error('Error updating list position:', error));
     }
 
-    // Inline edit for list title: toggle between <p> and <input>
     function initializeInlineEditForColumns() {
-      document.querySelectorAll('.kanban-column').forEach(function(column) {
+      document.querySelectorAll('.kanban-column').forEach(column => {
         const p = column.querySelector('.column-title-display');
         const input = column.querySelector('.column-title-edit');
         if (!p || !input) return;
@@ -2129,31 +2056,24 @@
       }
     }
 
-    // Function to update list title
     function updateListTitle(inputElement) {
       const listId = inputElement.dataset.listId;
       const newTitle = inputElement.value.trim();
       const originalTitle = inputElement.defaultValue;
 
-      // If title hasn't changed or is empty, revert to original
-      if (newTitle === '' || newTitle === originalTitle) {
+      if (!newTitle || newTitle === originalTitle) {
         inputElement.value = originalTitle;
         return;
       }
 
-      // Disable input while updating
       inputElement.disabled = true;
 
-      // Send AJAX request to update list title
-      // Use the correct route pattern: /{page}/{action}
-      const updateUrl = "{{ url($url_menu) . '/update' }}";
-
-      fetch(updateUrl, {
+      fetch(UPDATE_URL, {
           method: 'PUT',
           headers: {
             'X-Requested-With': 'XMLHttpRequest',
             'Content-Type': 'application/json',
-            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+            'X-CSRF-TOKEN': CSRF_TOKEN
           },
           body: JSON.stringify({
             list_id: parseInt(listId),
@@ -2161,24 +2081,21 @@
             action: 'update_list_title'
           })
         })
-        .then(response => response.json())
+        .then(res => res.json())
         .then(data => {
           if (data.success) {
-            console.log('List title updated successfully');
-            showAlert('success', `Berhasil memperbarui judul list!`);
-            inputElement.defaultValue = newTitle; // Update the default value
+            showAlert('success', 'Berhasil memperbarui judul list!');
+            inputElement.defaultValue = newTitle;
           } else {
-            console.error('Failed to update list title:', data);
-            console.error('Validation errors:', data.errors);
-            inputElement.value = originalTitle; // Revert on error
+            inputElement.value = originalTitle;
             const errorMsg = data.errors ? Object.values(data.errors).flat().join(', ') : (data.message || 'Unknown error');
             showAlert('danger', `Gagal memperbarui judul list: ${errorMsg}`);
           }
         })
         .catch(error => {
           console.error('Error updating list title:', error);
-          inputElement.value = originalTitle; // Revert on error
-          showAlert('danger', `Gagal memperbarui judul list. Silakan coba lagi.`);
+          inputElement.value = originalTitle;
+          showAlert('danger', 'Gagal memperbarui judul list. Silakan coba lagi.');
         })
         .finally(() => {
           inputElement.disabled = false;
@@ -2235,38 +2152,35 @@
       });
     });
 
-    // Handle Enter/Escape for board title input
     function handleBoardTitleKeydown(event, inputElement) {
       if (event.key === 'Enter') {
         event.preventDefault();
-        inputElement.blur(); // triggers save
+        inputElement.blur();
       } else if (event.key === 'Escape') {
-        // Cancel edit, revert value
         const display = document.querySelector('.board-title-display');
         inputElement.value = display.textContent;
         inputElement.blur();
       }
     }
 
-    // Function to update board title
     function updateBoardTitle(inputElement) {
       const boardId = inputElement.dataset.boardId;
       const newTitle = inputElement.value.trim();
       const originalTitle = inputElement.defaultValue;
 
-      if (newTitle === '' || newTitle === originalTitle) {
+      if (!newTitle || newTitle === originalTitle) {
         inputElement.value = originalTitle;
         return;
       }
 
       inputElement.disabled = true;
 
-      fetch("{{ url($url_menu) . '/update' }}", {
+      fetch(UPDATE_URL, {
           method: 'PUT',
           headers: {
             'X-Requested-With': 'XMLHttpRequest',
             'Content-Type': 'application/json',
-            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+            'X-CSRF-TOKEN': CSRF_TOKEN
           },
           body: JSON.stringify({
             board_id: parseInt(boardId),
@@ -2274,15 +2188,12 @@
             action: 'update_board_title'
           })
         })
-        .then(response => response.json())
+        .then(res => res.json())
         .then(data => {
           if (data.success) {
-            console.log('Board title updated successfully');
-            showAlert('success', `Judul board telah diperbarui!`);
+            showAlert('success', 'Judul board telah diperbarui!');
             inputElement.defaultValue = newTitle;
           } else {
-            console.error('Failed to update board title:', data);
-            console.error('Validation errors:', data.errors);
             inputElement.value = originalTitle;
             const errorMsg = data.errors ? Object.values(data.errors).flat().join(', ') : (data.message || 'Unknown error');
             showAlert('danger', `Gagal memperbarui judul board: ${errorMsg}`);
@@ -2291,7 +2202,7 @@
         .catch(error => {
           console.error('Error updating board title:', error);
           inputElement.value = originalTitle;
-          showAlert('danger', `Gagal memperbarui judul board. Silakan coba lagi.`);
+          showAlert('danger', 'Gagal memperbarui judul board. Silakan coba lagi.');
         })
         .finally(() => {
           inputElement.disabled = false;
@@ -2335,102 +2246,135 @@
     }
 
     function showArchiveCardBtn(cardId) {
-      // Sembunyikan semua archive btn lain
-      document.querySelectorAll('.card-archive-btn').forEach(function(btn) {
-        btn.classList.add('d-none');
-      });
-      // Tampilkan tombol archive pada card yang dipilih
+      document.querySelectorAll('.card-archive-btn').forEach(btn => btn.classList.add('d-none'));
       document.getElementById('archive-card-btn-' + cardId).classList.remove('d-none');
     }
 
+    const ARCHIVE_CARD_URL = "{{ url('archive/card') }}";
+    const ARCHIVE_LIST_URL = "{{ url('archive/list') }}";
+    const RESTORE_CARD_URL = "{{ url('restore/card') }}";
+    const RESTORE_LIST_URL = "{{ url('restore/list') }}";
+    const DELETE_CARD_URL = "{{ url('delete/card') }}";
+    const DELETE_LIST_URL = "{{ url('delete/list') }}";
+
     function archiveCard(cardId) {
-      fetch("{{ url('archive/card') }}", {
+      fetch(ARCHIVE_CARD_URL, {
         method: 'POST',
         headers: {
-          'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+          'X-CSRF-TOKEN': CSRF_TOKEN,
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({
-          card_id: cardId
-        })
-      }).then(res => res.json()).then(data => {
-        if (data.success) location.reload();
-      });
+        body: JSON.stringify({ card_id: cardId })
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.success) {
+          location.reload();
+        } else {
+          showAlert('danger', 'Gagal mengarsipkan card.');
+        }
+      })
+      .catch(error => console.error('Error archiving card:', error));
     }
 
     function archiveList(listId) {
-      fetch("{{ url('archive/list') }}", {
+      fetch(ARCHIVE_LIST_URL, {
         method: 'POST',
         headers: {
-          'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+          'X-CSRF-TOKEN': CSRF_TOKEN,
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({
-          list_id: listId
-        })
-      }).then(res => res.json()).then(data => {
-        if (data.success) location.reload();
-      });
+        body: JSON.stringify({ list_id: listId })
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.success) {
+          location.reload();
+        } else {
+          showAlert('danger', 'Gagal mengarsipkan list.');
+        }
+      })
+      .catch(error => console.error('Error archiving list:', error));
     }
 
     function restoreCard(cardId) {
-      fetch("{{ url('restore/card') }}", {
+      fetch(RESTORE_CARD_URL, {
         method: 'POST',
         headers: {
-          'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+          'X-CSRF-TOKEN': CSRF_TOKEN,
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({
-          card_id: cardId
-        })
-      }).then(res => res.json()).then(data => {
-        if (data.success) location.reload();
-      });
+        body: JSON.stringify({ card_id: cardId })
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.success) {
+          location.reload();
+        } else {
+          showAlert('danger', 'Gagal memulihkan card.');
+        }
+      })
+      .catch(error => console.error('Error restoring card:', error));
     }
 
     function deleteCard(cardId) {
-      fetch("{{ url('delete/card') }}", {
+      fetch(DELETE_CARD_URL, {
         method: 'DELETE',
         headers: {
-          'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+          'X-CSRF-TOKEN': CSRF_TOKEN,
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({
-          card_id: cardId
-        })
-      }).then(res => res.json()).then(data => {
-        if (data.success) location.reload();
-      });
+        body: JSON.stringify({ card_id: cardId })
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.success) {
+          location.reload();
+        } else {
+          showAlert('danger', 'Gagal menghapus card.');
+        }
+      })
+      .catch(error => console.error('Error deleting card:', error));
     }
 
     function restoreList(listId) {
-      fetch("{{ url('restore/list') }}", {
+      fetch(RESTORE_LIST_URL, {
         method: 'POST',
         headers: {
-          'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+          'X-CSRF-TOKEN': CSRF_TOKEN,
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({
-          list_id: listId
-        })
-      }).then(res => res.json()).then(data => {
-        if (data.success) location.reload();
-      });
+        body: JSON.stringify({ list_id: listId })
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.success) {
+          location.reload();
+        } else {
+          showAlert('danger', 'Gagal memulihkan list.');
+        }
+      })
+      .catch(error => console.error('Error restoring list:', error));
     }
 
     function deleteList(listId) {
-      fetch("{{ url('delete/list') }}", {
+      fetch(DELETE_LIST_URL, {
         method: 'DELETE',
         headers: {
-          'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+          'X-CSRF-TOKEN': CSRF_TOKEN,
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({
-          list_id: listId
-        })
-      }).then(res => res.json()).then(data => {
-        if (data.success) location.reload();
-      });
+        body: JSON.stringify({ list_id: listId })
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.success) {
+          location.reload();
+        } else {
+          showAlert('danger', 'Gagal menghapus list.');
+        }
+      })
+      .catch(error => console.error('Error deleting list:', error));
     }
 
     // Filter dropdown logic
@@ -2799,34 +2743,27 @@
           container.appendChild(loadingDiv);
         }
 
-        // Make AJAX request to fetch users
-        fetch(`{{ url('/api/users') }}?page=${currentPage}&per_page=20&search=${encodeURIComponent(currentSearchTerm)}`, {
+        const apiUrl = `{{ url('/api/users') }}?page=${currentPage}&per_page=20&search=${encodeURIComponent(currentSearchTerm)}`;
+        
+        fetch(apiUrl, {
             method: 'GET',
             headers: {
               'Content-Type': 'application/json',
               'X-CSRF-TOKEN': csrfToken,
               'Accept': 'application/json',
             },
-            credentials: 'same-origin' // Include cookies for session
+            credentials: 'same-origin'
           })
           .then(response => {
-            if (!response.ok) {
-              throw new Error(`HTTP error! status: ${response.status}`);
-            }
+            if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
             return response.json();
           })
           .then(data => {
             if (data.success) {
-              // Remove loading indicator
               const loadingIndicator = document.getElementById('loadingMoreUsers');
               if (loadingIndicator) loadingIndicator.remove();
 
-              if (reset) {
-                availableUsers = data.users;
-              } else {
-                availableUsers = [...availableUsers, ...data.users];
-              }
-
+              availableUsers = reset ? data.users : [...availableUsers, ...data.users];
               hasMoreUsers = data.pagination.has_more;
               renderAvailableUsers();
             } else {
@@ -2837,8 +2774,7 @@
           })
           .catch(error => {
             console.error('Error loading users:', error);
-            container.innerHTML =
-              '<p class="text-danger text-center py-2">Gagal memuat pengguna. Silakan refresh halaman.</p>';
+            container.innerHTML = '<p class="text-danger text-center py-2">Gagal memuat pengguna. Silakan refresh halaman.</p>';
           })
           .finally(() => {
             isLoadingUsers = false;
@@ -3413,53 +3349,34 @@
           const originalText = exportBtn.innerHTML;
           exportBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Mengekspor...';
 
-          // Send export request
-          fetch("{{ url('boards/export') }}", {
+          const exportUrl = "{{ url('boards/export') }}";
+          
+          fetch(exportUrl, {
               method: 'POST',
               headers: {
                 'X-Requested-With': 'XMLHttpRequest',
                 'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute(
-                  'content')
+                'X-CSRF-TOKEN': CSRF_TOKEN
               },
               body: JSON.stringify(exportOptions)
             })
             .then(response => {
-              if (!response.ok) {
-                throw new Error('Export failed');
-              }
+              if (!response.ok) throw new Error('Export failed');
 
-              // Get filename from Content-Disposition header if available
               const contentDisposition = response.headers.get('Content-Disposition');
-
-              // Set default filename based on format
-              let fileExtension = 'xlsx'; // Excel format
-              if (selectedFormat === 'pdf') {
-                fileExtension = 'pdf';
-              } else if (selectedFormat === 'excel') {
-                fileExtension = 'xlsx';
-              }
-
+              const fileExtension = selectedFormat === 'pdf' ? 'pdf' : 'xlsx';
               let filename = `board_${BOARD_ID}_export.${fileExtension}`;
 
               if (contentDisposition) {
-                const filenameMatch = contentDisposition.match(
-                  /filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
-                if (filenameMatch && filenameMatch[1]) {
+                const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+                if (filenameMatch?.[1]) {
                   filename = filenameMatch[1].replace(/['"]/g, '');
                 }
               }
 
-              return response.blob().then(blob => ({
-                blob,
-                filename
-              }));
+              return response.blob().then(blob => ({ blob, filename }));
             })
-            .then(({
-              blob,
-              filename
-            }) => {
-              // Create download link
+            .then(({ blob, filename }) => {
               const url = window.URL.createObjectURL(blob);
               const a = document.createElement('a');
               a.style.display = 'none';
@@ -3470,17 +3387,13 @@
               window.URL.revokeObjectURL(url);
               document.body.removeChild(a);
 
-              // Show success message
               const formatName = selectedFormat === 'excel' ? 'Excel' : 'PDF';
               showAlert('success', `Board berhasil di ekspor sebagai ${formatName}!`);
 
-              // Close dropdown
               const dropdownToggle = document.getElementById('exportDropdownBtn');
               if (dropdownToggle) {
                 const bsDropdown = bootstrap.Dropdown.getInstance(dropdownToggle);
-                if (bsDropdown) {
-                  bsDropdown.hide();
-                }
+                if (bsDropdown) bsDropdown.hide();
               }
             })
             .catch(error => {
@@ -3488,7 +3401,6 @@
               showAlert('danger', 'Gagal mengekspor board. Silakan coba lagi.');
             })
             .finally(() => {
-              // Re-enable button
               exportBtn.disabled = false;
               exportBtn.innerHTML = originalText;
             });
