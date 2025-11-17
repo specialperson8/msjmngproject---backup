@@ -21,7 +21,7 @@
   <!-- CSS Files -->
   <link id="pagestyle" href="{{ asset('/') }}assets/css/argon-dashboard.css" rel="stylesheet" />
   <link rel="stylesheet" href="{{ asset('/') }}assets/summernote/summernote-bs5.css">
-  <link href="/assets/summernote/custom-summernote.css" rel="stylesheet">
+  <link rel="stylesheet" href="{{ asset('/') }}assets/summernote/custom-summernote.css" >
 
   <!-- SweetAlert2 -->
   <link rel="stylesheet" href="{{ asset('/') }}assets/css/sweetalert2.min.css">
