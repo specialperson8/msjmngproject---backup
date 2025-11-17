@@ -1165,6 +1165,11 @@
     font-size: 0.875rem;
     line-height: 1.5;
     color: #495057;
+    word-wrap: break-word;
+    word-break: break-word;
+    overflow-wrap: break-word;
+    white-space: pre-wrap;
+    max-width: 100%;
   }
 
   /* Avatar Styling - Consistent with Activities */
@@ -1361,6 +1366,10 @@
     box-shadow: none;
     position: relative;
     margin-top: 0;
+    word-wrap: break-word;
+    word-break: break-word;
+    overflow-wrap: break-word;
+    max-width: 100%;
   }
 
   .comment-bubble::before {
@@ -1396,6 +1405,10 @@
     line-height: 1.5;
     margin: 0;
     word-wrap: break-word;
+    word-break: break-word;
+    overflow-wrap: break-word;
+    white-space: pre-wrap;
+    max-width: 100%;
   }
 
   /* Profile Image - Consistent with Activity Icons */
@@ -1651,6 +1664,11 @@
     font-size: 0.8rem;
     color: #495057;
     line-height: 1.4;
+    word-wrap: break-word;
+    word-break: break-word;
+    overflow-wrap: break-word;
+    white-space: pre-wrap;
+    max-width: 100%;
   }
 
   .reply-actions {
@@ -5183,11 +5201,16 @@
   function linkifyText(text) {
     if (!text) return text;
     
+    // First escape HTML to prevent XSS
+    const div = document.createElement('div');
+    div.textContent = text;
+    let escapedText = div.innerHTML;
+    
     // Regular expression to match URLs
     const urlRegex = /(https?:\/\/[^\s<]+[^<.,:;"')\]\s])/g;
     
     // Replace URLs with clickable links
-    return text.replace(urlRegex, function(url) {
+    return escapedText.replace(urlRegex, function(url) {
       return `<a href="${url}" target="_blank" rel="noopener noreferrer" class="comment-link">${url}</a>`;
     });
   }
