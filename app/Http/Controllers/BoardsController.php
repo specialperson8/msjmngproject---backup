@@ -9,12 +9,12 @@ use App\Models\BoardList;
 use App\Models\Card;
 use App\Models\Comment;
 use App\Models\CommentReply;
-use App\Models\CommentReaction;
 use App\Models\User;
 use App\Models\CustomField;
 use App\Http\Controllers\NotificationsController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Cache;
 
 class BoardsController extends Controller
 {
@@ -24,6 +24,47 @@ class BoardsController extends Controller
   private function isSuperAdmin($user)
   {
     return $user && $user->idroles === 'admins';
+  }
+
+  /**
+   * Get board admin user IDs with caching (60 second TTL)
+   */
+  private function getBoardAdminIds(int $boardId)
+  {
+    return Cache::remember("board_admins_{$boardId}", 60, function () use ($boardId) {
+      return DB::table('board_user')
+        ->where('board_id', $boardId)
+        ->where('role_in_board', 'admin')
+        ->where('isactive', '1')
+        ->pluck('user_id');
+    });
+  }
+
+  /**
+   * Get card member IDs (uses loaded relation if available)
+   */
+  private function getCardMemberIds(Card $card)
+  {
+    return $card->relationLoaded('users') 
+      ? $card->users->pluck('id')
+      : $card->users()->pluck('user_id');
+  }
+
+  /**
+   * Get merged list of users to notify (card members + board admins), excluding specified IDs
+   */
+  private function getUsersToNotify(Card $card, array $exceptIds = [])
+  {
+    $boardId = $card->list->board_id ?? $card->list->board->id;
+    $members = $this->getCardMemberIds($card);
+    $admins = $this->getBoardAdminIds($boardId);
+    $merged = $members->merge($admins)->unique();
+    
+    if (!empty($exceptIds)) {
+      $merged = $merged->diff($exceptIds);
+    }
+    
+    return $merged->values();
   }
 
   /**
@@ -294,20 +335,14 @@ class BoardsController extends Controller
         'user_update' => $currentUsername,
       ]);
 
-      $boardMembers = User::select('id', 'firstname', 'lastname')
-        ->whereHas('boards', function ($query) use ($boardId) {
-          $query->where('board_id', $boardId)
-            ->where('board_user.isactive', '1');
-        })
-        ->where('id', '!=', $userId)
-        ->get();
+      $boardMemberIds = $this->getBoardAdminIds($boardId)->reject(fn($id) => $id == $userId);
 
       $userName = $user->firstname . ' ' . $user->lastname;
       $boardTitle = $board->title;
       
-      foreach ($boardMembers as $member) {
+      foreach ($boardMemberIds as $memberId) {
         NotificationsController::createNotification(
-          $member->id,
+          $memberId,
           'board_archived',
           $userName . ' archived board "' . $boardTitle . '"',
           $board->id
@@ -569,18 +604,14 @@ class BoardsController extends Controller
       'user_update' => $currentUsername,
     ]);
 
-    $boardMembers = User::select('id', 'firstname', 'lastname')
-      ->whereHas('boards', fn($query) => $query->where('board_id', $boardId)
-        ->where('board_user.isactive', '1'))
-      ->where('id', '!=', $userId)
-      ->get();
+    $boardMemberIds = $this->getBoardAdminIds($boardId)->reject(fn($id) => $id == $userId);
 
     $userName = $user->firstname . ' ' . $user->lastname;
     $notificationMessage = $userName . ' created list "' . $list->title . '"';
 
-    foreach ($boardMembers as $member) {
+    foreach ($boardMemberIds as $memberId) {
       NotificationsController::createNotification(
-        $member->id,
+        $memberId,
         'list_created',
         $notificationMessage,
         $boardId
@@ -1039,14 +1070,7 @@ class BoardsController extends Controller
       }
 
       $boardId = $list->board_id;
-      $boardAdmins = DB::table('board_user')
-        ->where('board_id', $boardId)
-        ->where('role_in_board', 'admin')
-        ->where('isactive', '1')
-        ->pluck('user_id');
-
-      $cardMembers = $card->users()->pluck('user_id');
-      $usersToNotify = $boardAdmins->merge($cardMembers)->unique();
+      $usersToNotify = $this->getUsersToNotify($card);
       $cardTitle = 'created card "' . $card->title . '"';
 
       foreach ($usersToNotify as $memberId) {
@@ -1157,14 +1181,11 @@ class BoardsController extends Controller
       'user_update' => $currentUsername,
     ]);
 
-    $boardMembers = User::whereHas('boards', function ($query) use ($boardId) {
-      $query->where('board_id', $boardId)
-        ->where('board_user.isactive', '1');
-    })->where('id', '!=', $userId)->get();
+    $boardMemberIds = $this->getBoardAdminIds($boardId)->reject(fn($id) => $id == $userId);
 
-    foreach ($boardMembers as $member) {
+    foreach ($boardMemberIds as $memberId) {
       NotificationsController::createNotification(
-        $member->id,
+        $memberId,
         'board_updated',
         "updated board title from \"{$oldTitle}\" to \"{$newTitle}\"",
         $boardId
@@ -1239,14 +1260,11 @@ class BoardsController extends Controller
       'user_update' => $currentUsername,
     ]);
 
-    $boardMembers = User::whereHas('boards', function ($query) use ($list) {
-      $query->where('board_id', $list->board_id)
-        ->where('board_user.isactive', '1');
-    })->where('id', '!=', $userId)->get();
+    $boardMemberIds = $this->getBoardAdminIds($list->board_id)->reject(fn($id) => $id == $userId);
 
-    foreach ($boardMembers as $member) {
+    foreach ($boardMemberIds as $memberId) {
       NotificationsController::createNotification(
-        $member->id,
+        $memberId,
         'list_updated',
         "updated list title from \"{$oldTitle}\" to \"{$newTitle}\"",
         $list->board_id
@@ -1447,13 +1465,7 @@ class BoardsController extends Controller
                 ]);
                 $processedIds[] = $newAttachment->id;
 
-                $cardMembers = $card->users()->pluck('user_id');
-                $boardAdmins = DB::table('board_user')
-                  ->where('board_id', $boardId)
-                  ->where('role_in_board', 'admin')
-                  ->where('isactive', '1')
-                  ->pluck('user_id');
-                $usersToNotify = $cardMembers->merge($boardAdmins)->unique();
+                $usersToNotify = $this->getUsersToNotify($card);
 
                 $cardTitle = $card->title;
                 foreach ($usersToNotify as $memberId) {
@@ -1478,13 +1490,7 @@ class BoardsController extends Controller
                 }
               }
 
-              $cardMembers = $card->users()->pluck('user_id');
-              $boardAdmins = DB::table('board_user')
-                ->where('board_id', $boardId)
-                ->where('role_in_board', 'admin')
-                ->where('isactive', '1')
-                ->pluck('user_id');
-              $usersToNotify = $cardMembers->merge($boardAdmins)->unique();
+              $usersToNotify = $this->getUsersToNotify($card);
 
               $cardTitle = $card->title;
               foreach ($usersToNotify as $memberId) {
@@ -1562,13 +1568,7 @@ class BoardsController extends Controller
 
       if ($field !== 'members') {
         $boardId = $card->list->board_id;
-        $cardMembers = $card->users()->pluck('user_id');
-        $boardAdmins = DB::table('board_user')
-          ->where('board_id', $boardId)
-          ->where('role_in_board', 'admin')
-          ->where('isactive', '1')
-          ->pluck('user_id');
-        $usersToNotify = $cardMembers->merge($boardAdmins)->unique();
+        $usersToNotify = $this->getUsersToNotify($card);
 
         $cardTitle = $card->title;
         $description = match($field) {
@@ -1657,16 +1657,7 @@ class BoardsController extends Controller
 
       if (!$skipNotification) {
         $boardId = $card->list->board_id;
-
-        $cardMembers = $card->users()->pluck('user_id');
-
-        $boardAdmins = DB::table('board_user')
-          ->where('board_id', $boardId)
-          ->where('role_in_board', 'admin')
-          ->where('isactive', '1')
-          ->pluck('user_id');
-
-        $usersToNotify = $cardMembers->merge($boardAdmins)->unique();
+        $usersToNotify = $this->getUsersToNotify($card);
 
         foreach ($usersToNotify as $memberId) {
           NotificationsController::createNotification(
@@ -1753,15 +1744,7 @@ class BoardsController extends Controller
       $customField->user_update = $currentUsername;
       $customField->save();
 
-      $cardMembers = $card->users()->pluck('user_id');
-
-      $boardAdmins = DB::table('board_user')
-        ->where('board_id', $boardId)
-        ->where('role_in_board', 'admin')
-        ->where('isactive', '1')
-        ->pluck('user_id');
-
-      $usersToNotify = $cardMembers->merge($boardAdmins)->unique();
+      $usersToNotify = $this->getUsersToNotify($card);
 
       foreach ($usersToNotify as $memberId) {
         NotificationsController::createNotification(
@@ -1830,15 +1813,8 @@ class BoardsController extends Controller
       $customField->isactive = '0';
       $customField->user_update = $currentUsername;
       $customField->save();
-      $cardMembers = $card->users()->pluck('user_id');
-
-      $boardAdmins = DB::table('board_user')
-        ->where('board_id', $boardId)
-        ->where('role_in_board', 'admin')
-        ->where('isactive', '1')
-        ->pluck('user_id');
-
-      $usersToNotify = $cardMembers->merge($boardAdmins)->unique();
+      
+      $usersToNotify = $this->getUsersToNotify($card);
 
       foreach ($usersToNotify as $memberId) {
         NotificationsController::createNotification(
@@ -1935,13 +1911,7 @@ class BoardsController extends Controller
       ]);
 
       $boardId = $card->list->board_id;
-      $cardMembers = $card->users()->pluck('user_id');
-      $boardAdmins = DB::table('board_user')
-        ->where('board_id', $boardId)
-        ->where('role_in_board', 'admin')
-        ->where('isactive', '1')
-        ->pluck('user_id');
-      $usersToNotify = $cardMembers->merge($boardAdmins)->unique();
+      $usersToNotify = $this->getUsersToNotify($card);
 
       $cardTitle = $card->title;
       foreach ($usersToNotify as $memberId) {
@@ -2059,16 +2029,7 @@ class BoardsController extends Controller
 
     if ($oldListId !== $newListId) {
       $boardId = $targetList->board_id;
-
-      $cardMembers = $card->users()->pluck('user_id');
-
-      $boardAdmins = DB::table('board_user')
-        ->where('board_id', $boardId)
-        ->where('role_in_board', 'admin')
-        ->where('isactive', '1')
-        ->pluck('user_id');
-
-      $usersToNotify = $cardMembers->merge($boardAdmins)->unique();
+      $usersToNotify = $this->getUsersToNotify($card);
 
       foreach ($usersToNotify as $memberId) {
         NotificationsController::createNotification(
@@ -2172,19 +2133,8 @@ class BoardsController extends Controller
 
     if ($oldBoardId !== $newBoardId) {
 
-      $sourceBoardAdminIds = DB::table('board_user')
-        ->where('board_id', $oldBoardId)
-        ->where('role_in_board', 'admin')
-        ->where('isactive', '1')
-        ->where('user_id', '!=', $userId)
-        ->pluck('user_id');
-
-      $targetBoardAdminIds = DB::table('board_user')
-        ->where('board_id', $newBoardId)
-        ->where('role_in_board', 'admin')
-        ->where('isactive', '1')
-        ->where('user_id', '!=', $userId)
-        ->pluck('user_id');
+      $sourceBoardAdminIds = $this->getBoardAdminIds($oldBoardId)->reject(fn($id) => $id == $userId);
+      $targetBoardAdminIds = $this->getBoardAdminIds($newBoardId)->reject(fn($id) => $id == $userId);
 
       $bothBoardAdmins = $sourceBoardAdminIds->intersect($targetBoardAdminIds);
       $onlySourceAdmins = $sourceBoardAdminIds->diff($targetBoardAdminIds);
@@ -2217,15 +2167,11 @@ class BoardsController extends Controller
         );
       }
     } else {
-      $boardAdmins = User::whereHas('boards', function ($query) use ($newBoardId) {
-        $query->where('board_id', $newBoardId)
-          ->where('board_user.role_in_board', 'admin')
-          ->where('board_user.isactive', '1');
-      })->where('id', '!=', $userId)->get();
+      $boardAdminIds = $this->getBoardAdminIds($newBoardId)->reject(fn($id) => $id == $userId);
 
-      foreach ($boardAdmins as $admin) {
+      foreach ($boardAdminIds as $adminId) {
         NotificationsController::createNotification(
-          $admin->id,
+          $adminId,
           'list_reordered',
           "reordered list \"{$list->title}\"",
           $newBoardId
@@ -2693,15 +2639,7 @@ class BoardsController extends Controller
       $boardId = $card->list && $card->list->board ? $card->list->board->id : null;
 
       if ($boardId) {
-        $cardMembers = $card->users()->pluck('user_id');
-
-        $boardAdmins = DB::table('board_user')
-          ->where('board_id', $boardId)
-          ->where('role_in_board', 'admin')
-          ->where('isactive', '1')
-          ->pluck('user_id');
-
-        $usersToNotify = $cardMembers->merge($boardAdmins)->unique()->diff($mentionedUsers);
+        $usersToNotify = $this->getUsersToNotify($card, $mentionedUsers);
 
         foreach ($usersToNotify as $memberId) {
           NotificationsController::createNotification(
@@ -3349,27 +3287,24 @@ class BoardsController extends Controller
             'updated_at' => now()
           ]);
 
-          $boardMembers = User::select('id')
-            ->whereHas('boards', fn($query) => $query->where('board_id', $boardId)
-              ->where('board_user.isactive', '1'))
-            ->get();
+          // Clear cache after adding new member
+          Cache::forget("board_admins_{$boardId}");
+
+          $boardMemberIds = $this->getBoardAdminIds($boardId)->reject(fn($id) => $id == $currentUser->id);
 
           $userName = trim("{$user->firstname} {$user->lastname}") ?: $user->username;
-          $currentUserId = $currentUser->id;
 
-          foreach ($boardMembers as $member) {
-            if ($member->id != $currentUserId) {
-              $description = $member->id == $userId 
-                ? "added you to the board"
-                : "added \"{$userName}\" to the board";
+          foreach ($boardMemberIds as $memberId) {
+            $description = $memberId == $userId 
+              ? "added you to the board"
+              : "added \"{$userName}\" to the board";
 
-              NotificationsController::createNotification(
-                $member->id,
-                'board_member_added',
-                $description,
-                $boardId
-              );
-            }
+            NotificationsController::createNotification(
+              $memberId,
+              'board_member_added',
+              $description,
+              $boardId
+            );
           }
 
           return response()->json([
@@ -3393,32 +3328,29 @@ class BoardsController extends Controller
             ], 400);
           }
 
-          $boardMembers = User::select('id')
-            ->whereHas('boards', fn($query) => $query->where('board_id', $boardId)
-              ->where('board_user.isactive', '1'))
-            ->get();
-
           DB::table('board_user')
             ->where('board_id', $boardId)
             ->where('user_id', $userId)
             ->update(['isactive' => '0', 'updated_at' => now()]);
 
+          // Clear cache after removing member
+          Cache::forget("board_admins_{$boardId}");
+
+          $boardMemberIds = $this->getBoardAdminIds($boardId)->reject(fn($id) => $id == $currentUser->id);
+
           $userName = trim("{$user->firstname} {$user->lastname}") ?: $user->username;
-          $currentUserId = $currentUser->id;
 
-          foreach ($boardMembers as $member) {
-            if ($member->id != $currentUserId) {
-              $description = $member->id == $userId
-                ? "removed you from the board"
-                : "removed \"{$userName}\" from the board";
+          foreach ($boardMemberIds as $memberId) {
+            $description = $memberId == $userId
+              ? "removed you from the board"
+              : "removed \"{$userName}\" from the board";
 
-              NotificationsController::createNotification(
-                $member->id,
-                'board_member_removed',
-                $description,
-                $boardId
-              );
-            }
+            NotificationsController::createNotification(
+              $memberId,
+              'board_member_removed',
+              $description,
+              $boardId
+            );
           }
 
           return response()->json([
@@ -3441,27 +3373,24 @@ class BoardsController extends Controller
             ->where('isactive', '1')
             ->update(['role_in_board' => $role, 'updated_at' => now()]);
 
-          $boardMembers = User::select('id')
-            ->whereHas('boards', fn($query) => $query->where('board_id', $boardId)
-              ->where('board_user.isactive', '1'))
-            ->get();
+          // Clear cache after role change
+          Cache::forget("board_admins_{$boardId}");
+
+          $boardMemberIds = $this->getBoardAdminIds($boardId)->reject(fn($id) => $id == $currentUser->id);
 
           $userName = trim("{$user->firstname} {$user->lastname}") ?: $user->username;
-          $currentUserId = $currentUser->id;
 
-          foreach ($boardMembers as $member) {
-            if ($member->id != $currentUserId) {
-              $description = $member->id == $userId
-                ? "updated your role to \"{$role}\""
-                : "updated \"{$userName}\" role to \"{$role}\"";
+          foreach ($boardMemberIds as $memberId) {
+            $description = $memberId == $userId
+              ? "updated your role to \"{$role}\""
+              : "updated \"{$userName}\" role to \"{$role}\"";
 
-              NotificationsController::createNotification(
-                $member->id,
-                'role_updated',
-                $description,
-                $boardId
-              );
-            }
+            NotificationsController::createNotification(
+              $memberId,
+              'role_updated',
+              $description,
+              $boardId
+            );
           }
 
           return response()->json([
@@ -3523,31 +3452,9 @@ class BoardsController extends Controller
 
       $board = Board::whereHas('users', function ($query) use ($userId) {
         $query->where('users.id', $userId);
-      })->with(['lists.cards' => function ($query) use ($dateFrom, $dateTo, $isAdmin, $userId) {
-        $query->where('cards.isactive', '1');
-
-        if (!$isAdmin) {
-          $query->whereHas('users', function ($q) use ($userId) {
-            $q->where('user_id', $userId)
-              ->where('card_user.isactive', '1');
-          });
-        }
-
-        if ($dateFrom) {
-          $query->whereDate('cards.created_at', '>=', $dateFrom);
-        }
-        if ($dateTo) {
-          $query->whereDate('cards.created_at', '<=', $dateTo);
-        }
-
-        $query->orderBy('position');
-      }])->findOrFail($boardId);
-
-      $allCustomFieldNames = CustomField::whereHas('card.list', function ($query) use ($boardId) {
-        $query->where('board_id', $boardId);
-      })
-        ->whereHas('card', function ($query) use ($isAdmin, $userId) {
-          $query->where('isactive', '1');
+      })->with([
+        'lists.cards' => function ($query) use ($dateFrom, $dateTo, $isAdmin, $userId) {
+          $query->where('cards.isactive', '1');
 
           if (!$isAdmin) {
             $query->whereHas('users', function ($q) use ($userId) {
@@ -3555,20 +3462,37 @@ class BoardsController extends Controller
                 ->where('card_user.isactive', '1');
             });
           }
-        })
-        ->where('isactive', '1')
-        ->distinct()
-        ->pluck('name')
-        ->toArray();
 
-      sort($allCustomFieldNames);
+          if ($dateFrom) {
+            $query->whereDate('cards.created_at', '>=', $dateFrom);
+          }
+          if ($dateTo) {
+            $query->whereDate('cards.created_at', '<=', $dateTo);
+          }
+
+          $query->orderBy('position');
+        },
+        'lists.cards.customFields' => function ($query) {
+          $query->where('isactive', '1');
+        }
+      ])->findOrFail($boardId);
+
+      // Derive unique custom field names from eager-loaded relations (no separate query)
+      $allCustomFieldNames = $board->lists
+        ->flatMap(fn($list) => $list->cards)
+        ->flatMap(fn($card) => $card->customFields)
+        ->pluck('name')
+        ->unique()
+        ->sort()
+        ->values()
+        ->toArray();
 
       $exportData = [];
 
       foreach ($board->lists as $list) {
         foreach ($list->cards as $card) {
           $customFieldsMap = [];
-          foreach ($card->customFields()->where('isactive', '1')->get() as $field) {
+          foreach ($card->customFields as $field) {
             $customFieldsMap[$field->name] = $field->value;
           }
 
