@@ -340,7 +340,7 @@
                     <i class="fas fa-user-plus me-1"></i> Add
                   </button>
                   <div class="dropdown-menu py-0" aria-labelledby="viewCardMembersDropdownBtn"
-                       style="width: 350px;" data-bs-auto-close="outside">
+                       style="width: 350px; max-height: 500px; overflow-y: auto;" data-bs-auto-close="outside">
                     <div class="dropdown-header text-center">
                       <h5 class="dropdown-title fw-bold mt-2">
                         Member
@@ -360,8 +360,7 @@
                       </div>
                       <div>
                         <h6 class="dropdown-label  text-dark mb-2">Available board members</h6>
-                        <div id="viewCardAvailableUsers"
-                             style="max-height: 200px; overflow-y: auto;">
+                        <div id="viewCardAvailableUsers">
                           <p class="dropdown-label text-center py-2 text-muted">Loading
                             members...</p>
                         </div>
