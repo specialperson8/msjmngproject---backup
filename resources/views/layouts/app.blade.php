@@ -163,7 +163,7 @@
         }
 
         /* Tambah: pastikan tombol hanya muncul di >=992px */
-        @media (max-width: 991.98px){
+        @media (max-width: 1199px){
             #sidenav-toggle-btn{ display: none !important; }
         }
         #sidenav-main .sidenav-header #sidenav-toggle-icon{
@@ -221,11 +221,11 @@
         }
         body.sidenav-collapsed #sidenav-fab{ display: flex; }
 
-        @media (max-width: 991.98px){
+        @media (max-width: 1199px){
             body.sidenav-collapsed #sidenav-fab{ display: none !important; }
         }
         /* Mobile: selalu 0 margin kiri */
-        @media (max-width: 991.98px){
+        @media (max-width: 1199px){
             body .main-content{ margin-left: 0 !important; }
         }
     </style>
