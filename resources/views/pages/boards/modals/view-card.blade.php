@@ -2480,8 +2480,13 @@
 
   // Function to open the view card modal
   function openViewCardModal(taskId = null) {
-    const modal = new bootstrap.Modal(document.getElementById('viewCardModal'));
     const modalElement = document.getElementById('viewCardModal');
+    
+    // Create modal with backdrop static and keyboard disabled during loading
+    const modal = new bootstrap.Modal(modalElement, {
+      backdrop: 'static',
+      keyboard: false
+    });
 
     // Store current card ID globally
     currentCardId = taskId;
@@ -2509,6 +2514,13 @@
       modalElement.setAttribute('data-card-id', taskId);
       // Add flag to track if data loaded successfully
       modalElement.setAttribute('data-load-success', 'false');
+      
+      // Hide close button during loading
+      const closeButton = modalElement.querySelector('.btn-close');
+      if (closeButton) {
+        closeButton.style.display = 'none';
+      }
+      
       modal.show();
 
       // Set the filter text to the global saved state
@@ -2749,6 +2761,19 @@
             setTimeout(() => {
               document.getElementById('cardModalLoading').classList.add('d-none');
               document.getElementById('cardModalContent').classList.remove('loading');
+              
+              // Re-enable modal closing after loading completes
+              const bootstrapModal = bootstrap.Modal.getInstance(modalElement);
+              if (bootstrapModal) {
+                bootstrapModal._config.backdrop = true;
+                bootstrapModal._config.keyboard = true;
+              }
+              
+              // Show close button again
+              const closeButton = modalElement.querySelector('.btn-close');
+              if (closeButton) {
+                closeButton.style.display = '';
+              }
             }, 300);
 
           } else {
@@ -2764,6 +2789,19 @@
           // Hide loading and show error state
           document.getElementById('cardModalLoading').classList.add('d-none');
           document.getElementById('cardModalContent').classList.remove('loading');
+          
+          // Re-enable modal closing even on error so user can close it
+          const bootstrapModal = bootstrap.Modal.getInstance(modalElement);
+          if (bootstrapModal) {
+            bootstrapModal._config.backdrop = true;
+            bootstrapModal._config.keyboard = true;
+          }
+          
+          // Show close button again
+          const closeButton = modalElement.querySelector('.btn-close');
+          if (closeButton) {
+            closeButton.style.display = '';
+          }
 
           // Show error message
           document.getElementById('cardUser').textContent = 'Error loading data';
