@@ -12,7 +12,7 @@
 
         <!-- Tombol toggle (tidak di dalam anchor) -->
         <button type="button" id="sidenav-toggle-btn"
-            class="btn btn-sm btn-light border ms-auto d-flex align-items-center justify-content-center rounded-circle"
+            class="btn btn-sm btn-light border ms-auto d-none d-lg-flex align-items-center justify-content-center rounded-circle"
             aria-label="Toggle sidenav" title="Sembunyikan menu">
             <i class="fas fa-angle-left" id="sidenav-toggle-icon"></i>
         </button>

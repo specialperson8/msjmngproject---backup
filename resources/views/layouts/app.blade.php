@@ -154,13 +154,17 @@
             height: 36px !important;
             padding: 0 !important;
             border-radius: 50% !important;
-            display: inline-flex !important;
             align-items: center;
             justify-content: center;
             margin-left: auto;         /* stick to the right */
             margin-right: 2px;
             margin-top: 20px;
             box-shadow: 0 2px 8px rgba(0,0,0,.08);
+        }
+
+        /* Tambah: pastikan tombol hanya muncul di >=992px */
+        @media (max-width: 991.98px){
+            #sidenav-toggle-btn{ display: none !important; }
         }
         #sidenav-main .sidenav-header #sidenav-toggle-icon{
             font-size: 16px;
@@ -217,6 +221,9 @@
         }
         body.sidenav-collapsed #sidenav-fab{ display: flex; }
 
+        @media (max-width: 991.98px){
+            body.sidenav-collapsed #sidenav-fab{ display: none !important; }
+        }
         /* Mobile: selalu 0 margin kiri */
         @media (max-width: 991.98px){
             body .main-content{ margin-left: 0 !important; }
