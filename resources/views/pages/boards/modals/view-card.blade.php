@@ -575,15 +575,16 @@
     overflow: visible !important;
   }
 
-  /* Ensure dropdown menus appear above everything with fixed positioning */
+  /* Ensure dropdown menus appear above everything */
   #viewCardModal .dropdown-menu {
-    position: fixed !important;
     z-index: 10500 !important;
   }
 
-  /* Ensure dropdown containers don't clip */
-  #viewCardModal .dropdown {
-    position: static !important;
+  /* Ensure dropdown containers have proper positioning context */
+  #viewCardModal .dropdown,
+  #viewCardModal .attachment-dropdown,
+  #viewCardModal .custom-field-dropdown {
+    position: relative !important;
   }
 
   .view-card-form-input {
@@ -2423,6 +2424,51 @@
     });
   });
 
+  // Helper function to show confirmation dropdown using Popper.js
+  function showConfirmationDropdown(triggerElement, dropdownElement) {
+    // Import Popper from Bootstrap
+    const { createPopper } = window.Popper || window;
+    
+    if (!createPopper) {
+      console.error('Popper.js not found');
+      return null;
+    }
+
+    // Show the dropdown
+    dropdownElement.style.display = 'block';
+
+    // Create Popper instance
+    const popperInstance = createPopper(triggerElement, dropdownElement, {
+      placement: 'bottom-start',
+      strategy: 'fixed',
+      modifiers: [
+        {
+          name: 'preventOverflow',
+          options: {
+            boundary: 'viewport',
+            padding: 8,
+            altAxis: true
+          }
+        },
+        {
+          name: 'flip',
+          options: {
+            fallbackPlacements: ['top-start', 'bottom-start', 'right-start', 'left-start'],
+            padding: 8
+          }
+        },
+        {
+          name: 'offset',
+          options: {
+            offset: [0, 4]
+          }
+        }
+      ]
+    });
+
+    return popperInstance;
+  }
+
   let currentCardId = null;
   let currentCardData = null;
 
@@ -3200,21 +3246,17 @@
           const confirmDropdown = document.getElementById('viewConfirmRemoveAttachmentDropdown');
           confirmDropdown.setAttribute('data-remove-idx', idx);
 
-          // Position dropdown under the ellipsis button
+          // Position dropdown under the ellipsis button using Popper
           const ellipsisBtn = this.closest('.attachment-dropdown').querySelector(
             '.attachment-action-btn');
-          const rect = ellipsisBtn.getBoundingClientRect();
-
-          // Get modal scroll offset
-          const modalBody = document.querySelector('#viewCardModal .modal-body');
-          const modalRect = modalBody.getBoundingClientRect();
-
-          // Calculate position relative to modal
-          confirmDropdown.style.position = 'absolute';
-          confirmDropdown.style.zIndex = '1070';
-          confirmDropdown.style.top = `${rect.bottom - modalRect.top + modalBody.scrollTop}px`;
-          confirmDropdown.style.left = `${rect.left - modalRect.left}px`;
-          confirmDropdown.style.display = 'block';
+          
+          // Destroy any existing Popper instance
+          if (window.attachmentConfirmPopperInstance) {
+            window.attachmentConfirmPopperInstance.destroy();
+          }
+          
+          // Create new Popper instance
+          window.attachmentConfirmPopperInstance = showConfirmationDropdown(ellipsisBtn, confirmDropdown);
         });
       });
 
@@ -3232,22 +3274,18 @@
           // Store index for saving
           document.getElementById('viewEditLinkDropdown').setAttribute('data-edit-idx', idx);
 
-          // Position dropdown under the ellipsis button
+          // Position dropdown under the ellipsis button using Popper
           const dropdown = document.getElementById('viewEditLinkDropdown');
           const ellipsisBtn = this.closest('.attachment-dropdown').querySelector(
             '.attachment-action-btn');
-          const rect = ellipsisBtn.getBoundingClientRect();
-
-          // Get modal scroll offset
-          const modalBody = document.querySelector('#viewCardModal .modal-body');
-          const modalRect = modalBody.getBoundingClientRect();
-
-          // Calculate position relative to modal
-          dropdown.style.position = 'absolute';
-          dropdown.style.zIndex = '1070';
-          dropdown.style.top = `${rect.bottom - modalRect.top + modalBody.scrollTop}px`;
-          dropdown.style.left = `${rect.left - modalRect.left}px`;
-          dropdown.style.display = 'block';
+          
+          // Destroy any existing Popper instance
+          if (window.editLinkPopperInstance) {
+            window.editLinkPopperInstance.destroy();
+          }
+          
+          // Create new Popper instance
+          window.editLinkPopperInstance = showConfirmationDropdown(ellipsisBtn, dropdown);
         });
       });
 
@@ -3307,6 +3345,13 @@
             if (data.success) {
               renderViewCardAttachments();
               dropdown.style.display = 'none';
+              
+              // Destroy Popper instance
+              if (window.editLinkPopperInstance) {
+                window.editLinkPopperInstance.destroy();
+                window.editLinkPopperInstance = null;
+              }
+              
               showAlert('success', 'Link updated successfully');
             } else {
               viewCardAttachments[idx].link = oldLink;
@@ -3334,6 +3379,12 @@
       // Cancel edit
       document.getElementById('viewCancelEditLinkBtn').addEventListener('click', function() {
         document.getElementById('viewEditLinkDropdown').style.display = 'none';
+        
+        // Destroy Popper instance
+        if (window.editLinkPopperInstance) {
+          window.editLinkPopperInstance.destroy();
+          window.editLinkPopperInstance = null;
+        }
       });
 
       // Confirm remove attachment
@@ -3378,6 +3429,12 @@
               viewCardAttachments.splice(idx, 1);
               renderViewCardAttachments();
               confirmDropdown.style.display = 'none';
+              
+              // Destroy Popper instance
+              if (window.attachmentConfirmPopperInstance) {
+                window.attachmentConfirmPopperInstance.destroy();
+                window.attachmentConfirmPopperInstance = null;
+              }
 
               if (window.updateCardAttachmentCount && currentCardId) {
                 window.updateCardAttachmentCount(currentCardId, viewCardAttachments.length);
@@ -3399,6 +3456,12 @@
       // Cancel remove attachment
       document.getElementById('viewCancelRemoveAttachmentBtn').addEventListener('click', function() {
         document.getElementById('viewConfirmRemoveAttachmentDropdown').style.display = 'none';
+        
+        // Destroy Popper instance
+        if (window.attachmentConfirmPopperInstance) {
+          window.attachmentConfirmPopperInstance.destroy();
+          window.attachmentConfirmPopperInstance = null;
+        }
       });
 
       // Close edit dropdown when clicking outside
@@ -3409,11 +3472,23 @@
         if (dropdown.style.display === 'block' && !dropdown.contains(e.target) && !e.target.classList
           .contains('edit-attachment')) {
           dropdown.style.display = 'none';
+          
+          // Destroy Popper instance
+          if (window.editLinkPopperInstance) {
+            window.editLinkPopperInstance.destroy();
+            window.editLinkPopperInstance = null;
+          }
         }
 
         if (confirmDropdown.style.display === 'block' && !confirmDropdown.contains(e.target) && !e.target.classList
           .contains('remove-attachment')) {
           confirmDropdown.style.display = 'none';
+          
+          // Destroy Popper instance
+          if (window.attachmentConfirmPopperInstance) {
+            window.attachmentConfirmPopperInstance.destroy();
+            window.attachmentConfirmPopperInstance = null;
+          }
         }
       });
 
@@ -3800,22 +3875,18 @@
           const idx = parseInt(this.getAttribute('data-idx'));
           const field = viewCardCustomFields[idx];
 
-          // Position confirmation dropdown under the ellipsis button
+          // Position confirmation dropdown under the ellipsis button using Popper
           const dropdown = document.getElementById('viewConfirmRemoveCustomFieldDropdown');
           const ellipsisBtn = this.closest('.custom-field-dropdown').querySelector(
             '.custom-field-action-btn');
-          const rect = ellipsisBtn.getBoundingClientRect();
-
-          // Get modal scroll offset
-          const modalBody = document.querySelector('#viewCardModal .modal-body');
-          const modalRect = modalBody.getBoundingClientRect();
-
-          // Calculate position relative to modal
-          dropdown.style.position = 'absolute';
-          dropdown.style.zIndex = '1070';
-          dropdown.style.top = `${rect.bottom - modalRect.top + modalBody.scrollTop}px`;
-          dropdown.style.left = `${rect.left - modalRect.left}px`;
-          dropdown.style.display = 'block';
+          
+          // Destroy any existing Popper instance
+          if (window.customFieldConfirmPopperInstance) {
+            window.customFieldConfirmPopperInstance.destroy();
+          }
+          
+          // Create new Popper instance
+          window.customFieldConfirmPopperInstance = showConfirmationDropdown(ellipsisBtn, dropdown);
 
           // Reset button state
           const confirmBtn = document.getElementById('viewConfirmRemoveCustomFieldBtn');
@@ -3879,6 +3950,12 @@
               btnLoading.classList.add('d-none');
               this.disabled = false;
               dropdown.style.display = 'none';
+              
+              // Destroy Popper instance
+              if (window.customFieldConfirmPopperInstance) {
+                window.customFieldConfirmPopperInstance.destroy();
+                window.customFieldConfirmPopperInstance = null;
+              }
             }
           });
         });
@@ -3899,22 +3976,18 @@
           document.getElementById('viewEditCustomFieldDropdown').setAttribute('data-edit-idx',
             idx);
 
-          // Position dropdown under the ellipsis button
+          // Position dropdown under the ellipsis button using Popper
           const dropdown = document.getElementById('viewEditCustomFieldDropdown');
           const ellipsisBtn = this.closest('.custom-field-dropdown').querySelector(
             '.custom-field-action-btn');
-          const rect = ellipsisBtn.getBoundingClientRect();
-
-          // Get modal scroll offset
-          const modalBody = document.querySelector('#viewCardModal .modal-body');
-          const modalRect = modalBody.getBoundingClientRect();
-
-          // Calculate position relative to modal
-          dropdown.style.position = 'absolute';
-          dropdown.style.zIndex = '1070';
-          dropdown.style.top = `${rect.bottom - modalRect.top + modalBody.scrollTop}px`;
-          dropdown.style.left = `${rect.left - modalRect.left}px`;
-          dropdown.style.display = 'block';
+          
+          // Destroy any existing Popper instance
+          if (window.editCustomFieldPopperInstance) {
+            window.editCustomFieldPopperInstance.destroy();
+          }
+          
+          // Create new Popper instance
+          window.editCustomFieldPopperInstance = showConfirmationDropdown(ellipsisBtn, dropdown);
         });
       });
     }
@@ -4188,6 +4261,13 @@
 
               renderViewCardCustomFields();
               dropdown.style.display = 'none';
+              
+              // Destroy Popper instance
+              if (window.editCustomFieldPopperInstance) {
+                window.editCustomFieldPopperInstance.destroy();
+                window.editCustomFieldPopperInstance = null;
+              }
+              
               showAlert('success', 'Custom field updated successfully');
             } else {
               showAlert('danger', `Failed to update custom field: ${data.message || 'Unknown error'}`);
@@ -4205,11 +4285,23 @@
     // Cancel edit
     document.getElementById('viewCancelEditCustomFieldBtn')?.addEventListener('click', function() {
       document.getElementById('viewEditCustomFieldDropdown').style.display = 'none';
+      
+      // Destroy Popper instance
+      if (window.editCustomFieldPopperInstance) {
+        window.editCustomFieldPopperInstance.destroy();
+        window.editCustomFieldPopperInstance = null;
+      }
     });
 
     // Cancel remove confirmation
     document.getElementById('viewCancelRemoveCustomFieldBtn')?.addEventListener('click', function() {
       document.getElementById('viewConfirmRemoveCustomFieldDropdown').style.display = 'none';
+      
+      // Destroy Popper instance
+      if (window.customFieldConfirmPopperInstance) {
+        window.customFieldConfirmPopperInstance.destroy();
+        window.customFieldConfirmPopperInstance = null;
+      }
     });
 
     // Close edit dropdown when clicking outside
@@ -4222,13 +4314,25 @@
         !editDropdown.contains(e.target) &&
         !e.target.classList.contains('edit-custom-field')) {
         editDropdown.style.display = 'none';
+        
+        // Destroy Popper instance
+        if (window.editCustomFieldPopperInstance) {
+          window.editCustomFieldPopperInstance.destroy();
+          window.editCustomFieldPopperInstance = null;
+        }
       }
-
+      
       // Close confirm dropdown
       if (confirmDropdown && confirmDropdown.style.display === 'block' &&
         !confirmDropdown.contains(e.target) &&
         !e.target.classList.contains('remove-custom-field')) {
         confirmDropdown.style.display = 'none';
+        
+        // Destroy Popper instance
+        if (window.customFieldConfirmPopperInstance) {
+          window.customFieldConfirmPopperInstance.destroy();
+          window.customFieldConfirmPopperInstance = null;
+        }
       }
     });
 
