@@ -1,14 +1,21 @@
 <aside class="sidenav bg-white navbar navbar-vertical navbar-expand-xs border-0 border-radius-xl my-3 fixed-start ms-4 "
     id="sidenav-main">
-    {{-- TODO: ganti sidenav + css supaya tutup pake menu --}}
-    <div class="sidenav-header">
+    <div class="sidenav-header d-flex align-items-center position-relative">
         <i class="fas fa-times p-3 cursor-pointer text-secondary opacity-5 position-absolute end-0 top-0 d-none d-xl-none"
             aria-hidden="true" id="iconSidenav"></i>
-        <a class="navbar-brand m-0" href="{{ URL::to('/') }}" target="">
+
+        <a class="navbar-brand m-0 d-flex align-items-center" href="{{ URL::to('/') }}" target="">
             <img src="{{ asset('/storage' . '/' . @$setup_app->logo_small) }}" class="navbar-brand-img h-100"
                 alt="main_logo">
-            <span class="ms-1 font-weight-bold">{{ @$setup_app->appname }}</span>
+            <span class="ms-1 font-weight-bold brand-text">{{ @$setup_app->appname }}</span>
         </a>
+
+        <!-- Tombol toggle (tidak di dalam anchor) -->
+        <button type="button" id="sidenav-toggle-btn"
+            class="btn btn-sm btn-light border ms-auto d-flex align-items-center justify-content-center rounded-circle"
+            aria-label="Toggle sidenav" title="Sembunyikan menu">
+            <i class="fas fa-angle-left" id="sidenav-toggle-icon"></i>
+        </button>
     </div>
     <hr class="horizontal dark mt-0">
     <div class="collapse navbar-collapse  w-auto " id="sidenav-collapse-main">
@@ -46,18 +53,20 @@
                                         $currentUser = \App\Models\User::find(session('username'));
                                         if ($currentUser) {
                                             // Count unread notifications (excluding user's own actions)
-                                            $unreadCount = \App\Models\Activity::where('user_id', $currentUser->id)
-                                                ->where('user_create', '!=', session('username'))
-                                                ->where('is_read', false)
-                                                ->where('isactive', '1')
+    $unreadCount = \App\Models\Activity::where('user_id', $currentUser->id)
+        ->where('user_create', '!=', session('username'))
+        ->where('is_read', false)
+        ->where('isactive', '1')
                                                 ->count();
                                         } else {
                                             $unreadCount = 0;
                                         }
                                     @endphp
-                                    @if($unreadCount > 0)
-                                        <span style="background-color: #ef4444; position: absolute; right: 20px; min-width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px;"
-                                            class="badge text-white ms-1" id="notification-badge">{{ $unreadCount }}</span>
+                                    @if ($unreadCount > 0)
+                                        <span
+                                            style="background-color: #ef4444; position: absolute; right: 20px; min-width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px;"
+                                            class="badge text-white ms-1"
+                                            id="notification-badge">{{ $unreadCount }}</span>
                                     @endif
                                 @elseif ($d->notif != '')
                                     @php
@@ -118,18 +127,23 @@
                                                     $currentUser = \App\Models\User::find(session('username'));
                                                     if ($currentUser) {
                                                         // Count unread notifications (excluding user's own actions)
-                                                        $unreadCount = \App\Models\Activity::where('user_id', $currentUser->id)
-                                                            ->where('user_create', '!=', session('username'))
-                                                            ->where('is_read', false)
-                                                            ->where('isactive', '1')
+    $unreadCount = \App\Models\Activity::where(
+        'user_id',
+        $currentUser->id,
+    )
+        ->where('user_create', '!=', session('username'))
+        ->where('is_read', false)
+        ->where('isactive', '1')
                                                             ->count();
                                                     } else {
                                                         $unreadCount = 0;
                                                     }
                                                 @endphp
-                                                @if($unreadCount > 0)
-                                                    <span style="background-color: #ef4444; position: absolute; right: 20px; min-width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px;"
-                                                        class="badge text-white ms-1" id="notification-badge-sub">{{ $unreadCount }}</span>
+                                                @if ($unreadCount > 0)
+                                                    <span
+                                                        style="background-color: #ef4444; position: absolute; right: 20px; min-width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px;"
+                                                        class="badge text-white ms-1"
+                                                        id="notification-badge-sub">{{ $unreadCount }}</span>
                                                 @endif
                                             @elseif ($d->notif != '')
                                                 @php
