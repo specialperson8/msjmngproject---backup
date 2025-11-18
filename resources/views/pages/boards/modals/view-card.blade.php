@@ -5340,18 +5340,37 @@
   function linkifyText(text) {
     if (!text) return text;
     
-    // First escape HTML to prevent XSS
+    // Store mention HTML tags temporarily
+    const mentionPlaceholders = [];
+    // Match mention spans with various attribute orders and formats
+    const mentionRegex = /<span\s+class="mention"[^>]*>@[^<]*<\/span>/gi;
+    
+    // Replace mentions with placeholders and store them
+    let processedText = text.replace(mentionRegex, (match) => {
+      const placeholder = `__MENTION_${mentionPlaceholders.length}__`;
+      mentionPlaceholders.push(match);
+      return placeholder;
+    });
+    
+    // Escape HTML to prevent XSS (but mentions are already replaced with placeholders)
     const div = document.createElement('div');
-    div.textContent = text;
+    div.textContent = processedText;
     let escapedText = div.innerHTML;
     
     // Regular expression to match URLs
     const urlRegex = /(https?:\/\/[^\s<]+[^<.,:;"')\]\s])/g;
     
     // Replace URLs with clickable links
-    return escapedText.replace(urlRegex, function(url) {
+    escapedText = escapedText.replace(urlRegex, function(url) {
       return `<a href="${url}" target="_blank" rel="noopener noreferrer" class="comment-link">${url}</a>`;
     });
+    
+    // Restore mentions from placeholders
+    escapedText = escapedText.replace(/__MENTION_(\d+)__/g, (match, index) => {
+      return mentionPlaceholders[parseInt(index)];
+    });
+    
+    return escapedText;
   }
 
   // Function to display comments and activities in the UI
