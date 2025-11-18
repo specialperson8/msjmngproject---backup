@@ -340,7 +340,7 @@
                     <i class="fas fa-user-plus me-1"></i> Add
                   </button>
                   <div class="dropdown-menu py-0" aria-labelledby="viewCardMembersDropdownBtn"
-                       style="width: 350px;" data-bs-auto-close="outside">
+                       style="width: 350px; max-height: 500px; overflow-y: auto;" data-bs-auto-close="outside">
                     <div class="dropdown-header text-center">
                       <h5 class="dropdown-title fw-bold mt-2">
                         Member
@@ -360,8 +360,7 @@
                       </div>
                       <div>
                         <h6 class="dropdown-label  text-dark mb-2">Available board members</h6>
-                        <div id="viewCardAvailableUsers"
-                             style="max-height: 200px; overflow-y: auto;">
+                        <div id="viewCardAvailableUsers">
                           <p class="dropdown-label text-center py-2 text-muted">Loading
                             members...</p>
                         </div>
@@ -575,15 +574,16 @@
     overflow: visible !important;
   }
 
-  /* Ensure dropdown menus appear above everything with fixed positioning */
+  /* Ensure dropdown menus appear above everything */
   #viewCardModal .dropdown-menu {
-    position: fixed !important;
     z-index: 10500 !important;
   }
 
-  /* Ensure dropdown containers don't clip */
-  #viewCardModal .dropdown {
-    position: static !important;
+  /* Ensure dropdown containers have proper positioning context */
+  #viewCardModal .dropdown,
+  #viewCardModal .attachment-dropdown,
+  #viewCardModal .custom-field-dropdown {
+    position: relative !important;
   }
 
   .view-card-form-input {
@@ -2423,6 +2423,51 @@
     });
   });
 
+  // Helper function to show confirmation dropdown using Popper.js
+  function showConfirmationDropdown(triggerElement, dropdownElement) {
+    // Import Popper from Bootstrap
+    const { createPopper } = window.Popper || window;
+    
+    if (!createPopper) {
+      console.error('Popper.js not found');
+      return null;
+    }
+
+    // Show the dropdown
+    dropdownElement.style.display = 'block';
+
+    // Create Popper instance
+    const popperInstance = createPopper(triggerElement, dropdownElement, {
+      placement: 'bottom-start',
+      strategy: 'fixed',
+      modifiers: [
+        {
+          name: 'preventOverflow',
+          options: {
+            boundary: 'viewport',
+            padding: 8,
+            altAxis: true
+          }
+        },
+        {
+          name: 'flip',
+          options: {
+            fallbackPlacements: ['top-start', 'bottom-start', 'right-start', 'left-start'],
+            padding: 8
+          }
+        },
+        {
+          name: 'offset',
+          options: {
+            offset: [0, 4]
+          }
+        }
+      ]
+    });
+
+    return popperInstance;
+  }
+
   let currentCardId = null;
   let currentCardData = null;
 
@@ -2435,8 +2480,13 @@
 
   // Function to open the view card modal
   function openViewCardModal(taskId = null) {
-    const modal = new bootstrap.Modal(document.getElementById('viewCardModal'));
     const modalElement = document.getElementById('viewCardModal');
+    
+    // Create modal with backdrop static and keyboard disabled during loading
+    const modal = new bootstrap.Modal(modalElement, {
+      backdrop: 'static',
+      keyboard: false
+    });
 
     // Store current card ID globally
     currentCardId = taskId;
@@ -2464,6 +2514,13 @@
       modalElement.setAttribute('data-card-id', taskId);
       // Add flag to track if data loaded successfully
       modalElement.setAttribute('data-load-success', 'false');
+      
+      // Hide close button during loading
+      const closeButton = modalElement.querySelector('.btn-close');
+      if (closeButton) {
+        closeButton.style.display = 'none';
+      }
+      
       modal.show();
 
       // Set the filter text to the global saved state
@@ -2704,6 +2761,19 @@
             setTimeout(() => {
               document.getElementById('cardModalLoading').classList.add('d-none');
               document.getElementById('cardModalContent').classList.remove('loading');
+              
+              // Re-enable modal closing after loading completes
+              const bootstrapModal = bootstrap.Modal.getInstance(modalElement);
+              if (bootstrapModal) {
+                bootstrapModal._config.backdrop = true;
+                bootstrapModal._config.keyboard = true;
+              }
+              
+              // Show close button again
+              const closeButton = modalElement.querySelector('.btn-close');
+              if (closeButton) {
+                closeButton.style.display = '';
+              }
             }, 300);
 
           } else {
@@ -2719,6 +2789,19 @@
           // Hide loading and show error state
           document.getElementById('cardModalLoading').classList.add('d-none');
           document.getElementById('cardModalContent').classList.remove('loading');
+          
+          // Re-enable modal closing even on error so user can close it
+          const bootstrapModal = bootstrap.Modal.getInstance(modalElement);
+          if (bootstrapModal) {
+            bootstrapModal._config.backdrop = true;
+            bootstrapModal._config.keyboard = true;
+          }
+          
+          // Show close button again
+          const closeButton = modalElement.querySelector('.btn-close');
+          if (closeButton) {
+            closeButton.style.display = '';
+          }
 
           // Show error message
           document.getElementById('cardUser').textContent = 'Error loading data';
@@ -3200,21 +3283,17 @@
           const confirmDropdown = document.getElementById('viewConfirmRemoveAttachmentDropdown');
           confirmDropdown.setAttribute('data-remove-idx', idx);
 
-          // Position dropdown under the ellipsis button
+          // Position dropdown under the ellipsis button using Popper
           const ellipsisBtn = this.closest('.attachment-dropdown').querySelector(
             '.attachment-action-btn');
-          const rect = ellipsisBtn.getBoundingClientRect();
-
-          // Get modal scroll offset
-          const modalBody = document.querySelector('#viewCardModal .modal-body');
-          const modalRect = modalBody.getBoundingClientRect();
-
-          // Calculate position relative to modal
-          confirmDropdown.style.position = 'absolute';
-          confirmDropdown.style.zIndex = '1070';
-          confirmDropdown.style.top = `${rect.bottom - modalRect.top + modalBody.scrollTop}px`;
-          confirmDropdown.style.left = `${rect.left - modalRect.left}px`;
-          confirmDropdown.style.display = 'block';
+          
+          // Destroy any existing Popper instance
+          if (window.attachmentConfirmPopperInstance) {
+            window.attachmentConfirmPopperInstance.destroy();
+          }
+          
+          // Create new Popper instance
+          window.attachmentConfirmPopperInstance = showConfirmationDropdown(ellipsisBtn, confirmDropdown);
         });
       });
 
@@ -3232,22 +3311,18 @@
           // Store index for saving
           document.getElementById('viewEditLinkDropdown').setAttribute('data-edit-idx', idx);
 
-          // Position dropdown under the ellipsis button
+          // Position dropdown under the ellipsis button using Popper
           const dropdown = document.getElementById('viewEditLinkDropdown');
           const ellipsisBtn = this.closest('.attachment-dropdown').querySelector(
             '.attachment-action-btn');
-          const rect = ellipsisBtn.getBoundingClientRect();
-
-          // Get modal scroll offset
-          const modalBody = document.querySelector('#viewCardModal .modal-body');
-          const modalRect = modalBody.getBoundingClientRect();
-
-          // Calculate position relative to modal
-          dropdown.style.position = 'absolute';
-          dropdown.style.zIndex = '1070';
-          dropdown.style.top = `${rect.bottom - modalRect.top + modalBody.scrollTop}px`;
-          dropdown.style.left = `${rect.left - modalRect.left}px`;
-          dropdown.style.display = 'block';
+          
+          // Destroy any existing Popper instance
+          if (window.editLinkPopperInstance) {
+            window.editLinkPopperInstance.destroy();
+          }
+          
+          // Create new Popper instance
+          window.editLinkPopperInstance = showConfirmationDropdown(ellipsisBtn, dropdown);
         });
       });
 
@@ -3307,6 +3382,13 @@
             if (data.success) {
               renderViewCardAttachments();
               dropdown.style.display = 'none';
+              
+              // Destroy Popper instance
+              if (window.editLinkPopperInstance) {
+                window.editLinkPopperInstance.destroy();
+                window.editLinkPopperInstance = null;
+              }
+              
               showAlert('success', 'Link updated successfully');
             } else {
               viewCardAttachments[idx].link = oldLink;
@@ -3334,6 +3416,12 @@
       // Cancel edit
       document.getElementById('viewCancelEditLinkBtn').addEventListener('click', function() {
         document.getElementById('viewEditLinkDropdown').style.display = 'none';
+        
+        // Destroy Popper instance
+        if (window.editLinkPopperInstance) {
+          window.editLinkPopperInstance.destroy();
+          window.editLinkPopperInstance = null;
+        }
       });
 
       // Confirm remove attachment
@@ -3378,6 +3466,12 @@
               viewCardAttachments.splice(idx, 1);
               renderViewCardAttachments();
               confirmDropdown.style.display = 'none';
+              
+              // Destroy Popper instance
+              if (window.attachmentConfirmPopperInstance) {
+                window.attachmentConfirmPopperInstance.destroy();
+                window.attachmentConfirmPopperInstance = null;
+              }
 
               if (window.updateCardAttachmentCount && currentCardId) {
                 window.updateCardAttachmentCount(currentCardId, viewCardAttachments.length);
@@ -3399,6 +3493,12 @@
       // Cancel remove attachment
       document.getElementById('viewCancelRemoveAttachmentBtn').addEventListener('click', function() {
         document.getElementById('viewConfirmRemoveAttachmentDropdown').style.display = 'none';
+        
+        // Destroy Popper instance
+        if (window.attachmentConfirmPopperInstance) {
+          window.attachmentConfirmPopperInstance.destroy();
+          window.attachmentConfirmPopperInstance = null;
+        }
       });
 
       // Close edit dropdown when clicking outside
@@ -3409,11 +3509,23 @@
         if (dropdown.style.display === 'block' && !dropdown.contains(e.target) && !e.target.classList
           .contains('edit-attachment')) {
           dropdown.style.display = 'none';
+          
+          // Destroy Popper instance
+          if (window.editLinkPopperInstance) {
+            window.editLinkPopperInstance.destroy();
+            window.editLinkPopperInstance = null;
+          }
         }
 
         if (confirmDropdown.style.display === 'block' && !confirmDropdown.contains(e.target) && !e.target.classList
           .contains('remove-attachment')) {
           confirmDropdown.style.display = 'none';
+          
+          // Destroy Popper instance
+          if (window.attachmentConfirmPopperInstance) {
+            window.attachmentConfirmPopperInstance.destroy();
+            window.attachmentConfirmPopperInstance = null;
+          }
         }
       });
 
@@ -3800,22 +3912,18 @@
           const idx = parseInt(this.getAttribute('data-idx'));
           const field = viewCardCustomFields[idx];
 
-          // Position confirmation dropdown under the ellipsis button
+          // Position confirmation dropdown under the ellipsis button using Popper
           const dropdown = document.getElementById('viewConfirmRemoveCustomFieldDropdown');
           const ellipsisBtn = this.closest('.custom-field-dropdown').querySelector(
             '.custom-field-action-btn');
-          const rect = ellipsisBtn.getBoundingClientRect();
-
-          // Get modal scroll offset
-          const modalBody = document.querySelector('#viewCardModal .modal-body');
-          const modalRect = modalBody.getBoundingClientRect();
-
-          // Calculate position relative to modal
-          dropdown.style.position = 'absolute';
-          dropdown.style.zIndex = '1070';
-          dropdown.style.top = `${rect.bottom - modalRect.top + modalBody.scrollTop}px`;
-          dropdown.style.left = `${rect.left - modalRect.left}px`;
-          dropdown.style.display = 'block';
+          
+          // Destroy any existing Popper instance
+          if (window.customFieldConfirmPopperInstance) {
+            window.customFieldConfirmPopperInstance.destroy();
+          }
+          
+          // Create new Popper instance
+          window.customFieldConfirmPopperInstance = showConfirmationDropdown(ellipsisBtn, dropdown);
 
           // Reset button state
           const confirmBtn = document.getElementById('viewConfirmRemoveCustomFieldBtn');
@@ -3879,6 +3987,12 @@
               btnLoading.classList.add('d-none');
               this.disabled = false;
               dropdown.style.display = 'none';
+              
+              // Destroy Popper instance
+              if (window.customFieldConfirmPopperInstance) {
+                window.customFieldConfirmPopperInstance.destroy();
+                window.customFieldConfirmPopperInstance = null;
+              }
             }
           });
         });
@@ -3899,22 +4013,18 @@
           document.getElementById('viewEditCustomFieldDropdown').setAttribute('data-edit-idx',
             idx);
 
-          // Position dropdown under the ellipsis button
+          // Position dropdown under the ellipsis button using Popper
           const dropdown = document.getElementById('viewEditCustomFieldDropdown');
           const ellipsisBtn = this.closest('.custom-field-dropdown').querySelector(
             '.custom-field-action-btn');
-          const rect = ellipsisBtn.getBoundingClientRect();
-
-          // Get modal scroll offset
-          const modalBody = document.querySelector('#viewCardModal .modal-body');
-          const modalRect = modalBody.getBoundingClientRect();
-
-          // Calculate position relative to modal
-          dropdown.style.position = 'absolute';
-          dropdown.style.zIndex = '1070';
-          dropdown.style.top = `${rect.bottom - modalRect.top + modalBody.scrollTop}px`;
-          dropdown.style.left = `${rect.left - modalRect.left}px`;
-          dropdown.style.display = 'block';
+          
+          // Destroy any existing Popper instance
+          if (window.editCustomFieldPopperInstance) {
+            window.editCustomFieldPopperInstance.destroy();
+          }
+          
+          // Create new Popper instance
+          window.editCustomFieldPopperInstance = showConfirmationDropdown(ellipsisBtn, dropdown);
         });
       });
     }
@@ -4188,6 +4298,13 @@
 
               renderViewCardCustomFields();
               dropdown.style.display = 'none';
+              
+              // Destroy Popper instance
+              if (window.editCustomFieldPopperInstance) {
+                window.editCustomFieldPopperInstance.destroy();
+                window.editCustomFieldPopperInstance = null;
+              }
+              
               showAlert('success', 'Custom field updated successfully');
             } else {
               showAlert('danger', `Failed to update custom field: ${data.message || 'Unknown error'}`);
@@ -4205,11 +4322,23 @@
     // Cancel edit
     document.getElementById('viewCancelEditCustomFieldBtn')?.addEventListener('click', function() {
       document.getElementById('viewEditCustomFieldDropdown').style.display = 'none';
+      
+      // Destroy Popper instance
+      if (window.editCustomFieldPopperInstance) {
+        window.editCustomFieldPopperInstance.destroy();
+        window.editCustomFieldPopperInstance = null;
+      }
     });
 
     // Cancel remove confirmation
     document.getElementById('viewCancelRemoveCustomFieldBtn')?.addEventListener('click', function() {
       document.getElementById('viewConfirmRemoveCustomFieldDropdown').style.display = 'none';
+      
+      // Destroy Popper instance
+      if (window.customFieldConfirmPopperInstance) {
+        window.customFieldConfirmPopperInstance.destroy();
+        window.customFieldConfirmPopperInstance = null;
+      }
     });
 
     // Close edit dropdown when clicking outside
@@ -4222,13 +4351,25 @@
         !editDropdown.contains(e.target) &&
         !e.target.classList.contains('edit-custom-field')) {
         editDropdown.style.display = 'none';
+        
+        // Destroy Popper instance
+        if (window.editCustomFieldPopperInstance) {
+          window.editCustomFieldPopperInstance.destroy();
+          window.editCustomFieldPopperInstance = null;
+        }
       }
-
+      
       // Close confirm dropdown
       if (confirmDropdown && confirmDropdown.style.display === 'block' &&
         !confirmDropdown.contains(e.target) &&
         !e.target.classList.contains('remove-custom-field')) {
         confirmDropdown.style.display = 'none';
+        
+        // Destroy Popper instance
+        if (window.customFieldConfirmPopperInstance) {
+          window.customFieldConfirmPopperInstance.destroy();
+          window.customFieldConfirmPopperInstance = null;
+        }
       }
     });
 
@@ -5199,18 +5340,37 @@
   function linkifyText(text) {
     if (!text) return text;
     
-    // First escape HTML to prevent XSS
+    // Store mention HTML tags temporarily
+    const mentionPlaceholders = [];
+    // Match mention spans with various attribute orders and formats
+    const mentionRegex = /<span\s+class="mention"[^>]*>@[^<]*<\/span>/gi;
+    
+    // Replace mentions with placeholders and store them
+    let processedText = text.replace(mentionRegex, (match) => {
+      const placeholder = `__MENTION_${mentionPlaceholders.length}__`;
+      mentionPlaceholders.push(match);
+      return placeholder;
+    });
+    
+    // Escape HTML to prevent XSS (but mentions are already replaced with placeholders)
     const div = document.createElement('div');
-    div.textContent = text;
+    div.textContent = processedText;
     let escapedText = div.innerHTML;
     
     // Regular expression to match URLs
     const urlRegex = /(https?:\/\/[^\s<]+[^<.,:;"')\]\s])/g;
     
     // Replace URLs with clickable links
-    return escapedText.replace(urlRegex, function(url) {
+    escapedText = escapedText.replace(urlRegex, function(url) {
       return `<a href="${url}" target="_blank" rel="noopener noreferrer" class="comment-link">${url}</a>`;
     });
+    
+    // Restore mentions from placeholders
+    escapedText = escapedText.replace(/__MENTION_(\d+)__/g, (match, index) => {
+      return mentionPlaceholders[parseInt(index)];
+    });
+    
+    return escapedText;
   }
 
   // Function to display comments and activities in the UI
