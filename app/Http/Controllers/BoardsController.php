@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Activity;
 use App\Models\Attachment;
 use Illuminate\Support\Facades\DB;
 use App\Models\Board;
@@ -1356,14 +1357,31 @@ class BoardsController extends Controller
 
                 if (!in_array($memberId, $currentMembers)) {
                   $member = $validMembers[$memberId];
+                  $memberFullName = "{$member->firstname} {$member->lastname}";
+                  
+                  // Create notification for the member being added
                   NotificationsController::createNotification(
                     $memberId,
                     'member_added',
-                    "{$member->firstname} {$member->lastname} has been added as a member on this card",
+                    "has added \"{$memberFullName}\" as a member on this card",
                     $boardId,
                     $card->id,
-                    ['member_id' => $memberId, 'member_name' => "{$member->firstname} {$member->lastname}", 'added_by' => $currentUsername]
+                    ['member_id' => $memberId, 'member_name' => $memberFullName, 'added_by' => $currentUsername]
                   );
+                  
+                  // Create activity log entry for the card's activity feed
+                  Activity::create([
+                    'user_id' => $userId,
+                    'board_id' => $boardId,
+                    'card_id' => $card->id,
+                    'action' => 'member_added',
+                    'description' => "has added \"{$memberFullName}\" as a member on this card",
+                    'data' => json_encode(['member_id' => $memberId, 'member_name' => $memberFullName, 'added_by' => $currentUsername]),
+                    'is_read' => false,
+                    'isactive' => '1',
+                    'user_create' => $currentUsername,
+                    'user_update' => '',
+                  ]);
                 }
               }
             }
@@ -1379,14 +1397,31 @@ class BoardsController extends Controller
                 ->get();
 
               foreach ($removedUsers as $removedUser) {
+                $removedMemberName = "{$removedUser->firstname} {$removedUser->lastname}";
+                
+                // Create notification for the member being removed
                 NotificationsController::createNotification(
                   $removedUser->id,
                   'member_removed',
-                  "{$removedUser->firstname} {$removedUser->lastname} has been removed from this card",
+                  "has removed \"{$removedMemberName}\" from this card",
                   $boardId,
                   $card->id,
-                  ['member_id' => $removedUser->id, 'member_name' => "{$removedUser->firstname} {$removedUser->lastname}", 'removed_by' => $currentUsername]
+                  ['member_id' => $removedUser->id, 'member_name' => $removedMemberName, 'removed_by' => $currentUsername]
                 );
+                
+                // Create activity log entry for the card's activity feed
+                Activity::create([
+                  'user_id' => $userId,
+                  'board_id' => $boardId,
+                  'card_id' => $card->id,
+                  'action' => 'member_removed',
+                  'description' => "has removed \"{$removedMemberName}\" from this card",
+                  'data' => json_encode(['member_id' => $removedUser->id, 'member_name' => $removedMemberName, 'removed_by' => $currentUsername]),
+                  'is_read' => false,
+                  'isactive' => '1',
+                  'user_create' => $currentUsername,
+                  'user_update' => '',
+                ]);
               }
             }
           } else {
@@ -1395,14 +1430,31 @@ class BoardsController extends Controller
               ->get();
 
             foreach ($removedUsers as $removedUser) {
+              $removedMemberName = "{$removedUser->firstname} {$removedUser->lastname}";
+              
+              // Create notification for the member being removed
               NotificationsController::createNotification(
                 $removedUser->id,
                 'member_removed',
-                "{$removedUser->firstname} {$removedUser->lastname} has been removed from this card",
+                "has removed \"{$removedMemberName}\" from this card",
                 $card->list->board_id,
                 $card->id,
-                ['member_id' => $removedUser->id, 'member_name' => "{$removedUser->firstname} {$removedUser->lastname}", 'removed_by' => $currentUsername]
+                ['member_id' => $removedUser->id, 'member_name' => $removedMemberName, 'removed_by' => $currentUsername]
               );
+              
+              // Create activity log entry for the card's activity feed
+              Activity::create([
+                'user_id' => $userId,
+                'board_id' => $card->list->board_id,
+                'card_id' => $card->id,
+                'action' => 'member_removed',
+                'description' => "has removed \"{$removedMemberName}\" from this card",
+                'data' => json_encode(['member_id' => $removedUser->id, 'member_name' => $removedMemberName, 'removed_by' => $currentUsername]),
+                'is_read' => false,
+                'isactive' => '1',
+                'user_create' => $currentUsername,
+                'user_update' => '',
+              ]);
             }
           }
           break;

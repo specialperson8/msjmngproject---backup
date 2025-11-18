@@ -264,13 +264,12 @@
 
   /* Ensure dropdown menus appear above everything with fixed positioning */
   #viewCardModal .dropdown-menu {
-    position: fixed !important;
     z-index: 10500 !important;
   }
 
   /* Ensure dropdown containers don't clip */
   #viewCardModal .dropdown {
-    position: static !important;
+    position: relative !important;
   }
 
   .view-card-form-input {
