@@ -51,7 +51,7 @@ Route::group(['middleware' => 'auth'], function () {
     Route::post('/notifications/mark-all-read', [App\Http\Controllers\NotificationsController::class, 'markAllAsRead'])
         ->name('notifications.markAllRead');
 
-    Route::get('/archives/card/{id}', [ArchivesController::class, 'getCard']); // route view archived card
+    Route::get('/archives/card', [ArchivesController::class, 'getCard'])->name('archives.card.get'); // route view archived card
 
     Route::post('/archive/card', [ArchivesController::class, 'archiveCard']);
     Route::post('/restore/card', [ArchivesController::class, 'restoreCard']);

@@ -201,7 +201,14 @@ class ArchivesController extends Controller
                     ->where('isactive', '1')
                     ->orderBy('created_at', 'desc');
             },
-            'attachments',
+            'attachments' => function ($query) {
+                $query->where('isactive', '1');
+            },
+            'customFields' => function ($query) {
+                $query->select('id', 'card_id', 'name', 'type', 'value', 'created_at', 'isactive')
+                    ->where('isactive', '1')
+                    ->orderBy('created_at', 'asc');
+            },
             'activities' => function ($query) {
                 $query->with('user')
                     ->where('isactive', '1')
@@ -221,6 +228,7 @@ class ArchivesController extends Controller
         $priority = 'normal';
         $priorityColor = 'blue';
         $priorityText = 'NORMAL';
+        $daysUntilDue = null;
 
         if ($card->due_date) {
             $dueDate = \Carbon\Carbon::parse($card->due_date);
@@ -233,6 +241,17 @@ class ArchivesController extends Controller
                 $priorityText = 'URGENT';
             }
         }
+
+        // Check if user is board admin or card creator
+        $board = $card->list->board;
+        $isAdmin = $board->users()
+            ->wherePivot('user_id', $userId)
+            ->wherePivot('role_in_board', 'admin')
+            ->wherePivot('isactive', '1')
+            ->exists();
+        
+        $isCreator = ($card->user_create_id == $userId);
+        $canEdit = false; // Users cannot edit archived cards
 
         return response()->json([
             'success' => true,
@@ -273,6 +292,17 @@ class ArchivesController extends Controller
                             'created_at' => $att->created_at->format('Y-m-d H:i'),
                         ];
                     }),
+                'custom_fields' => $card->customFields
+                    ->where('isactive', '1')
+                    ->map(function ($field) {
+                        return [
+                            'id' => $field->id,
+                            'name' => $field->name,
+                            'type' => $field->type,
+                            'value' => $field->value,
+                            'created_at' => $field->created_at->format('Y-m-d H:i'),
+                        ];
+                    })->values(),
                 'activities' => $card->activities
                     ->where('isactive', '1')
                     ->map(function ($activity) {
@@ -310,6 +340,10 @@ class ArchivesController extends Controller
                 'priority_color' => $priorityColor,
                 'priority_text' => $priorityText,
                 'days_until_due' => $card->due_date ? $daysUntilDue : null,
+                'can_edit' => $canEdit,
+                'is_admin' => $isAdmin,
+                'is_creator' => $isCreator,
+                'user_create_id' => $card->user_create_id,
             ],
         ]);
     }

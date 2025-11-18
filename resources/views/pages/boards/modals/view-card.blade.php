@@ -4358,8 +4358,6 @@
     };
 
     updateReminderUI();
-    
-    // TODO: Save to backend when implemented
     saveReminderToBackend();
   }
 
