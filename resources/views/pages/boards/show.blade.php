@@ -49,11 +49,25 @@
                               </div>
                             </div>
                           </div>
-                          <div class="d-flex">
-                            <button class="archived-action-link me-2"
-                                    onclick="restoreCard({{ $card->id }})">Kembalikan</button>
-                            <button class="archived-action-link"
-                                    onclick="deleteCard({{ $card->id }})">Hapus</button>
+                          <div class="d-flex gap-2">
+                            <button class="archived-action-link me-2 d-flex align-items-center"
+                                    onclick="restoreCard({{ $card->id }})"
+                                    id="restore-card-btn-{{ $card->id }}">
+                              <span>Kembalikan</span>
+                              <span class="spinner-border spinner-border-sm d-none ms-2" 
+                                    id="restore-card-spinner-{{ $card->id }}" 
+                                    style="width: 0.875rem; height: 0.875rem;">
+                              </span>
+                            </button>
+                            <button class="archived-action-link d-flex align-items-center"
+                                    onclick="deleteCard({{ $card->id }})"
+                                    id="delete-card-btn-{{ $card->id }}">
+                              <span>Hapus</span>
+                              <span class="spinner-border spinner-border-sm d-none ms-2" 
+                                    id="delete-card-spinner-{{ $card->id }}" 
+                                    style="width: 0.875rem; height: 0.875rem;">
+                              </span>
+                            </button>
                           </div>
                         </div>
                       @empty
@@ -74,16 +88,32 @@
                           <div class="archived-list" data-list-id="{{ $list->id }}">
                             <div class="archived-list-content d-flex justify-content-between">
                               <div class="list-title">{{ $list->title }}</div>
-                              <div class="d-flex">
+                              <div class="d-flex gap-2">
                                 <button
-                                        class="btn btn-outline-primary btn-sm ms-2 mt-3 px-3 py-2 shrink-0"
-                                        onclick="restoreList({{ $list->id }})">
-                                  <i class="fas fa-redo me-2"></i>Kembalikan
+                                        class="btn btn-outline-primary btn-sm ms-2 mt-3 px-3 py-2 shrink-0 d-flex align-items-center justify-content-center"
+                                        onclick="restoreList({{ $list->id }})"
+                                        id="restore-list-btn-{{ $list->id }}"
+                                        style="min-width: 130px;">
+                                  <span id="restore-list-text-{{ $list->id }}">
+                                    <i class="fas fa-redo me-2"></i>Kembalikan
+                                  </span>
+                                  <span class="spinner-border spinner-border-sm d-none" 
+                                        id="restore-list-spinner-{{ $list->id }}" 
+                                        style="width: 0.875rem; height: 0.875rem;">
+                                  </span>
                                 </button>
                                 <button
-                                        class="btn btn-outline-danger btn-sm ms-2 mt-3 px-3 py-2 shrink-0"
-                                        onclick="deleteList({{ $list->id }})">
-                                  <i class="fas fa-trash"></i>
+                                        class="btn btn-outline-danger btn-sm ms-2 mt-3 px-3 py-2 shrink-0 d-flex align-items-center justify-content-center"
+                                        onclick="deleteList({{ $list->id }})"
+                                        id="delete-list-btn-{{ $list->id }}"
+                                        style="min-width: 100px;">
+                                  <span id="delete-list-text-{{ $list->id }}">
+                                    <i class="fas fa-trash me-2"></i>Hapus
+                                  </span>
+                                  <span class="spinner-border spinner-border-sm d-none" 
+                                        id="delete-list-spinner-{{ $list->id }}" 
+                                        style="width: 0.875rem; height: 0.875rem;">
+                                  </span>
                                 </button>
                               </div>
                             </div>
@@ -305,9 +335,14 @@
                           </div>
                           @if ($isAdmin)
                             <li class="mt-2">
-                              <a class="dropdown-item text-dark" href="#"
-                                 onclick="archiveList({{ $list->id }})">
-                                <i class="fas fa-archive me-2"></i>Arsipkan list
+                              <a class="dropdown-item text-dark d-flex justify-content-between align-items-center" href="#"
+                                 onclick="event.preventDefault(); event.stopPropagation(); archiveList({{ $list->id }})" id="archive-list-btn-{{ $list->id }}">
+                                <span>
+                                  <i class="fas fa-archive me-2"></i>Arsipkan list
+                                </span>
+                                <span class="spinner-border spinner-border-sm d-none" role="status" id="archive-list-spinner-{{ $list->id }}" style="width: 1rem; height: 1rem;">
+                                  <span class="visually-hidden">Loading...</span>
+                                </span>
                               </a>
                             </li>
 
@@ -414,9 +449,17 @@
                                     </h5>
                                   </div>
                                   <li class="mt-2">
-                                    <a class="dropdown-item text-dark" href="#"
-                                       onclick="archiveCard({{ $card->id }}); event.stopPropagation();">
-                                      <i class="fas fa-archive me-2"></i>Arsipkan Card
+                                    <a class="dropdown-item text-dark d-flex justify-content-between align-items-center" href="#"
+                                       onclick="event.preventDefault(); event.stopPropagation(); archiveCard({{ $card->id }})"
+                                       id="archive-card-btn-{{ $card->id }}">
+                                      <span>
+                                        <i class="fas fa-archive me-2"></i>Arsipkan Card
+                                      </span>
+                                      <span class="spinner-border spinner-border-sm d-none" role="status" 
+                                            id="archive-card-spinner-{{ $card->id }}" 
+                                            style="width: 1rem; height: 1rem;">
+                                        <span class="visually-hidden">Loading...</span>
+                                      </span>
                                     </a>
                                   </li>
                                 </ul>
@@ -1411,6 +1454,55 @@
       pointer-events: none;
       opacity: 0.6;
     }
+
+    /* Archive List Spinner - Styling untuk spinner loading */
+    [id^="archive-list-spinner-"] {
+      color: #1e8c94;
+      border-color: #1e8c94 transparent #1e8c94 transparent;
+    }
+
+    /* Archive List Button - Pastikan alignment bagus */
+    [id^="archive-list-btn-"] {
+      transition: opacity 0.2s ease;
+    }
+
+    [id^="archive-list-btn-"]:hover {
+      background-color: rgba(0, 0, 0, 0.05);
+    }
+
+    /* Archive Card Spinner - Styling untuk spinner loading */
+    [id^="archive-card-spinner-"] {
+      color: #1e8c94;
+      border-color: #1e8c94 transparent #1e8c94 transparent;
+    }
+
+    /* Archive Card Button - Pastikan alignment bagus */
+    [id^="archive-card-btn-"] {
+      transition: opacity 0.2s ease;
+    }
+
+    [id^="archive-card-btn-"]:hover {
+      background-color: rgba(0, 0, 0, 0.05);
+    }
+
+    /* Restore Card Spinner */
+    [id^="restore-card-spinner-"],
+    [id^="restore-list-spinner-"] {
+      color: #1e8c94;
+      border-color: #1e8c94 transparent #1e8c94 transparent;
+    }
+
+    /* Delete Card/List Spinner */
+    [id^="delete-card-spinner-"],
+    [id^="delete-list-spinner-"] {
+      color: #dc3545;
+      border-color: #dc3545 transparent #dc3545 transparent;
+    }
+
+    /* Archived Action Link */
+    .archived-action-link {
+      transition: opacity 0.2s ease;
+    }
   </style>
 @endpush
 
@@ -1670,8 +1762,13 @@
                     <h5 class="dropdown-title fw-bold">Aksi List</h5>
                   </div>
                   <li class="mt-2">
-                    <a class="dropdown-item text-dark" href="#" onclick="archiveList(${list.id}); event.preventDefault();">
-                      <i class="fas fa-archive me-2"></i>Arsipkan list
+                    <a class="dropdown-item text-dark d-flex justify-content-between align-items-center" href="#" onclick="event.preventDefault(); event.stopPropagation(); archiveList(${list.id});" id="archive-list-btn-${list.id}">
+                      <span>
+                        <i class="fas fa-archive me-2"></i>Arsipkan list
+                      </span>
+                      <span class="spinner-border spinner-border-sm d-none" role="status" id="archive-list-spinner-${list.id}" style="width: 1rem; height: 1rem;">
+                        <span class="visually-hidden">Loading...</span>
+                      </span>
                     </a>
                   </li>
                   <li class="mt-2">
@@ -2258,6 +2355,18 @@
     const DELETE_LIST_URL = "{{ url('delete/list') }}";
 
     function archiveCard(cardId) {
+      // Tampilkan spinner
+      const spinner = document.getElementById(`archive-card-spinner-${cardId}`);
+      const button = document.getElementById(`archive-card-btn-${cardId}`);
+      
+      if (spinner) {
+        spinner.classList.remove('d-none');
+      }
+      if (button) {
+        button.style.pointerEvents = 'none';
+        button.style.opacity = '0.7';
+      }
+      
       fetch(ARCHIVE_CARD_URL, {
         method: 'POST',
         headers: {
@@ -2269,15 +2378,58 @@
       .then(res => res.json())
       .then(data => {
         if (data.success) {
-          location.reload();
+          // Tutup dropdown sebelum reload
+          const dropdownBtn = document.getElementById(`cardActionDropdownBtn-${cardId}`);
+          if (dropdownBtn) {
+            const bsDropdown = bootstrap.Dropdown.getInstance(dropdownBtn);
+            if (bsDropdown) {
+              bsDropdown.hide();
+            }
+          }
+          
+          // Beri delay singkat agar dropdown tertutup dengan smooth, lalu reload
+          setTimeout(() => {
+            location.reload();
+          }, 300);
         } else {
+          // Sembunyikan spinner jika gagal
+          if (spinner) {
+            spinner.classList.add('d-none');
+          }
+          if (button) {
+            button.style.pointerEvents = '';
+            button.style.opacity = '';
+          }
           showAlert('danger', 'Gagal mengarsipkan card.');
         }
       })
-      .catch(error => console.error('Error archiving card:', error));
+      .catch(error => {
+        console.error('Error archiving card:', error);
+        // Sembunyikan spinner jika error
+        if (spinner) {
+          spinner.classList.add('d-none');
+        }
+        if (button) {
+          button.style.pointerEvents = '';
+          button.style.opacity = '';
+        }
+        showAlert('danger', 'Gagal mengarsipkan card.');
+      });
     }
 
     function archiveList(listId) {
+      // Tampilkan spinner
+      const spinner = document.getElementById(`archive-list-spinner-${listId}`);
+      const button = document.getElementById(`archive-list-btn-${listId}`);
+      
+      if (spinner) {
+        spinner.classList.remove('d-none');
+      }
+      if (button) {
+        button.style.pointerEvents = 'none';
+        button.style.opacity = '0.7';
+      }
+      
       fetch(ARCHIVE_LIST_URL, {
         method: 'POST',
         headers: {
@@ -2289,15 +2441,58 @@
       .then(res => res.json())
       .then(data => {
         if (data.success) {
-          location.reload();
+          // Tutup dropdown sebelum reload
+          const dropdownBtn = document.getElementById(`listActionDropdownBtn-${listId}`);
+          if (dropdownBtn) {
+            const bsDropdown = bootstrap.Dropdown.getInstance(dropdownBtn);
+            if (bsDropdown) {
+              bsDropdown.hide();
+            }
+          }
+          
+          // Beri delay singkat agar dropdown tertutup dengan smooth, lalu reload
+          setTimeout(() => {
+            location.reload();
+          }, 300);
         } else {
+          // Sembunyikan spinner jika gagal
+          if (spinner) {
+            spinner.classList.add('d-none');
+          }
+          if (button) {
+            button.style.pointerEvents = '';
+            button.style.opacity = '';
+          }
           showAlert('danger', 'Gagal mengarsipkan list.');
         }
       })
-      .catch(error => console.error('Error archiving list:', error));
+      .catch(error => {
+        console.error('Error archiving list:', error);
+        // Sembunyikan spinner jika error
+        if (spinner) {
+          spinner.classList.add('d-none');
+        }
+        if (button) {
+          button.style.pointerEvents = '';
+          button.style.opacity = '';
+        }
+        showAlert('danger', 'Gagal mengarsipkan list.');
+      });
     }
 
     function restoreCard(cardId) {
+      // Tampilkan spinner
+      const spinner = document.getElementById(`restore-card-spinner-${cardId}`);
+      const button = document.getElementById(`restore-card-btn-${cardId}`);
+      
+      if (spinner) {
+        spinner.classList.remove('d-none');
+      }
+      if (button) {
+        button.style.pointerEvents = 'none';
+        button.style.opacity = '0.6';
+      }
+      
       fetch(RESTORE_CARD_URL, {
         method: 'POST',
         headers: {
@@ -2309,15 +2504,57 @@
       .then(res => res.json())
       .then(data => {
         if (data.success) {
-          location.reload();
+          // Tutup dropdown archive sebelum reload
+          const archiveDropdown = document.getElementById('archiveDropdownBtn');
+          if (archiveDropdown) {
+            const bsDropdown = bootstrap.Dropdown.getInstance(archiveDropdown);
+            if (bsDropdown) {
+              bsDropdown.hide();
+            }
+          }
+          
+          setTimeout(() => {
+            location.reload();
+          }, 300);
         } else {
+          // Sembunyikan spinner jika gagal
+          if (spinner) {
+            spinner.classList.add('d-none');
+          }
+          if (button) {
+            button.style.pointerEvents = '';
+            button.style.opacity = '';
+          }
           showAlert('danger', 'Gagal memulihkan card.');
         }
       })
-      .catch(error => console.error('Error restoring card:', error));
+      .catch(error => {
+        console.error('Error restoring card:', error);
+        // Sembunyikan spinner jika error
+        if (spinner) {
+          spinner.classList.add('d-none');
+        }
+        if (button) {
+          button.style.pointerEvents = '';
+          button.style.opacity = '';
+        }
+        showAlert('danger', 'Gagal memulihkan card.');
+      });
     }
 
     function deleteCard(cardId) {
+      // Tampilkan spinner
+      const spinner = document.getElementById(`delete-card-spinner-${cardId}`);
+      const button = document.getElementById(`delete-card-btn-${cardId}`);
+      
+      if (spinner) {
+        spinner.classList.remove('d-none');
+      }
+      if (button) {
+        button.style.pointerEvents = 'none';
+        button.style.opacity = '0.6';
+      }
+      
       fetch(DELETE_CARD_URL, {
         method: 'DELETE',
         headers: {
@@ -2329,15 +2566,61 @@
       .then(res => res.json())
       .then(data => {
         if (data.success) {
-          location.reload();
+          // Tutup dropdown archive sebelum reload
+          const archiveDropdown = document.getElementById('archiveDropdownBtn');
+          if (archiveDropdown) {
+            const bsDropdown = bootstrap.Dropdown.getInstance(archiveDropdown);
+            if (bsDropdown) {
+              bsDropdown.hide();
+            }
+          }
+          
+          setTimeout(() => {
+            location.reload();
+          }, 300);
         } else {
+          // Sembunyikan spinner jika gagal
+          if (spinner) {
+            spinner.classList.add('d-none');
+          }
+          if (button) {
+            button.style.pointerEvents = '';
+            button.style.opacity = '';
+          }
           showAlert('danger', 'Gagal menghapus card.');
         }
       })
-      .catch(error => console.error('Error deleting card:', error));
+      .catch(error => {
+        console.error('Error deleting card:', error);
+        // Sembunyikan spinner jika error
+        if (spinner) {
+          spinner.classList.add('d-none');
+        }
+        if (button) {
+          button.style.pointerEvents = '';
+          button.style.opacity = '';
+        }
+        showAlert('danger', 'Gagal menghapus card.');
+      });
     }
 
     function restoreList(listId) {
+      // Tampilkan spinner dan sembunyikan teks
+      const spinner = document.getElementById(`restore-list-spinner-${listId}`);
+      const button = document.getElementById(`restore-list-btn-${listId}`);
+      const text = document.getElementById(`restore-list-text-${listId}`);
+      
+      if (text) {
+        text.classList.add('d-none');
+      }
+      if (spinner) {
+        spinner.classList.remove('d-none');
+      }
+      if (button) {
+        button.style.pointerEvents = 'none';
+        button.style.opacity = '0.6';
+      }
+      
       fetch(RESTORE_LIST_URL, {
         method: 'POST',
         headers: {
@@ -2349,15 +2632,67 @@
       .then(res => res.json())
       .then(data => {
         if (data.success) {
-          location.reload();
+          // Tutup dropdown archive sebelum reload
+          const archiveDropdown = document.getElementById('archiveDropdownBtn');
+          if (archiveDropdown) {
+            const bsDropdown = bootstrap.Dropdown.getInstance(archiveDropdown);
+            if (bsDropdown) {
+              bsDropdown.hide();
+            }
+          }
+          
+          setTimeout(() => {
+            location.reload();
+          }, 300);
         } else {
+          // Kembalikan teks dan sembunyikan spinner jika gagal
+          if (text) {
+            text.classList.remove('d-none');
+          }
+          if (spinner) {
+            spinner.classList.add('d-none');
+          }
+          if (button) {
+            button.style.pointerEvents = '';
+            button.style.opacity = '';
+          }
           showAlert('danger', 'Gagal memulihkan list.');
         }
       })
-      .catch(error => console.error('Error restoring list:', error));
+      .catch(error => {
+        console.error('Error restoring list:', error);
+        // Kembalikan teks dan sembunyikan spinner jika error
+        if (text) {
+          text.classList.remove('d-none');
+        }
+        if (spinner) {
+          spinner.classList.add('d-none');
+        }
+        if (button) {
+          button.style.pointerEvents = '';
+          button.style.opacity = '';
+        }
+        showAlert('danger', 'Gagal memulihkan list.');
+      });
     }
 
     function deleteList(listId) {
+      // Tampilkan spinner dan sembunyikan teks
+      const spinner = document.getElementById(`delete-list-spinner-${listId}`);
+      const button = document.getElementById(`delete-list-btn-${listId}`);
+      const text = document.getElementById(`delete-list-text-${listId}`);
+      
+      if (text) {
+        text.classList.add('d-none');
+      }
+      if (spinner) {
+        spinner.classList.remove('d-none');
+      }
+      if (button) {
+        button.style.pointerEvents = 'none';
+        button.style.opacity = '0.6';
+      }
+      
       fetch(DELETE_LIST_URL, {
         method: 'DELETE',
         headers: {
@@ -2369,12 +2704,48 @@
       .then(res => res.json())
       .then(data => {
         if (data.success) {
-          location.reload();
+          // Tutup dropdown archive sebelum reload
+          const archiveDropdown = document.getElementById('archiveDropdownBtn');
+          if (archiveDropdown) {
+            const bsDropdown = bootstrap.Dropdown.getInstance(archiveDropdown);
+            if (bsDropdown) {
+              bsDropdown.hide();
+            }
+          }
+          
+          setTimeout(() => {
+            location.reload();
+          }, 300);
         } else {
+          // Kembalikan teks dan sembunyikan spinner jika gagal
+          if (text) {
+            text.classList.remove('d-none');
+          }
+          if (spinner) {
+            spinner.classList.add('d-none');
+          }
+          if (button) {
+            button.style.pointerEvents = '';
+            button.style.opacity = '';
+          }
           showAlert('danger', 'Gagal menghapus list.');
         }
       })
-      .catch(error => console.error('Error deleting list:', error));
+      .catch(error => {
+        console.error('Error deleting list:', error);
+        // Kembalikan teks dan sembunyikan spinner jika error
+        if (text) {
+          text.classList.remove('d-none');
+        }
+        if (spinner) {
+          spinner.classList.add('d-none');
+        }
+        if (button) {
+          button.style.pointerEvents = '';
+          button.style.opacity = '';
+        }
+        showAlert('danger', 'Gagal menghapus list.');
+      });
     }
 
     // Filter dropdown logic
