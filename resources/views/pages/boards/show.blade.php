@@ -54,19 +54,19 @@
                                     onclick="restoreCard({{ $card->id }})"
                                     id="restore-card-btn-{{ $card->id }}">
                               <span>Kembalikan</span>
-                              <span class="spinner-border spinner-border-sm d-none ms-2" 
+                              <i class="fas fa-spinner fa-spin d-none ms-2" 
                                     id="restore-card-spinner-{{ $card->id }}" 
                                     style="width: 0.875rem; height: 0.875rem;">
-                              </span>
+                              </i>
                             </button>
                             <button class="archived-action-link d-flex align-items-center"
                                     onclick="deleteCard({{ $card->id }})"
                                     id="delete-card-btn-{{ $card->id }}">
                               <span>Hapus</span>
-                              <span class="spinner-border spinner-border-sm d-none ms-2" 
+                              <i class="fas fa-spinner fa-spin d-none ms-2" 
                                     id="delete-card-spinner-{{ $card->id }}" 
                                     style="width: 0.875rem; height: 0.875rem;">
-                              </span>
+                              </i>
                             </button>
                           </div>
                         </div>
@@ -97,10 +97,10 @@
                                   <span id="restore-list-text-{{ $list->id }}">
                                     <i class="fas fa-redo me-2"></i>Kembalikan
                                   </span>
-                                  <span class="spinner-border spinner-border-sm d-none" 
+                                  <i class="fas fa-spinner fa-spin d-none" 
                                         id="restore-list-spinner-{{ $list->id }}" 
                                         style="width: 0.875rem; height: 0.875rem;">
-                                  </span>
+                                  </i>
                                 </button>
                                 <button
                                         class="btn btn-outline-danger btn-sm ms-2 mt-3 px-3 py-2 shrink-0 d-flex align-items-center justify-content-center"
@@ -110,10 +110,10 @@
                                   <span id="delete-list-text-{{ $list->id }}">
                                     <i class="fas fa-trash me-2"></i>Hapus
                                   </span>
-                                  <span class="spinner-border spinner-border-sm d-none" 
+                                  <i class="fas fa-spinner fa-spin d-none" 
                                         id="delete-list-spinner-{{ $list->id }}" 
                                         style="width: 0.875rem; height: 0.875rem;">
-                                  </span>
+                                  </i>
                                 </button>
                               </div>
                             </div>
@@ -340,9 +340,9 @@
                                 <span>
                                   <i class="fas fa-archive me-2"></i>Arsipkan list
                                 </span>
-                                <span class="spinner-border spinner-border-sm d-none" role="status" id="archive-list-spinner-{{ $list->id }}" style="width: 1rem; height: 1rem;">
+                                <i class="fas fa-spinner fa-spin d-none" role="status" id="archive-list-spinner-{{ $list->id }}" style="width: 1rem; height: 1rem;">
                                   <span class="visually-hidden">Loading...</span>
-                                </span>
+                                </i>
                               </a>
                             </li>
 
@@ -455,11 +455,11 @@
                                       <span>
                                         <i class="fas fa-archive me-2"></i>Arsipkan Card
                                       </span>
-                                      <span class="spinner-border spinner-border-sm d-none" role="status" 
+                                      <i class="fas fa-spinner fa-spin d-none" role="status" 
                                             id="archive-card-spinner-{{ $card->id }}" 
                                             style="width: 1rem; height: 1rem;">
                                         <span class="visually-hidden">Loading...</span>
-                                      </span>
+                                      </i>
                                     </a>
                                   </li>
                                 </ul>
@@ -1766,9 +1766,9 @@
                       <span>
                         <i class="fas fa-archive me-2"></i>Arsipkan list
                       </span>
-                      <span class="spinner-border spinner-border-sm d-none" role="status" id="archive-list-spinner-${list.id}" style="width: 1rem; height: 1rem;">
+                      <i class="fas fa-spinner fa-spin d-none" role="status" id="archive-list-spinner-${list.id}" style="width: 1rem; height: 1rem;">
                         <span class="visually-hidden">Loading...</span>
-                      </span>
+                      </i>
                     </a>
                   </li>
                   <li class="mt-2">
