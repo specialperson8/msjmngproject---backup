@@ -14,7 +14,7 @@
     <!-- Search Results Dropdown -->
     <div id="search-results"
          class="search-dropdown position-absolute w-100 bg-white shadow-lg rounded-3 mt-1 d-none"
-         style="z-index: 1050; max-height: 400px; overflow: hidden;">
+         style="z-index: 1050; max-height: 400px; overflow: auto;">
       <div class="search-results-content">
         <!-- Results will be populated here -->
       </div>
