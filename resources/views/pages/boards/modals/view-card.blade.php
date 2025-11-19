@@ -2504,11 +2504,6 @@
       commentInput.placeholder = 'Write a comment...';
     }
 
-    // Reset reminder to default state before loading card data
-    if (typeof clearReminder === 'function') {
-      clearReminder();
-    }
-
     if (taskId) {
       // Show the modal first
       modalElement.setAttribute('data-card-id', taskId);
@@ -4417,12 +4412,15 @@
   });
 
   // Reminder System Implementation
-  let currentReminder = {
-    type: null, // 'quick' or 'custom' or null
-    value: null, // days before (for quick) or datetime string (for custom)
-    datetime: null, // calculated datetime for the reminder
-    displayText: 'None'
-  };
+  // Store as window property so it persists across modal opens/closes
+  if (!window.currentReminder) {
+    window.currentReminder = {
+      type: null, // 'quick' or 'custom' or null
+      value: null, // days before (for quick) or datetime string (for custom)
+      datetime: null, // calculated datetime for the reminder
+      displayText: 'None'
+    };
+  }
 
   function initializeReminderSystem() {
     const reminderDropdown = document.getElementById('reminderDropdown');
@@ -4476,7 +4474,7 @@
       return;
     }
 
-    currentReminder = {
+    window.currentReminder = {
       type: 'quick',
       value: daysBefore,
       datetime: reminderDate.toISOString(),
@@ -4486,12 +4484,12 @@
     updateReminderUI();
     showAlert('success', `Reminder set for ${formatDateTime(reminderDate)}`);
     
-    // TODO: Save to backend when implemented
+    // Save to backend
     saveReminderToBackend();
   }
 
   function clearReminder() {
-    currentReminder = {
+    window.currentReminder = {
       type: null,
       value: null,
       datetime: null,
@@ -4510,12 +4508,12 @@
 
     // Update button text
     if (buttonText) {
-      buttonText.textContent = currentReminder.displayText;
+      buttonText.textContent = window.currentReminder.displayText;
     }
 
     // Update button style
     if (reminderBtn) {
-      if (currentReminder.type) {
+      if (window.currentReminder.type) {
         reminderBtn.classList.remove('btn-outline-primary');
         reminderBtn.classList.add('btn-success');
       } else {
@@ -4525,8 +4523,8 @@
     }
 
     // Update active reminder display
-    if (currentReminder.type && activeDisplay && activeText) {
-      const reminderDate = new Date(currentReminder.datetime);
+    if (window.currentReminder.type && activeDisplay && activeText) {
+      const reminderDate = new Date(window.currentReminder.datetime);
       activeText.innerHTML = `
         <small class="text-muted">Remind on:</small><br>
         <strong>${formatDateTime(reminderDate)}</strong>
@@ -4542,12 +4540,12 @@
       btn.classList.add('btn-outline-secondary');
       
       const btnValue = btn.getAttribute('data-value');
-      if (currentReminder.type === 'quick') {
-        if (btnValue === currentReminder.value.toString()) {
+      if (window.currentReminder.type === 'quick') {
+        if (btnValue === window.currentReminder.value.toString()) {
           btn.classList.remove('btn-outline-secondary');
           btn.classList.add('btn-primary', 'active');
         }
-      } else if (currentReminder.type === null && btnValue === 'none') {
+      } else if (window.currentReminder.type === null && btnValue === 'none') {
         btn.classList.remove('btn-outline-secondary');
         btn.classList.add('btn-primary', 'active');
       }
@@ -4580,7 +4578,7 @@
       },
       body: JSON.stringify({
         card_id: currentCardId,
-        reminder_days_before: currentReminder.type === 'quick' ? currentReminder.value : null
+        reminder_days_before: window.currentReminder.type === 'quick' ? window.currentReminder.value : null
       })
     })
     .then(response => response.json())
@@ -4597,7 +4595,17 @@
   }
 
   function loadReminderFromCard(cardData) {
-    if (!cardData) return;
+    if (!cardData) {
+      // No card data, reset to default
+      window.currentReminder = {
+        type: null,
+        value: null,
+        datetime: null,
+        displayText: 'None'
+      };
+      updateReminderUI();
+      return;
+    }
 
     // Load reminder from card data
     if (cardData.reminder_days_before && cardData.due_date) {
@@ -4609,17 +4617,24 @@
       reminderDate.setDate(reminderDate.getDate() - daysBefore);
       reminderDate.setHours(9, 0, 0, 0); // Set to 9:00 AM
 
-      currentReminder = {
+      window.currentReminder = {
         type: 'quick',
         value: daysBefore,
         datetime: reminderDate.toISOString(),
         displayText: `${daysBefore} ${daysBefore === 1 ? 'day' : daysBefore === 7 ? 'week' : 'days'} before`
       };
-      updateReminderUI();
     } else {
       // No reminder set, reset to default
-      clearReminder();
+      window.currentReminder = {
+        type: null,
+        value: null,
+        datetime: null,
+        displayText: 'None'
+      };
     }
+    
+    // Always update UI after loading
+    updateReminderUI();
   }
 
   // Make functions globally accessible
