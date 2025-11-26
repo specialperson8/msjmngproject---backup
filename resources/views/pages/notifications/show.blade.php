@@ -14,18 +14,18 @@
             <div class="d-flex justify-content-between align-items-center">
               <div class="d-flex align-items-center">
                 <a href="{{ url('notifications') }}" class="btn btn-sm btn-outline-secondary me-3">
-                  <i class="fas fa-arrow-left me-1"></i> Back
+                  <i class="fas fa-arrow-left me-1"></i> Kembali
                 </a>
-                <h6 class="mb-0">Notification Detail</h6>
+                <h6 class="mb-0">Detail Notifikasi</h6>
               </div>
               <div class="d-flex gap-2">
                 @if(!$notification->is_read)
                   <button type="button" class="btn btn-sm btn-success" id="markReadBtn" data-id="{{ $notification->id }}">
-                    <i class="fas fa-check me-1"></i> Mark as Read
+                    <i class="fas fa-check me-1"></i> Tandai Sudah Dibaca
                   </button>
                 @endif
                 <button type="button" class="btn btn-sm btn-danger" id="deleteBtn" data-id="{{ $notification->id }}">
-                  <i class="fas fa-trash me-1"></i> Delete
+                  <i class="fas fa-trash me-1"></i> Hapus
                 </button>
               </div>
             </div>
@@ -70,7 +70,7 @@
                         <h6 class="mb-1">Board: {{ $notification->board->title }}</h6>
                         <p class="text-sm text-muted mb-0">{{ $notification->board->description ?? 'No description' }}</p>
                         <a href="{{ url('boards/show/' . $notification->board->id) }}" class="btn btn-sm btn-info mt-2">
-                          <i class="fas fa-external-link-alt me-1"></i> View Board
+                          <i class="fas fa-external-link-alt me-1"></i> Lihat Board
                         </a>
                       </div>
                     </div>
@@ -89,7 +89,7 @@
                         <p class="text-sm text-muted mb-0">{{ $notification->card->description ?? 'No description' }}</p>
                         @if($notification->board)
                           <a href="{{ url('boards/show/' . $notification->board->id) }}" class="btn btn-sm btn-warning mt-2">
-                            <i class="fas fa-external-link-alt me-1"></i> View Card
+                            <i class="fas fa-external-link-alt me-1"></i> Lihat Card
                           </a>
                         @endif
                       </div>
@@ -102,7 +102,7 @@
               @if($notification->data)
                 <div class="card bg-light">
                   <div class="card-body">
-                    <h6 class="mb-2">Additional Information</h6>
+                    <h6 class="mb-2">Informasi Tambahan</h6>
                     <pre class="text-sm text-muted mb-0">{{ json_encode($notification->data, JSON_PRETTY_PRINT) }}</pre>
                   </div>
                 </div>
@@ -136,12 +136,12 @@
           .then(data => {
             if (data.success) {
               this.remove();
-              showAlert('Notification marked as read', 'success');
+              showAlert('Notifikasi ditandai sebagai dibaca!', 'success');
             }
           })
           .catch(error => {
             console.error('Error:', error);
-            showAlert('Error marking notification as read', 'danger');
+            showAlert('Error saat menandai notifikasi sebagai dibaca', 'danger');
           });
         });
       }
@@ -150,7 +150,7 @@
       const deleteBtn = document.getElementById('deleteBtn');
       if (deleteBtn) {
         deleteBtn.addEventListener('click', function() {
-          if (confirm('Are you sure you want to delete this notification?')) {
+          if (confirm('Apakah Anda yakin ingin menghapus notifikasi ini?')) {
             const notificationId = this.dataset.id;
             
             fetch(`{{ url('notifications') }}/${notificationId}`, {
@@ -164,7 +164,7 @@
             .then(response => response.json())
             .then(data => {
               if (data.success) {
-                showAlert('Notification deleted', 'success');
+                showAlert('Notifikasi berhasil dihapus!', 'success');
                 setTimeout(() => {
                   window.location.href = '{{ url('notifications') }}';
                 }, 1000);
@@ -172,7 +172,7 @@
             })
             .catch(error => {
               console.error('Error:', error);
-              showAlert('Error deleting notification', 'danger');
+              showAlert('Error saat menghapus notifikasi', 'danger');
             });
           }
         });
