@@ -2884,7 +2884,7 @@
             // Add edited indicator if comment was edited
             let editedIndicatorHTML = '';
             if (item.is_edited) {
-              editedIndicatorHTML = ' <small class="edited-indicator text-muted" style="font-size: 0.75em; margin-left: 0.5em;">(edited)</small>';
+              editedIndicatorHTML = ' <small class="edited-indicator text-muted" style="font-size: 0.75em; margin-left: 0.5em;">(diubah)</small>';
             }
 
             itemElement.innerHTML = `
@@ -2928,7 +2928,7 @@
                     let replyActionButtons = '';
 
             // Add edited indicator for reply if edited
-            let replyEditedIndicator = reply.is_edited ? ' <small class="edited-indicator text-muted" style="font-size: 0.75em; margin-left: 0.5em;">(edited)</small>' : '';
+            let replyEditedIndicator = reply.is_edited ? ' <small class="edited-indicator text-muted" style="font-size: 0.75em; margin-left: 0.5em;">(diubah)</small>' : '';
 
             return `
                       <div class="reply-item" data-reply-id="${reply.id}">
@@ -2971,7 +2971,7 @@
                                   let childReplyActionButtons = '';
 
             // Add edited indicator for child reply if edited
-            let childReplyEditedIndicator = childReply.is_edited ? ' <small class="edited-indicator text-muted" style="font-size: 0.75em; margin-left: 0.5em;">(edited)</small>' : '';
+            let childReplyEditedIndicator = childReply.is_edited ? ' <small class="edited-indicator text-muted" style="font-size: 0.75em; margin-left: 0.5em;">(diubah)</small>' : '';
 
             return `
                                     <div class="reply-item nested" data-reply-id="${childReply.id}">

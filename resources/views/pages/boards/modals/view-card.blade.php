@@ -5966,7 +5966,7 @@
               editedIndicator.className = 'edited-indicator text-muted';
               editedIndicator.style.fontSize = '0.75em';
               editedIndicator.style.marginLeft = '0.5em';
-              editedIndicator.textContent = '(edited)';
+              editedIndicator.textContent = '(diubah)';
               commentContent.appendChild(document.createTextNode(' '));
               commentContent.appendChild(editedIndicator);
             }
@@ -6188,7 +6188,7 @@
               editedIndicator.className = 'edited-indicator text-muted';
               editedIndicator.style.fontSize = '0.75em';
               editedIndicator.style.marginLeft = '0.5em';
-              editedIndicator.textContent = '(edited)';
+              editedIndicator.textContent = '(diubah)';
               replyContent.appendChild(document.createTextNode(' '));
               replyContent.appendChild(editedIndicator);
             }
