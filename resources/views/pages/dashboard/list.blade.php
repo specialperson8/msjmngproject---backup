@@ -59,7 +59,7 @@
             <div class="d-flex justify-content-between align-items-center">
               <h6 class="text-capitalize mb-0">
                 <i class="fas fa-chart-bar text-primary me-2"></i>
-                Total Cards by List
+                Total Cards berdasarkan List
               </h6>
               <div class="dropdown">
                 <button class="btn btn-sm btn-outline-primary dropdown-toggle mb-0" type="button" id="chartFilterDropdown" data-bs-toggle="dropdown" aria-expanded="false">
@@ -68,7 +68,7 @@
                     @if(isset($all_boards) && $all_boards->count() > 0)
                       {{ $all_boards->first()->title }}
                     @else
-                      All Boards
+                      Semua board
                     @endif
                   </span>
                 </button>
@@ -103,7 +103,7 @@
                   </div>
                   <div class="stat-divider">|</div>
                   <div class="stat-item">
-                    <span class="stat-label">Active Lists:</span>
+                    <span class="stat-label">Lists Aktif:</span>
                     <span class="stat-value" id="active-lists">0</span>
                   </div>
                 </div>
@@ -119,7 +119,7 @@
             <div class="d-flex justify-content-between align-items-center">
               <h6 class="mx-2 mb-0">
                 <i class="fas fa-history text-primary me-2"></i>
-                Recent Activity
+                Aktivitas Terbaru
               </h6>
             </div>
           </div>
@@ -190,7 +190,7 @@
                             </div>
                         @endswitch
                       </div>
-                      <div class="flex-grow-1">
+                      <div class="grow">
                         <div class="d-flex justify-content-between align-items-start">
                           <div style="max-width: 70%;">
                             <h6 class="mb-1" style="font-size: 0.875rem; font-weight: 700; color: #2d3748; letter-spacing: 0.2px;">
@@ -220,8 +220,8 @@
                       <i class="fas fa-clipboard-list text-white" style="font-size: 2.5rem;"></i>
                     </div>
                     <div>
-                      <h6 class="mb-2" style="font-size: 1rem; font-weight: 700; color: #2d3748;">No recent activity</h6>
-                      <p class="mb-0" style="font-size: 0.85rem; color: #718096; line-height: 1.6;">Start using the kanban board to see activities here</p>
+                      <h6 class="mb-2" style="font-size: 1rem; font-weight: 700; color: #2d3748;">Tidak ada aktivitas</h6>
+                      <p class="mb-0" style="font-size: 0.85rem; color: #718096; line-height: 1.6;">Mulai gunakan board untuk melihat aktivitas di sini</p>
                     </div>
                   </div>
                 </div>
@@ -238,7 +238,7 @@
             <div class="d-flex justify-content-between align-items-center">
               <h6 class="mx-2 mb-0" style="font-weight: 700; font-size: 1.1rem; letter-spacing: 0.3px; color: #2d3748;">
                 <i class="fas fa-user-circle me-2" style="color: #17a2b8; font-size: 1.2rem;"></i>
-                My Cards
+                Kartu Saya
               </h6>
             </div>
           </div>
@@ -247,7 +247,7 @@
               <thead>
                 <tr style="background: linear-gradient(135deg, rgba(23, 162, 184, 0.08) 0%, rgba(19, 132, 150, 0.08) 100%); border-radius: 8px;">
                   <th class="text-uppercase text-xxs font-weight-bolder ps-3" style="color: #17a2b8; letter-spacing: 0.5px; padding: 1rem 0.75rem;">
-                    <i class="fas fa-file-alt me-1"></i> NAME
+                    <i class="fas fa-file-alt me-1"></i> NAMA
                   </th>
                   <th class="text-uppercase text-xxs font-weight-bolder ps-2" style="color: #17a2b8; letter-spacing: 0.5px; padding: 1rem 0.75rem;">
                     <i class="fas fa-columns me-1"></i> BOARD
@@ -256,7 +256,7 @@
                     <i class="fas fa-list me-1"></i> LIST
                   </th>
                   <th class="text-center text-uppercase text-xxs font-weight-bolder" style="color: #17a2b8; letter-spacing: 0.5px; padding: 1rem 0.75rem;">
-                    <i class="fas fa-calendar-alt me-1"></i> DUE DATE
+                    <i class="fas fa-calendar-alt me-1"></i> DEADLINE
                   </th>
                 </tr>
               </thead>
@@ -285,7 +285,7 @@
                           </span>
                         @else
                           <span class="badge-teal-pill">
-                            NO LIST
+                            TIDAK ADA LIST
                           </span>
                         @endif
                       </td>
@@ -305,7 +305,7 @@
                             @endif
                           </div>
                         @else
-                          <span class="text-muted text-xs" style="color: #adb5bd;">No due date</span>
+                          <span class="text-muted text-xs" style="color: #adb5bd;">Tidak ada deadline</span>
                         @endif
                       </td>
                     </tr>
@@ -317,8 +317,8 @@
                         <div class="icon-wrapper bg-gradient-light mb-3 mx-auto" style="width: 60px; height: 60px; font-size: 24px;">
                           <i class="fas fa-clipboard-list"></i>
                         </div>
-                        <h6 class="mt-3 mb-2 text-muted">No cards found</h6>
-                        <small>Start creating cards to see them here</small>
+                        <h6 class="mt-3 mb-2 text-muted">Tidak ada kartu ditemukan</h6>
+                        <small>Mulai buat kartu untuk melihatnya di sini</small>
                       </div>
                     </td>
                   </tr>
@@ -382,8 +382,8 @@
         if (chartDom) {
           chartDom.innerHTML = '<div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: #7b809a;">' +
             '<i class="fas fa-chart-bar fa-3x mb-3" style="opacity: 0.3;"></i>' +
-            '<p style="font-size: 16px; margin: 0;">No board data available</p>' +
-            '<small style="color: #adb5bd; margin-top: 8px;">Create a board to see the chart</small>' +
+            '<p style="font-size: 16px; margin: 0;">Tidak ada data board tersedia</p>' +
+            '<small style="color: #adb5bd; margin-top: 8px;">Buat board untuk melihat chart</small>' +
             '</div>';
         }
         return;
@@ -403,8 +403,8 @@
           if (chartDom) {
             chartDom.innerHTML = '<div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: #7b809a;">' +
               '<i class="fas fa-list fa-3x mb-3" style="opacity: 0.3;"></i>' +
-              '<p style="font-size: 16px; margin: 0;">No lists found in this board</p>' +
-              '<small style="color: #adb5bd; margin-top: 8px;">Add lists and cards to see the chart</small>' +
+              '<p style="font-size: 16px; margin: 0;">Tidak ada list</p>' +
+              '<small style="color: #adb5bd; margin-top: 8px;">Tambahkan list dan kartu untuk melihat chart</small>' +
               '</div>';
           }
           return;
@@ -1143,15 +1143,6 @@
   </script>
 
   <style>
-    .cursor-pointer {
-      cursor: pointer;
-      transition: all 0.3s ease;
-    }
-    
-    .cursor-pointer:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 4px 25px 0 rgba(0, 0, 0, 0.1);
-    }
 
     #chart-bars {
       cursor: pointer;
@@ -1383,7 +1374,6 @@
     .card-link:hover {
       color: #17a2b8 !important;
       text-decoration: underline !important;
-      transform: translateX(2px);
     }
 
     .clickable-row {
@@ -1392,7 +1382,6 @@
 
     .clickable-row:hover {
       background-color: rgba(23, 162, 184, 0.1) !important;
-      transform: translateX(2px);
     }
 
     .clickable-row:hover td {
@@ -1413,9 +1402,7 @@
     }
 
     .activity-item-enhanced {
-      transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
       border-radius: 12px;
-      cursor: pointer;
       position: relative;
       overflow: hidden;
     }
@@ -1427,9 +1414,6 @@
       top: 0;
       height: 100%;
       width: 4px;
-      background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);
-      transform: scaleY(0);
-      transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
     }
 
     /*.activity-item-enhanced:hover::before {
@@ -1534,7 +1518,6 @@
 
     .clickable-row-enhanced:hover {
       background: linear-gradient(135deg, rgba(23, 162, 184, 0.05) 0%, rgba(19, 132, 150, 0.05) 100%);
-      transform: translateX(5px) scale(1.01);
       box-shadow: 0 4px 15px rgba(23, 162, 184, 0.15);
     }
 

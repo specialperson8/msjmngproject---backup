@@ -4,7 +4,7 @@
       <span class="input-group-text bg-white ">
         <i class="fas fa-search text-muted"></i>
       </span>
-      <input type="text" id="global-search" class="form-control ps-0" placeholder="Search boards, cards, lists..."
+      <input type="text" id="global-search" class="form-control ps-0" placeholder="Cari boards, cards, lists.."
              autocomplete="off">
       <span class="input-group-text bg-white search-loading d-none">
         <i class="fas fa-spinner fa-spin text-muted"></i>
