@@ -399,7 +399,7 @@
                         </a></li>
                       <li><a class="dropdown-item view-card-dropdown-item" href="#"
                            onclick="filterComments('activities')">
-                          <i class="fas fa-clock me-2"></i>Aktifitas
+                          <i class="fas fa-clock me-2"></i>Aktivitas
                         </a></li>
                     </ul>
                   </div>
