@@ -14,7 +14,7 @@
 
       <div class="modal-header bg-primary justify-content-center position-relative">
         <span class="badge bg-warning text-dark position-absolute text-white" style="left: 1rem; font-size: 0.75rem; padding: 0.4rem 0.8rem;">
-          <i class="fas fa-lock me-1"></i>READ ONLY
+          <i class="fas fa-lock me-1"></i>MODE BACA
         </span>
         <h5 class="modal-title fw-bold text-white" id="viewCardModalLabel">
           View Card
@@ -39,14 +39,14 @@
             <div class="mb-4">
               <div class="row">
                 <div class="col-md-4">
-                  <label class="fw-bold mb-2">Created at</label>
+                  <label class="fw-bold mb-2">Dibuat pada</label>
                   <div class="input-group">
                     <input type="date" class="form-control view-card-form-input"
                            id="cardCreatedAt" disabled>
                   </div>
                 </div>
                 <div class="col-md-4">
-                  <label class="fw-bold mb-2">Due date</label>
+                  <label class="fw-bold mb-2">Deadline</label>
                   <div class="input-group">
                     <input type="date" class="form-control view-card-form-input"
                            id="cardDueDate">
@@ -55,42 +55,42 @@
               </div>
             </div>
             <div class="mb-4">
-              <label class="fw-bold mb-2">Description</label>
+              <label class="fw-bold mb-2">Deskripsi</label>
               <textarea id="cardDescriptionEditor" class="form-control view-card-form-input" style="min-height:120px;"></textarea>
             </div>
             <div class="mb-4">
-              <label class="fw-bold mb-2">Custom fields</label>
+              <label class="fw-bold mb-2">Field kustom</label>
               <div id="viewCustomFieldsContainer"></div>
 
               {{-- Edit Custom Field Dropdown --}}
               <div id="viewEditCustomFieldDropdown" class="dropdown-menu py-0"
                    style="width: 350px; display: none;">
                 <div class="dropdown-header text-center">
-                  <h5 class="dropdown-title fw-bold mt-2">Edit Custom Field</h5>
+                  <h5 class="dropdown-title fw-bold mt-2">Ubah Field Kustom</h5>
                 </div>
                 <div class="dropdown-content pb-0 p-3">
                   <div class="mb-3">
-                    <h6 class="dropdown-label text-dark mb-2">Field name</h6>
+                    <h6 class="dropdown-label text-dark mb-2">Nama field</h6>
                     <input type="text" class="form-control" id="viewEditCustomFieldName"
-                           placeholder="Enter field name">
+                           placeholder="Masukkan nama field">
                   </div>
                   <div class="mb-3">
-                    <h6 class="dropdown-label text-dark mb-2">Field type</h6>
+                    <h6 class="dropdown-label text-dark mb-2">Tipe field</h6>
                     <select class="form-select" id="viewEditCustomFieldType">
-                      <option value="">Select type..</option>
-                      <option value="text">Text</option>
-                      <option value="number">Number</option>
-                      <option value="date">Date</option>
+                      <option value="">Pilih tipe..</option>
+                      <option value="text">Teks</option>
+                      <option value="number">Angka</option>
+                      <option value="date">Tanggal</option>
                     </select>
                   </div>
                   <div class="d-flex justify-content-end gap-2 mt-3">
                     <button type="button" class="btn btn-secondary btn-sm"
-                            id="viewCancelEditCustomFieldBtn">Cancel</button>
+                            id="viewCancelEditCustomFieldBtn">Batal</button>
                     <button type="button" class="btn btn-primary btn-sm"
                             id="viewSaveEditCustomFieldBtn">
-                      <span class="btn-text">Save</span>
+                      <span class="btn-text">Simpan</span>
                       <span class="btn-loading d-none text-white">
-                        <i class="fas fa-spinner fa-spin me-1"></i>Saving...
+                        <i class="fas fa-spinner fa-spin me-1"></i>Menyimpan..
                       </span>
                     </button>
                   </div>
@@ -98,11 +98,11 @@
               </div>
             </div>
             <div class="mb-4">
-              <label class="fw-bold mb-2">Attachments</label>
+              <label class="fw-bold mb-2">Lampiran</label>
               <div id="viewAttachmentsContainer"></div>
             </div>
             <div class="mb-4">
-              <label class="fw-bold mb-2">Team members</label>
+              <label class="fw-bold mb-2">Anggota card</label>
               <div id="viewCardMembersContainer"></div>
             </div>
           </div>
@@ -114,27 +114,27 @@
               <div class="comments-section-header mb-0">
                 <div class="d-flex justify-content-between align-items-center">
                   <label class="fw-bold mb-0 comments-section-label">
-                    Comments & Activities
+                    Komentar & Aktivitas
                   </label>
                   <div class="filter-dropdown">
                     <button class="btn btn-outline-primary btn-sm dropdown-toggle mt-3" type="button"
                             id="filterDropdown" data-bs-toggle="dropdown" aria-expanded="false">
                       <i class="fas fa-filter me-1"></i>
-                      <span id="filterText">All</span>
+                      <span id="filterText">Semua</span>
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end view-card-dropdown-menu"
                         aria-labelledby="filterDropdown">
                       <li><a class="dropdown-item view-card-dropdown-item" href="#"
                            onclick="filterComments('all')">
-                          <i class="fas fa-list me-2"></i>All
+                          <i class="fas fa-list me-2"></i>Semua
                         </a></li>
                       <li><a class="dropdown-item view-card-dropdown-item" href="#"
                            onclick="filterComments('comments')">
-                          <i class="fas fa-comment me-2"></i>Comments
+                          <i class="fas fa-comment me-2"></i>Komentar
                         </a></li>
                       <li><a class="dropdown-item view-card-dropdown-item" href="#"
                            onclick="filterComments('activities')">
-                          <i class="fas fa-clock me-2"></i>Activities
+                          <i class="fas fa-clock me-2"></i>Aktivitas
                         </a></li>
                     </ul>
                   </div>
@@ -149,9 +149,9 @@
                   {{-- Dynamic content will be populated here by JavaScript --}}
                   <div class="text-center text-muted py-4" id="commentsLoadingPlaceholder">
                     <div class="spinner-border spinner-border-sm text-primary mb-2" role="status">
-                      <span class="visually-hidden">Loading...</span>
+                      <span class="visually-hidden">Memuat..</span>
                     </div>
-                    <p class="mb-0 small">Loading comments...</p>
+                    <p class="mb-0 small">Memuat komentar..</p>
                   </div>
                 </div>
               </div>
@@ -161,19 +161,19 @@
                    style="width: 320px; display: none; position: fixed; z-index: 9999;">
                 <div class="dropdown-header text-center bg-danger">
                   <h5 class="dropdown-title fw-bold mt-2 text-white">
-                    <i class="fas fa-exclamation-triangle me-2"></i>Delete Comment
+                    <i class="fas fa-exclamation-triangle me-2"></i>Hapus Komentar
                   </h5>
                 </div>
                 <div class="dropdown-content pb-0 p-3">
-                  <p class="mb-2">Are you sure you want to delete this comment? This action cannot be undone.</p>
+                  <p class="mb-2">Apakah Anda yakin ingin menghapus komentar ini? Tindakan ini tidak dapat dibatalkan.</p>
                   <div class="d-flex justify-content-end gap-2">
                     <button type="button" class="btn btn-secondary btn-sm"
-                            id="cancelDeleteCommentBtn">Cancel</button>
+                            id="cancelDeleteCommentBtn">Batal</button>
                     <button type="button" class="btn btn-danger btn-sm"
                             id="confirmDeleteCommentBtn">
-                      <span class="btn-text">Delete</span>
+                      <span class="btn-text">Hapus</span>
                       <span class="btn-loading d-none text-white">
-                        <i class="fas fa-spinner fa-spin me-1"></i>Deleting...
+                        <i class="fas fa-spinner fa-spin me-1"></i>Menghapus...
                       </span>
                     </button>
                   </div>
@@ -185,19 +185,19 @@
                    style="width: 320px; display: none; position: fixed; z-index: 9999;">
                 <div class="dropdown-header text-center bg-danger">
                   <h5 class="dropdown-title fw-bold mt-2 text-white">
-                    <i class="fas fa-exclamation-triangle me-2"></i>Delete Reply
+                    <i class="fas fa-exclamation-triangle me-2"></i>Hapus Balasan
                   </h5>
                 </div>
                 <div class="dropdown-content pb-0 p-3">
-                  <p class="mb-2">Are you sure you want to delete this reply? This action cannot be undone.</p>
+                  <p class="mb-2">Apakah Anda yakin ingin menghapus balasan ini? Tindakan ini tidak dapat dibatalkan.</p>
                   <div class="d-flex justify-content-end gap-2">
                     <button type="button" class="btn btn-secondary btn-sm"
-                            id="cancelDeleteReplyBtn">Cancel</button>
+                            id="cancelDeleteReplyBtn">Batal</button>
                     <button type="button" class="btn btn-danger btn-sm"
                             id="confirmDeleteReplyBtn">
-                      <span class="btn-text">Delete</span>
+                      <span class="btn-text">Hapus</span>
                       <span class="btn-loading d-none text-white">
-                        <i class="fas fa-spinner fa-spin me-1"></i>Deleting...
+                        <i class="fas fa-spinner fa-spin me-1"></i>Menghapus..
                       </span>
                     </button>
                   </div>

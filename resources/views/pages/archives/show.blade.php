@@ -18,20 +18,20 @@
                   <h5 class="mb-0 text-muted">
                     <i class="fas fa-archive me-2 MAR"></i>{{ $board->title }} (Archived)
                   </h5>
-                  <small class="text-muted">Archived {{ $board->updated_at->diffForHumans() }}</small>
+                  <small class="text-muted">Diarsipkan {{ $board->updated_at->diffForHumans() }}</small>
                 </div>
               </div>
               <div class="d-flex flex-row gap-3">
                 <a href="{{ url('archives') }}" class="btn btn-outline-secondary btn-sm">
-                  <i class="fas fa-arrow-left me-1"></i> Back to Archives
+                  <i class="fas fa-arrow-left me-1"></i> Kembali ke Arsip
                 </a>
                 <button type="button" class="btn btn-outline-success btn-sm"
                         onclick="restoreBoard({{ $board->id }})">
-                  <i class="fas fa-undo me-1"></i> Restore Board
+                  <i class="fas fa-undo me-1"></i> Kembalikan Board
                 </button>
                 <button type="button" class="btn btn-outline-danger btn-sm"
                         onclick="deleteBoard({{ $board->id }})">
-                  <i class="fas fa-trash me-1"></i> Delete Permanently
+                  <i class="fas fa-trash me-1"></i> Hapus Permanen
                 </button>
               </div>
             </div>
@@ -130,8 +130,8 @@
                 <div class="mb-4">
                   <i class="fas fa-columns fa-4x text-muted opacity-6"></i>
                 </div>
-                <h5 class="text-muted mb-2">Empty Board</h5>
-                <p class="text-muted mb-4">This archived board doesn't have any lists or cards.</p>
+                <h5 class="text-muted mb-2">Board Kosong</h5>
+                <p class="text-muted mb-4">Board arsip ini tidak memiliki list atau card.</p>
               </div>
             @endif
           </div>
@@ -149,25 +149,25 @@
       <div class="modal-content">
         <div class="modal-header text-white" style="background: linear-gradient(87deg, #17a2b8 0, #138496 100%);">
           <h5 class="modal-title fw-bold" id="restoreModalLabel">
-            <i class="fas fa-undo me-2"></i>Restore Board
+            <i class="fas fa-undo me-2"></i>Kembalikan Board
           </h5>
           <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
                   aria-label="Close"></button>
         </div>
         <div class="modal-body">
-          <p class="mb-3">Are you sure you want to restore this board?</p>
+          <p class="mb-3">Apakah Anda yakin ingin mengembalikan board ini?</p>
           <div class="info-box d-flex align-items-start p-3 rounded"
                style="background-color: rgba(23, 162, 184, 0.1); border-left: 4px solid #17a2b8;">
             <i class="fas fa-info-circle me-2 mt-1" style="color: #17a2b8;"></i>
             <div style="color: #17a2b8;">
-              <small>This board will be moved back to your active boards and will be accessible again.</small>
+              <small>Board ini akan dipindahkan kembali ke boards aktif Anda dan akan dapat diakses kembali.</small>
             </div>
           </div>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
           <button type="button" class="btn text-white" id="confirmRestore" style="background: linear-gradient(87deg, #17a2b8 0, #138496 100%);">
-            <i class="fas fa-undo me-1"></i> Restore Board
+            <i class="fas fa-undo me-1"></i> Kembalikan Board
           </button>
         </div>
       </div>
@@ -180,23 +180,22 @@
       <div class="modal-content">
         <div class="modal-header bg-danger text-white">
           <h5 class="modal-title fw-bold" id="deleteModalLabel">
-            <i class="fas fa-exclamation-triangle me-2"></i>Permanently Delete Board
+            <i class="fas fa-exclamation-triangle me-2"></i>Hapus Permanen Board
           </h5>
           <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
                   aria-label="Close"></button>
         </div>
         <div class="modal-body">
-          <p class="mb-3">Are you sure you want to permanently delete this board?</p>
+          <p class="mb-3">Apakah Anda yakin ingin menghapus board ini secara permanen?</p>
           <div class="alert alert-danger">
             <i class="fas fa-exclamation-triangle me-2"></i>
-            <strong>Warning:</strong> This action cannot be undone. All lists, cards, and comments will be
-            permanently deleted.
+            <strong>Peringatan:</strong> Tindakan ini tidak dapat dibatalkan. Semua lists, cards, dan komentar akan dihapus secara permanen.
           </div>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
           <button type="button" class="btn btn-danger" id="confirmDelete">
-            <i class="fas fa-trash me-1"></i> Delete Permanently
+            <i class="fas fa-trash me-1"></i> Hapus Permanen
           </button>
         </div>
       </div>
@@ -458,7 +457,7 @@
     document.getElementById('confirmRestore').addEventListener('click', function() {
       // Show loading state
       this.disabled = true;
-      this.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Restoring...';
+      this.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Mengembalikan..';
 
       // Submit via AJAX
       fetch('{{ url('archives') }}', {
@@ -479,17 +478,17 @@
             // Redirect to boards page
             window.location.href = '{{ url('boards') }}';
           } else {
-            showAlert('danger', 'Error restoring board: ' + data.message);
+            showAlert('danger', 'Error saat mengembalikan board: ' + data.message);
           }
         })
         .catch(error => {
           console.error('Error:', error);
-          showAlert('danger', 'An error occurred while restoring the board');
+          showAlert('danger', 'Terjadi kesalahan saat mengembalikan board.');
         })
         .finally(() => {
           // Reset button state
           this.disabled = false;
-          this.innerHTML = '<i class="fas fa-undo me-1"></i> Restore Board';
+          this.innerHTML = '<i class="fas fa-undo me-1"></i> Kembalikan Board';
         });
     });
 
@@ -497,7 +496,7 @@
     document.getElementById('confirmDelete').addEventListener('click', function() {
       // Show loading state
       this.disabled = true;
-      this.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Deleting...';
+      this.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Menghapus..';
 
       // Submit via AJAX
       fetch('{{ url('archives') }}', {
@@ -518,17 +517,17 @@
             // Redirect to archives page
             window.location.href = '{{ url('archives') }}';
           } else {
-            showAlert('danger', 'Error deleting board: ' + data.message);
+            showAlert('danger', 'Error saat menghapus board: ' + data.message);
           }
         })
         .catch(error => {
           console.error('Error:', error);
-          showAlert('danger', 'An error occurred while deleting the board');
+          showAlert('danger', 'Terjadi kesalahan saat menghapus board.');
         })
         .finally(() => {
           // Reset button state
           this.disabled = false;
-          this.innerHTML = '<i class="fas fa-trash me-1"></i> Delete Permanently';
+          this.innerHTML = '<i class="fas fa-trash me-1"></i> Hapus Permanen';
         });
     });
   </script>
