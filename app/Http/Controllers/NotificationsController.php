@@ -531,9 +531,9 @@ class NotificationsController extends Controller
             $finalDescription = $description;
 
             if ($action === 'member_added' && $data && isset($data['member_name'])) {
-                $finalDescription = $data['member_name'].' has been added as a member on this card';
+                $finalDescription = $data['member_name'].' telah ditambahkan sebagai anggota pada card ini';
             } elseif ($action === 'member_removed' && $data && isset($data['member_name'])) {
-                $finalDescription = $data['member_name'].' has been removed from this card';
+                $finalDescription = $data['member_name'].' telah dihapus dari card ini';
             }
 
             $notification = Activity::create([
@@ -677,10 +677,10 @@ class NotificationsController extends Controller
     private static function humanizeAction(string $action): string
     {
         $map = [
-            'card_created' => 'Kartu dibuat',
-            'card_updated' => 'Kartu diperbarui',
-            'card_moved' => 'Kartu dipindah',
-            'card_deleted' => 'Kartu dihapus',
+            'card_created' => 'Card dibuat',
+            'card_updated' => 'Card diperbarui',
+            'card_moved' => 'Card dipindah',
+            'card_deleted' => 'Card dihapus',
             'comment_added' => 'Komentar baru',
             'comment_updated' => 'Komentar diperbarui',
             'comment_deleted' => 'Komentar dihapus',
@@ -763,7 +763,7 @@ class NotificationsController extends Controller
                                 self::createNotification(
                                     $user->id,
                                     'member_added',
-                                    $user->firstname.' '.$user->lastname.' has been added as a member on this card',
+                                    $user->firstname.' '.$user->lastname.' telah ditambahkan sebagai anggota pada card ini',
                                     $boardId,
                                     $cardId,
                                     [
@@ -785,7 +785,7 @@ class NotificationsController extends Controller
                         self::createNotification(
                             $user->id,
                             'user_mentioned',
-                            $authorName.' mentioned you in a comment on "'.$cardTitle.'"',
+                            $authorName.' menyebut Anda dalam komentar pada card "'.$cardTitle.'"',
                             $boardId,
                             $cardId,
                             [

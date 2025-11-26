@@ -345,7 +345,7 @@ class BoardsController extends Controller
         NotificationsController::createNotification(
           $memberId,
           'board_archived',
-          $userName . ' archived board "' . $boardTitle . '"',
+          $userName . ' mengarsipkan board "' . $boardTitle . '"',
           $board->id
         );
       }
@@ -613,7 +613,7 @@ class BoardsController extends Controller
     $boardMemberIds = $this->getBoardAdminIds($boardId)->reject(fn($id) => $id == $userId);
 
     $userName = $user->firstname . ' ' . $user->lastname;
-    $notificationMessage = $userName . ' created list "' . $list->title . '"';
+    $notificationMessage = $userName . ' membuat list "' . $list->title . '"';
 
     foreach ($boardMemberIds as $memberId) {
       NotificationsController::createNotification(
@@ -700,7 +700,7 @@ class BoardsController extends Controller
             ->get();
 
           $userName = $user->firstname . ' ' . $user->lastname;
-          $notificationMessage = $userName . ' added you to board "' . $board->title . '"';
+          $notificationMessage = $userName . ' menambahkan Anda sebagai anggota ke dalam board "' . $board->title . '"';
           $attachData = [];
 
           foreach ($validMembers as $member) {
@@ -833,7 +833,7 @@ class BoardsController extends Controller
             ->pluck('id');
 
           $userName = $user->firstname . ' ' . $user->lastname;
-          $addMessage = $userName . ' added you to board "' . $board->title . '"';
+          $addMessage = $userName . ' menambahkan Anda sebagai anggota ke dalam board "' . $board->title . '"';
           $attachData = [];
 
           foreach ($validMembers as $memberId) {
@@ -859,7 +859,7 @@ class BoardsController extends Controller
 
         if (!empty($membersToRemove)) {
           $userName = $user->firstname . ' ' . $user->lastname;
-          $removeMessage = $userName . ' removed you from board "' . $board->title . '"';
+          $removeMessage = $userName . ' menghapus Anda dari board "' . $board->title . '"';
 
           foreach ($membersToRemove as $memberId) {
             $board->users()->updateExistingPivot($memberId, [
@@ -1044,7 +1044,7 @@ class BoardsController extends Controller
               NotificationsController::createNotification(
                 $memberId,
                 'member_added',
-                $memberName . ' has been added as a member on this card',
+                $memberName . ' telah ditambahkan pada card ini',
                 $list->board_id,
                 $card->id,
                 [
@@ -1089,7 +1089,7 @@ class BoardsController extends Controller
 
       $boardId = $list->board_id;
       $usersToNotify = $this->getUsersToNotify($card);
-      $cardTitle = 'created card "' . $card->title . '"';
+      $cardTitle = 'membuat card "' . $card->title . '"';
 
       foreach ($usersToNotify as $memberId) {
         NotificationsController::createNotification(
@@ -1205,7 +1205,7 @@ class BoardsController extends Controller
       NotificationsController::createNotification(
         $memberId,
         'board_updated',
-        "updated board title from \"{$oldTitle}\" to \"{$newTitle}\"",
+        "memperbarui judul board dari \"{$oldTitle}\" menjadi \"{$newTitle}\"",
         $boardId
       );
     }
@@ -1284,7 +1284,7 @@ class BoardsController extends Controller
       NotificationsController::createNotification(
         $memberId,
         'list_updated',
-        "updated list title from \"{$oldTitle}\" to \"{$newTitle}\"",
+        "memperbarui judul list dari \"{$oldTitle}\" menjadi \"{$newTitle}\"",
         $list->board_id
       );
     }
@@ -1380,7 +1380,7 @@ class BoardsController extends Controller
                   NotificationsController::createNotification(
                     $memberId,
                     'member_added',
-                    "has added \"{$memberFullName}\" as a member on this card",
+                    "menambahkan \"{$memberFullName}\" pada card ini",
                     $boardId,
                     $card->id,
                     ['member_id' => $memberId, 'member_name' => $memberFullName, 'added_by' => $currentUsername]
@@ -1420,7 +1420,7 @@ class BoardsController extends Controller
                 NotificationsController::createNotification(
                   $removedUser->id,
                   'member_removed',
-                  "has removed \"{$removedMemberName}\" from this card",
+                  "menghapus \"{$removedMemberName}\" dari card ini",
                   $boardId,
                   $card->id,
                   ['member_id' => $removedUser->id, 'member_name' => $removedMemberName, 'removed_by' => $currentUsername]
@@ -1453,7 +1453,7 @@ class BoardsController extends Controller
               NotificationsController::createNotification(
                 $removedUser->id,
                 'member_removed',
-                "has removed \"{$removedMemberName}\" from this card",
+                "menghapus \"{$removedMemberName}\" dari card ini",
                 $card->list->board_id,
                 $card->id,
                 ['member_id' => $removedUser->id, 'member_name' => $removedMemberName, 'removed_by' => $currentUsername]
@@ -1541,7 +1541,7 @@ class BoardsController extends Controller
                   NotificationsController::createNotification(
                     $memberId,
                     'attachment_added',
-                    "added link \"{$newAttachment->filename}\" to card \"{$cardTitle}\"",
+                    "menambahkan tautan \"{$newAttachment->filename}\" ke card \"{$cardTitle}\"",
                     $boardId,
                     $card->id
                   );
@@ -1566,7 +1566,7 @@ class BoardsController extends Controller
                 NotificationsController::createNotification(
                   $memberId,
                   'attachment_removed',
-                  "removed attachment \"{$attachment->filename}\" from card \"{$cardTitle}\"",
+                  "menghapus lampiran \"{$attachment->filename}\" dari card \"{$cardTitle}\"",
                   $boardId,
                   $card->id
                 );
@@ -1641,14 +1641,14 @@ class BoardsController extends Controller
 
         $cardTitle = $card->title;
         $description = match($field) {
-          'title' => "updated card title \"{$oldValue}\" to \"{$value}\"",
-          'description' => "updated card \"{$cardTitle}\" description",
+          'title' => "mengubah judul card dari \"{$oldValue}\" menjadi \"{$value}\"",
+          'description' => "mengubah deskripsi \"{$cardTitle}\"",
           'due_date' => $value 
-            ? "set due date for card \"{$cardTitle}\" to " . date('M d, Y', strtotime($value))
-            : "removed due date from card \"{$cardTitle}\"",
-          'custom_fields' => "updated custom fields on card \"{$cardTitle}\"",
-          'attachments' => "updated attachments on card \"{$cardTitle}\"",
-          default => "updated card \"{$cardTitle}\" ({$field})",
+            ? "mengubah deadline card \"{$cardTitle}\" menjadi " . date('M d, Y', strtotime($value))
+            : "menghapus deadline dari card \"{$cardTitle}\"",
+          'custom_fields' => "memperbarui field kustom pada card \"{$cardTitle}\"",
+          'attachments' => "memperbarui lampiran pada card \"{$cardTitle}\"",
+          default => "memperbarui card \"{$cardTitle}\" ({$field})",
         };
 
         foreach ($usersToNotify as $memberId) {
@@ -1732,7 +1732,7 @@ class BoardsController extends Controller
           NotificationsController::createNotification(
             $memberId,
             'card_updated',
-            'added custom field "' . $validated['name'] . '" to card "' . $card->title . '"',
+            'menambahkan field kustom "' . $validated['name'] . '" pada card "' . $card->title . '"',
             $boardId,
             $card->id,
             [
@@ -1819,7 +1819,7 @@ class BoardsController extends Controller
         NotificationsController::createNotification(
           $memberId,
           'card_updated',
-          'updated custom field "' . $oldFieldName . '" on card "' . $card->title . '"',
+          'memperbarui field kustom "' . $oldFieldName . '" pada card "' . $card->title . '"',
           $boardId,
           $card->id,
           [
@@ -1889,7 +1889,7 @@ class BoardsController extends Controller
         NotificationsController::createNotification(
           $memberId,
           'card_updated',
-          'removed custom field "' . $fieldName . '" from card "' . $card->title . '"',
+          'menghapus field kustom "' . $fieldName . '" dari card "' . $card->title . '"',
           $boardId,
           $card->id,
           [
@@ -1987,7 +1987,7 @@ class BoardsController extends Controller
         NotificationsController::createNotification(
           $memberId,
           'attachment_added',
-          "added attachment \"{$filename}\" to card \"{$cardTitle}\"",
+          "menambahkan lampiran \"{$filename}\" pada card \"{$cardTitle}\"",
           $boardId,
           $card->id
         );
@@ -2104,7 +2104,7 @@ class BoardsController extends Controller
         NotificationsController::createNotification(
           $memberId,
           'card_moved',
-          'moved card "' . $card->title . '" from "' . $oldList->title . '" to "' . $targetList->title . '"',
+          'memindahkan card "' . $card->title . '" dari "' . $oldList->title . '" ke "' . $targetList->title . '"',
           $boardId,
           $card->id
         );
@@ -2213,7 +2213,7 @@ class BoardsController extends Controller
         NotificationsController::createNotification(
           $adminId,
           'list_moved',
-          "moved list \"{$list->title}\" from \"{$oldBoardTitle}\" to \"{$targetBoard->title}\"",
+          "memindahkan list \"{$list->title}\" dari \"{$oldBoardTitle}\" ke \"{$targetBoard->title}\"",
           $newBoardId
         );
       }
@@ -2222,7 +2222,7 @@ class BoardsController extends Controller
         NotificationsController::createNotification(
           $adminId,
           'list_moved',
-          "moved list \"{$list->title}\" from \"{$oldBoardTitle}\" to \"{$targetBoard->title}\"",
+          "memindahkan list \"{$list->title}\" dari \"{$oldBoardTitle}\" ke \"{$targetBoard->title}\"",
           $oldBoardId
         );
       }
@@ -2231,7 +2231,7 @@ class BoardsController extends Controller
         NotificationsController::createNotification(
           $adminId,
           'list_moved',
-          "moved list \"{$list->title}\" from \"{$oldBoardTitle}\" to \"{$targetBoard->title}\"",
+          "memindahkan list \"{$list->title}\" dari \"{$oldBoardTitle}\" ke \"{$targetBoard->title}\"",
           $newBoardId
         );
       }
@@ -2242,7 +2242,7 @@ class BoardsController extends Controller
         NotificationsController::createNotification(
           $adminId,
           'list_reordered',
-          "reordered list \"{$list->title}\"",
+          "mengurutkan ulang list \"{$list->title}\"",
           $newBoardId
         );
       }
@@ -2714,7 +2714,7 @@ class BoardsController extends Controller
           NotificationsController::createNotification(
             $memberId,
             'comment_added',
-            'commented on card "' . $card->title . '"',
+            'mengomentari card "' . $card->title . '"',
             $boardId,
             $card->id
           );
@@ -2835,7 +2835,7 @@ class BoardsController extends Controller
       NotificationsController::createNotification(
         $userId,
         'reply_added',
-        'You replied to a comment on card "' . $parentComment->card->title . '"',
+        'Anda membalas komentar pada card "' . $parentComment->card->title . '"',
         $boardId,
         $cardId
       );
@@ -2844,7 +2844,7 @@ class BoardsController extends Controller
         NotificationsController::createNotification(
           $parentComment->user_id,
           'reply_received',
-          $user->firstname . ' ' . $user->lastname . ' replied to your comment on card "' . $parentComment->card->title . '"',
+          $user->firstname . ' ' . $user->lastname . ' membalas komentar Anda pada card "' . $parentComment->card->title . '"',
           $boardId,
           $cardId
         );
@@ -3365,8 +3365,8 @@ class BoardsController extends Controller
 
           foreach ($boardMemberIds as $memberId) {
             $description = $memberId == $userId 
-              ? "added you to the board"
-              : "added \"{$userName}\" to the board";
+              ? "menambahkan Anda ke board"
+              : "menambahkan \"{$userName}\" ke board";
 
             NotificationsController::createNotification(
               $memberId,
@@ -3411,8 +3411,8 @@ class BoardsController extends Controller
 
           foreach ($boardMemberIds as $memberId) {
             $description = $memberId == $userId
-              ? "removed you from the board"
-              : "removed \"{$userName}\" from the board";
+              ? "menghapus Anda dari board"
+              : "menghapus \"{$userName}\" dari board";
 
             NotificationsController::createNotification(
               $memberId,
@@ -3451,8 +3451,8 @@ class BoardsController extends Controller
 
           foreach ($boardMemberIds as $memberId) {
             $description = $memberId == $userId
-              ? "updated your role to \"{$role}\""
-              : "updated \"{$userName}\" role to \"{$role}\"";
+              ? "memperbarui role Anda menjadi \"{$role}\""
+              : "memperbarui role \"{$userName}\" menjadi \"{$role}\"";
 
             NotificationsController::createNotification(
               $memberId,

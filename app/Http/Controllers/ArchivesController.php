@@ -164,7 +164,7 @@ class ArchivesController extends Controller
             NotificationsController::createNotification(
                 $member->id,
                 'board_restored',
-                $user->firstname . ' ' . $user->lastname . ' restored board "' . $board->title . '"',
+                $user->firstname . ' ' . $user->lastname . ' telah mengembalikan board "' . $board->title . '"',
                 $board->id
             );
         }
@@ -399,7 +399,7 @@ class ArchivesController extends Controller
             NotificationsController::createNotification(
                 $member->id,
                 'board_deleted',
-                $user->firstname . ' ' . $user->lastname . ' permanently deleted board "' . $boardTitle . '"',
+                $user->firstname . ' ' . $user->lastname . ' telah menghapus permanen board "' . $boardTitle . '"',
                 null // Board ID will be null since board is being deleted
             );
         }
@@ -429,7 +429,7 @@ class ArchivesController extends Controller
         $boardId = $card->list->board_id;
         
         // Create notification for card members and board admins (excluding current user)
-        $description = "archived card \"{$card->title}\"";
+        $description = "mengarsipkan card \"{$card->title}\"";
         
         // Get card members
         $cardMembers = $card->users()->wherePivot('isactive', '1')->get();
@@ -475,7 +475,7 @@ class ArchivesController extends Controller
         $boardId = $card->list->board_id;
         
         // Create notification for card members and board admins (excluding current user)
-        $description = "restored card \"{$card->title}\"";
+        $description = "mengembalikan card \"{$card->title}\"";
         
         // Get card members
         $cardMembers = $card->users()->wherePivot('isactive', '1')->get();
@@ -537,7 +537,7 @@ class ArchivesController extends Controller
         $card->delete();
         
         // Send notification to each recipient (excluding current user)
-        $description = "permanently deleted card \"{$cardTitle}\"";
+        $description = "menghapus permanen card \"{$cardTitle}\"";
         foreach ($recipients as $recipient) {
             if ($recipient->id != $currentUser->id) {
                 NotificationsController::createNotification(
@@ -565,7 +565,7 @@ class ArchivesController extends Controller
         $currentUser = User::where('username', $currentUsername)->first();
         
         // Create notification for all board members (excluding current user)
-        $description = "archived list \"{$list->title}\"";
+        $description = "mengarsipkan list \"{$list->title}\"";
         
         // Get all board members
         $boardMembers = User::whereHas('boards', function ($query) use ($list) {
@@ -600,7 +600,7 @@ class ArchivesController extends Controller
         $currentUser = User::where('username', $currentUsername)->first();
         
         // Create notification for all board members (excluding current user)
-        $description = "restored list \"{$list->title}\"";
+        $description = "mengembalikan list \"{$list->title}\"";
         
         // Get all board members
         $boardMembers = User::whereHas('boards', function ($query) use ($list) {
@@ -646,7 +646,7 @@ class ArchivesController extends Controller
         $list->delete();
         
         // Send notification to each board member (excluding current user)
-        $description = "permanently deleted list \"{$listTitle}\"";
+        $description = "menghapus permanen list \"{$listTitle}\"";
         foreach ($boardMembers as $member) {
             if ($member->id != $currentUser->id) {
                 NotificationsController::createNotification(
