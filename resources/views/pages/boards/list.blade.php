@@ -376,12 +376,12 @@
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content">
         <div class="modal-header bg-danger">
-          <h5 class="modal-title fw-bold text-white" id="archiveModalLabel">Archive Board</h5>
+          <h5 class="modal-title fw-bold text-white" id="archiveModalLabel">Arsipkan Board</h5>
           <button type="button" class="btn-close text-white" data-bs-dismiss="modal"
                   aria-label="Close"></button>
         </div>
         <div class="modal-body">
-          <p class="mb-3">Are you sure you want to archive <strong id="archiveBoardTitle">this board</strong>?
+          <p class="mb-3">Apakah Anda yakin ingin mengarsipkan <strong id="archiveBoardTitle">board ini</strong>?
           </p>
           <div class="info-box d-flex align-items-start p-3 rounded"
                style="background-color: #e3f2fd; border-left: 4px solid #11cdef;">
@@ -391,9 +391,9 @@
           </div>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
           <button type="button" class="btn btn-danger" id="confirmArchive">
-            <i class="fas fa-archive me-1"></i> Archive Board
+            <i class="fas fa-archive me-1"></i> Arsipkan Board
           </button>
         </div>
       </div>

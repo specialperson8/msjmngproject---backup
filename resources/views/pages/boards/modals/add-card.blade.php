@@ -4,58 +4,58 @@
     <div class="modal-content">
       <div class="modal-header bg-primary justify-content-center position-relative">
         <h5 class="modal-title fw-bold text-white" id="createCardModalLabel">
-          Create Card
+          Membuat Card
         </h5>
         <button type="button" class="btn-close text-white position-absolute" style="right: 16px;"
                 data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
         <div class="mb-4">
-          <label class="fw-bold mb-2">Card title <span class="text-danger">*</span></label>
+          <label class="fw-bold mb-2">Judul card <span class="text-danger">*</span></label>
           <input type="text" class="form-control" id="cardTitleInput"
-                 placeholder="Enter card title here...">
+                 placeholder="Masukkan judul card di sini...">
         </div>
         <div class="mb-4">
-          <label class="fw-bold mb-2">Due date <span class="text-danger">*</span></label>
+          <label class="fw-bold mb-2">Deadline <span class="text-danger">*</span></label>
           <input type="date" class="form-control" id="cardDueDateInput">
         </div>
         <div class="mb-4">
-          <label class="fw-bold mb-2">Description <span class="text-danger">*</span></label>
+          <label class="fw-bold mb-2">Deskripsi <span class="text-danger">*</span></label>
           <textarea class="form-control" rows="3" id="cardDescriptionInput"></textarea>
         </div>
         <div class="mb-4">
           <div class="d-flex justify-content-between align-items-center">
-            <label class="fw-bold mb-0">Custom fields</label>
+            <label class="fw-bold mb-0">Field kustom</label>
             <div class="custom-field-dropdown">
               <button type="button" class="btn btn-outline-primary btn-sm dropdown-toggle"
                       id="cardCustomFieldDropdownBtn" data-bs-toggle="dropdown"
                       aria-expanded="false">
-                <i class="fas fa-plus me-1"></i> Add
+                <i class="fas fa-plus me-1"></i> Tambah
               </button>
               <div class="dropdown-menu py-0" aria-labelledby="cardCustomFieldDropdownBtn"
                    style="width: 350px;" data-bs-auto-close="outside">
                 <div class="dropdown-header text-center">
                   <h5 class="dropdown-title fw-bold mt-2">
-                    Custom Field
+                    Field kustom
                   </h5>
                 </div>
                 <div class="dropdown-content pb-0 p-3">
                   <div class="mb-3">
-                    <h6 class="dropdown-label text-dark mb-2">Field name</h6>
+                    <h6 class="dropdown-label text-dark mb-2">Nama field</h6>
                     <input type="text" class="form-control" id="cardCustomFieldName"
                            placeholder="Add a field name..">
                   </div>
                   <div class="mb-3">
-                    <h6 class="dropdown-label text-dark mb-2">Field type</h6>
+                    <h6 class="dropdown-label text-dark mb-2">Tipe field</h6>
                     <select class="form-select" id="cardCustomFieldType">
-                      <option value="">Select type..</option>
-                      <option value="text">Text</option>
-                      <option value="number">Number</option>
-                      <option value="date">Date</option>
+                      <option value="">Pilih tipe..</option>
+                      <option value="text">Teks</option>
+                      <option value="number">Angka</option>
+                      <option value="date">Tanggal</option>
                     </select>
                   </div>
                   <div class="d-flex justify-content-end gap-2 mt-3">
-                    <button type="button" class="btn btn-primary btn-sm" id="cardCreateCustomField">Create</button>
+                    <button type="button" class="btn btn-primary btn-sm" id="cardCreateCustomField">Buat</button>
                   </div>
                 </div>
               </div>
@@ -66,65 +66,65 @@
           {{-- Edit Custom Field Dropdown --}}
           <div id="cardEditCustomFieldDropdown" class="dropdown-menu py-0" style="width: 350px; display: none;">
             <div class="dropdown-header text-center">
-              <h5 class="dropdown-title fw-bold mt-2">Edit Custom Field</h5>
+              <h5 class="dropdown-title fw-bold mt-2">Ubah Field Kustom</h5>
             </div>
             <div class="dropdown-content pb-0 p-3">
               <div class="mb-3">
-                <h6 class="dropdown-label text-dark mb-2">Field name</h6>
+                <h6 class="dropdown-label text-dark mb-2">Nama field</h6>
                 <input type="text" class="form-control" id="cardEditCustomFieldName" placeholder="Enter field name">
               </div>
               <div class="mb-3">
-                <h6 class="dropdown-label text-dark mb-2">Field type</h6>
+                <h6 class="dropdown-label text-dark mb-2">Tipe field</h6>
                 <select class="form-select" id="cardEditCustomFieldType">
-                  <option value="">Select type..</option>
-                  <option value="text">Text</option>
-                  <option value="number">Number</option>
-                  <option value="date">Date</option>
+                  <option value="">Pilih tipe..</option>
+                  <option value="text">Teks</option>
+                  <option value="number">Angka</option>
+                  <option value="date">Tanggal</option>
                 </select>
               </div>
               <div class="d-flex justify-content-end gap-2 mt-3">
-                <button type="button" class="btn btn-secondary btn-sm" id="cardCancelEditCustomFieldBtn">Cancel</button>
-                <button type="button" class="btn btn-primary btn-sm" id="cardSaveEditCustomFieldBtn">Save</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="cardCancelEditCustomFieldBtn">Batal</button>
+                <button type="button" class="btn btn-primary btn-sm" id="cardSaveEditCustomFieldBtn">Simpan</button>
               </div>
             </div>
           </div>
         </div>
         <div class="mb-4">
           <div class="d-flex justify-content-between align-items-center">
-            <label class="fw-bold mb-0">Attachments</label>
+            <label class="fw-bold mb-0">Lampiran</label>
             <div class="attachment-dropdown">
               <button type="button" class="btn btn-outline-primary btn-sm mt-3 dropdown-toggle"
                       id="cardAttachmentsDropdownBtn" data-bs-toggle="dropdown" aria-expanded="false">
-                <i class="fas fa-paperclip me-1"></i> Add
+                <i class="fas fa-paperclip me-1"></i> Tambah
               </button>
               <div class="dropdown-menu py-0" aria-labelledby="cardAttachmentsDropdownBtn"
                    style="width: 350px;" data-bs-auto-close="outside">
                 <div class="dropdown-header text-center">
                   <h5 class="dropdown-title fw-bold mt-2">
-                    Attachment
+                    Lampiran
                   </h5>
                 </div>
                 <div class="dropdown-content pb-0 p-3">
                   <div class="attach-file-section mb-3">
-                    <h6 class="dropdown-label text-dark mb-2">Attach a file from your computer</h6>
+                    <h6 class="dropdown-label text-dark mb-2">Lampirkan file dari komputer Anda</h6>
                     <input type="file" class="form-control d-none"
                            id="customCardAttachmentInput">
                     <button type="button" class="btn btn-outline-primary btn-sm w-100 mb-0"
-                            id="customChooseFileBtn">Choose a file</button>
+                            id="customChooseFileBtn">Pilih file</button>
                   </div>
                   <div class="mb-3">
-                    <h6 class="dropdown-label text-dark mb-2">Paste a link</h6>
+                    <h6 class="dropdown-label text-dark mb-2">Tempel tautan</h6>
                     <input type="text" class="form-control" id="cardLinkInput"
-                           placeholder="Paste a new link">
+                           placeholder="Tempel tautan baru">
                   </div>
                   <div class="mb-3">
-                    <h6 class="dropdown-label text-dark mb-2">Display text <small>(optional)</small>
+                    <h6 class="dropdown-label text-dark mb-2">Teks tampilan <small>(opsional)</small>
                     </h6>
                     <input type="text" class="form-control" id="displayInput"
                            placeholder="Text to display">
                   </div>
                   <div class="d-flex justify-content-end mt-3">
-                    <button type="button" class="btn btn-primary btn-sm">Insert</button>
+                    <button type="button" class="btn btn-primary btn-sm">Masukkan</button>
                   </div>
                 </div>
               </div>
@@ -134,58 +134,58 @@
           {{-- Edit links dropdown --}}
           <div id="editLinkDropdown" class="dropdown-menu" style="display:none; width:350px;">
             <div class="dropdown-header text-center">
-              <h5 class="dropdown-title fw-bold">Edit Link</h5>
+              <h5 class="dropdown-title fw-bold">Ubah Tautan</h5>
             </div>
             <div class="dropdown-content pb-0 p-3">
               <div class="mb-3">
-                <h6 class="dropdown-label text-dark mb-2">Paste a link</h6>
+                <h6 class="dropdown-label text-dark mb-2">Tempel tautan</h6>
                 <input type="text" class="form-control" id="editCardLinkInput"
-                       placeholder="Paste a new link">
+                       placeholder="Tempel tautan baru">
               </div>
               <div class="mb-3">
-                <h6 class="dropdown-label text-dark mb-2">Display text <small>(optional)</small></h6>
+                <h6 class="dropdown-label text-dark mb-2">Teks tampilan <small>(opsional)</small></h6>
                 <input type="text" class="form-control" id="editDisplayInput"
-                       placeholder="Text to display">
+                       placeholder="Teks untuk ditampilkan">
               </div>
               <div class="d-flex justify-content-end mt-3">
-                <button type="button" class="btn btn-primary btn-sm" id="saveEditLinkBtn">Save</button>
+                <button type="button" class="btn btn-primary btn-sm" id="saveEditLinkBtn">Simpan</button>
                 <button type="button" class="btn btn-secondary btn-sm ms-2"
-                        id="cancelEditLinkBtn">Cancel</button>
+                        id="cancelEditLinkBtn">Batal</button>
               </div>
             </div>
           </div>
         </div>
         <div class="mb-4">
           <div class="d-flex justify-content-between align-items-center">
-            <label class="fw-bold mb-0">Team members</label>
+            <label class="fw-bold mb-0">Anggota card</label>
             <div class="member-dropdown">
               <button type="button" class="btn btn-outline-primary btn-sm mt-3 dropdown-toggle"
                       id="cardMembersDropdownBtn" data-bs-toggle="dropdown" aria-expanded="false">
-                <i class="fas fa-user-plus me-1"></i> Add
+                <i class="fas fa-user-plus me-1"></i> Tambah
               </button>
               <div class="dropdown-menu py-0" aria-labelledby="cardMembersDropdownBtn"
                    style="width: 350px;" data-bs-auto-close="outside">
                 <div class="dropdown-header text-center">
                   <h5 class="dropdown-title fw-bold mt-2">
-                    Member
+                    Anggota
                   </h5>
                 </div>
                 <div class="dropdown-content p-3">
                   <div class="mb-3">
                     <input type="text" class="form-control form-control" id="cardMemberSearch"
-                           placeholder="Search members">
+                           placeholder="Cari anggota..">
                   </div>
                   <div class="mb-3">
-                    <h6 class="dropdown-label text-dark mb-2">Selected members</h6>
+                    <h6 class="dropdown-label text-dark mb-2">Anggota yang dipilih</h6>
                     <div id="cardBoardMembers">
-                      <p class="dropdown-label text-muted mb-0 text-center py-2">No members</p>
+                      <p class="dropdown-label text-muted mb-0 text-center py-2">Tidak ada anggota</p>
                     </div>
                   </div>
                   <div>
-                    <h6 class="dropdown-label text-dark mb-2">Available board members</h6>
+                    <h6 class="dropdown-label text-dark mb-2">Anggota board yang tersedia</h6>
                     <div id="cardAvailableUsers" style="max-height: 200px; overflow-y: auto;">
-                      <p class="dropdown-label text-muted mb-0 text-center py-2">Loading
-                        members...</p>
+                      <p class="dropdown-label text-muted mb-0 text-center py-2">Memuat
+                        anggota..</p>
                     </div>
                   </div>
                 </div>
@@ -200,7 +200,7 @@
       </div>
       <div class="modal-footer border-0">
         <button type="button" class="btn bg-primary text-white w-100 fw-bold" id="createCardBtn" onclick="createCard()">
-          <i class="fas fa-check me-1"></i> Create card
+          <i class="fas fa-check me-1"></i> Buat card
         </button>
       </div>
     </div>
@@ -256,10 +256,6 @@
   }
 
   /* Dropdown Styles */
-  #createCardModal .dropdown-toggle {
-    width: 112px;
-  }
-
   #createCardModal .dropdown-toggle::after {
     display: none !important;
   }
@@ -591,7 +587,7 @@
 
   $(document).ready(function() {
     $('#cardDescriptionInput').summernote({
-      placeholder: "Enter card description here...",
+      placeholder: "Masukkan deskripsi card di sini..",
       height: 120,
       toolbar: [
         ['style', ['bold', 'italic', 'underline', 'clear']],
@@ -647,7 +643,7 @@
         const loadingDiv = document.createElement('div');
         loadingDiv.className = 'text-center py-2';
         loadingDiv.id = 'loadingMoreCardUsers';
-        loadingDiv.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Loading more...';
+        loadingDiv.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Memuat lebih banyak anggota...';
         container.appendChild(loadingDiv);
       }
 
@@ -670,11 +666,11 @@
             hasMoreUsers = data.pagination.has_more;
             renderCardAvailableUsers();
           } else {
-            throw new Error(data.message || 'Failed to load board members');
+            throw new Error(data.message || 'Gagal memuat anggota board');
           }
         })
         .catch(error => {
-          console.error('Error loading board members:', error);
+          console.error('Error saat memuat anggota board:', error);
           const errorMsg = typeof error === 'string' ? error : error.message;
           container.innerHTML = `<p class="text-danger text-center py-2">${errorMsg}</p>`;
         })
@@ -694,7 +690,7 @@
 
       if (unselectedUsers.length === 0 && !hasMoreUsers) {
         container.innerHTML =
-          '<p class="dropdown-label text-muted text-center py-2">No more users available</p>';
+          '<p class="dropdown-label text-muted text-center py-2">Tidak ada anggota tersedia</p>';
         return;
       }
 
@@ -716,7 +712,7 @@
       if (hasMoreUsers) {
         const loadMoreBtn = document.createElement('div');
         loadMoreBtn.className = 'text-center py-2';
-        loadMoreBtn.innerHTML = '<button type="button" class="btn btn-sm btn-outline-primary" id="loadMoreCardUsersBtn">Load more users</button>';
+        loadMoreBtn.innerHTML = '<button type="button" class="btn btn-sm btn-outline-primary" id="loadMoreCardUsersBtn">Muat lebih banyak anggota</button>';
         container.appendChild(loadMoreBtn);
 
         document.getElementById('loadMoreCardUsersBtn').addEventListener('click', function(e) {
@@ -912,7 +908,7 @@
                   <i class="fas fa-ellipsis-h"></i>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end">
-                  <li><a class="dropdown-item text-danger remove-attachment" href="#" data-idx="${mainIdx}">Remove</a></li>
+                  <li><a class="dropdown-item text-danger remove-attachment" href="#" data-idx="${mainIdx}">Hapus</a></li>
                 </ul>
               </div>
             </div>
@@ -934,7 +930,7 @@
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end">
                   <li><a class="dropdown-item edit-attachment" href="#" data-idx="${mainIdx}">Edit</a></li>
-                  <li><a class="dropdown-item text-danger remove-attachment" href="#" data-idx="${mainIdx}">Remove</a></li>
+                  <li><a class="dropdown-item text-danger remove-attachment" href="#" data-idx="${mainIdx}">Hapus</a></li>
                 </ul>
               </div>
             </div>
@@ -994,7 +990,7 @@
         const displayText = document.getElementById('editDisplayInput').value.trim();
 
         if (!link) {
-          showAlert('danger', `Please enter a link.`);
+          showAlert('danger', `Masukkan tautan.`);
           return;
         }
 
@@ -1066,7 +1062,7 @@
             // Generic file: show icon and filename
             document.getElementById('previewModalGeneric').innerHTML = `
               <i class="fas fa-file fa-4x mb-3"></i>
-              <div>Preview is not available for this file type!</div>
+              <div>Preview tidak tersedia untuk tipe file ini!</div>
             `;
             document.getElementById('previewModalGeneric').classList.remove('d-none');
           }
@@ -1101,7 +1097,7 @@
       });
 
       if (isDuplicate) {
-        showAlert('danger', 'A file with this name has already been added.');
+        showAlert('danger', 'File dengan nama ini sudah ditambahkan.');
         e.target.value = '';
         return;
       }
@@ -1130,7 +1126,7 @@
       const displayText = displayInput.value.trim();
 
       if (!link) {
-        showAlert('danger', `Please enter a link.`);
+        showAlert('danger', `Masukkan tautan.`);
         return;
       }
 
@@ -1143,7 +1139,7 @@
       });
 
       if (isDuplicate) {
-        showAlert('danger', 'This link has already been added.');
+        showAlert('danger', 'Tautan ini sudah ditambahkan.');
         return;
       }
 
@@ -1207,8 +1203,8 @@
               <i class="fas fa-ellipsis-h"></i>
             </button>
             <ul class="dropdown-menu dropdown-menu-end">
-              <li><a class="dropdown-item edit-custom-field" href="#" data-idx="${idx}">Edit</a></li>
-              <li><a class="dropdown-item text-danger remove-custom-field" href="#" data-idx="${idx}">Remove</a></li>
+              <li><a class="dropdown-item edit-custom-field" href="#" data-idx="${idx}">Ubah</a></li>
+              <li><a class="dropdown-item text-danger remove-custom-field" href="#" data-idx="${idx}">Hapus</a></li>
             </ul>
           </div>
         </div>
@@ -1226,7 +1222,7 @@
           e.preventDefault();
           const idx = parseInt(this.getAttribute('data-idx'));
 
-          if (confirm('Are you sure you want to remove this custom field?')) {
+          if (confirm('Apakah Anda yakin ingin menghapus field custom ini?')) {
             cardCustomFields.splice(idx, 1);
             renderCardCustomFields();
           }
@@ -1340,18 +1336,18 @@
 
         // Validation
         if (!name) {
-          showAlert('danger', 'Please enter a field name.');
+          showAlert('danger', 'Masukkan nama field.');
           return;
         }
 
         if (!type) {
-          showAlert('danger', 'Please select a field type.');
+          showAlert('danger', 'Silakan pilih tipe field.');
           return;
         }
 
         // Check for duplicate field names
         if (cardCustomFields.some(field => field.name.toLowerCase() === name.toLowerCase())) {
-          showAlert('danger', 'A field with this name already exists.');
+          showAlert('danger', 'Field dengan nama ini sudah ada.');
           return;
         }
 
@@ -1404,12 +1400,12 @@
         const type = document.getElementById('cardEditCustomFieldType').value;
 
         if (!name) {
-          showAlert('danger', 'Please enter a field name.');
+          showAlert('danger', 'Masukkan nama field.');
           return;
         }
 
         if (!type) {
-          showAlert('danger', 'Please select a field type.');
+          showAlert('danger', 'Silakan pilih tipe field.');
           return;
         }
 
@@ -1419,7 +1415,7 @@
         );
 
         if (duplicateExists) {
-          showAlert('danger', 'A field with this name already exists.');
+          showAlert('danger', 'Field dengan nama ini sudah ada.');
           return;
         }
 
@@ -1534,14 +1530,14 @@
                   style="min-width: 160px;">
                 <div class="dropdown-header text-center">
                   <h5 class="dropdown-title fw-bold">
-                    Card Actions
+                    Aksi Card
                   </h5>
                 </div>
                 <li class="mt-2">
                   <a class="dropdown-item text-dark"
                       href="#"
                       onclick="archiveCard(${card.id}); event.stopPropagation();">
-                    <i class="fas fa-archive me-2"></i>Archive Card
+                    <i class="fas fa-archive me-2"></i>Arsipkan card
                   </a>
                 </li>
               </ul>
@@ -1577,7 +1573,7 @@
     const createBtn = document.getElementById('createCardBtn');
     const originalText = createBtn.innerHTML;
     createBtn.disabled = true;
-    createBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Creating...';
+    createBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Membuat..';
 
     const formData = new FormData();
     formData.append('card_title', title);
@@ -1617,14 +1613,14 @@
         if (data.success) {
           bootstrap.Modal.getInstance(modal).hide();
           addCardToList(data.card);
-          showAlert('success', 'Card has been created successfully!');
+          showAlert('success', 'Card telah berhasil dibuat!');
         } else {
-          data.errors ? displayValidationErrors(data.errors) : showAlert('danger', data.message || 'Failed to create card');
+          data.errors ? displayValidationErrors(data.errors) : showAlert('danger', data.message || 'Gagal membuat card');
         }
       })
       .catch(error => {
         console.error('Error creating card:', error);
-        showAlert('danger', 'Error creating card. Please try again.');
+        showAlert('danger', 'Gagal membuat card. Silakan coba lagi.');
       })
       .finally(() => {
         createBtn.disabled = false;
@@ -1648,7 +1644,7 @@
     }
 
     // Show general alert with all errors
-    showAlert('danger', 'Please enter all required fields correctly.');
+    showAlert('danger', 'Harap isi semua field yang diperlukan dengan benar.');
   }
 
   // Function to show error for a specific field

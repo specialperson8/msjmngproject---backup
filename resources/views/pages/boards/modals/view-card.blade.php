@@ -7,7 +7,7 @@
       <div id="cardModalLoading" class="loading-overlay d-none">
         <div class="loading-content">
           <div class="spinner-border text-primary" role="status">
-            <span class="visually-hidden">Loading...</span>
+            <span class="visually-hidden">Memuat..</span>
           </div>
         </div>
       </div>
@@ -36,57 +36,57 @@
             <div class="mb-4">
               <div class="row">
                 <div class="col-md-4">
-                  <label class="fw-bold mb-2">Created at</label>
+                  <label class="fw-bold mb-2">Dibuat pada</label>
                   <div class="input-group">
                     <input type="date" class="form-control view-card-form-input"
                            id="cardCreatedAt" disabled>
                   </div>
                 </div>
                 <div class="col-md-4">
-                  <label class="fw-bold mb-2">Due date</label>
+                  <label class="fw-bold mb-2">Deadline</label>
                   <div class="input-group">
                     <input type="date" class="form-control view-card-form-input"
                            id="cardDueDate">
                   </div>
                 </div>
                 <div class="col-md-4">
-                  <label class="fw-bold mb-2">Set reminder</label>
+                  <label class="fw-bold mb-2">Atur reminder</label>
                   <div class="reminder-dropdown">
                     <button
                             class="btn btn-outline-primary btn-sm dropdown-toggle w-100 view-card-action-btn"
                             type="button" id="reminderDropdown" data-bs-toggle="dropdown"
                             aria-expanded="false">
                       <i class="fas fa-bell me-1"></i>
-                      <span id="reminderButtonText">None</span>
+                      <span id="reminderButtonText">Tidak ada</span>
                     </button>
                     <div class="dropdown-menu view-card-dropdown-menu p-3" style="width: 280px;"
                         aria-labelledby="reminderDropdown">
                       <h6 class="dropdown-header px-0 text-dark fw-bold mb-3">
-                        <i class="fas fa-bell me-2"></i>Set Reminder
+                        <i class="fas fa-bell me-2"></i>Atur Reminder
                       </h6>
                       
                       {{-- Quick Options --}}
-                      <small class="text-muted d-block mb-2">Relative to due date</small>
+                      <small class="text-muted d-block mb-2">Berdasarkan tanggal deadline</small>
                       <div class="d-grid gap-2">
                         <button class="btn btn-sm btn-outline-secondary text-start reminder-option" 
                                 data-type="quick" data-value="none">
-                          <i class="fas fa-bell-slash me-2"></i>None
+                          <i class="fas fa-bell-slash me-2"></i>Tidak ada
                         </button>
                         <button class="btn btn-sm btn-outline-secondary text-start reminder-option" 
                                 data-type="quick" data-value="1">
-                          <i class="fas fa-clock me-2"></i>1 day before due date
+                          <i class="fas fa-clock me-2"></i>1 hari sebelum
                         </button>
                         <button class="btn btn-sm btn-outline-secondary text-start reminder-option" 
                                 data-type="quick" data-value="2">
-                          <i class="fas fa-clock me-2"></i>2 days before due date
+                          <i class="fas fa-clock me-2"></i>2 hari sebelum
                         </button>
                         <button class="btn btn-sm btn-outline-secondary text-start reminder-option" 
                                 data-type="quick" data-value="3">
-                          <i class="fas fa-clock me-2"></i>3 days before due date
+                          <i class="fas fa-clock me-2"></i>3 hari sebelum
                         </button>
                         <button class="btn btn-sm btn-outline-secondary text-start reminder-option" 
                                 data-type="quick" data-value="7">
-                          <i class="fas fa-clock me-2"></i>1 week before due date
+                          <i class="fas fa-clock me-2"></i>1 minggu sebelum
                         </button>
                       </div>
 
@@ -95,10 +95,10 @@
                         <div class="d-flex justify-content-between align-items-start">
                           <div>
                             <i class="fas fa-bell me-2"></i>
-                            <strong>Active:</strong>
+                            <strong>Aktif:</strong>
                             <div class="mt-1" id="activeReminderText"></div>
                           </div>
-                          <button class="btn btn-sm btn-link text-danger p-0" id="clearReminderBtn" title="Clear reminder">
+                          <button class="btn btn-sm btn-link text-danger p-0" id="clearReminderBtn" title="Hapus reminder">
                             <i class="fas fa-times"></i>
                           </button>
                         </div>
@@ -109,45 +109,45 @@
               </div>
             </div>
             <div class="mb-4">
-              <label class="fw-bold mb-2">Description</label>
+              <label class="fw-bold mb-2">Deskripsi</label>
               <textarea id="cardDescriptionEditor" class="form-control view-card-form-input" style="min-height:120px;"></textarea>
             </div>
             <div class="mb-4">
               <div class="d-flex justify-content-between align-items-center">
-                <label class="fw-bold mb-0">Custom fields</label>
+                <label class="fw-bold mb-0">Field kustom</label>
                 <div class="custom-field-dropdown">
                   <button type="button" class="btn btn-outline-primary btn-sm dropdown-toggle"
                           id="viewCustomFieldDropdownBtn" data-bs-toggle="dropdown" aria-expanded="false">
-                    <i class="fas fa-plus me-1"></i> Add
+                    <i class="fas fa-plus me-1"></i> Tambah
                   </button>
                   <div class="dropdown-menu py-0" aria-labelledby="viewCustomFieldDropdownBtn"
                        style="width: 350px;" data-bs-auto-close="outside">
                     <div class="dropdown-header text-center">
                       <h5 class="dropdown-title fw-bold mt-2">
-                        Custom Field
+                        Field Kustom
                       </h5>
                     </div>
                     <div class="dropdown-content pb-0 p-3">
                       <div class="mb-3">
-                        <h6 class="dropdown-label text-dark mb-2">Field name</h6>
+                        <h6 class="dropdown-label text-dark mb-2">Nama field</h6>
                         <input type="text" class="form-control" id="viewCustomFieldName"
-                               placeholder="Add a field name..">
+                               placeholder="Tambah nama field..">
                       </div>
                       <div class="mb-3">
-                        <h6 class="dropdown-label text-dark mb-2">Field type</h6>
+                        <h6 class="dropdown-label text-dark mb-2">Tipe field</h6>
                         <select class="form-select" id="viewCustomFieldType">
-                          <option value="">Select type..</option>
-                          <option value="text">Text</option>
-                          <option value="number">Number</option>
-                          <option value="date">Date</option>
+                          <option value="">Pilih tipe..</option>
+                          <option value="text">Teks</option>
+                          <option value="number">Angka</option>
+                          <option value="date">Tanggal</option>
                         </select>
                       </div>
                       <div class="d-flex justify-content-end gap-2 mt-3">
                         <button type="button" class="btn btn-primary btn-sm"
                                 id="viewCreateCustomField">
-                          <span class="btn-text">Create</span>
+                          <span class="btn-text">Tambah</span>
                           <span class="btn-loading d-none text-white">
-                            <i class="fas fa-spinner fa-spin me-1"></i>Creating...
+                            <i class="fas fa-spinner fa-spin me-1"></i>Menambahkan..
                           </span>
                         </button>
                       </div>
@@ -161,31 +161,31 @@
               <div id="viewEditCustomFieldDropdown" class="dropdown-menu py-0"
                    style="width: 350px; display: none;">
                 <div class="dropdown-header text-center">
-                  <h5 class="dropdown-title fw-bold mt-2">Edit Custom Field</h5>
+                  <h5 class="dropdown-title fw-bold mt-2">Ubah Field Kustom</h5>
                 </div>
                 <div class="dropdown-content pb-0 p-3">
                   <div class="mb-3">
-                    <h6 class="dropdown-label text-dark mb-2">Field name</h6>
+                    <h6 class="dropdown-label text-dark mb-2">Nama field</h6>
                     <input type="text" class="form-control" id="viewEditCustomFieldName"
-                           placeholder="Enter field name">
+                           placeholder="Tambah nama field..">
                   </div>
                   <div class="mb-3">
-                    <h6 class="dropdown-label text-dark mb-2">Field type</h6>
+                    <h6 class="dropdown-label text-dark mb-2">Tipe field</h6>
                     <select class="form-select" id="viewEditCustomFieldType">
-                      <option value="">Select type..</option>
-                      <option value="text">Text</option>
-                      <option value="number">Number</option>
-                      <option value="date">Date</option>
+                      <option value="">Pilih tipe..</option>
+                      <option value="text">Teks</option>
+                      <option value="number">Angka</option>
+                      <option value="date">Tanggal</option>
                     </select>
                   </div>
                   <div class="d-flex justify-content-end gap-2 mt-3">
                     <button type="button" class="btn btn-secondary btn-sm"
-                            id="viewCancelEditCustomFieldBtn">Cancel</button>
+                            id="viewCancelEditCustomFieldBtn">Batal</button>
                     <button type="button" class="btn btn-primary btn-sm"
                             id="viewSaveEditCustomFieldBtn">
-                      <span class="btn-text">Save</span>
+                      <span class="btn-text">Simpan</span>
                       <span class="btn-loading d-none text-white">
-                        <i class="fas fa-spinner fa-spin me-1"></i>Saving...
+                        <i class="fas fa-spinner fa-spin me-1"></i>Menyimpan..
                       </span>
                     </button>
                   </div>
@@ -197,19 +197,19 @@
                    style="width: 320px; display: none;">
                 <div class="dropdown-header text-center bg-danger">
                   <h5 class="dropdown-title fw-bold mt-2 text-white">
-                    <i class="fas fa-exclamation-triangle me-2"></i>Remove Custom Field
+                    <i class="fas fa-exclamation-triangle me-2"></i>Hapus Field Kustom
                   </h5>
                 </div>
                 <div class="dropdown-content pb-0 p-3">
-                  <p class="mb-2">Are you sure you want to remove this custom field?</p>
+                  <p class="mb-2">Apakah Anda yakin ingin menghapus field kustom ini?</p>
                   <div class="d-flex justify-content-end gap-2">
                     <button type="button" class="btn btn-secondary btn-sm"
-                            id="viewCancelRemoveCustomFieldBtn">Cancel</button>
+                            id="viewCancelRemoveCustomFieldBtn">Batal</button>
                     <button type="button" class="btn btn-danger btn-sm"
                             id="viewConfirmRemoveCustomFieldBtn">
-                      <span class="btn-text">Remove</span>
+                      <span class="btn-text">Hapus</span>
                       <span class="btn-loading d-none text-white">
-                        <i class="fas fa-spinner fa-spin me-1"></i>Removing...
+                        <i class="fas fa-spinner fa-spin me-1"></i>Menghapus..
                       </span>
                     </button>
                   </div>
@@ -218,53 +218,52 @@
             </div>
             <div class="mb-4">
               <div class="d-flex justify-content-between align-items-center">
-                <label class="fw-bold mb-0">Attachments</label>
+                <label class="fw-bold mb-0">Lampiran</label>
                 <div class="attachment-dropdown">
                   <button type="button" class="btn btn-outline-primary btn-sm mt-3 dropdown-toggle"
                           id="viewCardAttachmentsDropdownBtn" data-bs-toggle="dropdown"
                           aria-expanded="false">
-                    <i class="fas fa-paperclip me-1"></i> Add
+                    <i class="fas fa-paperclip me-1"></i> Tambah
                   </button>
                   <div class="dropdown-menu py-0" aria-labelledby="viewCardAttachmentsDropdownBtn"
                        style="width: 350px;" data-bs-auto-close="outside">
                     <div class="dropdown-header text-center">
                       <h5 class="dropdown-title fw-bold mt-2">
-                        Attachment
+                        Lampiran
                       </h5>
                     </div>
                     <div class="dropdown-content pb-0 p-3">
                       <div class="attach-file-section mb-3">
-                        <h6 class="dropdown-label text-dark mb-2">Attach files from your
-                          computer</h6>
+                        <h6 class="dropdown-label text-dark mb-2">Lampirkan file dari komputer Anda</h6>
                         <input type="file" class="form-control d-none"
                                id="viewCustomCardAttachmentInput" multiple>
                         <button type="button"
                                 class="btn btn-outline-primary btn-sm w-100 mb-0"
                                 id="viewCustomChooseFileBtn">
-                          <span class="btn-text">Choose file(s)</span>
+                          <span class="btn-text">Pilih file</span>
                           <span class="btn-loading d-none">
-                            <i class="fas fa-spinner fa-spin me-1"></i>Uploading...
+                            <i class="fas fa-spinner fa-spin me-1"></i>Mengunggah..
                           </span>
                         </button>
-                        <small class="text-muted d-block mt-1">Max 5 files, 10MB each</small>
+                        <small class="text-muted d-block mt-1">Maksimal 5 file, 10MB setiap file</small>
                       </div>
                       <div class="mb-3">
-                        <h6 class="dropdown-label text-dark mb-2">Paste a link</h6>
+                        <h6 class="dropdown-label text-dark mb-2">Tempel tautan</h6>
                         <input type="text" class="form-control" id="viewCardLinkInput"
-                               placeholder="Paste a new link">
+                               placeholder="Tempel tautan baru">
                       </div>
                       <div class="mb-3">
-                        <h6 class="dropdown-label text-dark mb-2">Display text
-                          <small>(optional)</small>
+                        <h6 class="dropdown-label text-dark mb-2">Teks tampilan
+                          <small>(opsional)</small>
                         </h6>
                         <input type="text" class="form-control" id="viewDisplayInput"
-                               placeholder="Text to display">
+                               placeholder="Teks untuk ditampilkan">
                       </div>
                       <div class="d-flex justify-content-end mt-3">
                         <button type="button" class="btn btn-primary btn-sm" id="viewInsertAttachmentBtn">
-                          <span class="btn-text">Insert</span>
+                          <span class="btn-text">Masukkan</span>
                           <span class="btn-loading d-none text-white">
-                            <i class="fas fa-spinner fa-spin me-1"></i>Inserting...
+                            <i class="fas fa-spinner fa-spin me-1"></i>Memasukkan..
                           </span>
                         </button>
                       </div>
@@ -276,31 +275,31 @@
               {{-- Edit links dropdown --}}
               <div id="viewEditLinkDropdown" class="dropdown-menu" style="display:none; width:350px;">
                 <div class="dropdown-header text-center">
-                  <h5 class="dropdown-title fw-bold">Edit Link</h5>
+                  <h5 class="dropdown-title fw-bold">Ubah Tautan</h5>
                 </div>
                 <div class="dropdown-content pb-0 p-3">
                   <div class="mb-3">
-                    <h6 class="dropdown-label text-dark mb-2">Paste a link</h6>
+                    <h6 class="dropdown-label text-dark mb-2">Tempel tautan</h6>
                     <input type="text" class="form-control" id="viewEditCardLinkInput"
-                           placeholder="Paste a new link">
+                           placeholder="Tempel tautan baru">
                   </div>
                   <div class="mb-3">
-                    <h6 class="dropdown-label text-dark mb-2">Display text
-                      <small>(optional)</small>
+                    <h6 class="dropdown-label text-dark mb-2">Teks tampilan
+                      <small>(opsional)</small>
                     </h6>
                     <input type="text" class="form-control" id="viewEditDisplayInput"
-                           placeholder="Text to display">
+                           placeholder="Teks untuk ditampilkan">
                   </div>
                   <div class="d-flex justify-content-end mt-3">
                     <button type="button" class="btn btn-primary btn-sm"
                             id="viewSaveEditLinkBtn">
-                      <span class="btn-text">Save</span>
+                      <span class="btn-text">Simpan</span>
                       <span class="btn-loading d-none text-white">
-                        <i class="fas fa-spinner fa-spin me-1"></i>Saving...
+                        <i class="fas fa-spinner fa-spin me-1"></i>Menyimpan..
                       </span>
                     </button>
                     <button type="button" class="btn btn-secondary btn-sm ms-2"
-                            id="viewCancelEditLinkBtn">Cancel</button>
+                            id="viewCancelEditLinkBtn">Batal</button>
                   </div>
                 </div>
               </div>
@@ -310,20 +309,20 @@
                    style="width: 320px; display: none;">
                 <div class="dropdown-header text-center bg-danger">
                   <h5 class="dropdown-title fw-bold mt-2 text-white">
-                    <i class="fas fa-exclamation-triangle me-2"></i>Remove Attachment
+                    <i class="fas fa-exclamation-triangle me-2"></i>Hapus Lampiran
                   </h5>
                 </div>
                 <div class="dropdown-content pb-0 p-3">
-                  <p class="mb-2">Are you sure you want to remove this attachment?</p>
-                  <p class="text-muted mb-3"><small>This action cannot be undone.</small></p>
+                  <p class="mb-2">Apakah Anda yakin ingin menghapus lampiran ini?</p>
+                  <p class="text-muted mb-3"><small>Tindakan ini tidak dapat dibatalkan.</small></p>
                   <div class="d-flex justify-content-end gap-2">
                     <button type="button" class="btn btn-secondary btn-sm"
-                            id="viewCancelRemoveAttachmentBtn">Cancel</button>
+                            id="viewCancelRemoveAttachmentBtn">Batal</button>
                     <button type="button" class="btn btn-danger btn-sm"
                             id="viewConfirmRemoveAttachmentBtn">
-                      <span class="btn-text">Remove</span>
+                      <span class="btn-text">Hapus</span>
                       <span class="btn-loading d-none text-white">
-                        <i class="fas fa-spinner fa-spin me-1"></i>Removing...
+                        <i class="fas fa-spinner fa-spin me-1"></i>Menghapus..
                       </span>
                     </button>
                   </div>
@@ -332,37 +331,35 @@
             </div>
             <div class="mb-4">
               <div class="d-flex justify-content-between align-items-center">
-                <label class="fw-bold mb-0">Team members</label>
+                <label class="fw-bold mb-0">Anggota board</label>
                 <div class="member-dropdown">
                   <button type="button" class="btn btn-outline-primary btn-sm mt-3 dropdown-toggle"
                           id="viewCardMembersDropdownBtn" data-bs-toggle="dropdown"
                           aria-expanded="false">
-                    <i class="fas fa-user-plus me-1"></i> Add
+                    <i class="fas fa-user-plus me-1"></i> Tambah
                   </button>
                   <div class="dropdown-menu py-0" aria-labelledby="viewCardMembersDropdownBtn"
                        style="width: 350px; max-height: 500px; overflow-y: auto;" data-bs-auto-close="outside">
                     <div class="dropdown-header text-center">
                       <h5 class="dropdown-title fw-bold mt-2">
-                        Member
+                        Anggota
                       </h5>
                     </div>
                     <div class="dropdown-content p-3">
                       <div class="mb-3">
                         <input type="text" class="form-control form-control"
-                               id="viewCardMemberSearch" placeholder="Search members">
+                               id="viewCardMemberSearch" placeholder="Cari anggota..">
                       </div>
                       <div class="mb-3">
-                        <h6 class="dropdown-label text-dark mb-2">Selected members</h6>
+                        <h6 class="dropdown-label text-dark mb-2">Anggota yang dipilih</h6>
                         <div id="viewCardBoardMembers">
-                          <p class="dropdown-label text-muted mb-0 text-center py-2">No
-                            members</p>
+                          <p class="dropdown-label text-muted mb-0 text-center py-2">Tidak ada anggota</p>
                         </div>
                       </div>
                       <div>
-                        <h6 class="dropdown-label  text-dark mb-2">Available board members</h6>
+                        <h6 class="dropdown-label  text-dark mb-2">Anggota board yang tersedia</h6>
                         <div id="viewCardAvailableUsers">
-                          <p class="dropdown-label text-center py-2 text-muted">Loading
-                            members...</p>
+                          <p class="dropdown-label text-center py-2 text-muted">Memuat anggota...</p>
                         </div>
                       </div>
                     </div>
@@ -382,27 +379,27 @@
               <div class="comments-section-header mb-0">
                 <div class="d-flex justify-content-between align-items-center">
                   <label class="fw-bold mb-0 comments-section-label">
-                    Comments & Activities
+                    Komentar & Aktivitas
                   </label>
                   <div class="filter-dropdown">
                     <button class="btn btn-outline-primary btn-sm dropdown-toggle mt-3" type="button"
                             id="filterDropdown" data-bs-toggle="dropdown" aria-expanded="false">
                       <i class="fas fa-filter me-1"></i>
-                      <span id="filterText">All</span>
+                      <span id="filterText">Semua</span>
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end view-card-dropdown-menu"
                         aria-labelledby="filterDropdown">
                       <li><a class="dropdown-item view-card-dropdown-item" href="#"
                            onclick="filterComments('all')">
-                          <i class="fas fa-list me-2"></i>All
+                          <i class="fas fa-list me-2"></i>Semua
                         </a></li>
                       <li><a class="dropdown-item view-card-dropdown-item" href="#"
                            onclick="filterComments('comments')">
-                          <i class="fas fa-comment me-2"></i>Comments
+                          <i class="fas fa-comment me-2"></i>Komentar
                         </a></li>
                       <li><a class="dropdown-item view-card-dropdown-item" href="#"
                            onclick="filterComments('activities')">
-                          <i class="fas fa-clock me-2"></i>Activities
+                          <i class="fas fa-clock me-2"></i>Aktifitas
                         </a></li>
                     </ul>
                   </div>
@@ -416,7 +413,7 @@
                   <div class="reply-preview-content">
                     <div class="reply-preview-header">
                       <i class="fas fa-reply me-2"></i>
-                      <span>Replying to&nbsp;<strong id="reply-to-user"></strong></span>
+                      <span>Membalas kepada&nbsp;<strong id="reply-to-user"></strong></span>
                       <button type="button" class="btn-close-reply"
                               onclick="closeReplyPreview()">
                         <i class="fas fa-times"></i>
@@ -429,25 +426,25 @@
                 <div class="comment-input-group">
                   <textarea id="comment-input"
                             class="form-control view-card-form-input comment-textarea"
-                            placeholder="Write a comment..."
+                            placeholder="Tulis komentar.."
                             rows="1"></textarea>
                 </div>
 
                 {{-- Action Buttons (Hidden by default, shown on focus) --}}
                 <div id="comment-action-buttons" class="comment-action-buttons d-none">
                   <button type="button" id="cancelCommentBtn" class="btn btn-sm btn-outline-secondary">
-                    Cancel
+                    Batal
                   </button>
                   <button type="button" id="addCommentBtn" class="btn btn-sm btn-primary">
                     <i class="fas fa-paper-plane me-1"></i>
-                    Comment
+                    Kirim
                   </button>
                 </div>
 
                 {{-- Mention Dropdown - positioned absolutely within this container --}}
                 <div id="mention-dropdown" class="mention-dropdown d-none">
                   <div class="mention-header">
-                    <small class="text-muted">Mention someone</small>
+                    <small class="text-muted">Mention anggota</small>
                   </div>
                   <div id="mention-list" class="mention-list">
                     {{-- Dynamic mention suggestions will be populated here --}}
@@ -461,9 +458,9 @@
                   {{-- Dynamic content will be populated here by JavaScript --}}
                   <div class="text-center text-muted py-4" id="commentsLoadingPlaceholder">
                     <div class="spinner-border spinner-border-sm text-primary mb-2" role="status">
-                      <span class="visually-hidden">Loading...</span>
+                      <span class="visually-hidden">Memuat..</span>
                     </div>
-                    <p class="mb-0 small">Loading comments...</p>
+                    <p class="mb-0 small">Memuat komentar..</p>
                   </div>
                 </div>
               </div>
@@ -473,19 +470,19 @@
                    style="width: 320px; display: none; position: fixed; z-index: 9999;">
                 <div class="dropdown-header text-center bg-danger">
                   <h5 class="dropdown-title fw-bold mt-2 text-white">
-                    <i class="fas fa-exclamation-triangle me-2"></i>Delete Comment
+                    <i class="fas fa-exclamation-triangle me-2"></i>Hapus Komentar
                   </h5>
                 </div>
                 <div class="dropdown-content pb-0 p-3">
-                  <p class="mb-2">Are you sure you want to delete this comment? This action cannot be undone.</p>
+                  <p class="mb-2">Apakah Anda yakin ingin menghapus komentar ini? Tindakan ini tidak dapat dibatalkan.</p>
                   <div class="d-flex justify-content-end gap-2">
                     <button type="button" class="btn btn-secondary btn-sm"
-                            id="cancelDeleteCommentBtn">Cancel</button>
+                            id="cancelDeleteCommentBtn">Batal</button>
                     <button type="button" class="btn btn-danger btn-sm"
                             id="confirmDeleteCommentBtn">
-                      <span class="btn-text">Delete</span>
+                      <span class="btn-text">Hapus</span>
                       <span class="btn-loading d-none text-white">
-                        <i class="fas fa-spinner fa-spin me-1"></i>Deleting...
+                        <i class="fas fa-spinner fa-spin me-1"></i>Menghapus..
                       </span>
                     </button>
                   </div>
@@ -497,19 +494,19 @@
                    style="width: 320px; display: none; position: fixed; z-index: 9999;">
                 <div class="dropdown-header text-center bg-danger">
                   <h5 class="dropdown-title fw-bold mt-2 text-white">
-                    <i class="fas fa-exclamation-triangle me-2"></i>Delete Reply
+                    <i class="fas fa-exclamation-triangle me-2"></i>Hapus Balasan
                   </h5>
                 </div>
                 <div class="dropdown-content pb-0 p-3">
-                  <p class="mb-2">Are you sure you want to delete this reply? This action cannot be undone.</p>
+                  <p class="mb-2">Apakah Anda yakin ingin menghapus balasan ini? Tindakan ini tidak dapat dibatalkan.</p>
                   <div class="d-flex justify-content-end gap-2">
                     <button type="button" class="btn btn-secondary btn-sm"
-                            id="cancelDeleteReplyBtn">Cancel</button>
+                            id="cancelDeleteReplyBtn">Batal</button>
                     <button type="button" class="btn btn-danger btn-sm"
                             id="confirmDeleteReplyBtn">
-                      <span class="btn-text">Delete</span>
+                      <span class="btn-text">Hapus</span>
                       <span class="btn-loading d-none text-white">
-                        <i class="fas fa-spinner fa-spin me-1"></i>Deleting...
+                        <i class="fas fa-spinner fa-spin me-1"></i>Menghapus..
                       </span>
                     </button>
                   </div>
@@ -739,10 +736,6 @@
   /* Ensure modal content is positioned for overlay */
   #viewCardModalContent {
     position: relative;
-  }
-
-  #viewCardModal .dropdown-toggle {
-    width: 112px;
   }
 
   #viewCardModal .dropdown-toggle::after {
@@ -1449,7 +1442,7 @@
     background: #007bff;
   }
 
-  /* Comment Actions (Reply, Reactions) */
+  /* Comment Actions */
   .comment-actions {
     display: flex;
     align-items: center;
@@ -1481,103 +1474,6 @@
     background: #e7f1ff;
     color: #007bff;
     font-weight: 600;
-  }
-
-  /* Reactions */
-  .comment-reactions {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    margin-top: 6px;
-    flex-wrap: wrap;
-    margin-bottom: 4px;
-  }
-
-  .reaction-item {
-    background: #f0f2f5;
-    border: 1px solid #e4e6ea;
-    border-radius: 12px;
-    padding: 2px 6px;
-    font-size: 0.75rem;
-    display: flex;
-    align-items: center;
-    gap: 3px;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    user-select: none;
-    min-height: 18px;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
-  }
-
-  .reaction-item:hover {
-    background: #e4e6ea;
-    border-color: #d0d7de;
-    transform: scale(1.05);
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
-  }
-
-  .reaction-item.user-reacted {
-    background: #e3f2fd;
-    border-color: #2196f3;
-    color: #1976d2;
-    font-weight: 600;
-  }
-
-  .reaction-item.user-reacted:hover {
-    background: #bbdefb;
-    border-color: #1976d2;
-  }
-
-  .reaction-emoji {
-    font-size: 0.85rem;
-    line-height: 1;
-  }
-
-  .reaction-count {
-    font-size: 0.7rem;
-    color: #65676b;
-    font-weight: 500;
-    min-width: 8px;
-    text-align: center;
-  }
-
-  .reaction-item.user-reacted .reaction-count {
-    color: #1976d2;
-  }
-
-  /* Emoji Picker */
-  .emoji-picker {
-    position: absolute;
-    top: 100%;
-    left: 0;
-    background: white;
-    border: 1px solid #e9ecef;
-    border-radius: 12px;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
-    padding: 12px;
-    z-index: 1060;
-    display: grid;
-    grid-template-columns: repeat(6, 1fr);
-    gap: 8px;
-    min-width: 200px;
-  }
-
-  .emoji-option {
-    background: none;
-    border: none;
-    font-size: 1.2rem;
-    padding: 8px;
-    border-radius: 8px;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .emoji-option:hover {
-    background: rgba(32, 201, 151, 0.1);
-    transform: scale(1.1);
   }
 
   /* Reply Thread */
@@ -2501,7 +2397,7 @@
     const commentInput = document.getElementById('comment-input');
     if (commentInput) {
       commentInput.value = '';
-      commentInput.placeholder = 'Write a comment...';
+      commentInput.placeholder = 'Tulis komentar..';
     }
 
     if (taskId) {
@@ -2597,7 +2493,7 @@
               if (!canSetReminder) {
                 reminderDropdown.disabled = true;
                 reminderDropdown.style.cursor = 'not-allowed';
-                reminderDropdown.title = 'Only the card creator or board admin can set reminders';
+                reminderDropdown.title = 'Hanya pembuat card atau board admin yang dapat mengubah reminder!';
               } else {
                 reminderDropdown.disabled = false;
                 reminderDropdown.style.cursor = 'pointer';
@@ -2933,13 +2829,13 @@
         currentPage = 1;
         hasMoreUsers = true;
         viewCardAvailableUsers = [];
-        container.innerHTML = '<p class="text-center py-2"><i class="fas fa-spinner fa-spin"></i> Loading...</p>';
+        container.innerHTML = '<p class="text-center py-2"><i class="fas fa-spinner fa-spin"></i> Memuat..</p>';
       } else {
         // Show loading indicator at bottom
         const loadingDiv = document.createElement('div');
         loadingDiv.className = 'text-center py-2';
         loadingDiv.id = 'loadingMoreViewCardUsers';
-        loadingDiv.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Loading more...';
+        loadingDiv.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Memuat lebih banyak..';
         container.appendChild(loadingDiv);
       }
 
@@ -2964,7 +2860,7 @@
             hasMoreUsers = data.pagination.has_more;
             renderViewCardAvailableUsers();
           } else {
-            throw new Error(data.message || 'Failed to load board members');
+            throw new Error(data.message || 'Gagal memuat anggota board');
           }
         })
         .catch(error => {
@@ -2988,7 +2884,7 @@
 
       if (unselectedUsers.length === 0 && !hasMoreUsers) {
         container.innerHTML =
-          '<p class="dropdown-label text-muted text-center py-2">No more users available</p>';
+          '<p class="dropdown-label text-muted text-center py-2">Tidak ada pengguna lain yang tersedia</p>';
         return;
       }
 
@@ -3010,7 +2906,7 @@
       if (hasMoreUsers) {
         const loadMoreBtn = document.createElement('div');
         loadMoreBtn.className = 'text-center py-2';
-        loadMoreBtn.innerHTML = '<button type="button" class="btn btn-sm btn-outline-primary" id="loadMoreViewCardUsersBtn">Load more users</button>';
+        loadMoreBtn.innerHTML = '<button type="button" class="btn btn-sm btn-outline-primary" id="loadMoreViewCardUsersBtn">Muat lebih banyak pengguna</button>';
         container.appendChild(loadMoreBtn);
 
         document.getElementById('loadMoreViewCardUsersBtn').addEventListener('click', function(e) {
@@ -3068,7 +2964,7 @@
 
       if (viewCardSelectedMembers.length === 0) {
         boardMembersContainer.innerHTML =
-          '<p class="dropdown-label text-center py-2 text-muted mb-0">No members</p>';
+          '<p class="dropdown-label text-center py-2 text-muted mb-0">Tidak ada anggota</p>';
         return;
       }
 
@@ -3092,7 +2988,7 @@
           <img src="${member.image}" alt="${member.name}" class="user-avatar">
           <div class="user-info flex-grow-1">
             <h6>${member.name}</h6>
-            ${parseInt(member.id) === cardCreatorUserId ? '<small class="text-muted">Card Creator</small>' : ''}
+            ${parseInt(member.id) === cardCreatorUserId ? '<small class="text-muted">Pembuat Card</small>' : ''}
           </div>
           ${canRemove ? `<button type="button" class="remove-member-btn" data-user-id="${member.id}">×</button>` : ''}
         </div>
@@ -3233,7 +3129,7 @@
                   <i class="fas fa-ellipsis-h"></i>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end">
-                  <li><a class="dropdown-item text-danger remove-attachment" href="#" data-idx="${mainIdx}">Remove</a></li>
+                  <li><a class="dropdown-item text-danger remove-attachment" href="#" data-idx="${mainIdx}">Hapus</a></li>
                 </ul>
               </div>
             </div>
@@ -3258,8 +3154,8 @@
                   <i class="fas fa-ellipsis-h"></i>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end">
-                  <li><a class="dropdown-item edit-attachment" href="#" data-idx="${mainIdx}">Edit</a></li>
-                  <li><a class="dropdown-item text-danger remove-attachment" href="#" data-idx="${mainIdx}">Remove</a></li>
+                  <li><a class="dropdown-item edit-attachment" href="#" data-idx="${mainIdx}">Ubah</a></li>
+                  <li><a class="dropdown-item text-danger remove-attachment" href="#" data-idx="${mainIdx}">Hapus</a></li>
                 </ul>
               </div>
             </div>
@@ -3384,13 +3280,13 @@
                 window.editLinkPopperInstance = null;
               }
               
-              showAlert('success', 'Link updated successfully');
+              showAlert('success', 'Tautan berhasil diperbarui!');
             } else {
               viewCardAttachments[idx].link = oldLink;
               viewCardAttachments[idx].displayText = oldDisplayText;
               viewCardAttachments[idx].path = oldLink;
               viewCardAttachments[idx].name = oldDisplayText || oldLink;
-              showAlert('danger', `Failed to update link: ${data.message || 'Unknown error'}`);
+              showAlert('danger', `Gagal memperbarui tautan: ${data.message || 'Unknown error'}`);
             }
           })
           .catch(error => {
@@ -3404,7 +3300,7 @@
             viewCardAttachments[idx].path = oldLink;
             viewCardAttachments[idx].name = oldDisplayText || oldLink;
 
-            showAlert('danger', 'Error updating link: ' + error.message);
+            showAlert('danger', 'Error saat memperbarui tautan: ' + error.message);
           });
       });
 
@@ -3472,16 +3368,16 @@
                 window.updateCardAttachmentCount(currentCardId, viewCardAttachments.length);
               }
 
-              showAlert('success', 'Attachment removed successfully');
+              showAlert('success', 'Lampiran berhasil dihapus!');
             } else {
-              showAlert('danger', `Failed to remove attachment: ${data.message || 'Unknown error'}`);
+              showAlert('danger', `Gagal menghapus lampiran: ${data.message || 'Unknown error'}`);
             }
           })
           .catch(error => {
             btnText.classList.remove('d-none');
             btnLoading.classList.add('d-none');
             this.disabled = false;
-            showAlert('danger', `Error removing attachment: ${error.message}`);
+            showAlert('danger', `Error saat menghapus lampiran: ${error.message}`);
           });
       });
 
@@ -3576,7 +3472,7 @@
           else {
             document.getElementById('previewModalGeneric').innerHTML = `
               <i class="fas fa-file fa-4x mb-3"></i>
-              <div>Preview is not available for this file type!</div>
+              <div>Preview tidak tersedia untuk tipe file ini!</div>
             `;
             document.getElementById('previewModalGeneric').classList.remove('d-none');
           }
@@ -3611,7 +3507,7 @@
 
       // Validate card ID exists
       if (!currentCardId) {
-        showAlert('danger', `Error: Card ID not found. Please close and reopen the card.`);
+        showAlert('danger', `Error: ID Kartu tidak ditemukan. Silakan tutup dan buka kembali kartu.`);
         e.target.value = '';
         return;
       }
@@ -3619,7 +3515,7 @@
       // Validate file count (max 5 files at once)
       const MAX_FILES = 5;
       if (files.length > MAX_FILES) {
-        showAlert('danger', `You can only upload up to ${MAX_FILES} files at once.`);
+        showAlert('danger', `Anda hanya dapat mengunggah hingga ${MAX_FILES} file sekaligus.`);
         e.target.value = '';
         return;
       }
@@ -3628,7 +3524,7 @@
       const MAX_SIZE = 10 * 1024 * 1024; // 10MB in bytes
       const oversizedFiles = files.filter(file => file.size > MAX_SIZE);
       if (oversizedFiles.length > 0) {
-        showAlert('danger', `Some files exceed 10MB limit: ${oversizedFiles.map(f => f.name).join(', ')}`);
+        showAlert('danger', `Beberapa file melebihi batas 10MB: ${oversizedFiles.map(f => f.name).join(', ')}`);
         e.target.value = '';
         return;
       }
@@ -3680,7 +3576,7 @@
                 resolve({ success: true, file: file.name });
               } else {
                 const message = result.data.message || 'Unknown error';
-                const isDuplicate = result.data.duplicate || message.toLowerCase().includes('file with this name has already been attached');
+                const isDuplicate = result.data.duplicate || message.toLowerCase().includes('File dengan nama ini sudah ada di kartu ini');
                 
                 if (isDuplicate) {
                   duplicateCount++;
@@ -3720,13 +3616,13 @@
           // Show summary message
           let messages = [];
           if (uploadedCount > 0) {
-            messages.push(`${uploadedCount} file${uploadedCount > 1 ? 's' : ''} uploaded successfully`);
+            messages.push(`${uploadedCount} file${uploadedCount > 1 ? 's' : ''} berhasil di unggah!`);
           }
           if (duplicateCount > 0) {
-            messages.push(`${duplicateCount} duplicate${duplicateCount > 1 ? 's' : ''} skipped`);
+            messages.push(`${duplicateCount} duplicate${duplicateCount > 1 ? 's' : ''} dilewati.`);
           }
           if (failedCount > 0) {
-            messages.push(`${failedCount} file${failedCount > 1 ? 's' : ''} failed: ${failedFiles.join(', ')}`);
+            messages.push(`${failedCount} file${failedCount > 1 ? 's' : ''} gagal: ${failedFiles.join(', ')}`);
           }
 
           if (uploadedCount > 0 && failedCount === 0 && duplicateCount === 0) {
@@ -3758,7 +3654,7 @@
       const currentCardId = document.getElementById('viewCardModal').getAttribute('data-card-id');
 
       if (!link) {
-        showAlert('danger', `Please enter a link.`);
+        showAlert('danger', `Masukkan tautan.`);
         return;
       }
 
@@ -3816,12 +3712,12 @@
 
             linkInput.value = '';
             displayInput.value = '';
-            showAlert('success', 'Link added successfully');
-          } else if (data.duplicate || data.message?.toLowerCase().includes('already been attached')) {
-            showAlert('danger', 'This link has already been attached to this card.');
+            showAlert('success', 'Tautan berhasil ditambahkan!');
+          } else if (data.duplicate || data.message?.toLowerCase().includes('Tautan sudah ada pada kartu ini')) {
+            showAlert('danger', 'Tautan sudah ada pada kartu ini.');
             viewCardAttachments.pop();
           } else {
-            showAlert('danger', `Failed to add link: ${data.message || 'Unknown error'}`);
+            showAlert('danger', `Gagal menambahkan tautan: ${data.message || 'Unknown error'}`);
             viewCardAttachments.pop();
           }
         })
@@ -3829,7 +3725,7 @@
           btnText.classList.remove('d-none');
           btnLoading.classList.add('d-none');
           this.disabled = false;
-          showAlert('danger', `Error adding link: ${error.message}`);
+          showAlert('danger', `Error saat menambahkan tautan: ${error.message}`);
           viewCardAttachments.pop();
         });
     });
@@ -3887,8 +3783,8 @@
                 <i class="fas fa-ellipsis-h"></i>
               </button>
               <ul class="dropdown-menu dropdown-menu-end">
-                <li><a class="dropdown-item edit-custom-field" href="#" data-idx="${idx}">Edit</a></li>
-                <li><a class="dropdown-item text-danger remove-custom-field" href="#" data-idx="${idx}">Remove</a></li>
+                <li><a class="dropdown-item edit-custom-field" href="#" data-idx="${idx}">Ubah</a></li>
+                <li><a class="dropdown-item text-danger remove-custom-field" href="#" data-idx="${idx}">Hapus</a></li>
               </ul>
             </div>
           </div>
@@ -3963,9 +3859,9 @@
                   if (data.success) {
                     viewCardCustomFields.splice(idx, 1);
                     renderViewCardCustomFields();
-                    showAlert('success', 'Custom field removed successfully');
+                    showAlert('success', 'Field kustom berhasil dihapus!');
                   } else {
-                    showAlert('danger', `Failed to remove custom field: ${data.message || 'Unknown error'}`);
+                    showAlert('danger', `Gagal menghapus field kustom: ${data.message || 'Unknown error'}`);
                   }
                 })
                 .catch(error => {
@@ -3973,7 +3869,7 @@
                   btnLoading.classList.add('d-none');
                   this.disabled = false;
                   dropdown.style.display = 'none';
-                  showAlert('danger', `Error removing custom field: ${error.message}`);
+                  showAlert('danger', `Error saat menghapus field kustom: ${error.message}`);
                 });
             } else {
               viewCardCustomFields.splice(idx, 1);
@@ -4103,18 +3999,18 @@
 
       // Validation
       if (!name) {
-        showAlert('danger', 'Please enter a field name.');
+        showAlert('danger', 'Masukkan nama field.');
         return;
       }
 
       if (!type) {
-        showAlert('danger', 'Please select a field type.');
+        showAlert('danger', 'Pilih tipe field.');
         return;
       }
 
       // Check for duplicate field names
       if (viewCardCustomFields.some(field => field.name.toLowerCase() === name.toLowerCase())) {
-        showAlert('danger', 'A field with this name already exists.');
+        showAlert('danger', 'Field dengan nama ini sudah ada.');
         return;
       }
 
@@ -4159,16 +4055,16 @@
 
             nameInput.value = '';
             typeSelect.value = '';
-            showAlert('success', 'Custom field added successfully');
+            showAlert('success', 'Kolom custom berhasil ditambahkan');
           } else {
-            showAlert('danger', `Failed to add custom field: ${data.message || 'Unknown error'}`);
+            showAlert('danger', `Gagal menambahkan kolom kustom: ${data.message || 'Unknown error'}`);
           }
         })
         .catch(error => {
           btnText.classList.remove('d-none');
           btnLoading.classList.add('d-none');
           this.disabled = false;
-          showAlert('danger', `Error adding custom field: ${error.message}`);
+          showAlert('danger', `Error saat menambahkan kolom kustom: ${error.message}`);
         });
     });
 
@@ -4204,12 +4100,12 @@
           .then(response => response.json())
           .then(data => {
             if (!data.success) {
-              showAlert('danger', `Failed to update custom field: ${data.message || 'Unknown error'}`);
+              showAlert('danger', `Gagal memperbarui kolom kustom: ${data.message || 'Unknown error'}`);
             }
             if (callback) callback(data.success);
           })
           .catch(error => {
-            showAlert('danger', `Error updating custom field: ${error.message}`);
+            showAlert('danger', `Error saat memperbarui kolom kustom: ${error.message}`);
             if (callback) callback(false);
           });
       }
@@ -4225,12 +4121,12 @@
       const btnLoading = this.querySelector('.btn-loading');
 
       if (!name) {
-        showAlert('danger', 'Please enter a field name.');
+        showAlert('danger', 'Masukkan nama field.');
         return;
       }
 
       if (!type) {
-        showAlert('danger', 'Please select a field type.');
+        showAlert('danger', 'Pilih tipe field.');
         return;
       }
 
@@ -4240,7 +4136,7 @@
       );
 
       if (duplicateExists) {
-        showAlert('danger', 'A field with this name already exists.');
+        showAlert('danger', 'Field dengan nama ini sudah ada.');
         return;
       }
 
@@ -4300,16 +4196,16 @@
                 window.editCustomFieldPopperInstance = null;
               }
               
-              showAlert('success', 'Custom field updated successfully');
+              showAlert('success', 'Field kustom berhasil diperbarui!');
             } else {
-              showAlert('danger', `Failed to update custom field: ${data.message || 'Unknown error'}`);
+              showAlert('danger', `Gagal memperbarui field kustom: ${data.message || 'Unknown error'}`);
             }
           })
           .catch(error => {
             btnText.classList.remove('d-none');
             btnLoading.classList.add('d-none');
             this.disabled = false;
-            showAlert('danger', `Error updating custom field: ${error.message}`);
+            showAlert('danger', `Error saat memperbarui field kustom: ${error.message}`);
           });
       }
     });
@@ -4458,7 +4354,7 @@
     const dueDate = dueDateInput?.value;
 
     if (!dueDate) {
-      showAlert('warning', 'Please set a due date first before setting a reminder.');
+      showAlert('warning', 'Harap tetapkan tanggal deadline terlebih dahulu sebelum mengatur reminder.');
       return;
     }
 
@@ -4470,7 +4366,7 @@
 
     // Check if reminder is in the past
     if (reminderDate < new Date()) {
-      showAlert('warning', `The reminder date (${formatDateTime(reminderDate)}) is in the past. Please choose a different option.`);
+      showAlert('warning', `Tanggal reminder (${formatDateTime(reminderDate)}) sudah melewati deadline. Harap pilih opsi yang berbeda.`);
       return;
     }
 
@@ -4478,11 +4374,11 @@
       type: 'quick',
       value: daysBefore,
       datetime: reminderDate.toISOString(),
-      displayText: `${daysBefore} ${daysBefore === 1 ? 'day' : daysBefore === 7 ? 'week' : 'days'} before`
+      displayText: `${daysBefore} ${daysBefore === 1 ? 'hari' : daysBefore === 7 ? 'minggu' : 'hari'} sebelum`
     };
 
     updateReminderUI();
-    showAlert('success', `Reminder set for ${formatDateTime(reminderDate)}`);
+    showAlert('success', `Reminder diatur untuk ${formatDateTime(reminderDate)}!`);
     
     // Save to backend
     saveReminderToBackend();
@@ -4526,7 +4422,7 @@
     if (window.currentReminder.type && activeDisplay && activeText) {
       const reminderDate = new Date(window.currentReminder.datetime);
       activeText.innerHTML = `
-        <small class="text-muted">Remind on:</small><br>
+        <small class="text-muted">Ingatkan pada:</small><br>
         <strong>${formatDateTime(reminderDate)}</strong>
       `;
       activeDisplay.classList.remove('d-none');
@@ -4584,13 +4480,13 @@
     .then(response => response.json())
     .then(data => {
       if (!data.success) {
-        showAlert('danger', `Failed to save reminder: ${data.message}`);
+        showAlert('danger', `Gagal menyimpan reminder: ${data.message}`);
         console.error('Error saving reminder:', data.message);
       }
     })
     .catch(error => {
       console.error('Error saving reminder:', error);
-      showAlert('danger', 'Error saving reminder. Please try again.');
+      showAlert('danger', 'Error saat menyimpan reminder. Silakan coba lagi.');
     });
   }
 
@@ -4621,7 +4517,7 @@
         type: 'quick',
         value: daysBefore,
         datetime: reminderDate.toISOString(),
-        displayText: `${daysBefore} ${daysBefore === 1 ? 'day' : daysBefore === 7 ? 'week' : 'days'} before`
+        displayText: `${daysBefore} ${daysBefore === 1 ? 'hari' : daysBefore === 7 ? 'minggu' : 'hari'} sebelum`
       };
     } else {
       // No reminder set, reset to default
@@ -4629,7 +4525,7 @@
         type: null,
         value: null,
         datetime: null,
-        displayText: 'None'
+        displayText: 'Tidak ada'
       };
     }
     
@@ -4674,7 +4570,7 @@
     const cardId = this.getAttribute('data-card-id');
     if (commentInput) {
       commentInput.value = '';
-      commentInput.placeholder = 'Write a comment...';
+      commentInput.placeholder = 'Tulis komentar..';
     }
 
     // Clear comment draft from sessionStorage when modal closes
@@ -4697,7 +4593,7 @@
     const commentInput = document.getElementById('comment-input');
     if (commentInput) {
       commentInput.value = '';
-      commentInput.placeholder = 'Write a comment...';
+      commentInput.placeholder = 'Tulis komentar..';
     }
   });
 
@@ -5190,7 +5086,7 @@
       const commentInput = document.getElementById('comment-input');
       if (commentInput) {
         commentInput.value = '';
-        commentInput.placeholder = 'Write a comment...';
+        commentInput.placeholder = 'Tulis komentar..';
       }
     });
   }
@@ -5202,7 +5098,7 @@
 
     // Show loading state
     commentsFeed.innerHTML =
-      '<div class="text-center py-3"><small class="text-muted">Loading comments and activities...</small></div>';
+      '<div class="text-center py-3"><small class="text-muted">Memuat komentar dan aktivitas..</small></div>';
 
     // Use activities from current card data if available
     if (currentCardData && currentCardData.activities) {
@@ -5268,6 +5164,7 @@
       details = {};
     }
 
+    // TODO: Lokalisasi ke Bahasa Indonesia
     switch (action) {
       case 'card_created':
         const listName = details.list_name || 'list';
@@ -5330,7 +5227,7 @@
 
     // Show loading state
     commentsFeed.innerHTML =
-      '<div class="text-center py-3"><small class="text-muted">Loading comments...</small></div>';
+      '<div class="text-center py-3"><small class="text-muted">Memuat komentar..</small></div>';
 
     const commentsUrl = `{{ url('/boards/comments') }}?card_id=${cardId}`;
 
@@ -5343,11 +5240,11 @@
       .then(data => {
         commentsFeed.innerHTML = data.success && data.comments ? 
           displayComments(data.comments) : 
-          '<div class="text-center py-3"><small class="text-muted">No comments yet</small></div>';
+          '<div class="text-center py-3"><small class="text-muted">Belum ada komentar</small></div>';
       })
       .catch(error => {
         console.error('Error loading comments:', error);
-        commentsFeed.innerHTML = '<div class="text-center py-3"><small class="text-muted text-danger">Failed to load comments</small></div>';
+        commentsFeed.innerHTML = '<div class="text-center py-3"><small class="text-muted text-danger">Gagal memuat komentar</small></div>';
       });
   } 
 
@@ -5395,7 +5292,7 @@
 
     if (!items || items.length === 0) {
       commentsFeed.innerHTML =
-        '<div class="text-center py-3"><small class="text-muted">No comments or activities yet</small></div>';
+        '<div class="text-center py-3"><small class="text-muted">Belum ada komentar atau aktivitas</small></div>';
       return;
     }
 
@@ -5471,7 +5368,7 @@
                 <div class="original-message-preview">
                   <div class="original-message-header">
                     <i class="fas fa-reply me-1"></i>
-                    <small class="original-message-author">Replying to <strong>${item.original_message.author}</strong></small>
+                    <small class="original-message-author">Membalas kepada <strong>${item.original_message.author}</strong></small>
                   </div>
                   <div class="original-message-text">${truncatedContent}</div>
                 </div>
@@ -5486,23 +5383,23 @@
             // Build action buttons - only show edit/delete if user is the author
             let actionButtonsHTML = `
               <button class="comment-action-btn reply-btn">
-                <i class="fas fa-reply"></i> Reply
+                <i class="fas fa-reply"></i> Balas
               </button>`;
 
             if (isCommentAuthor) {
               actionButtonsHTML += `
               <button class="comment-action-btn edit-comment-btn" data-comment-id="${item.id}">
-                <i class="fas fa-edit"></i> Edit
+                <i class="fas fa-edit"></i> Ubah
               </button>
               <button class="comment-action-btn delete-comment-btn" data-comment-id="${item.id}">
-                <i class="fas fa-trash"></i> Delete
+                <i class="fas fa-trash"></i> Hapus
               </button>`;
             }
 
             // Add edited indicator if comment was edited
             let editedIndicatorHTML = '';
             if (item.is_edited) {
-              editedIndicatorHTML = ' <small class="edited-indicator text-muted" style="font-size: 0.75em; margin-left: 0.5em;">(edited)</small>';
+              editedIndicatorHTML = ' <small class="edited-indicator text-muted" style="font-size: 0.75em; margin-left: 0.5em;">(diubah)</small>';
             }
 
             itemElement.innerHTML = `
@@ -5549,21 +5446,21 @@
                     // Build reply action buttons
                     let replyActionButtons = `
                       <button class="reply-to-reply-btn btn btn-sm btn-link p-0" data-reply-id="${reply.id}" data-comment-id="${item.id}">
-                        <i class="fas fa-reply me-1"></i> Reply
+                        <i class="fas fa-reply me-1"></i> Balas
                       </button>`;
 
             if (isReplyAuthor) {
               replyActionButtons += `
                       <button class="edit-reply-btn btn btn-sm btn-link p-0" data-reply-id="${reply.id}" data-comment-id="${item.id}">
-                        <i class="fas fa-edit me-1"></i> Edit
+                        <i class="fas fa-edit me-1"></i> Ubah
                       </button>
                       <button class="delete-reply-btn btn btn-sm btn-link p-0" data-reply-id="${reply.id}" data-comment-id="${item.id}">
-                        <i class="fas fa-trash me-1"></i> Delete
+                        <i class="fas fa-trash me-1"></i> Hapus
                       </button>`;
             }
 
             // Add edited indicator for reply if edited
-            let replyEditedIndicator = reply.is_edited ? ' <small class="edited-indicator text-muted" style="font-size: 0.75em; margin-left: 0.5em;">(edited)</small>' : '';
+            let replyEditedIndicator = reply.is_edited ? ' <small class="edited-indicator text-muted" style="font-size: 0.75em; margin-left: 0.5em;">(diubah)</small>' : '';
 
             return `
                       <div class="reply-item" data-reply-id="${reply.id}">
@@ -5609,21 +5506,21 @@
                                   // Build child reply action buttons
                                   let childReplyActionButtons = `
                                     <button class="reply-to-reply-btn btn btn-sm btn-link p-0" data-reply-id="${childReply.id}" data-comment-id="${item.id}">
-                                      <i class="fas fa-reply me-1"></i> Reply
+                                      <i class="fas fa-reply me-1"></i> Balas
                                     </button>`;
 
             if (isChildReplyAuthor) {
               childReplyActionButtons += `
                                     <button class="edit-reply-btn btn btn-sm btn-link p-0" data-reply-id="${childReply.id}" data-comment-id="${item.id}">
-                                      <i class="fas fa-edit me-1"></i> Edit
+                                      <i class="fas fa-edit me-1"></i> Ubah
                                     </button>
                                     <button class="delete-reply-btn btn btn-sm btn-link p-0" data-reply-id="${childReply.id}" data-comment-id="${item.id}">
-                                      <i class="fas fa-trash me-1"></i> Delete
+                                      <i class="fas fa-trash me-1"></i> Hapus
                                     </button>`;
             }
 
             // Add edited indicator for child reply if edited
-            let childReplyEditedIndicator = childReply.is_edited ? ' <small class="edited-indicator text-muted" style="font-size: 0.75em; margin-left: 0.5em;">(edited)</small>' : '';
+            let childReplyEditedIndicator = childReply.is_edited ? ' <small class="edited-indicator text-muted" style="font-size: 0.75em; margin-left: 0.5em;">(diubah)</small>' : '';
 
             return `
                                     <div class="reply-item nested" data-reply-id="${childReply.id}">
@@ -5712,7 +5609,7 @@
     function addComment() {
       const content = commentInput.value.trim();
       if (!content) {
-        showAlert('danger', `Please enter a comment`);
+        showAlert('danger', `Masukkan komentar.`);
         return;
       }
 
@@ -5725,14 +5622,14 @@
       const currentCardId = window.currentCardId || document.getElementById('cardTitle')?.getAttribute(
         'data-card-id');
       if (!currentCardId) {
-        showAlert('danger', 'Card ID not found');
+        showAlert('danger', 'ID card tidak ditemukan.');
         return;
       }
 
       // Show loading state
       const addCommentBtn = document.getElementById('addCommentBtn');
       commentInput.disabled = true;
-      commentInput.placeholder = 'Adding comment...';
+      commentInput.placeholder = 'Menambahkan komentar..';
       if (addCommentBtn) {
         addCommentBtn.disabled = true;
         addCommentBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
@@ -5769,7 +5666,7 @@
         .then(response => response.json())
         .then(data => {
           if (data.success) {
-            showAlert('success', 'Comment added successfully');
+            showAlert('success', 'Komentar berhasil ditambahkan!');
 
             // Add comment to UI (now with original message preview if it's a reply)
             addCommentToTop(data.comment);
@@ -5793,7 +5690,7 @@
               hideGlobalReplyPreview();
             }
           } else {
-            showAlert('danger', 'Error adding comment: ' + (data.message || 'Unknown error'));
+            showAlert('danger', 'Error saat menambahkan komentar: ' + (data.message || 'Unknown error'));
           }
         })
         .catch(error => {
@@ -5804,11 +5701,11 @@
           // Reset input state
           const addCommentBtn = document.getElementById('addCommentBtn');
           commentInput.disabled = false;
-          commentInput.placeholder = 'Write a comment...';
+          commentInput.placeholder = 'Tulis komentar..';
           commentInput.style.opacity = '1';
           if (addCommentBtn) {
             addCommentBtn.disabled = false;
-            addCommentBtn.innerHTML = '<i class="fas fa-paper-plane me-1"></i>Comment';
+            addCommentBtn.innerHTML = '<i class="fas fa-paper-plane me-1"></i>Kirim';
           }
         });
     }
@@ -5860,17 +5757,17 @@
       case 'all':
         commentItems.forEach(item => item.style.display = 'block');
         activityItems.forEach(item => item.style.display = 'block');
-        if (filterText) filterText.textContent = 'All';
+        if (filterText) filterText.textContent = 'Semua';
         break;
       case 'comments':
         commentItems.forEach(item => item.style.display = 'block');
         activityItems.forEach(item => item.style.display = 'none');
-        if (filterText) filterText.textContent = 'Comments';
+        if (filterText) filterText.textContent = 'Komentar';
         break;
       case 'activities':
         commentItems.forEach(item => item.style.display = 'none');
         activityItems.forEach(item => item.style.display = 'block');
-        if (filterText) filterText.textContent = 'Activities';
+        if (filterText) filterText.textContent = 'Aktivitas';
         break;
     }
 
@@ -5958,7 +5855,7 @@
     const commentInput = document.getElementById('comment-input');
     if (commentInput) {
       commentInput.focus();
-      commentInput.placeholder = 'Write a reply...';
+      commentInput.placeholder = 'Tulis balasan..';
     }
   }
 
@@ -5994,7 +5891,7 @@
     const commentInput = document.getElementById('comment-input');
     if (commentInput) {
       commentInput.focus();
-      commentInput.placeholder = `Reply to ${authorName}...`;
+      commentInput.placeholder = `Membalas kepada ${authorName}...`;
     }
   }
 
@@ -6019,10 +5916,10 @@
       <textarea class="form-control comment-edit-input" rows="3">${originalText}</textarea>
       <div class="d-flex gap-2 mt-2">
         <button class="btn btn-sm btn-primary save-edit-btn">
-          <i class="fas fa-check me-1"></i> Save
+          <i class="fas fa-check me-1"></i> Simpan
         </button>
         <button class="btn btn-sm btn-secondary cancel-edit-btn">
-          <i class="fas fa-times me-1"></i> Cancel
+          <i class="fas fa-times me-1"></i> Batal
         </button>
       </div>
     `;
@@ -6040,13 +5937,13 @@
     editForm.querySelector('.save-edit-btn').addEventListener('click', function() {
       const newText = editInput.value.trim();
       if (!newText) {
-        showAlert('danger', 'Comment cannot be empty');
+        showAlert('danger', 'Komentar tidak diperbolehkan kosong.');
         return;
       }
 
       // Show loading state
       this.disabled = true;
-      this.innerHTML = '<i class="fas fa-spinner fa-spin me-1 text-white"></i> <span class="text-white">Saving...</span>';
+      this.innerHTML = '<i class="fas fa-spinner fa-spin me-1 text-white"></i> <span class="text-white">Menyimpan..</span>';
 
       const updateCommentUrl = `{{ url('/boards/comments') }}/${commentId}`;
 
@@ -6077,18 +5974,18 @@
             editForm.remove();
             commentBubble.style.display = 'block';
             commentItem.querySelector('.comment-actions').style.display = 'flex';
-            showAlert('success', 'Comment updated successfully');
+            showAlert('success', 'Komentar berhasil diperbarui!');
           } else {
-            showAlert('danger', `Error updating comment: ${data.message || 'Unknown error'}`);
+            showAlert('danger', `Error saat memperbarui komentar: ${data.message || 'Unknown error'}`);
             this.disabled = false;
-            this.innerHTML = '<i class="fas fa-check me-1"></i> Save';
+            this.innerHTML = '<i class="fas fa-check me-1"></i> Simpan';
           }
         })
         .catch(error => {
           console.error('Error updating comment:', error);
-          showAlert('danger', 'Error updating comment');
+          showAlert('danger', 'Error saat memperbarui komentar.');
           this.disabled = false;
-          this.innerHTML = '<i class="fas fa-check me-1"></i> Save';
+          this.innerHTML = '<i class="fas fa-check me-1"></i> Simpan';
         });
     });
 
@@ -6167,7 +6064,7 @@
 
           setTimeout(() => {
             commentItem.remove();
-            showAlert('success', 'Comment deleted successfully');
+            showAlert('success', 'Komentar berhasil dihapus!');
 
             // Update comment count in the board view
             const currentCardId = window.currentCardId || document.getElementById('cardTitle')?.getAttribute('data-card-id');
@@ -6178,7 +6075,7 @@
             // Check if comments feed is empty
             const commentsFeed = document.querySelector('.comments-feed');
             if (commentsFeed && commentsFeed.children.length === 0) {
-              commentsFeed.innerHTML = '<div class="text-center py-3"><small class="text-muted">No comments or activities yet</small></div>';
+              commentsFeed.innerHTML = '<div class="text-center py-3"><small class="text-muted">Belum ada komentar atau aktivitas</small></div>';
             }
           }, 300);
         } else {
@@ -6193,7 +6090,7 @@
       })
       .catch(error => {
         console.error('Error deleting comment:', error);
-        showAlert('danger', 'Error deleting comment');
+        showAlert('danger', 'Error saat menghapus komentar.');
         // Reset loading state
         commentItem.style.opacity = '1';
         btnText.classList.remove('d-none');
@@ -6238,10 +6135,10 @@
       <textarea class="form-control reply-edit-input" rows="2">${originalText}</textarea>
       <div class="d-flex gap-2 mt-2">
         <button class="btn btn-sm btn-primary save-reply-edit-btn">
-          <i class="fas fa-check me-1"></i> Save
+          <i class="fas fa-check me-1"></i> Simpan
         </button>
         <button class="btn btn-sm btn-secondary cancel-reply-edit-btn">
-          <i class="fas fa-times me-1"></i> Cancel
+          <i class="fas fa-times me-1"></i> Batal
         </button>
       </div>
     `;
@@ -6259,13 +6156,13 @@
     editForm.querySelector('.save-reply-edit-btn').addEventListener('click', function() {
       const newText = editInput.value.trim();
       if (!newText) {
-        showAlert('danger', 'Reply cannot be empty');
+        showAlert('danger', 'Balasan tidak diperbolehkan kosong');
         return;
       }
 
       // Show loading state
       this.disabled = true;
-      this.innerHTML = '<i class="fas fa-spinner fa-spin me-1 text-white"></i> <span class="text-white">Saving...</span>';
+      this.innerHTML = '<i class="fas fa-spinner fa-spin me-1 text-white"></i> <span class="text-white">Menyimpan..</span>';
 
       // Call backend API to save edited reply
       fetch(`{{ url('/boards/comments/replies') }}/${replyId}`, {
@@ -6301,20 +6198,20 @@
             replyContent.style.display = 'block';
             replyItem.querySelector('.reply-actions').style.display = 'flex';
 
-            showAlert('success', 'Reply updated successfully');
+            showAlert('success', 'Balasan berhasil diperbarui!');
           } else {
-            showAlert('danger', 'Error updating reply: ' + (data.message || 'Unknown error'));
+            showAlert('danger', 'Error saat memperbarui balasan: ' + (data.message || 'Unknown error'));
             // Re-enable button
             this.disabled = false;
-            this.innerHTML = '<i class="fas fa-check me-1"></i> Save';
+            this.innerHTML = '<i class="fas fa-check me-1"></i> Simpan';
           }
         })
         .catch(error => {
           console.error('Error updating reply:', error);
-          showAlert('danger', 'Error updating reply');
+          showAlert('danger', 'Error saat memperbarui balasan.');
           // Re-enable button
           this.disabled = false;
-          this.innerHTML = '<i class="fas fa-check me-1"></i> Save';
+          this.innerHTML = '<i class="fas fa-check me-1"></i> Simpan';
         });
     });
 
@@ -6399,7 +6296,7 @@
             const remainingReplies = replyThread.querySelectorAll('.reply-item').length;
 
             replyItem.remove();
-            showAlert('success', 'Reply deleted successfully');
+            showAlert('success', 'Balasan berhasil dihapus!');
 
             // If no more replies, remove the thread container
             if (remainingReplies <= 1) {
@@ -6414,7 +6311,7 @@
             }
           }, 300);
         } else {
-          showAlert('danger', 'Error deleting reply: ' + (data.message || 'Unknown error'));
+          showAlert('danger', 'Error saat menghapus balasan: ' + (data.message || 'Unknown error'));
           // Reset loading state
           replyItem.style.opacity = '1';
           btnText.classList.remove('d-none');
@@ -6425,7 +6322,7 @@
       })
       .catch(error => {
         console.error('Error deleting reply:', error);
-        showAlert('danger', 'Error deleting reply');
+        showAlert('danger', 'Error saat menghapus balasan.');
         // Reset loading state
         replyItem.style.opacity = '1';
         btnText.classList.remove('d-none');
@@ -6483,7 +6380,7 @@
     // Update comment input placeholder
     const commentInput = document.getElementById('comment-input');
     if (commentInput) {
-      commentInput.placeholder = `Reply to ${originalData.authorName}...`;
+      commentInput.placeholder = `Membalas kepada ${originalData.authorName}...`;
       commentInput.focus();
     }
   }
@@ -6507,7 +6404,7 @@
     // Reset comment input placeholder
     const commentInput = document.getElementById('comment-input');
     if (commentInput) {
-      commentInput.placeholder = 'Write a comment...';
+      commentInput.placeholder = 'Tulis komentar..';
     }
   }
 
@@ -6550,7 +6447,7 @@
     // Disable form during submission
     replyInput.disabled = true;
     submitBtn.disabled = true;
-    submitBtn.textContent = 'Sending...';
+    submitBtn.textContent = 'Mengirim..';
 
     // Submit reply to backend as new comment
     submitReplyAsComment(content, originalMessageData)
@@ -6562,7 +6459,7 @@
         hideReplyForm();
 
         // Show success message
-        showAlert('success', 'Reply added successfully');
+        showAlert('success', 'Balasan berhasil ditambahkan!');
       })
       .catch(error => {
         console.error('Error submitting reply:', error);
@@ -6573,82 +6470,13 @@
         submitBtn.textContent = 'Reply';
 
         // Show error message
-        showAlert('danger', 'Failed to add reply');
+        showAlert('danger', 'Gagal menambahkan balasan.');
       });
   }
 
   // Handle reply form cancellation
   function handleReplyCancel(cancelBtn) {
     hideReplyForm();
-  }
-
-  // Add reaction to backend
-  function addReaction(commentId, emoji) {
-    const currentCardId = window.currentCardId;
-
-    if (!currentCardId || !commentId) {
-      console.error('Missing currentCardId or commentId');
-      showAlert('danger', 'Missing card or comment information');
-      return;
-    }
-
-    fetch('{{ url('/boards/comments/reactions') }}', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-        },
-        body: JSON.stringify({
-          comment_id: commentId,
-          emoji: emoji
-        })
-      })
-      .then(response => {
-        if (!response.ok) {
-          throw new Error(`HTTP error! status: ${response.status}`);
-        }
-        return response.json();
-      })
-      .then(data => {
-        if (data.success) {
-          updateReactionUI(commentId, emoji, data.reaction_data);
-          showAlert('success', 'Reaction added successfully');
-        } else {
-          console.error('Error adding reaction:', data.message);
-          showAlert('danger', data.message || 'Failed to add reaction');
-        }
-      })
-      .catch(error => {
-        console.error('Error adding reaction:', error);
-        showAlert('danger', 'Failed to add reaction');
-      });
-  }
-
-  // Remove reaction from backend
-  function removeReaction(commentId, emoji) {
-    const currentCardId = window.currentCardId;
-    if (!currentCardId || !commentId) return;
-
-    fetch('{{ url('/boards/comments/reactions') }}', {
-        method: 'DELETE',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-        },
-        body: JSON.stringify({
-          comment_id: commentId,
-          emoji: emoji
-        })
-      })
-      .then(response => response.json())
-      .then(data => {
-        if (data.success) {
-          updateReactionUI(commentId, emoji, data.reaction_data);
-        } else {
-          console.error('Error removing reaction:', data.message);
-        }
-      })
-      .catch(error => console.error('Error removing reaction:', error));
   }
 
   // Submit reply as new comment (WhatsApp style)
@@ -6682,7 +6510,7 @@
           }
           return data.comment;
         } else {
-          throw new Error(data.message || 'Failed to submit reply as comment');
+          throw new Error(data.message || 'Gagal mengirim balasan sebagai komentar.');
         }
       });
   }
@@ -6718,15 +6546,9 @@
         if (data.success) {
           return data.reply;
         } else {
-          throw new Error(data.message || 'Failed to submit reply');
+          throw new Error(data.message || 'Gagal mengirim balasan.');
         }
       });
-  }
-
-  // Update reaction UI - simplified to use refreshComment
-  function updateReactionUI(commentId, emoji, reactionData) {
-    // Use the new refreshComment function instead
-    refreshComment(commentId);
   }
 
   // Add new comment to top of comments feed (WhatsApp style)
@@ -6788,16 +6610,16 @@
     // Build action buttons - only show edit/delete if user is the author
     let actionButtonsHTML = `
       <button class="comment-action-btn reply-btn">
-        <i class="fas fa-reply"></i> Reply
+          <i class="fas fa-reply"></i> Balas
       </button>`;
 
     if (isCommentAuthor) {
       actionButtonsHTML += `
       <button class="comment-action-btn edit-comment-btn" data-comment-id="${comment.id}">
-        <i class="fas fa-edit"></i> Edit
+        <i class="fas fa-edit"></i> Ubah
       </button>
       <button class="comment-action-btn delete-comment-btn" data-comment-id="${comment.id}">
-        <i class="fas fa-trash"></i> Delete
+        <i class="fas fa-trash"></i> Hapus
       </button>`;
     }
 
@@ -6894,7 +6716,7 @@
           hideMentionDropdown();
         }
       } else {
-        console.log('❌ No valid @ mention found');
+        console.log('No valid @ mention found');
         if (mentionStart !== -1) {
           console.log('   Reason: Character before @ is not whitespace');
         }
@@ -7182,55 +7004,6 @@
     });
   }
 
-  // Function to update reactions display for a specific comment
-  function updateCommentReactions(commentElement, reactions) {
-    const commentBubble = commentElement.querySelector('.comment-bubble');
-    if (!commentBubble) return;
-
-    // Remove existing reactions container
-    const existingReactions = commentBubble.querySelector('.comment-reactions');
-
-    if (existingReactions) {
-      existingReactions.remove();
-    }
-
-    // Add new reactions if any
-    if (reactions && reactions.length > 0) {
-      const reactionsContainer = document.createElement('div');
-      reactionsContainer.className = 'comment-reactions';
-
-      reactions.forEach(reaction => {
-        const reactionItem = document.createElement('div');
-
-        reactionItem.className = `reaction-item $ {
-            reaction.user_reacted ? 'user-reacted' : ''
-          }
-
-          `;
-        reactionItem.dataset.emoji = reaction.emoji;
-
-        reactionItem.innerHTML = ` <span class="reaction-emoji">$ {
-            reaction.emoji
-          }
-
-          </span> <span class="reaction-count">$ {
-            reaction.count
-          }
-
-          </span> `;
-
-        reactionsContainer.appendChild(reactionItem);
-      });
-
-      // Insert before comment actions
-      const commentContent = commentBubble.querySelector('.comment-content');
-
-      if (commentContent) {
-        commentContent.appendChild(reactionsContainer);
-      }
-    }
-  }
-
   // Initialize the complete comment system when modal opens
   document.addEventListener('DOMContentLoaded', function() {
 
@@ -7307,7 +7080,7 @@
     const commentInput = document.getElementById('comment-input');
     if (commentInput) {
       commentInput.value = '';
-      commentInput.placeholder = 'Write a comment...';
+      commentInput.placeholder = 'Tulis komentar..';
     }
   });
 

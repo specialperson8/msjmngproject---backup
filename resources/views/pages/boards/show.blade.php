@@ -144,22 +144,22 @@
                                placeholder="Masukkan kata kunci..">
                       </div>
                       <div class="mb-3">
-                        <h6 class="dropdown-label text-dark mb-2">Jatuh tempo</h6>
+                        <h6 class="dropdown-label text-dark mb-2">Deadline</h6>
                         <div class="custom-control custom-checkbox">
                           <input class="custom-control-input" id="dueNextDay" type="checkbox">
                           <label class="custom-control-label" for="dueNextDay"><i
-                               class="far fa-clock me-2"></i>Jatuh tempo besok</label>
+                               class="far fa-clock me-2"></i>Besok</label>
                         </div>
                         <div class="custom-control custom-checkbox">
                           <input class="custom-control-input" id="dueNextWeek" type="checkbox">
                           <label class="custom-control-label" for="dueNextWeek"><i
-                               class="far fa-clock me-2"></i>Jatuh tempo minggu depan</label>
+                               class="far fa-clock me-2"></i>Minggu depan</label>
                         </div>
                         <div class="custom-control custom-checkbox">
                           <input class="custom-control-input" id="dueNextMonth"
                                  type="checkbox">
                           <label class="custom-control-label" for="dueNextMonth"><i
-                               class="far fa-clock me-2"></i>Jatuh tempo bulan depan</label>
+                               class="far fa-clock me-2"></i>Bulan depan</label>
                         </div>
                       </div>
                       <div class="mb-3">
@@ -525,7 +525,7 @@
             <select id="sortCriteria" class="form-select form-select-sm">
               <option value="title">Judul (A → Z / Z → A)</option>
               <option value="created_at">Tanggal Dibuat (Terbaru/Terlama)</option>
-              <option value="due_date">Tanggal Jatuh Tempo (Terdekat/Terjauh)</option>
+              <option value="due_date">Deadline (Terdekat/Terjauh)</option>
               <option value="comments">Komentar (Paling/Berita)</option>
               <option value="attachments">Lampiran (Paling/Sedikit)</option>
               <option value="priority">Prioritas (Tinggi/Rendah)</option>
@@ -1697,7 +1697,7 @@
             bootstrap.Modal.getOrCreateInstance(modalEl).hide();
             setTimeout(() => window.location.reload(), 400);
           } else {
-            throw new Error(data?.message || 'Failed to move list');
+            throw new Error(data?.message || 'Gagal memindahkan list.');
           }
         })
         .catch(err => {
@@ -3361,7 +3361,7 @@
                 updateHiddenInput();
 
                 // Show success message
-                showAlert('success', 'Member role updated successfully!');
+                showAlert('success', 'Role anggota berhasil diperbarui!');
               }, function() {
                 // Error callback - reset loading state
                 if (roleText && roleLoading) {

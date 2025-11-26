@@ -572,6 +572,11 @@ class BoardsController extends Controller
     $request->validate([
       'list_title' => 'required|string|max:255',
       'board_id' => 'required|integer|exists:boards,id',
+    ], [
+      'list_title.required' => 'Judul list wajib diisi.',
+      'list_title.max' => 'Judul list tidak boleh lebih dari 255 karakter.',
+      'board_id.required' => 'Board ID wajib diisi.',
+      'board_id.exists' => 'Board tidak ditemukan.',
     ]);
 
     $boardId = $request->get('board_id');
@@ -908,7 +913,7 @@ class BoardsController extends Controller
           'required',
           function ($attribute, $value, $fail) {
             if (empty(trim(strip_tags($value)))) {
-              $fail('The description field is required.');
+              $fail('Deskripsi wajib diisi.');
             }
           }
         ],
@@ -917,6 +922,18 @@ class BoardsController extends Controller
         'attachments.*' => 'file|max:10240',
         'attachment_links.*' => 'nullable|max:500',
         'custom_fields' => 'nullable|json',
+      ], [
+        'list_id.required' => 'List ID wajib diisi.',
+        'list_id.exists' => 'List tidak ditemukan.',
+        'title.required' => 'Judul card wajib diisi.',
+        'title.max' => 'Judul card tidak boleh lebih dari 150 karakter.',
+        'description.required' => 'Deskripsi wajib diisi.',
+        'due_date.required' => 'Tanggal jatuh tempo wajib diisi.',
+        'due_date.date' => 'Format tanggal tidak valid.',
+        'attachments.*.file' => 'Lampiran harus berupa file yang valid.',
+        'attachments.*.max' => 'Ukuran file tidak boleh lebih dari 10MB.',
+        'attachment_links.*.max' => 'Lampiran link tidak boleh lebih dari 500 karakter.',
+        'custom_fields.json' => 'Format field kustom tidak valid.',
       ]);
     } catch (\Illuminate\Validation\ValidationException $e) {
       return response()->json([
@@ -1502,7 +1519,7 @@ class BoardsController extends Controller
                 if ($duplicateLink) {
                   return response()->json([
                     'success' => false,
-                    'message' => 'This link has already been attached to this card',
+                    'message' => 'Tautan sudah ada pada kartu ini.',
                     'duplicate' => true
                   ], 409);
                 }
@@ -1945,7 +1962,7 @@ class BoardsController extends Controller
       if ($existingAttachment) {
         return response()->json([
           'success' => false,
-          'message' => 'A file with this name has already been attached to this card',
+          'message' => 'File dengan nama ini sudah ada di kartu ini.',
           'duplicate' => true
         ], 409);
       }
