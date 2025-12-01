@@ -196,7 +196,7 @@ class DatabaseSeeder extends Seeder
         'dmenu' => "archiv",
         'gmenu' => "blankx",
         'urut' => "3",
-        'name' => "Archives",
+        'name' => "Arsip",
         'icon' => "far fa-clock",
         'url' => "archives",
         'tabel' => "boards",
@@ -240,7 +240,7 @@ class DatabaseSeeder extends Seeder
         'dmenu' => "notifx",
         'gmenu' => "blankx",
         'urut' => "4",
-        'name' => "Notifications",
+        'name' => "Notifikasi",
         'icon' => "far fa-bell",
         'url' => "notifications",
         'tabel' => "-",
@@ -376,6 +376,15 @@ class DatabaseSeeder extends Seeder
         'user_update' => "",
       ]
     );
+    //insert tabel sys_auth        
+    DB::table('sys_auth')->insert([
+      'idroles' => 'usersx',
+      'gmenu' => 'blankx',
+      'dmenu' => 'dashbr',
+      'add' => '1',
+      'edit' => '1',
+      'delete' => '1'
+    ]);
     DB::table('sys_auth')->insert(
       [
         'idroles' => "usersx",
@@ -465,15 +474,15 @@ class DatabaseSeeder extends Seeder
         'idroles' => "usersx",
         'dmenu' => "notifx",
         'gmenu' => "blankx",
-        'add' => "0",
-        'edit' => "0",
-        'delete' => "0",
-        'approval' => "0",
-        'value' => "0",
-        'print' => "0",
-        'excel' => "0",
-        'pdf' => "0",
-        'rules' => "0",
+        'add' => "1",
+        'edit' => "1",
+        'delete' => "1",
+        'approval' => "1",
+        'value' => "1",
+        'print' => "1",
+        'excel' => "1",
+        'pdf' => "1",
+        'rules' => "1",
         'isactive' => "1",
         'created_at' => "2025-09-01 11:53:13",
         'updated_at' => "2025-09-01 11:53:13",
