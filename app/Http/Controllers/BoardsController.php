@@ -220,6 +220,7 @@ class BoardsController extends Controller
       ->join('board_user', 'users.id', '=', 'board_user.user_id')
       ->where('board_user.board_id', $id)
       ->where('board_user.isactive', '1')
+      ->where('users.idroles', '!=', 'admins')
       ->orderBy('users.firstname', 'asc')
       ->get();
 
@@ -244,6 +245,7 @@ class BoardsController extends Controller
       ->select('id', 'username', 'firstname', 'lastname', 'email', 'image')
       ->where('isactive', '1')
       ->where('username', '!=', $currentUsername)
+      ->where('idroles', '!=', 'admins')
       ->orderBy('firstname', 'asc')
       ->get()
       ->map($mapUserData);
@@ -2436,6 +2438,121 @@ class BoardsController extends Controller
   }
 
   /**
+   * Get available users to add to board (excludes super admins and current board members)
+   */
+  public function getAvailableUsersForBoard(Request $request)
+  {
+    try {
+      $currentUsername = session('username');
+
+      if (!$currentUsername) {
+        return response()->json([
+          'success' => false,
+          'message' => 'Unauthorized - No active session',
+        ], 401);
+      }
+
+      $user = User::find($currentUsername);
+
+      if (!$user) {
+        return response()->json([
+          'success' => false,
+          'message' => 'User not found',
+        ], 404);
+      }
+
+      $userId = $user->id;
+      $isSuperAdmin = $this->isSuperAdmin($user);
+
+      $boardId = $request->get('board_id');
+
+      if (!$boardId) {
+        return response()->json([
+          'success' => false,
+          'message' => 'Board ID is required',
+        ], 400);
+      }
+
+      // Verify user has access to this board
+      $boardQuery = Board::query();
+      if (!$isSuperAdmin) {
+        $boardQuery->whereHas('users', function ($query) use ($userId) {
+          $query->where('user_id', $userId)
+            ->where('board_user.isactive', '1');
+        });
+      }
+      $board = $boardQuery->find($boardId);
+
+      if (!$board) {
+        return response()->json([
+          'success' => false,
+          'message' => 'Board not found or access denied',
+        ], 403);
+      }
+
+      $perPage = $request->get('per_page', 20);
+      $page = $request->get('page', 1);
+      $search = $request->get('search', '');
+
+      // Get all users excluding:
+      // 1. Super admins (idroles = 'admins')
+      // 2. Current user
+      // 3. Users already in the board
+      $query = User::select('id', 'username', 'firstname', 'lastname', 'email', 'image')
+        ->where('isactive', '1')
+        ->where('username', '!=', $currentUsername)
+        ->where('idroles', '!=', 'admins')
+        ->whereNotIn('id', function($query) use ($boardId) {
+          $query->select('user_id')
+            ->from('board_user')
+            ->where('board_id', $boardId)
+            ->where('isactive', '1');
+        });
+
+      if (!empty($search)) {
+        $query->where(function ($q) use ($search) {
+          $q->where('firstname', 'like', '%' . $search . '%')
+            ->orWhere('lastname', 'like', '%' . $search . '%')
+            ->orWhere('username', 'like', '%' . $search . '%')
+            ->orWhere('email', 'like', '%' . $search . '%')
+            ->orWhereRaw("CONCAT(firstname, ' ', lastname) LIKE ?", ['%' . $search . '%']);
+        });
+      }
+
+      $users = $query->orderBy('firstname', 'asc')
+        ->paginate($perPage, ['*'], 'page', $page);
+
+      $formattedUsers = $users->map(function ($user) {
+        return [
+          'id' => $user->id,
+          'username' => $user->username,
+          'name' => $user->firstname . ' ' . $user->lastname,
+          'email' => $user->email,
+          'image' => $user->image ? asset('storage/' . $user->image) : asset('assets/img/team-2.jpg'),
+        ];
+      });
+
+      return response()->json([
+        'success' => true,
+        'users' => $formattedUsers,
+        'pagination' => [
+          'current_page' => $users->currentPage(),
+          'last_page' => $users->lastPage(),
+          'per_page' => $users->perPage(),
+          'total' => $users->total(),
+          'has_more' => $users->hasMorePages(),
+        ],
+      ]);
+    } catch (\Exception $e) {
+      Log::error("Error fetching available users: " . $e->getMessage());
+      return response()->json([
+        'success' => false,
+        'message' => 'Failed to fetch available users: ' . $e->getMessage(),
+      ], 500);
+    }
+  }
+
+  /**
    * Fetch available board members
    */
   public function getBoardUsers($data)
@@ -2647,11 +2764,8 @@ class BoardsController extends Controller
       $content = $request->get('comment_content');
       $originalMessage = $request->get('original_message');
 
-      Log::info("Creating comment - Card ID: $cardId, User: $currentUsername, Content: " . substr($content, 0, 50));
-
       $cardExists = Card::find($cardId);
       if (!$cardExists) {
-        Log::warning("Card not found: $cardId");
         return response()->json([
           'success' => false,
           'message' => 'Card not found'
@@ -2663,7 +2777,6 @@ class BoardsController extends Controller
         ->first();
 
       if (!$card || !$card->list || !$card->list->board) {
-        Log::error("Card relationships not loaded properly. Card ID: $cardId");
         return response()->json([
           'success' => false,
           'message' => 'Card data incomplete - relationships not found'
@@ -3400,7 +3513,21 @@ class BoardsController extends Controller
           DB::table('board_user')
             ->where('board_id', $boardId)
             ->where('user_id', $userId)
-            ->update(['isactive' => '0', 'updated_at' => now()]);
+            ->delete();
+
+          // Remove user from all cards in this board
+          $cardIds = DB::table(table: 'cards')
+            ->join('board_user', 'cards.user_id', '=', 'board_user.user_id')
+            ->where('board_user.board_id', $boardId)
+            ->where('cards.isactive', '1')
+            ->pluck('cards.id');
+
+          if ($cardIds->isNotEmpty()) {
+            DB::table('card_user')
+              ->whereIn('card_id', $cardIds)
+              ->where('user_id', $userId)
+              ->delete();
+          }
 
           // Clear cache after removing member
           Cache::forget("board_admins_{$boardId}");

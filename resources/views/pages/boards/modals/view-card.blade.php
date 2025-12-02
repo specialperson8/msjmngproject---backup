@@ -759,7 +759,9 @@
 
     #viewCardModal .attachment-dropdown .dropdown-toggle::after,
     #viewCardModal .custom-field-dropdown .dropdown-toggle::after,
-    #viewCardModal .filter-dropdown .dropdown-toggle::after {
+    #viewCardModal .filter-dropdown .dropdown-toggle::after,
+    #viewCardModal .member-dropdown .dropdown-toggle::after,
+    #viewCardModal .reminder-dropdown .dropdown-toggle::after {
         display: none !important;
     }
 

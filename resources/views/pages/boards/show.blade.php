@@ -3114,7 +3114,7 @@
           container.appendChild(loadingDiv);
         }
 
-        const apiUrl = `{{ url('/api/users') }}?page=${currentPage}&per_page=20&search=${encodeURIComponent(currentSearchTerm)}`;
+        const apiUrl = `{{ url('/boards/available-users') }}?board_id={{ $board->id }}&page=${currentPage}&per_page=20&search=${encodeURIComponent(currentSearchTerm)}`;
         
         fetch(apiUrl, {
             method: 'GET',

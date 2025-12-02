@@ -256,7 +256,9 @@
   }
 
   /* Dropdown Styles */
-  #createCardModal .dropdown-toggle::after {
+  #createCardModal .member-dropdown .dropdown-toggle::after,
+  #createCardModal .attachment-dropdown .dropdown-toggle::after,
+  #createCardModal .custom-field-dropdown .dropdown-toggle::after {
     display: none !important;
   }
 
