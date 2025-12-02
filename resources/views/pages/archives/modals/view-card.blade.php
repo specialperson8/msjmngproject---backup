@@ -2341,8 +2341,8 @@
       document.getElementById('cardCreatedAt').value = '';
       document.getElementById('cardDueDate').value = '';
 
-      // Construct URL for archived card API endpoint
-      const url = new URL('/archives/card', window.location.origin);
+      // Construct URL for archived card API endpoint using Laravel's url helper
+      const url = new URL('{{ url('archives/card') }}');
       url.searchParams.set('card_id', taskId);
 
       fetch(url.toString(), {
