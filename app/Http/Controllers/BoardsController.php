@@ -1258,13 +1258,17 @@ class BoardsController extends Controller
     
     $list = $listQuery->findOrFail($listId);
 
-    $userRole = DB::table('board_user')
-      ->where('board_id', $list->board_id)
-      ->where('user_id', $userId)
-      ->where('isactive', '1')
-      ->value('role_in_board');
+    $isAdmin = $isSuperAdmin;
+    
+    if (!$isSuperAdmin) {
+      $userRole = DB::table('board_user')
+        ->where('board_id', $list->board_id)
+        ->where('user_id', $userId)
+        ->where('isactive', '1')
+        ->value('role_in_board');
 
-    $isAdmin = $isSuperAdmin || (strtolower($userRole) === 'admin');
+      $isAdmin = $userRole && strtolower($userRole) === 'admin';
+    }
 
     if (!$isAdmin) {
       return response()->json([
@@ -2171,17 +2175,19 @@ class BoardsController extends Controller
 
     $newBoardId = (int)$newBoardId;
 
-    $userRole = DB::table('board_user')
-      ->where('board_id', $newBoardId)
-      ->where('user_id', $userId)
-      ->where('isactive', '1')
-      ->value('role_in_board');
+    if (!$isSuperAdmin) {
+      $userRole = DB::table('board_user')
+        ->where('board_id', $newBoardId)
+        ->where('user_id', $userId)
+        ->where('isactive', '1')
+        ->value('role_in_board');
 
-    if (!$userRole || strtolower($userRole) !== 'admin') {
-      return response()->json([
-        'success' => false,
-        'message' => 'Only board admins can move lists'
-      ], 403);
+      if (!$userRole || strtolower($userRole) !== 'admin') {
+        return response()->json([
+          'success' => false,
+          'message' => 'Only board admins can move lists'
+        ], 403);
+      }
     }
 
     $list->board_id = $newBoardId;
@@ -3618,6 +3624,7 @@ class BoardsController extends Controller
       $currentUsername = session('username');
       $user = User::find($currentUsername);
       $userId = $user->id;
+      $isSuperAdmin = $this->isSuperAdmin($user);
 
       $request->validate([
         'format' => 'required|in:excel,pdf',
@@ -3631,24 +3638,34 @@ class BoardsController extends Controller
       $dateFrom = $request->input('date_from');
       $dateTo = $request->input('date_to');
 
-      $userRole = DB::table('board_user')
-        ->where('board_id', $boardId)
-        ->where('user_id', $userId)
-        ->where('isactive', '1')
-        ->value('role_in_board');
+      $isAdmin = $isSuperAdmin;
+      
+      if (!$isSuperAdmin) {
+        $userRole = DB::table('board_user')
+          ->where('board_id', $boardId)
+          ->where('user_id', $userId)
+          ->where('isactive', '1')
+          ->value('role_in_board');
 
-      if (!$userRole) {
-        return response()->json([
-          'success' => false,
-          'message' => 'You do not have access to this board'
-        ], 403);
+        if (!$userRole) {
+          return response()->json([
+            'success' => false,
+            'message' => 'You do not have access to this board'
+          ], 403);
+        }
+
+        $isAdmin = strtolower($userRole) === 'admin';
       }
 
-      $isAdmin = strtolower($userRole) === 'admin';
-
-      $board = Board::whereHas('users', function ($query) use ($userId) {
-        $query->where('users.id', $userId);
-      })->with([
+      $boardQuery = Board::query();
+      
+      if (!$isSuperAdmin) {
+        $boardQuery->whereHas('users', function ($query) use ($userId) {
+          $query->where('users.id', $userId);
+        });
+      }
+      
+      $board = $boardQuery->with([
         'lists.cards' => function ($query) use ($dateFrom, $dateTo, $isAdmin, $userId) {
           $query->where('cards.isactive', '1');
 
