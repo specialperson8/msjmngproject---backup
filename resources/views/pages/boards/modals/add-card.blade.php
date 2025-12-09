@@ -1565,7 +1565,7 @@
   function createCard() {
     const modal = document.getElementById('createCardModal');
     const listId = modal.getAttribute('data-list-id');
-    const title = document.getElementById('cardTitleInput').value.trim();
+    const title = document.getElementById('cardTitleInput').value.trim().toUpperCase();
     const dueDate = document.getElementById('cardDueDateInput').value;
     const description = $('#cardDescriptionInput').summernote('code');
     const memberIds = document.getElementById('cardSelectedMemberIds').value;
@@ -1703,6 +1703,7 @@
     this.classList.remove('is-invalid');
     const errorMsg = this.parentElement.querySelector('.invalid-feedback');
     if (errorMsg) errorMsg.remove();
+    this.value = this.value.toUpperCase();
   });
 
   document.getElementById('cardDueDateInput')?.addEventListener('change', function() {
