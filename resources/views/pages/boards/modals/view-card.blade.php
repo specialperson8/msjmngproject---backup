@@ -689,9 +689,44 @@
         border-radius: 50% !important;
     }
 
-    .selected-member-item,
+    .selected-member-item {
+        border-radius: 8px !important;
+        cursor: pointer;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .selected-member-item:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+    }
+    
     .selected-member-dropdown-item {
         border-radius: 8px !important;
+    }
+
+    /* Custom tooltip styling for member hover */
+    .tooltip-inner {
+        background-color: #2c3e50 !important;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+        padding: 8px 12px;
+        font-size: 13px;
+        max-width: 300px;
+    }
+
+    .tooltip.bs-tooltip-top .tooltip-arrow::before {
+        border-top-color: #2c3e50 !important;
+    }
+
+    .tooltip.bs-tooltip-bottom .tooltip-arrow::before {
+        border-bottom-color: #2c3e50 !important;
+    }
+
+    .tooltip.bs-tooltip-start .tooltip-arrow::before {
+        border-left-color: #2c3e50 !important;
+    }
+
+    .tooltip.bs-tooltip-end .tooltip-arrow::before {
+        border-right-color: #2c3e50 !important;
     }
 
     .remove-member-btn {
@@ -2996,14 +3031,28 @@
                 return;
             }
 
-            // Update selected members display with hover functionality
+            // Update selected members display with hover functionality and tooltip
             const selectedItems = viewCardSelectedMembers.map(member => `
-      <div class="selected-member-item" data-user-id="${member.id}">
+      <div class="selected-member-item" data-user-id="${member.id}" 
+           data-bs-toggle="tooltip" 
+           data-bs-placement="top" 
+           data-bs-html="true"
+           title="<div class='text-center'><strong>${member.name}</strong><br><small>${member.email || ''}</small></div>">
         <img src="${member.image}" alt="${member.name}" class="selected-member-avatar">
       </div>
     `).join('');
 
             container.innerHTML = selectedItems;
+            
+            // Initialize Bootstrap tooltips for member avatars
+            const tooltipTriggerList = container.querySelectorAll('[data-bs-toggle="tooltip"]');
+            tooltipTriggerList.forEach(tooltipTriggerEl => {
+                new bootstrap.Tooltip(tooltipTriggerEl, {
+                    html: true,
+                    trigger: 'hover',
+                    container: 'body'
+                });
+            });
 
             // Update board members section in dropdown
             const boardMemberItems = viewCardSelectedMembers.map(member => {
@@ -3029,6 +3078,14 @@
                 btn.addEventListener('click', function(e) {
                     e.stopPropagation();
                     const userId = parseInt(this.dataset.userId);
+                    
+                    // Dispose tooltips before removing member
+                    const tooltips = container.querySelectorAll('[data-bs-toggle="tooltip"]');
+                    tooltips.forEach(el => {
+                        const tooltip = bootstrap.Tooltip.getInstance(el);
+                        if (tooltip) tooltip.dispose();
+                    });
+                    
                     viewCardSelectedMembers = viewCardSelectedMembers.filter(member => member.id !==
                         userId);
                     renderViewCardAvailableUsers();
@@ -3083,6 +3140,13 @@
         // Clear search when modal is closed
         document.getElementById('viewCardModal').addEventListener('hidden.bs.modal', function() {
             document.getElementById('viewCardMemberSearch').value = '';
+            
+            // Dispose all tooltips when modal is closed
+            const tooltips = document.querySelectorAll('[data-bs-toggle="tooltip"]');
+            tooltips.forEach(el => {
+                const tooltip = bootstrap.Tooltip.getInstance(el);
+                if (tooltip) tooltip.dispose();
+            });
         });
     }
 
