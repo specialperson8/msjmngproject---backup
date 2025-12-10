@@ -708,7 +708,7 @@
       border-bottom-right-radius: 15px;
       position: relative;
       z-index: 1;
-      height: calc(100vh - 345px);
+      height: 100vh;
       background-size: cover !important;
       background-position: center !important;
       background-repeat: no-repeat !important;
@@ -827,7 +827,7 @@
       padding: 12px;
       border: 1px solid var(--gray-200);
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-      max-height: calc(100vh - 392px);
+      max-height: calc(100vh - 50px);
       display: flex;
       flex-direction: column;
       position: relative;
@@ -1937,8 +1937,7 @@
         const cardsContainer = container.querySelector('.cards-container');
         if (!cardsContainer) return;
         
-        // Calculate max height (same as CSS calc(100vh - 375px))
-        const maxHeight = window.innerHeight - 392;
+        const maxHeight = window.innerHeight - 50;
         const containerHeight = container.offsetHeight;
         
         // If container height reaches or exceeds max height, enable scroll
