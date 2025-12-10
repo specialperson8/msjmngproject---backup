@@ -3032,6 +3032,13 @@
         return;
       }
 
+      // Dispose existing tooltips first to prevent duplication
+      const existingTooltips = container.querySelectorAll('[data-bs-toggle="tooltip"]');
+      existingTooltips.forEach(el => {
+        const tooltip = bootstrap.Tooltip.getInstance(el);
+        if (tooltip) tooltip.dispose();
+      });
+
       // Update selected members display with hover functionality and tooltip
       const selectedItems = viewCardSelectedMembers.map(member => `
       <div class="selected-member-item" data-user-id="${member.id}" 
