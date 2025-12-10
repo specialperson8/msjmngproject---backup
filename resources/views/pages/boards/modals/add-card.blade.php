@@ -1558,6 +1558,11 @@
       newCard.style.transition = 'all 0.3s ease';
       newCard.style.opacity = '1';
       newCard.style.transform = 'scale(1)';
+      
+      // Check and toggle overflow after card is added
+      if (typeof checkAndToggleOverflow === 'function') {
+        checkAndToggleOverflow();
+      }
     }, 50);
   }
 

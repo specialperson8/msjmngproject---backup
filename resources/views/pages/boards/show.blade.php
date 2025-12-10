@@ -915,11 +915,16 @@
       display: flex;
       flex-direction: column;
       gap: 12px;
-      overflow-y: auto;
+      overflow-y: hidden;
       overflow-x: hidden;
       margin-bottom: 12px;
-      margin-right: -6px;
-      padding-right: 8px;
+      scrollbar-color: rgba(52, 71, 103, 0.3) rgba(241, 243, 244, 0.4);
+    }
+    
+    .cards-container.scrollable {
+      overflow-y: auto;
+      padding-right: 6px;
+      margin-right: -8px;
     }
 
     .card-archive-btn {
@@ -1816,6 +1821,7 @@
             updateAddListButtonText();
             reinitializeSortableAfterListAdd();
             initializeInlineEditForColumns();
+            setTimeout(checkAndToggleOverflow, 100);
           } else {
             showAlert('danger', `Gagal membuat list: ${data.message || 'Unknown error'}.`);
           }
@@ -1932,6 +1938,25 @@
       }
     });
 
+    // Function to check and toggle overflow for cards containers
+    function checkAndToggleOverflow() {
+      document.querySelectorAll('.column-container').forEach(container => {
+        const cardsContainer = container.querySelector('.cards-container');
+        if (!cardsContainer) return;
+        
+        // Calculate max height (same as CSS calc(100vh - 375px))
+        const maxHeight = window.innerHeight - 375;
+        const containerHeight = container.offsetHeight;
+        
+        // If container height reaches or exceeds max height, enable scroll
+        if (containerHeight >= maxHeight) {
+          cardsContainer.classList.add('scrollable');
+        } else {
+          cardsContainer.classList.remove('scrollable');
+        }
+      });
+    }
+
     // Initialize SortableJS for drag and drop
     // Store Sortable instance for kanban columns globally
     let kanbanColumnsSortable = null;
@@ -1981,6 +2006,9 @@
             });
 
             updateCardPosition(cardId, newListId, newPosition);
+            
+            // Check overflow after card is moved
+            setTimeout(checkAndToggleOverflow, 100);
           }
         });
       });
@@ -3886,6 +3914,14 @@
 
       // Check if there's a card parameter in URL and auto-open modal
       autoOpenCardModal();
+      
+      // Initialize overflow check
+      setTimeout(checkAndToggleOverflow, 100);
+    });
+    
+    // Check overflow on window resize
+    window.addEventListener('resize', function() {
+      checkAndToggleOverflow();
     });
 
     // Function to auto-open card modal if card parameter exists in URL
