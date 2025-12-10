@@ -443,12 +443,7 @@
                                 <ul class="dropdown-menu"
                                     aria-labelledby="cardActionDropdownBtn-{{ $card->id }}"
                                     style="min-width: 160px;">
-                                  <div class="dropdown-header text-center">
-                                    <h5 class="dropdown-title fw-bold">
-                                      Aksi Card
-                                    </h5>
-                                  </div>
-                                  <li class="mt-2">
+                                  <li class="mt-0">
                                     <a class="dropdown-item text-dark d-flex justify-content-between align-items-center" href="#"
                                        onclick="event.preventDefault(); event.stopPropagation(); archiveCard({{ $card->id }})"
                                        id="archive-card-btn-{{ $card->id }}">
@@ -709,7 +704,6 @@
 
     .board-body {
       overflow-x: auto;
-      overflow-y: hidden;
       border-bottom-left-radius: 15px;
       border-bottom-right-radius: 15px;
       position: relative;
@@ -833,12 +827,11 @@
       padding: 12px;
       border: 1px solid var(--gray-200);
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-      max-height: calc(100vh - 375px);
+      max-height: calc(100vh - 392px);
       display: flex;
       flex-direction: column;
       position: relative;
       z-index: 1;
-      overflow: hidden;
     }
 
     .column-header {
@@ -1945,7 +1938,7 @@
         if (!cardsContainer) return;
         
         // Calculate max height (same as CSS calc(100vh - 375px))
-        const maxHeight = window.innerHeight - 375;
+        const maxHeight = window.innerHeight - 392;
         const containerHeight = container.offsetHeight;
         
         // If container height reaches or exceeds max height, enable scroll
@@ -2004,6 +1997,14 @@
               toList: newListId,
               newPosition: newPosition
             });
+
+            // Reset scroll position to top for both source and destination containers
+            if (evt.from) {
+              evt.from.scrollTop = 0;
+            }
+            if (evt.to && evt.to !== evt.from) {
+              evt.to.scrollTop = 0;
+            }
 
             updateCardPosition(cardId, newListId, newPosition);
             
