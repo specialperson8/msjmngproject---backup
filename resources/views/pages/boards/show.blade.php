@@ -912,16 +912,14 @@
     }
 
     .cards-container {
-      display: grid;
-      grid-template-columns: 1fr;
-      grid-auto-rows: max-content;
+      display: flex;
+      flex-direction: column;
       gap: 12px;
       overflow-y: auto;
       overflow-x: hidden;
-      margin-bottom: 0;
+      margin-bottom: 12px;
       margin-right: -6px;
       padding-right: 8px;
-      padding-bottom: 12px;
     }
 
     .card-archive-btn {
@@ -3309,32 +3307,32 @@
                 </button>
                 <ul class="dropdown-menu" style="width: 320px;">
                   ${isOwner ? `
-                                <li>
-                                  <span class="dropdown-item px-3 py-2 text-muted d-flex justify-content-between align-items-center">
-                                    <span>Owner</span>
-                                    <i class="fas fa-check"></i>
-                                  </span>
-                                </li>
-                              ` : `
-                                <li>
-                                  <a class="dropdown-item px-3 py-4 set-role-btn d-flex justify-content-between align-items-center ${isAdmin ? 'active disabled' : ''} ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Admin">
-                                    <span>Admin</span>
-                                    <i class="fas fa-check ${isAdmin ? '' : 'invisible'}"></i>
-                                  </a>
-                                </li>
-                                <li>
-                                  <a class="dropdown-item px-3 py-4 set-role-btn d-flex justify-content-between align-items-center ${isMember ? 'active disabled' : ''} ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Member">
-                                    <span>Member</span>
-                                    <i class="fas fa-check ${isMember ? '' : 'invisible'}"></i>
-                                  </a>
-                                </li>
-                                <li><hr class="dropdown-divider"></li>
-                                <li>
-                                  <a class="dropdown-item px-3 py-2 text-danger remove-board-member-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}">
-                                    Hapus dari board ini
-                                  </a>
-                                </li>
-                              `}
+                                              <li>
+                                                <span class="dropdown-item px-3 py-2 text-muted d-flex justify-content-between align-items-center">
+                                                  <span>Owner</span>
+                                                  <i class="fas fa-check"></i>
+                                                </span>
+                                              </li>
+                                            ` : `
+                                              <li>
+                                                <a class="dropdown-item px-3 py-4 set-role-btn d-flex justify-content-between align-items-center ${isAdmin ? 'active disabled' : ''} ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Admin">
+                                                  <span>Admin</span>
+                                                  <i class="fas fa-check ${isAdmin ? '' : 'invisible'}"></i>
+                                                </a>
+                                              </li>
+                                              <li>
+                                                <a class="dropdown-item px-3 py-4 set-role-btn d-flex justify-content-between align-items-center ${isMember ? 'active disabled' : ''} ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Member">
+                                                  <span>Member</span>
+                                                  <i class="fas fa-check ${isMember ? '' : 'invisible'}"></i>
+                                                </a>
+                                              </li>
+                                              <li><hr class="dropdown-divider"></li>
+                                              <li>
+                                                <a class="dropdown-item px-3 py-2 text-danger remove-board-member-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}">
+                                                  Hapus dari board ini
+                                                </a>
+                                              </li>
+                                            `}
                 </ul>
               </div>
             </div>
