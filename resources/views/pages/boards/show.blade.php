@@ -506,7 +506,6 @@
       </div>
     </div>
   </div>
-  </div>
 
   @include('pages.boards.modals.add-card')
   @include('pages.boards.modals.view-card')
@@ -1035,8 +1034,8 @@
 
     .task-user {
       font-size: 11px;
-      font-weight: 600;
-      color: var(--gray-700);
+      font-weight: bold;
+      color: var(--gray-900);
       text-transform: uppercase;
       letter-spacing: 0.5px;
       margin-bottom: 8px;
@@ -1048,6 +1047,7 @@
       color: var(--gray-900);
       line-height: 1.4;
       margin-bottom: 16px;
+      text-transform: uppercase;
     }
 
     .task-bottom {
@@ -1070,7 +1070,7 @@
     }
 
     .task-date .due-date {
-      color: var(--gray-700);
+      color: var(--gray-900);
       font-weight: 600;
     }
 
