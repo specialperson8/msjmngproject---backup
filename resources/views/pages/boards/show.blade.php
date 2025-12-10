@@ -54,18 +54,18 @@
                                     onclick="restoreCard({{ $card->id }})"
                                     id="restore-card-btn-{{ $card->id }}">
                               <span>Kembalikan</span>
-                              <i class="fas fa-spinner fa-spin d-none ms-2" 
-                                    id="restore-card-spinner-{{ $card->id }}" 
-                                    style="width: 0.875rem; height: 0.875rem;">
+                              <i class="fas fa-spinner fa-spin d-none ms-2"
+                                 id="restore-card-spinner-{{ $card->id }}"
+                                 style="width: 0.875rem; height: 0.875rem;">
                               </i>
                             </button>
                             <button class="archived-action-link d-flex align-items-center"
                                     onclick="deleteCard({{ $card->id }})"
                                     id="delete-card-btn-{{ $card->id }}">
                               <span>Hapus</span>
-                              <i class="fas fa-spinner fa-spin d-none ms-2" 
-                                    id="delete-card-spinner-{{ $card->id }}" 
-                                    style="width: 0.875rem; height: 0.875rem;">
+                              <i class="fas fa-spinner fa-spin d-none ms-2"
+                                 id="delete-card-spinner-{{ $card->id }}"
+                                 style="width: 0.875rem; height: 0.875rem;">
                               </i>
                             </button>
                           </div>
@@ -97,9 +97,9 @@
                                   <span id="restore-list-text-{{ $list->id }}">
                                     <i class="fas fa-redo me-2"></i>Kembalikan
                                   </span>
-                                  <i class="fas fa-spinner fa-spin d-none" 
-                                        id="restore-list-spinner-{{ $list->id }}" 
-                                        style="width: 0.875rem; height: 0.875rem;">
+                                  <i class="fas fa-spinner fa-spin d-none"
+                                     id="restore-list-spinner-{{ $list->id }}"
+                                     style="width: 0.875rem; height: 0.875rem;">
                                   </i>
                                 </button>
                                 <button
@@ -110,9 +110,9 @@
                                   <span id="delete-list-text-{{ $list->id }}">
                                     <i class="fas fa-trash me-2"></i>Hapus
                                   </span>
-                                  <i class="fas fa-spinner fa-spin d-none" 
-                                        id="delete-list-spinner-{{ $list->id }}" 
-                                        style="width: 0.875rem; height: 0.875rem;">
+                                  <i class="fas fa-spinner fa-spin d-none"
+                                     id="delete-list-spinner-{{ $list->id }}"
+                                     style="width: 0.875rem; height: 0.875rem;">
                                   </i>
                                 </button>
                               </div>
@@ -455,9 +455,9 @@
                                       <span>
                                         <i class="fas fa-archive me-2"></i>Arsipkan Card
                                       </span>
-                                      <i class="fas fa-spinner fa-spin d-none" role="status" 
-                                            id="archive-card-spinner-{{ $card->id }}" 
-                                            style="width: 1rem; height: 1rem;">
+                                      <i class="fas fa-spinner fa-spin d-none" role="status"
+                                         id="archive-card-spinner-{{ $card->id }}"
+                                         style="width: 1rem; height: 1rem;">
                                         <span class="visually-hidden">Loading...</span>
                                       </i>
                                     </a>
@@ -468,11 +468,10 @@
                           </div>
                         </div>
                       @endforeach
-
-                      {{-- Add Card Button --}}
-                      <div class="add-card" onclick="openCreateCardModal({{ $list->id }})">
-                        <small class="add-card-text"><i class="fas fa-plus me-2"></i>Tambah card baru</small>
-                      </div>
+                    </div>
+                    {{-- Add Card Button --}}
+                    <div class="add-card" onclick="openCreateCardModal({{ $list->id }})">
+                      <small class="add-card-text"><i class="fas fa-plus me-2"></i>Tambah card baru</small>
                     </div>
                   </div>
                 </div>
@@ -708,14 +707,14 @@
       z-index: 2;
     }
 
-    /* Board Body - Handle overflow properly */
     .board-body {
       overflow-x: auto;
+      overflow-y: hidden;
       border-bottom-left-radius: 15px;
       border-bottom-right-radius: 15px;
       position: relative;
       z-index: 1;
-      min-height: 100vh;
+      height: calc(100vh - 345px);
       background-size: cover !important;
       background-position: center !important;
       background-repeat: no-repeat !important;
@@ -834,12 +833,12 @@
       padding: 12px;
       border: 1px solid var(--gray-200);
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-      height: fit-content;
+      max-height: calc(100vh - 375px);
       display: flex;
       flex-direction: column;
       position: relative;
       z-index: 1;
-      overflow: visible !important;
+      overflow: hidden;
     }
 
     .column-header {
@@ -847,8 +846,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 4px;
-      padding-bottom: 6px;
+      margin-bottom: 6px;
       flex-shrink: 0;
     }
 
@@ -914,8 +912,16 @@
     }
 
     .cards-container {
-      display: flex;
-      flex-direction: column;
+      display: grid;
+      grid-template-columns: 1fr;
+      grid-auto-rows: max-content;
+      gap: 12px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      margin-bottom: 0;
+      margin-right: -6px;
+      padding-right: 8px;
+      padding-bottom: 12px;
     }
 
     .card-archive-btn {
@@ -996,11 +1002,9 @@
     .task-card {
       background: #ffffff;
       border-radius: 8px;
-      margin-bottom: 12px;
       cursor: pointer;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
       position: relative;
-      order: 1;
     }
 
     .task-card:hover {
@@ -1503,6 +1507,13 @@
     .archived-action-link {
       transition: opacity 0.2s ease;
     }
+
+    .ps__rail-x,
+    .ps__rail-y,
+    .ps__thumb-x,
+    .ps__thumb-y {
+      display: none !important;
+    }
   </style>
 @endpush
 
@@ -1608,12 +1619,12 @@
     async function persistListOrder(listId) {
       const container = document.querySelector(`#list-${listId}-cards`);
       if (!container) return;
-      
+
       const cards = Array.from(container.querySelectorAll('.task-card'));
-      const updates = cards.map((card, i) => 
+      const updates = cards.map((card, i) =>
         updateCardPositionAsync(card.dataset.taskId, listId, i)
       );
-      
+
       await Promise.all(updates);
     }
 
@@ -1647,8 +1658,8 @@
 
       const boardSelect = document.getElementById('moveListBoardSelect');
       const moveBtn = document.getElementById('confirmMoveListBtn');
-      const hasValidOptions = boardSelect && boardSelect.options.length > 0 && 
-                              !(boardSelect.options.length === 1 && boardSelect.options[0].disabled);
+      const hasValidOptions = boardSelect && boardSelect.options.length > 0 &&
+        !(boardSelect.options.length === 1 && boardSelect.options[0].disabled);
 
       if (moveBtn) moveBtn.disabled = !hasValidOptions;
 
@@ -1661,7 +1672,7 @@
 
       const boardSelect = document.getElementById('moveListBoardSelect');
       const targetBoardId = boardSelect?.value;
-      
+
       if (!targetBoardId) {
         showAlert?.('warning', 'Silakan pilih board tujuan.');
         return;
@@ -1692,7 +1703,7 @@
         .then(data => {
           if (data?.success) {
             showAlert?.('success', 'Berhasil memindahkan list!');
-            
+
             const modalEl = document.getElementById('moveListModal');
             bootstrap.Modal.getOrCreateInstance(modalEl).hide();
             setTimeout(() => window.location.reload(), 400);
@@ -1733,7 +1744,7 @@
       const addButton = document.querySelector('.btn-add-list');
       addButton.disabled = true;
       addButton.textContent = 'Membuat...';
-      
+
       const boardId = window.location.pathname.split('/').pop();
 
       fetch(CREATE_LIST_URL, {
@@ -1824,14 +1835,14 @@
     function cancelAddList() {
       const listTitleInput = document.getElementById('list-title-input');
       listTitleInput.value = '';
-      
+
       document.getElementById('add-list-form').style.display = 'none';
       document.getElementById('add-list-btn').style.display = 'block';
     }
 
     document.addEventListener('DOMContentLoaded', function() {
       const dragThreshold = 5;
-      
+
       document.querySelectorAll('.column-title-input').forEach(input => {
         let isDragging = false;
         let startX, startY;
@@ -1844,8 +1855,8 @@
 
         input.addEventListener('mousemove', e => {
           if (startX !== undefined && startY !== undefined) {
-            if (Math.abs(e.clientX - startX) > dragThreshold || 
-                Math.abs(e.clientY - startY) > dragThreshold) {
+            if (Math.abs(e.clientX - startX) > dragThreshold ||
+              Math.abs(e.clientY - startY) > dragThreshold) {
               isDragging = true;
             }
           }
@@ -2358,7 +2369,7 @@
       // Tampilkan spinner
       const spinner = document.getElementById(`archive-card-spinner-${cardId}`);
       const button = document.getElementById(`archive-card-btn-${cardId}`);
-      
+
       if (spinner) {
         spinner.classList.remove('d-none');
       }
@@ -2366,33 +2377,48 @@
         button.style.pointerEvents = 'none';
         button.style.opacity = '0.7';
       }
-      
+
       fetch(ARCHIVE_CARD_URL, {
-        method: 'POST',
-        headers: {
-          'X-CSRF-TOKEN': CSRF_TOKEN,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ card_id: cardId })
-      })
-      .then(res => res.json())
-      .then(data => {
-        if (data.success) {
-          // Tutup dropdown sebelum reload
-          const dropdownBtn = document.getElementById(`cardActionDropdownBtn-${cardId}`);
-          if (dropdownBtn) {
-            const bsDropdown = bootstrap.Dropdown.getInstance(dropdownBtn);
-            if (bsDropdown) {
-              bsDropdown.hide();
+          method: 'POST',
+          headers: {
+            'X-CSRF-TOKEN': CSRF_TOKEN,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            card_id: cardId
+          })
+        })
+        .then(res => res.json())
+        .then(data => {
+          if (data.success) {
+            // Tutup dropdown sebelum reload
+            const dropdownBtn = document.getElementById(`cardActionDropdownBtn-${cardId}`);
+            if (dropdownBtn) {
+              const bsDropdown = bootstrap.Dropdown.getInstance(dropdownBtn);
+              if (bsDropdown) {
+                bsDropdown.hide();
+              }
             }
+
+            // Beri delay singkat agar dropdown tertutup dengan smooth, lalu reload
+            setTimeout(() => {
+              location.reload();
+            }, 300);
+          } else {
+            // Sembunyikan spinner jika gagal
+            if (spinner) {
+              spinner.classList.add('d-none');
+            }
+            if (button) {
+              button.style.pointerEvents = '';
+              button.style.opacity = '';
+            }
+            showAlert('danger', 'Gagal mengarsipkan card.');
           }
-          
-          // Beri delay singkat agar dropdown tertutup dengan smooth, lalu reload
-          setTimeout(() => {
-            location.reload();
-          }, 300);
-        } else {
-          // Sembunyikan spinner jika gagal
+        })
+        .catch(error => {
+          console.error('Error archiving card:', error);
+          // Sembunyikan spinner jika error
           if (spinner) {
             spinner.classList.add('d-none');
           }
@@ -2401,27 +2427,14 @@
             button.style.opacity = '';
           }
           showAlert('danger', 'Gagal mengarsipkan card.');
-        }
-      })
-      .catch(error => {
-        console.error('Error archiving card:', error);
-        // Sembunyikan spinner jika error
-        if (spinner) {
-          spinner.classList.add('d-none');
-        }
-        if (button) {
-          button.style.pointerEvents = '';
-          button.style.opacity = '';
-        }
-        showAlert('danger', 'Gagal mengarsipkan card.');
-      });
+        });
     }
 
     function archiveList(listId) {
       // Tampilkan spinner
       const spinner = document.getElementById(`archive-list-spinner-${listId}`);
       const button = document.getElementById(`archive-list-btn-${listId}`);
-      
+
       if (spinner) {
         spinner.classList.remove('d-none');
       }
@@ -2429,33 +2442,48 @@
         button.style.pointerEvents = 'none';
         button.style.opacity = '0.7';
       }
-      
+
       fetch(ARCHIVE_LIST_URL, {
-        method: 'POST',
-        headers: {
-          'X-CSRF-TOKEN': CSRF_TOKEN,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ list_id: listId })
-      })
-      .then(res => res.json())
-      .then(data => {
-        if (data.success) {
-          // Tutup dropdown sebelum reload
-          const dropdownBtn = document.getElementById(`listActionDropdownBtn-${listId}`);
-          if (dropdownBtn) {
-            const bsDropdown = bootstrap.Dropdown.getInstance(dropdownBtn);
-            if (bsDropdown) {
-              bsDropdown.hide();
+          method: 'POST',
+          headers: {
+            'X-CSRF-TOKEN': CSRF_TOKEN,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            list_id: listId
+          })
+        })
+        .then(res => res.json())
+        .then(data => {
+          if (data.success) {
+            // Tutup dropdown sebelum reload
+            const dropdownBtn = document.getElementById(`listActionDropdownBtn-${listId}`);
+            if (dropdownBtn) {
+              const bsDropdown = bootstrap.Dropdown.getInstance(dropdownBtn);
+              if (bsDropdown) {
+                bsDropdown.hide();
+              }
             }
+
+            // Beri delay singkat agar dropdown tertutup dengan smooth, lalu reload
+            setTimeout(() => {
+              location.reload();
+            }, 300);
+          } else {
+            // Sembunyikan spinner jika gagal
+            if (spinner) {
+              spinner.classList.add('d-none');
+            }
+            if (button) {
+              button.style.pointerEvents = '';
+              button.style.opacity = '';
+            }
+            showAlert('danger', 'Gagal mengarsipkan list.');
           }
-          
-          // Beri delay singkat agar dropdown tertutup dengan smooth, lalu reload
-          setTimeout(() => {
-            location.reload();
-          }, 300);
-        } else {
-          // Sembunyikan spinner jika gagal
+        })
+        .catch(error => {
+          console.error('Error archiving list:', error);
+          // Sembunyikan spinner jika error
           if (spinner) {
             spinner.classList.add('d-none');
           }
@@ -2464,27 +2492,14 @@
             button.style.opacity = '';
           }
           showAlert('danger', 'Gagal mengarsipkan list.');
-        }
-      })
-      .catch(error => {
-        console.error('Error archiving list:', error);
-        // Sembunyikan spinner jika error
-        if (spinner) {
-          spinner.classList.add('d-none');
-        }
-        if (button) {
-          button.style.pointerEvents = '';
-          button.style.opacity = '';
-        }
-        showAlert('danger', 'Gagal mengarsipkan list.');
-      });
+        });
     }
 
     function restoreCard(cardId) {
       // Tampilkan spinner
       const spinner = document.getElementById(`restore-card-spinner-${cardId}`);
       const button = document.getElementById(`restore-card-btn-${cardId}`);
-      
+
       if (spinner) {
         spinner.classList.remove('d-none');
       }
@@ -2492,32 +2507,47 @@
         button.style.pointerEvents = 'none';
         button.style.opacity = '0.6';
       }
-      
+
       fetch(RESTORE_CARD_URL, {
-        method: 'POST',
-        headers: {
-          'X-CSRF-TOKEN': CSRF_TOKEN,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ card_id: cardId })
-      })
-      .then(res => res.json())
-      .then(data => {
-        if (data.success) {
-          // Tutup dropdown archive sebelum reload
-          const archiveDropdown = document.getElementById('archiveDropdownBtn');
-          if (archiveDropdown) {
-            const bsDropdown = bootstrap.Dropdown.getInstance(archiveDropdown);
-            if (bsDropdown) {
-              bsDropdown.hide();
+          method: 'POST',
+          headers: {
+            'X-CSRF-TOKEN': CSRF_TOKEN,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            card_id: cardId
+          })
+        })
+        .then(res => res.json())
+        .then(data => {
+          if (data.success) {
+            // Tutup dropdown archive sebelum reload
+            const archiveDropdown = document.getElementById('archiveDropdownBtn');
+            if (archiveDropdown) {
+              const bsDropdown = bootstrap.Dropdown.getInstance(archiveDropdown);
+              if (bsDropdown) {
+                bsDropdown.hide();
+              }
             }
+
+            setTimeout(() => {
+              location.reload();
+            }, 300);
+          } else {
+            // Sembunyikan spinner jika gagal
+            if (spinner) {
+              spinner.classList.add('d-none');
+            }
+            if (button) {
+              button.style.pointerEvents = '';
+              button.style.opacity = '';
+            }
+            showAlert('danger', 'Gagal memulihkan card.');
           }
-          
-          setTimeout(() => {
-            location.reload();
-          }, 300);
-        } else {
-          // Sembunyikan spinner jika gagal
+        })
+        .catch(error => {
+          console.error('Error restoring card:', error);
+          // Sembunyikan spinner jika error
           if (spinner) {
             spinner.classList.add('d-none');
           }
@@ -2526,27 +2556,14 @@
             button.style.opacity = '';
           }
           showAlert('danger', 'Gagal memulihkan card.');
-        }
-      })
-      .catch(error => {
-        console.error('Error restoring card:', error);
-        // Sembunyikan spinner jika error
-        if (spinner) {
-          spinner.classList.add('d-none');
-        }
-        if (button) {
-          button.style.pointerEvents = '';
-          button.style.opacity = '';
-        }
-        showAlert('danger', 'Gagal memulihkan card.');
-      });
+        });
     }
 
     function deleteCard(cardId) {
       // Tampilkan spinner
       const spinner = document.getElementById(`delete-card-spinner-${cardId}`);
       const button = document.getElementById(`delete-card-btn-${cardId}`);
-      
+
       if (spinner) {
         spinner.classList.remove('d-none');
       }
@@ -2554,32 +2571,47 @@
         button.style.pointerEvents = 'none';
         button.style.opacity = '0.6';
       }
-      
+
       fetch(DELETE_CARD_URL, {
-        method: 'DELETE',
-        headers: {
-          'X-CSRF-TOKEN': CSRF_TOKEN,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ card_id: cardId })
-      })
-      .then(res => res.json())
-      .then(data => {
-        if (data.success) {
-          // Tutup dropdown archive sebelum reload
-          const archiveDropdown = document.getElementById('archiveDropdownBtn');
-          if (archiveDropdown) {
-            const bsDropdown = bootstrap.Dropdown.getInstance(archiveDropdown);
-            if (bsDropdown) {
-              bsDropdown.hide();
+          method: 'DELETE',
+          headers: {
+            'X-CSRF-TOKEN': CSRF_TOKEN,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            card_id: cardId
+          })
+        })
+        .then(res => res.json())
+        .then(data => {
+          if (data.success) {
+            // Tutup dropdown archive sebelum reload
+            const archiveDropdown = document.getElementById('archiveDropdownBtn');
+            if (archiveDropdown) {
+              const bsDropdown = bootstrap.Dropdown.getInstance(archiveDropdown);
+              if (bsDropdown) {
+                bsDropdown.hide();
+              }
             }
+
+            setTimeout(() => {
+              location.reload();
+            }, 300);
+          } else {
+            // Sembunyikan spinner jika gagal
+            if (spinner) {
+              spinner.classList.add('d-none');
+            }
+            if (button) {
+              button.style.pointerEvents = '';
+              button.style.opacity = '';
+            }
+            showAlert('danger', 'Gagal menghapus card.');
           }
-          
-          setTimeout(() => {
-            location.reload();
-          }, 300);
-        } else {
-          // Sembunyikan spinner jika gagal
+        })
+        .catch(error => {
+          console.error('Error deleting card:', error);
+          // Sembunyikan spinner jika error
           if (spinner) {
             spinner.classList.add('d-none');
           }
@@ -2588,20 +2620,7 @@
             button.style.opacity = '';
           }
           showAlert('danger', 'Gagal menghapus card.');
-        }
-      })
-      .catch(error => {
-        console.error('Error deleting card:', error);
-        // Sembunyikan spinner jika error
-        if (spinner) {
-          spinner.classList.add('d-none');
-        }
-        if (button) {
-          button.style.pointerEvents = '';
-          button.style.opacity = '';
-        }
-        showAlert('danger', 'Gagal menghapus card.');
-      });
+        });
     }
 
     function restoreList(listId) {
@@ -2609,7 +2628,7 @@
       const spinner = document.getElementById(`restore-list-spinner-${listId}`);
       const button = document.getElementById(`restore-list-btn-${listId}`);
       const text = document.getElementById(`restore-list-text-${listId}`);
-      
+
       if (text) {
         text.classList.add('d-none');
       }
@@ -2620,32 +2639,50 @@
         button.style.pointerEvents = 'none';
         button.style.opacity = '0.6';
       }
-      
+
       fetch(RESTORE_LIST_URL, {
-        method: 'POST',
-        headers: {
-          'X-CSRF-TOKEN': CSRF_TOKEN,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ list_id: listId })
-      })
-      .then(res => res.json())
-      .then(data => {
-        if (data.success) {
-          // Tutup dropdown archive sebelum reload
-          const archiveDropdown = document.getElementById('archiveDropdownBtn');
-          if (archiveDropdown) {
-            const bsDropdown = bootstrap.Dropdown.getInstance(archiveDropdown);
-            if (bsDropdown) {
-              bsDropdown.hide();
+          method: 'POST',
+          headers: {
+            'X-CSRF-TOKEN': CSRF_TOKEN,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            list_id: listId
+          })
+        })
+        .then(res => res.json())
+        .then(data => {
+          if (data.success) {
+            // Tutup dropdown archive sebelum reload
+            const archiveDropdown = document.getElementById('archiveDropdownBtn');
+            if (archiveDropdown) {
+              const bsDropdown = bootstrap.Dropdown.getInstance(archiveDropdown);
+              if (bsDropdown) {
+                bsDropdown.hide();
+              }
             }
+
+            setTimeout(() => {
+              location.reload();
+            }, 300);
+          } else {
+            // Kembalikan teks dan sembunyikan spinner jika gagal
+            if (text) {
+              text.classList.remove('d-none');
+            }
+            if (spinner) {
+              spinner.classList.add('d-none');
+            }
+            if (button) {
+              button.style.pointerEvents = '';
+              button.style.opacity = '';
+            }
+            showAlert('danger', 'Gagal memulihkan list.');
           }
-          
-          setTimeout(() => {
-            location.reload();
-          }, 300);
-        } else {
-          // Kembalikan teks dan sembunyikan spinner jika gagal
+        })
+        .catch(error => {
+          console.error('Error restoring list:', error);
+          // Kembalikan teks dan sembunyikan spinner jika error
           if (text) {
             text.classList.remove('d-none');
           }
@@ -2657,23 +2694,7 @@
             button.style.opacity = '';
           }
           showAlert('danger', 'Gagal memulihkan list.');
-        }
-      })
-      .catch(error => {
-        console.error('Error restoring list:', error);
-        // Kembalikan teks dan sembunyikan spinner jika error
-        if (text) {
-          text.classList.remove('d-none');
-        }
-        if (spinner) {
-          spinner.classList.add('d-none');
-        }
-        if (button) {
-          button.style.pointerEvents = '';
-          button.style.opacity = '';
-        }
-        showAlert('danger', 'Gagal memulihkan list.');
-      });
+        });
     }
 
     function deleteList(listId) {
@@ -2681,7 +2702,7 @@
       const spinner = document.getElementById(`delete-list-spinner-${listId}`);
       const button = document.getElementById(`delete-list-btn-${listId}`);
       const text = document.getElementById(`delete-list-text-${listId}`);
-      
+
       if (text) {
         text.classList.add('d-none');
       }
@@ -2692,32 +2713,50 @@
         button.style.pointerEvents = 'none';
         button.style.opacity = '0.6';
       }
-      
+
       fetch(DELETE_LIST_URL, {
-        method: 'DELETE',
-        headers: {
-          'X-CSRF-TOKEN': CSRF_TOKEN,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ list_id: listId })
-      })
-      .then(res => res.json())
-      .then(data => {
-        if (data.success) {
-          // Tutup dropdown archive sebelum reload
-          const archiveDropdown = document.getElementById('archiveDropdownBtn');
-          if (archiveDropdown) {
-            const bsDropdown = bootstrap.Dropdown.getInstance(archiveDropdown);
-            if (bsDropdown) {
-              bsDropdown.hide();
+          method: 'DELETE',
+          headers: {
+            'X-CSRF-TOKEN': CSRF_TOKEN,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            list_id: listId
+          })
+        })
+        .then(res => res.json())
+        .then(data => {
+          if (data.success) {
+            // Tutup dropdown archive sebelum reload
+            const archiveDropdown = document.getElementById('archiveDropdownBtn');
+            if (archiveDropdown) {
+              const bsDropdown = bootstrap.Dropdown.getInstance(archiveDropdown);
+              if (bsDropdown) {
+                bsDropdown.hide();
+              }
             }
+
+            setTimeout(() => {
+              location.reload();
+            }, 300);
+          } else {
+            // Kembalikan teks dan sembunyikan spinner jika gagal
+            if (text) {
+              text.classList.remove('d-none');
+            }
+            if (spinner) {
+              spinner.classList.add('d-none');
+            }
+            if (button) {
+              button.style.pointerEvents = '';
+              button.style.opacity = '';
+            }
+            showAlert('danger', 'Gagal menghapus list.');
           }
-          
-          setTimeout(() => {
-            location.reload();
-          }, 300);
-        } else {
-          // Kembalikan teks dan sembunyikan spinner jika gagal
+        })
+        .catch(error => {
+          console.error('Error deleting list:', error);
+          // Kembalikan teks dan sembunyikan spinner jika error
           if (text) {
             text.classList.remove('d-none');
           }
@@ -2729,23 +2768,7 @@
             button.style.opacity = '';
           }
           showAlert('danger', 'Gagal menghapus list.');
-        }
-      })
-      .catch(error => {
-        console.error('Error deleting list:', error);
-        // Kembalikan teks dan sembunyikan spinner jika error
-        if (text) {
-          text.classList.remove('d-none');
-        }
-        if (spinner) {
-          spinner.classList.add('d-none');
-        }
-        if (button) {
-          button.style.pointerEvents = '';
-          button.style.opacity = '';
-        }
-        showAlert('danger', 'Gagal menghapus list.');
-      });
+        });
     }
 
     // Filter dropdown logic
@@ -3115,7 +3138,7 @@
         }
 
         const apiUrl = `{{ url('/boards/available-users') }}?board_id={{ $board->id }}&page=${currentPage}&per_page=20&search=${encodeURIComponent(currentSearchTerm)}`;
-        
+
         fetch(apiUrl, {
             method: 'GET',
             headers: {
@@ -3286,32 +3309,32 @@
                 </button>
                 <ul class="dropdown-menu" style="width: 320px;">
                   ${isOwner ? `
-                    <li>
-                      <span class="dropdown-item px-3 py-2 text-muted d-flex justify-content-between align-items-center">
-                        <span>Owner</span>
-                        <i class="fas fa-check"></i>
-                      </span>
-                    </li>
-                  ` : `
-                    <li>
-                      <a class="dropdown-item px-3 py-4 set-role-btn d-flex justify-content-between align-items-center ${isAdmin ? 'active disabled' : ''} ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Admin">
-                        <span>Admin</span>
-                        <i class="fas fa-check ${isAdmin ? '' : 'invisible'}"></i>
-                      </a>
-                    </li>
-                    <li>
-                      <a class="dropdown-item px-3 py-4 set-role-btn d-flex justify-content-between align-items-center ${isMember ? 'active disabled' : ''} ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Member">
-                        <span>Member</span>
-                        <i class="fas fa-check ${isMember ? '' : 'invisible'}"></i>
-                      </a>
-                    </li>
-                    <li><hr class="dropdown-divider"></li>
-                    <li>
-                      <a class="dropdown-item px-3 py-2 text-danger remove-board-member-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}">
-                        Hapus dari board ini
-                      </a>
-                    </li>
-                  `}
+                                <li>
+                                  <span class="dropdown-item px-3 py-2 text-muted d-flex justify-content-between align-items-center">
+                                    <span>Owner</span>
+                                    <i class="fas fa-check"></i>
+                                  </span>
+                                </li>
+                              ` : `
+                                <li>
+                                  <a class="dropdown-item px-3 py-4 set-role-btn d-flex justify-content-between align-items-center ${isAdmin ? 'active disabled' : ''} ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Admin">
+                                    <span>Admin</span>
+                                    <i class="fas fa-check ${isAdmin ? '' : 'invisible'}"></i>
+                                  </a>
+                                </li>
+                                <li>
+                                  <a class="dropdown-item px-3 py-4 set-role-btn d-flex justify-content-between align-items-center ${isMember ? 'active disabled' : ''} ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Member">
+                                    <span>Member</span>
+                                    <i class="fas fa-check ${isMember ? '' : 'invisible'}"></i>
+                                  </a>
+                                </li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li>
+                                  <a class="dropdown-item px-3 py-2 text-danger remove-board-member-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}">
+                                    Hapus dari board ini
+                                  </a>
+                                </li>
+                              `}
                 </ul>
               </div>
             </div>
@@ -3721,7 +3744,7 @@
           exportBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Mengekspor...';
 
           const exportUrl = "{{ url('boards/export') }}";
-          
+
           fetch(exportUrl, {
               method: 'POST',
               headers: {
@@ -3745,9 +3768,15 @@
                 }
               }
 
-              return response.blob().then(blob => ({ blob, filename }));
+              return response.blob().then(blob => ({
+                blob,
+                filename
+              }));
             })
-            .then(({ blob, filename }) => {
+            .then(({
+              blob,
+              filename
+            }) => {
               const url = window.URL.createObjectURL(blob);
               const a = document.createElement('a');
               a.style.display = 'none';
