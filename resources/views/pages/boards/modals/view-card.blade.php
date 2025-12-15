@@ -484,7 +484,7 @@
 
               {{-- Confirm Delete Comment Dropdown --}}
               <div id="confirmDeleteCommentDropdown" class="dropdown-menu py-0"
-                   style="width: 320px; display: none; position: fixed; z-index: 9999;">
+                   style="width: 320px; display: none; position: absolute; z-index: 9999;">
                 <div class="dropdown-header text-center bg-danger">
                   <h5 class="dropdown-title fw-bold mt-2 text-white">
                     <i class="fas fa-exclamation-triangle me-2"></i>Hapus Komentar
@@ -6181,14 +6181,41 @@
     const commentItem = deleteBtn.closest('.comment-item');
     const commentId = commentItem.dataset.commentId;
 
-    // Get button position for dropdown placement
-    const btnRect = deleteBtn.getBoundingClientRect();
     const dropdown = document.getElementById('confirmDeleteCommentDropdown');
 
-    // Position dropdown near the button
+    // Show dropdown
     dropdown.style.display = 'block';
-    dropdown.style.top = (btnRect.bottom + window.scrollY + 5) + 'px';
-    dropdown.style.left = (btnRect.left + window.scrollX) + 'px';
+
+    // Destroy existing Popper instance if any
+    if (window.deleteCommentPopperInstance) {
+      window.deleteCommentPopperInstance.destroy();
+    }
+
+    // Create Popper instance with boundary detection
+    window.deleteCommentPopperInstance = Popper.createPopper(deleteBtn, dropdown, {
+      placement: 'bottom-start',
+      modifiers: [
+        {
+          name: 'preventOverflow',
+          options: {
+            boundary: 'viewport',
+            padding: 8,
+          },
+        },
+        {
+          name: 'flip',
+          options: {
+            fallbackPlacements: ['top-start', 'bottom-end', 'top-end', 'right', 'left'],
+          },
+        },
+        {
+          name: 'offset',
+          options: {
+            offset: [0, 5],
+          },
+        },
+      ],
+    });
 
     // Store comment info for later use
     dropdown.dataset.commentId = commentId;
@@ -6228,6 +6255,12 @@
         if (data.success) {
           // Hide dropdown
           dropdown.style.display = 'none';
+
+          // Destroy Popper instance
+          if (window.deleteCommentPopperInstance) {
+            window.deleteCommentPopperInstance.destroy();
+            window.deleteCommentPopperInstance = null;
+          }
 
           // Add fade-out animation
           commentItem.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
@@ -6285,6 +6318,12 @@
   function cancelDeleteComment() {
     const dropdown = document.getElementById('confirmDeleteCommentDropdown');
     dropdown.style.display = 'none';
+
+    // Destroy Popper instance
+    if (window.deleteCommentPopperInstance) {
+      window.deleteCommentPopperInstance.destroy();
+      window.deleteCommentPopperInstance = null;
+    }
   }
 
   // Handle edit reply button click
@@ -7240,6 +7279,12 @@
         !commentDropdown.contains(e.target) &&
         !e.target.closest('.delete-comment-btn')) {
         commentDropdown.style.display = 'none';
+
+        // Destroy Popper instance
+        if (window.deleteCommentPopperInstance) {
+          window.deleteCommentPopperInstance.destroy();
+          window.deleteCommentPopperInstance = null;
+        }
       }
 
       // Close reply delete dropdown if clicking outside
