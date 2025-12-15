@@ -425,7 +425,17 @@ class BoardsController extends Controller
     $cardCreatorUserId = $cardCreatorUser->id ?? null;
     $isCardCreator = ($userId == $cardCreatorUserId);
     $isAdmin = $isSuperAdmin || (strtolower($userRole) === 'admin');
+    
+    // Check if user is a card member
+    $isCardMember = $card->users()->where('user_id', $userId)
+      ->wherePivot('isactive', '1')
+      ->exists();
+    
+    // Only card creator, board admin, and super admin can edit card details (title, description, due date)
     $canEdit = $isSuperAdmin || $isAdmin || $isCardCreator;
+    
+    // Card members, creators, admins, and super admins can manage attachments
+    $canManageAttachments = $isSuperAdmin || $isAdmin || $isCardCreator || $isCardMember;
 
     $daysUntilDue = null;
     $priority = 'normal';
@@ -455,6 +465,7 @@ class BoardsController extends Controller
         'user_create' => $card->user_create,
         'user_create_id' => $cardCreatorUserId,
         'can_edit' => $canEdit,
+        'can_manage_attachments' => $canManageAttachments,
         'is_admin' => $isAdmin,
         'is_creator' => $isCardCreator,
         'due_date' => $card->due_date?->format('Y-m-d'),
@@ -1483,6 +1494,30 @@ class BoardsController extends Controller
           break;
 
         case 'attachments':
+          // Check if user has permission to manage attachments
+          $cardCreatorUser = User::select('id')->where('username', $card->user_create)->first();
+          $isCardCreator = $userId == ($cardCreatorUser->id ?? null);
+          
+          $userRole = DB::table('board_user')
+            ->where('board_id', $card->list->board_id)
+            ->where('user_id', $userId)
+            ->where('isactive', '1')
+            ->value('role_in_board');
+          $isAdmin = $isSuperAdmin || (strtolower($userRole) === 'admin');
+          
+          $isCardMember = $card->users()->where('user_id', $userId)
+            ->wherePivot('isactive', '1')
+            ->exists();
+          
+          $canManageAttachments = $isSuperAdmin || $isAdmin || $isCardCreator || $isCardMember;
+          
+          if (!$canManageAttachments) {
+            return response()->json([
+              'success' => false,
+              'message' => 'Only card members, card creator, or board admins can manage attachments'
+            ], 403);
+          }
+          
           $existingAttachments = $card->attachments()
             ->where('isactive', '1')
             ->get()
@@ -1946,7 +1981,7 @@ class BoardsController extends Controller
       $userId = $user->id;
       $isSuperAdmin = $this->isSuperAdmin($user);
 
-      $cardQuery = Card::query();
+      $cardQuery = Card::with('users');
       if (!$isSuperAdmin) {
         $cardQuery->whereHas('list.board.users', fn($query) => $query->where('user_id', $userId)
           ->where('board_user.isactive', '1'));
@@ -1957,6 +1992,30 @@ class BoardsController extends Controller
         return response()->json([
           'success' => false,
           'message' => 'Card not found or access denied'
+        ], 403);
+      }
+      
+      // Check if user is card member, card creator, board admin, or super admin
+      $cardCreatorUser = User::select('id')->where('username', $card->user_create)->first();
+      $isCardCreator = $userId == ($cardCreatorUser->id ?? null);
+      
+      $userRole = DB::table('board_user')
+        ->where('board_id', $card->list->board_id)
+        ->where('user_id', $userId)
+        ->where('isactive', '1')
+        ->value('role_in_board');
+      $isAdmin = $isSuperAdmin || (strtolower($userRole) === 'admin');
+      
+      $isCardMember = $card->users()->where('user_id', $userId)
+        ->wherePivot('isactive', '1')
+        ->exists();
+      
+      $canUpload = $isSuperAdmin || $isAdmin || $isCardCreator || $isCardMember;
+      
+      if (!$canUpload) {
+        return response()->json([
+          'success' => false,
+          'message' => 'Only card members, card creator, or board admins can upload attachments'
         ], 403);
       }
 

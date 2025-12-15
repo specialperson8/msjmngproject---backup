@@ -997,14 +997,14 @@
     /* Task Card Design */
     .task-card {
       background: #ffffff;
-      border-radius: 8px;
+      border-radius: 10px;
       cursor: pointer;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
       position: relative;
+      border: 2px solid transparent;
     }
 
     .task-card:hover {
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+      border: 2px solid var(--gray-700);
       transition: all 0.2s ease;
     }
 
@@ -1175,7 +1175,7 @@
     .sortable-ghost {
       opacity: 0.4;
       background: var(--gray-100);
-      border-radius: 8px;
+      border-radius: 10px;
     }
 
     .sortable-chosen {

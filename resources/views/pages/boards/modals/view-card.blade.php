@@ -2511,6 +2511,7 @@
             currentCardData = card;
             window.currentCardData = card;
             window.currentCardCanEdit = card.can_edit;
+            window.currentCardCanManageAttachments = card.can_manage_attachments;
 
             // Show/hide edit controls based on permissions
             const addMemberBtn = document.getElementById('viewCardMembersDropdownBtn');
@@ -2520,7 +2521,7 @@
 
             const addAttachmentBtn = document.getElementById('viewCardAttachmentsDropdownBtn');
             if (addAttachmentBtn) {
-              addAttachmentBtn.style.display = card.can_edit ? 'inline-block' : 'none';
+              addAttachmentBtn.style.display = card.can_manage_attachments ? 'inline-block' : 'none';
             }
 
             const titleInput = document.getElementById('cardTitle');
@@ -3221,17 +3222,22 @@
             `;
           }
 
+          const canManageAttachments = window.currentCardCanManageAttachments || false;
+          const actionButtons = canManageAttachments ? `
+            <div class="attachment-dropdown ms-auto">
+              <button class="attachment-action-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="fas fa-ellipsis-h"></i>
+              </button>
+              <ul class="dropdown-menu dropdown-menu-end">
+                <li><a class="dropdown-item text-danger remove-attachment" href="#" data-idx="${mainIdx}">Hapus</a></li>
+              </ul>
+            </div>
+          ` : '';
+          
           return `
             <div class="attachment-text d-flex align-items-center mb-1 p-2 rounded">
               <span class="me-2">${previewHtml}</span> <small>${fileName}</small>
-              <div class="attachment-dropdown ms-auto">
-                <button class="attachment-action-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                  <i class="fas fa-ellipsis-h"></i>
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end">
-                  <li><a class="dropdown-item text-danger remove-attachment" href="#" data-idx="${mainIdx}">Hapus</a></li>
-                </ul>
-              </div>
+              ${actionButtons}
             </div>
           `;
         }).join('');
@@ -3245,19 +3251,24 @@
           const displayText = att.displayText && att.displayText.trim() !== '' ? att.displayText : (
             att.name || linkUrl);
 
+          const canManageAttachments = window.currentCardCanManageAttachments || false;
+          const actionButtons = canManageAttachments ? `
+            <div class="attachment-dropdown ms-auto">
+              <button class="attachment-action-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="fas fa-ellipsis-h"></i>
+              </button>
+              <ul class="dropdown-menu dropdown-menu-end">
+                <li><a class="dropdown-item edit-attachment" href="#" data-idx="${mainIdx}">Ubah</a></li>
+                <li><a class="dropdown-item text-danger remove-attachment" href="#" data-idx="${mainIdx}">Hapus</a></li>
+              </ul>
+            </div>
+          ` : '';
+          
           return `
             <div class="attachment-text d-flex align-items-center mb-1 p-2 rounded">
               <span class="me-2"><i class="fas fa-link"></i></span>
               <a class="attachment-link" href="${linkUrl}" target="_blank">${displayText}</a>
-              <div class="attachment-dropdown ms-auto">
-                <button class="attachment-action-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                  <i class="fas fa-ellipsis-h"></i>
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end">
-                  <li><a class="dropdown-item edit-attachment" href="#" data-idx="${mainIdx}">Ubah</a></li>
-                  <li><a class="dropdown-item text-danger remove-attachment" href="#" data-idx="${mainIdx}">Hapus</a></li>
-                </ul>
-              </div>
+              ${actionButtons}
             </div>
           `;
         }).join('');
