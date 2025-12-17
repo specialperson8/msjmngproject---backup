@@ -51,7 +51,8 @@
                        data-user="{{ \App\Helpers\NotificationHelper::getDisplayName($notification->actor) }}"
                        data-target="{{ $notification->card ? $notification->card->title : ($notification->board ? $notification->board->title : 'N/A') }}"
                        data-board="{{ $notification->board ? $notification->board->title : 'N/A' }}"
-                       data-board-id="{{ $notification->board ? $notification->board->id : '' }}">
+                       data-board-id="{{ $notification->board ? $notification->board->id : '' }}"
+                       data-card-id="{{ $notification->card ? $notification->card->id : '' }}">
                     <div class="d-flex align-items-start px-4 py-3 position-relative">
                       {{-- User Avatar --}}
                       <div class="notification-avatar me-3">
@@ -128,13 +129,12 @@
        aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-md">
       <div class="modal-content">
-        <div class="modal-header border-0 pb-2">
-          <h6 class="modal-title" id="notificationDetailModalLabel">
-            <i class="fas fa-bell text-primary me-2"></i>
+        <div class="modal-header bg-primary justify-content-center position-relative">
+          <h5 class="modal-title fw-bold text-white" id="notificationDetailModalLabel">
             Detail Notifikasi
-          </h6>
-          <button type="button" class="btn-close btn-close-sm" data-bs-dismiss="modal"
-                  aria-label="Close"></button>
+          </h5>
+          <button type="button" class="btn-close text-white position-absolute" style="right: 16px;"
+                  data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
         <div class="modal-body py-3">
           <div class="notification-detail">
@@ -145,46 +145,29 @@
                   <i class="fas fa-user"></i>
                 </div>
               </div>
-              <div class="grow">
-                <div class="d-flex justify-content-between align-items-start">
-                  <div class="grow">
-                    <h6 class="mb-2 text-dark fs-6" id="modalUserName">Nama Pengguna</h6>
-                    <div id="modalDateTime">Tanggal dan waktu</div>
-                  </div>
-                  <span class="badge bg-gradient-primary badge-sm ms-3" id="modalStatus">Belum Dibaca</span>
-                </div>
+              <div class="flex-grow-1">
+                <h6 id="modalUserName">Nama Pengguna</h6>
+                <small id="modalDateTime">Tanggal dan waktu</small>
               </div>
+              <span class="badge bg-gradient-primary ms-auto" id="modalStatus">Belum Dibaca</span>
             </div>
 
             {{-- Activity Details --}}
             <div class="activity-details">
-              <div class="card bg-light border-0 mb-3">
+              <div class="card bg-light mb-3">
                 <div class="card-body p-3">
-                  <div class="row mb-3">
-                    <div class="col-12">
-                      <small class="text-muted d-block mb-1">Jenis Aktivitas</small>
-                      <div class="d-flex align-items-center">
-                        <span class="fw-bolder text-primary"
-                              id="modalActivityType">Aktivitas</span>
-                      </div>
-                    </div>
+                  <div class="mb-3">
+                    <small class="fw-bold d-block mb-1 text-dark">Jenis Aktivitas</small>
+                    <span class="text-dark" id="modalActivityType">Aktivitas</span>
                   </div>
-
-                  <div class="row mb-3">
-                    <div class="col-12">
-                      <small class="text-muted d-block mb-1">Item Terkait</small>
-                      <div class="d-flex align-items-center">
-                        <span class="fw-bold text-dark" id="modalTarget">Target Item</span>
-                      </div>
-                    </div>
+                  <div class="mb-3">
+                    <small class="fw-bold d-block mb-1 text-dark">Item Terkait</small>
+                    <span class="text-dark" id="modalTarget">Target Item</span>
                   </div>
-
-                  <div class="row">
-                    <div class="col-12">
-                      <small class="text-muted d-block mb-1">Deskripsi</small>
-                      <div class="description-box p-2 bg-white rounded">
-                        <p class="mb-0 small text-muted" id="modalDescription">Deskripsi aktivitas akan muncul di sini</p>
-                      </div>
+                  <div>
+                    <small class="fw-bold d-block mb-2 text-dark">Deskripsi</small>
+                    <div class="description-box p-3">
+                      <p class="mb-0" id="modalDescription">Deskripsi aktivitas akan muncul di sini</p>
                     </div>
                   </div>
                 </div>
@@ -193,16 +176,15 @@
 
             {{-- Additional Info --}}
             <div class="additional-info" id="modalAdditionalInfo" style="display: none;">
-              <div class="card border-0 board-card-clickable" data-board-id=""
-                   style="background: linear-gradient(135deg, rgba(45, 206, 137, 0.1) 0%, rgba(45, 206, 204, 0.1) 100%); cursor: pointer;">
-                <div class="card-body p-2">
+              <div class="card border board-card-clickable" data-board-id="" style="cursor: pointer;">
+                <div class="card-body p-3">
                   <div class="d-flex align-items-center">
-                    <i class="fas fa-info-circle text-info me-2"></i>
-                    <div class="grow">
-                      <small class="text-muted d-block">Board / Project</small>
-                      <span class="fw-bold small" id="modalBoardName" style="color: #2dce89;">Nama Board</span>
+                    <i class="fas fa-folder-open text-primary me-2"></i>
+                    <div class="flex-grow-1">
+                      <small class="text-muted d-block mb-1">Board / Project</small>
+                      <span class="fw-bold text-primary" id="modalBoardName">Nama Board</span>
                     </div>
-                    <i class="fas fa-external-link-alt text-muted ms-2" style="font-size: 12px;"></i>
+                    <i class="fas fa-arrow-right text-muted" style="font-size: 14px;"></i>
                   </div>
                 </div>
               </div>
@@ -303,30 +285,6 @@
       font-size: 16px;
     }
 
-    .bg-success {
-      background-color: #10b981 !important;
-    }
-
-    .bg-info {
-      background-color: #0ea5e9 !important;
-    }
-
-    .bg-primary {
-      background-color: #3b82f6 !important;
-    }
-
-    .bg-warning {
-      background-color: #f59e0b !important;
-    }
-
-    .bg-danger {
-      background-color: #ef4444 !important;
-    }
-
-    .bg-secondary {
-      background-color: #6b7280 !important;
-    }
-
     .notification-content {
       min-width: 0;
     }
@@ -344,29 +302,6 @@
     .notification-text strong {
       color: #2c3e50;
       font-weight: 600;
-    }
-
-    .btn-close-notification {
-      background: none;
-      border: none;
-      padding: 8px;
-      border-radius: 50%;
-      width: 32px;
-      height: 32px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: all 0.2s ease;
-      opacity: 0.7;
-    }
-
-    .btn-close-notification:hover {
-      background-color: rgba(239, 68, 68, 0.1);
-      opacity: 1;
-    }
-
-    .btn-close-notification:hover i {
-      color: #ef4444 !important;
     }
 
     .unread-dot {
@@ -438,29 +373,16 @@
 
     /* Time display styling */
     #modalDateTime {
-      font-family: 'Courier New', monospace;
-      font-weight: 600;
       color: #6c757d !important;
-      font-size: 12px;
-      background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
-      padding: 4px 8px;
-      border-radius: 4px;
-      border: 1px solid #dee2e6;
       display: inline-block;
-      margin-top: 2px;
     }
 
     /* Enhanced modal styling */
     .description-box {
       border: 1px solid #e9ecef;
       transition: all 0.2s ease;
-      background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
-    }
-
-    .description-box:hover {
-      border-color: #dee2e6;
-      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
-      transform: translateY(-1px);
+      background: #ffffff;
+      border-radius: 12px !important;
     }
 
     .description-box p {
@@ -485,13 +407,6 @@
       align-items: flex-start;
     }
 
-    .activity-details small {
-      font-weight: 500;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      font-size: 11px;
-    }
-
     .activity-details .fw-bold {
       font-size: 14px;
       line-height: 1.4;
@@ -501,7 +416,7 @@
     #modalUserName {
       color: #2c3e50 !important;
       font-weight: 700;
-      margin-bottom: 8px;
+      margin-bottom: 2px;
     }
 
     /* Modal spacing improvements */
@@ -512,10 +427,18 @@
 
     /* Activity Type styling */
     #modalActivityType {
-      font-size: 15px;
-      font-weight: 800 !important;
-      color: #2c3e50 !important;
-      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+      font-size: 14px;
+      text-transform: uppercase;
+    }
+
+    #modalTarget {
+      font-size: 14px;
+      text-transform: uppercase;
+    }
+
+    #modalDescription {
+      font-size: 14px;
+      line-height: 1.5;
     }
 
     .notification-detail .avatar-circle {
@@ -535,102 +458,38 @@
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
     }
 
-    .activity-details .card:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-    }
-
     .additional-info .card {
-      border-left: 3px solid #2dce89;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+      transition: all 0.2s ease;
     }
 
     /* Board card clickable styling */
     .board-card-clickable {
-      transition: all 0.3s ease;
-      position: relative;
-      user-select: none;
+      transition: all 0.2s ease;
+      cursor: pointer !important;
     }
 
-    .board-card-clickable:hover {
-      transform: translateY(-2px) scale(1.02);
-      box-shadow: 0 6px 20px rgba(45, 206, 137, 0.2);
-      border-left-color: #1a9963;
-      background: linear-gradient(135deg, rgba(45, 206, 137, 0.15) 0%, rgba(45, 206, 204, 0.15) 100%) !important;
+    .board-card-clickable * {
+      cursor: pointer !important;
     }
 
-    .board-card-clickable:hover .fw-bold {
-      color: #1a9963 !important;
-      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+    .board-card-clickable:hover #modalBoardName {
+      text-decoration: underline;
     }
-
-    .board-card-clickable:hover .fas.fa-external-link-alt {
-      transform: translate(2px, -2px) scale(1.2);
-      color: #1a9963 !important;
-    }
-
-    .board-card-clickable:active {
-      transform: translateY(-1px) scale(1.01);
-      box-shadow: 0 4px 12px rgba(45, 206, 137, 0.25);
-    }
-
-    .additional-info .fas.fa-external-link-alt {
-      transition: all 0.3s ease;
-    }
-
-    /* Add a subtle click indicator */
-    .board-card-clickable::after {
-      content: '';
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background: linear-gradient(135deg, rgba(45, 206, 137, 0.05) 0%, rgba(45, 206, 204, 0.05) 100%);
-      border-radius: inherit;
-      opacity: 0;
-      transition: opacity 0.3s ease;
-      pointer-events: none;
-    }
-
-    .board-card-clickable:hover::after {
-      opacity: 1;
+    .additional-info .fa-arrow-right {
+      transition: transform 0.2s ease;
     }
 
     #modalStatus.badge {
       font-size: 10px;
-      padding: 4px 10px;
       border-radius: 12px;
       font-weight: 600;
       text-transform: uppercase;
       letter-spacing: 0.5px;
-    }
-
-    .badge-sm {
-      font-size: 10px;
-      padding: 4px 10px;
-      border-radius: 12px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-    }
-
-    .modal-footer .btn {
-      border-radius: 6px;
-      padding: 6px 16px;
-      font-size: 12px;
-      font-weight: 500;
-      transition: all 0.2s ease;
-    }
-
-    .modal-footer .btn:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12);
-    }
-
-    .btn-close-sm {
-      font-size: 0.75rem;
-      padding: 0.25rem;
+      padding: 6px 10px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
 
     .fs-6 {
@@ -732,35 +591,15 @@
           }
         }
 
-        // Handle board name click in modal
-        if (e.target.classList.contains('board-link')) {
-          e.preventDefault();
-          e.stopPropagation();
-          const boardId = e.target.dataset.boardId;
-          if (boardId) {
-            // Close the modal first
-            const modal = bootstrap.Modal.getInstance(document.getElementById(
-              'notificationDetailModal'));
-            if (modal) {
-              modal.hide();
-            }
-
-            // Navigate to board after modal closes
-            setTimeout(() => {
-              window.location.href = `{{ url('boards/show') }}/${boardId}`;
-            }, 300);
-          }
-        }
-
         // Handle board card click in modal (entire card clickable)
         if (e.target.closest('.board-card-clickable')) {
           e.preventDefault();
           e.stopPropagation();
           const boardCard = e.target.closest('.board-card-clickable');
           const boardId = boardCard.dataset.boardId;
-          console.log('Board card element:', boardCard);
-          console.log('Board card dataset:', boardCard.dataset);
-          console.log('Board card clicked, ID:', boardId);
+          const cardId = boardCard.dataset.cardId;
+          
+          console.log('Board card clicked, IDs:', { boardId, cardId });
 
           if (boardId && boardId !== '' && boardId !== 'undefined') {
             console.log('Board ID is valid, proceeding with navigation...');
@@ -771,10 +610,18 @@
               modal.hide();
             }
 
-            // Navigate to board after modal closes
+            // Navigate after modal closes
             setTimeout(() => {
-              const targetUrl = `{{ url('boards/show') }}/${boardId}`;
-              console.log('Navigating to board:', targetUrl);
+              let targetUrl;
+              // If card ID exists, redirect to board with auto_open_card parameter
+              if (cardId && cardId !== '' && cardId !== 'undefined') {
+                targetUrl = `{{ url('boards/show') }}/${boardId}?auto_open_card=${cardId}`;
+                console.log('Navigating to card in board:', targetUrl);
+              } else {
+                // Otherwise, just go to the board
+                targetUrl = `{{ url('boards/show') }}/${boardId}`;
+                console.log('Navigating to board:', targetUrl);
+              }
               window.location.href = targetUrl;
             }, 300);
           } else {
@@ -883,11 +730,13 @@
           userName: notificationItem.dataset.user,
           target: notificationItem.dataset.target,
           boardName: notificationItem.dataset.board,
-          boardId: notificationItem.dataset.boardId
+          boardId: notificationItem.dataset.boardId,
+          cardId: notificationItem.dataset.cardId
         };
 
         console.log('Notification data for modal:', data);
         console.log('Board ID from dataset:', notificationItem.dataset.boardId);
+        console.log('Card ID from dataset:', notificationItem.dataset.cardId);
 
         // Get elements from the notification item
         const avatarElement = notificationItem.querySelector('.avatar-circle, .notification-avatar img');
@@ -952,13 +801,13 @@
           'undefined') {
           const boardNameElement = document.getElementById('modalBoardName');
           boardNameElement.textContent = data.boardName;
-          boardNameElement.dataset.boardId = data.boardId;
-
-          // Also update the board card clickable div with board ID
-          const boardCardClickable = document.querySelector('.board-card-clickable');
-          if (boardCardClickable) {
-            boardCardClickable.dataset.boardId = data.boardId;
-            console.log('Updated board card with ID:', data.boardId);
+          
+          // Set data attributes on the card element
+          const boardCard = document.querySelector('.board-card-clickable');
+          if (boardCard) {
+            boardCard.dataset.boardId = data.boardId;
+            boardCard.dataset.cardId = data.cardId || '';
+            console.log('Updated board card with IDs:', { boardId: data.boardId, cardId: data.cardId });
           }
 
           additionalInfo.style.display = 'block';
