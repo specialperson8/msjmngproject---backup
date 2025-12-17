@@ -37,6 +37,88 @@ class DatabaseSeeder extends Seeder
       'idroles' => 'admins'
     ]);
 
+    // Insert 10 normal users TODO: jangan lupa comment kalo sudah selesai testing
+    DB::table('users')->insert([
+      'username' => 'user1',
+      'firstname' => 'John',
+      'lastname' => 'Doe',
+      'email' => 'john.doe@example.com',
+      'password' => bcrypt('magang2025'),
+      'idroles' => 'usersx'
+    ]);
+    DB::table('users')->insert([
+      'username' => 'user2',
+      'firstname' => 'Jane',
+      'lastname' => 'Smith',
+      'email' => 'jane.smith@example.com',
+      'password' => bcrypt('magang2025'),
+      'idroles' => 'usersx'
+    ]);
+    DB::table('users')->insert([
+      'username' => 'user3',
+      'firstname' => 'Michael',
+      'lastname' => 'Johnson',
+      'email' => 'michael.johnson@example.com',
+      'password' => bcrypt('magang2025'),
+      'idroles' => 'usersx'
+    ]);
+    DB::table('users')->insert([
+      'username' => 'user4',
+      'firstname' => 'Emily',
+      'lastname' => 'Williams',
+      'email' => 'emily.williams@example.com',
+      'password' => bcrypt('magang2025'),
+      'idroles' => 'usersx'
+    ]);
+    DB::table('users')->insert([
+      'username' => 'user5',
+      'firstname' => 'David',
+      'lastname' => 'Brown',
+      'email' => 'david.brown@example.com',
+      'password' => bcrypt('magang2025'),
+      'idroles' => 'usersx'
+    ]);
+    DB::table('users')->insert([
+      'username' => 'user6',
+      'firstname' => 'Sarah',
+      'lastname' => 'Jones',
+      'email' => 'sarah.jones@example.com',
+      'password' => bcrypt('magang2025'),
+      'idroles' => 'usersx'
+    ]);
+    DB::table('users')->insert([
+      'username' => 'user7',
+      'firstname' => 'Robert',
+      'lastname' => 'Garcia',
+      'email' => 'robert.garcia@example.com',
+      'password' => bcrypt('magang2025'),
+      'idroles' => 'usersx'
+    ]);
+    DB::table('users')->insert([
+      'username' => 'user8',
+      'firstname' => 'Lisa',
+      'lastname' => 'Martinez',
+      'email' => 'lisa.martinez@example.com',
+      'password' => bcrypt('magang2025'),
+      'idroles' => 'usersx'
+    ]);
+    DB::table('users')->insert([
+      'username' => 'user9',
+      'firstname' => 'James',
+      'lastname' => 'Anderson',
+      'email' => 'james.anderson@example.com',
+      'password' => bcrypt('magang2025'),
+      'idroles' => 'usersx'
+    ]);
+    DB::table('users')->insert([
+      'username' => 'user10',
+      'firstname' => 'Maria',
+      'lastname' => 'Taylor',
+      'email' => 'maria.taylor@example.com',
+      'password' => bcrypt('magang2025'),
+      'idroles' => 'usersx'
+    ]);
+
     //insert tabel sys_gmenu
     DB::table('sys_gmenu')->insert([
       'gmenu' => 'blankx',

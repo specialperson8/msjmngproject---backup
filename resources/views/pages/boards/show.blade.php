@@ -214,7 +214,7 @@
                       </div>
                       <div class="mb-3">
                         <h6 class="dropdown-label text-dark mb-2">Anggota board ini</h6>
-                        <div class="mb-2" id="boardMembers"></div>
+                        <div class="mb-2" id="boardMembers" style="max-height: 200px; overflow-y: auto;"></div>
                         <div>
                           <h6 class="dropdown-label text-dark mb-2">Semua pengguna yang tersedia</h6>
                           <div id="availableUsers" style="max-height: 200px; overflow-y: auto;">
@@ -1453,6 +1453,17 @@
       cursor: not-allowed !important;
       pointer-events: none;
       opacity: 0.6;
+    }
+
+    /* Role dropdown menu positioning */
+    .role-dropdown-menu {
+      z-index: 99999 !important;
+      max-height: 400px;
+      overflow-y: auto;
+    }
+
+    .role-dropdown {
+      position: relative;
     }
 
     /* Archive List Spinner - Styling untuk spinner loading */
@@ -3163,7 +3174,7 @@
           container.appendChild(loadingDiv);
         }
 
-        const apiUrl = `{{ url('/boards/available-users') }}?board_id={{ $board->id }}&page=${currentPage}&per_page=20&search=${encodeURIComponent(currentSearchTerm)}`;
+        const apiUrl = `{{ url('/boards/available-users') }}?board_id={{ $board->id }}&page=${currentPage}&per_page=5&search=${encodeURIComponent(currentSearchTerm)}`;
 
         fetch(apiUrl, {
             method: 'GET',
@@ -3213,6 +3224,24 @@
           return;
         }
 
+        // Show message if current batch has no available users but more pages exist
+        if (unselectedUsers.length === 0 && hasMoreUsers) {
+          container.innerHTML = '<p class="dropdown-label text-muted text-center py-2">Semua pengguna di halaman ini sudah menjadi anggota.</p>';
+          // Still show load more button
+          const loadMoreBtn = document.createElement('div');
+          loadMoreBtn.className = 'text-center py-2';
+          loadMoreBtn.innerHTML =
+            '<button type="button" class="btn btn-sm btn-outline-primary" id="loadMoreUsersBtn">Muat lebih banyak pengguna</button>';
+          container.appendChild(loadMoreBtn);
+
+          document.getElementById('loadMoreUsersBtn').addEventListener('click', function(e) {
+            e.stopPropagation();
+            currentPage++;
+            loadAvailableUsers(false);
+          });
+          return;
+        }
+
         const userItems = unselectedUsers.map(user => `
           <div class="user-item ${currentUserRole !== 'admin' ? 'non-admin-disabled' : ''}" data-user-id="${user.id}" style="cursor:${currentUserRole !== 'admin' ? 'not-allowed' : 'pointer'};">
             <img src="${user.image}" alt="${user.name}" class="user-avatar">
@@ -3257,30 +3286,6 @@
             }
           });
         });
-
-        // Setup infinite scroll
-        setupInfiniteScroll();
-      }
-
-      // Setup infinite scroll for the users container
-      function setupInfiniteScroll() {
-        const container = document.getElementById('availableUsers');
-
-        container.removeEventListener('scroll', handleUserScroll);
-        container.addEventListener('scroll', handleUserScroll);
-      }
-
-      function handleUserScroll(e) {
-        const container = e.target;
-        const scrollTop = container.scrollTop;
-        const scrollHeight = container.scrollHeight;
-        const clientHeight = container.clientHeight;
-
-        // Check if scrolled near bottom (within 50px)
-        if (scrollHeight - scrollTop - clientHeight < 50 && hasMoreUsers && !isLoadingUsers) {
-          currentPage++;
-          loadAvailableUsers(false);
-        }
       }
 
       function renderBoardMembers() {
@@ -3324,6 +3329,7 @@
                   class="btn btn-outline-primary btn-sm m-0 px-3 py-2 dropdown-toggle text-capitalize role-dropdown-btn"
                   type="button"
                   data-bs-toggle="dropdown"
+                  data-bs-auto-close="true"
                   aria-expanded="false"
                   data-user-id="${member.id}"
                   ${dropdownDisabled ? 'disabled' : ''}
@@ -3333,7 +3339,7 @@
                     <i class="fas fa-spinner fa-spin"></i>
                   </span>
                 </button>
-                <ul class="dropdown-menu" style="width: 320px;">
+                <ul class="dropdown-menu role-dropdown-menu" style="width: 320px;">
                   ${isOwner ? `
                                               <li>
                                                 <span class="dropdown-item px-3 py-2 text-muted d-flex justify-content-between align-items-center">
@@ -3368,6 +3374,74 @@
         }).join('');
 
         container.innerHTML = memberItems;
+
+        // Configure role dropdowns with proper Popper.js settings
+        container.querySelectorAll('.role-dropdown-btn').forEach(btn => {
+          let scrollListener = null;
+
+          btn.addEventListener('show.bs.dropdown', function(event) {
+            // Close all other open role dropdowns
+            container.querySelectorAll('.role-dropdown-btn').forEach(otherBtn => {
+              if (otherBtn !== this) {
+                const otherDropdown = bootstrap.Dropdown.getInstance(otherBtn);
+                if (otherDropdown) {
+                  otherDropdown.hide();
+                }
+              }
+            });
+
+            const dropdown = bootstrap.Dropdown.getInstance(this);
+            if (dropdown) {
+              // Use Popper.js strategy to handle overflow properly
+              dropdown._config.popperConfig = {
+                strategy: 'fixed',
+                modifiers: [{
+                  name: 'preventOverflow',
+                  options: {
+                    boundary: 'viewport',
+                  }
+                }]
+              };
+            }
+
+            // Check if button is visible in viewport on scroll
+            const scrollableParent = document.getElementById('boardMembers');
+            const currentBtn = this;
+
+            scrollListener = function() {
+              const btnRect = currentBtn.getBoundingClientRect();
+              const parentRect = scrollableParent.getBoundingClientRect();
+
+              // Check if button is out of visible area of parent container
+              const isOutOfView = (
+                btnRect.top < parentRect.top ||
+                btnRect.bottom > parentRect.bottom ||
+                btnRect.left < parentRect.left ||
+                btnRect.right > parentRect.right
+              );
+
+              if (isOutOfView) {
+                const dropdown = bootstrap.Dropdown.getInstance(currentBtn);
+                if (dropdown) {
+                  dropdown.hide();
+                }
+              }
+            };
+
+            if (scrollableParent) {
+              scrollableParent.addEventListener('scroll', scrollListener);
+            }
+          });
+
+          btn.addEventListener('hide.bs.dropdown', function(event) {
+            // Remove scroll listener when dropdown closes
+            const scrollableParent = document.getElementById('boardMembers');
+            if (scrollableParent && scrollListener) {
+              scrollableParent.removeEventListener('scroll', scrollListener);
+              scrollListener = null;
+            }
+          });
+        });
 
         if (currentUserRole === 'admin') {
           container.querySelectorAll('.set-role-btn:not(.disabled)').forEach(btn => {
