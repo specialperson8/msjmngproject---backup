@@ -3773,7 +3773,7 @@ class BoardsController extends Controller
             'Card Title' => $card->title,
             'Description' => strip_tags($card->description ?? ''),
             'Created By' => $card->user_create,
-            'Created Date' => $card->created_at ? $card->created_at->format('Y-m-d H:i:s') : '',
+            'Created Date' => $card->created_at ? $card->created_at->format('Y-m-d') : '',
             'Due Date' => $card->due_date ? $card->due_date->format('Y-m-d') : '',
             'Status' => $card->isactive == '1' ? 'Active' : 'Archived',
           ];
