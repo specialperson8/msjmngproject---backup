@@ -4,7 +4,7 @@
       <span class="input-group-text bg-white ">
         <i class="fas fa-search text-muted"></i>
       </span>
-      <input type="text" id="global-search" class="form-control ps-0" placeholder="Cari boards, cards, lists.."
+      <input type="text" id="global-search" class="form-control ps-0" placeholder="Cari boards, cards, lists, field kustom..."
              autocomplete="off">
       <span class="input-group-text bg-white search-loading d-none">
         <i class="fas fa-spinner fa-spin text-muted"></i>
@@ -328,6 +328,18 @@
             data.cards.forEach(card => {
               const descriptionText = card.description ? truncateText(card.description, 80) : '';
               const description = descriptionText ? `<div style="font-weight: 600; font-size: 14px; margin-bottom: 2px; color: #6c757d;">${highlightMatch(descriptionText, query)}</div>` : '';
+              
+              // Display matched custom fields if any
+              let customFieldsHtml = '';
+              if (card.custom_fields && card.custom_fields.length > 0) {
+                const fieldBadges = card.custom_fields.map(field => {
+                  return `<span class="badge bg-light text-dark me-1 mb-1" style="font-size: 11px; font-weight: 500;">
+                    <i class="fas fa-tag me-1"></i>${highlightMatch(escapeHtml(field), query)}
+                  </span>`;
+                }).join('');
+                customFieldsHtml = `<div class="mt-1" style="line-height: 1.8;">${fieldBadges}</div>`;
+              }
+              
               html += `
                 <div class="search-result-item d-flex align-items-center" onclick="navigateToCard('${card.board_id}', '${card.id}')">
                   <div class="search-result-icon bg-gradient-success text-white">
@@ -336,6 +348,7 @@
                   <div class="flex-grow-1">
                     <div class="search-result-title">${highlightMatch(card.title, query)}</div>
                     ${description}
+                    ${customFieldsHtml}
                     <div class="search-result-subtitle text-muted" style="font-size: 12px !important;">Created by: ${highlightMatch(card.user_create, query)} • ${escapeHtml(card.board_title)} → ${escapeHtml(card.list_title)}</div>
                   </div>
                 </div>

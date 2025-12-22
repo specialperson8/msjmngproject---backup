@@ -74,12 +74,16 @@ class SearchController extends Controller
           ];
         });
 
-      // Search cards where user has access through boards (including search by creator)
+      // Search cards where user has access through boards (including search by creator and custom fields)
       $cards = DB::table('cards')
         ->join('lists', 'cards.list_id', '=', 'lists.id')
         ->join('boards', 'lists.board_id', '=', 'boards.id')
         ->join('board_user', 'boards.id', '=', 'board_user.board_id')
         ->leftJoin('users', 'cards.user_create', '=', 'users.username')
+        ->leftJoin('custom_fields', function($join) {
+          $join->on('cards.id', '=', 'custom_fields.card_id')
+               ->where('custom_fields.isactive', '1');
+        })
         ->where('board_user.user_id', $user->id)
         ->where('board_user.isactive', '1')
         ->where(function ($q) use ($query) {
@@ -88,7 +92,9 @@ class SearchController extends Controller
             ->orWhere('users.username', 'LIKE', "%{$query}%")
             ->orWhere('users.firstname', 'LIKE', "%{$query}%")
             ->orWhere('users.lastname', 'LIKE', "%{$query}%")
-            ->orWhere(DB::raw("CONCAT(users.firstname, ' ', users.lastname)"), 'LIKE', "%{$query}%");
+            ->orWhere(DB::raw("CONCAT(users.firstname, ' ', users.lastname)"), 'LIKE', "%{$query}%")
+            ->orWhere('custom_fields.name', 'LIKE', "%{$query}%")
+            ->orWhere('custom_fields.value', 'LIKE', "%{$query}%");
         })
         ->where('cards.isactive', '1')
         ->where('boards.isactive', '1')
@@ -100,11 +106,24 @@ class SearchController extends Controller
           DB::raw("CONCAT(COALESCE(users.firstname, ''), ' ', COALESCE(users.lastname, '')) as user_fullname"),
           'boards.id as board_id',
           'boards.title as board_title',
-          'lists.title as list_title'
+          'lists.title as list_title',
+          DB::raw("GROUP_CONCAT(DISTINCT CONCAT(custom_fields.name, ': ', custom_fields.value) SEPARATOR ' | ') as custom_fields_matched")
         )
+        ->groupBy('cards.id', 'cards.title', 'cards.description', 'cards.user_create', 'boards.id', 'boards.title', 'lists.title', 'users.firstname', 'users.lastname')
         ->limit(5)
         ->get()
-        ->map(function ($card) {
+        ->map(function ($card) use ($query) {
+          // Filter custom fields to only show those matching the query
+          $matchedFields = [];
+          if ($card->custom_fields_matched) {
+            $fields = explode(' | ', $card->custom_fields_matched);
+            foreach ($fields as $field) {
+              if (stripos($field, $query) !== false && $field !== ': ') {
+                $matchedFields[] = $field;
+              }
+            }
+          }
+          
           return [
             'id' => $card->id,
             'title' => $card->title,
@@ -112,7 +131,8 @@ class SearchController extends Controller
             'board_title' => $card->board_title,
             'list_title' => $card->list_title,
             'description' => $card->description,
-            'user_create' => trim($card->user_fullname) ?: $card->user_create
+            'user_create' => trim($card->user_fullname) ?: $card->user_create,
+            'custom_fields' => $matchedFields
           ];
         });
 
