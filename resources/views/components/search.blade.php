@@ -1,22 +1,111 @@
 <div class="px-4 pt-2">
-  <div class="search-container position-relative">
-    <div class="input-group input-group-outline">
-      <span class="input-group-text bg-white ">
-        <i class="fas fa-search text-muted"></i>
-      </span>
-      <input type="text" id="global-search" class="form-control ps-0" placeholder="Cari boards, cards, lists, field kustom..."
-             autocomplete="off">
-      <span class="input-group-text bg-white search-loading d-none">
-        <i class="fas fa-spinner fa-spin text-muted"></i>
-      </span>
+  <div class="d-flex align-items-center gap-2">
+    <div class="search-container position-relative flex-grow-1">
+      <div class="input-group input-group-outline">
+        <span class="input-group-text bg-white ">
+          <i class="fas fa-search text-muted"></i>
+        </span>
+        <input type="text" id="global-search" class="form-control ps-0" placeholder="Cari boards, cards, lists, field kustom..."
+               autocomplete="off">
+        <span class="input-group-text bg-white search-loading d-none">
+          <i class="fas fa-spinner fa-spin text-muted"></i>
+        </span>
+      </div>
+
+      <!-- Search Results Dropdown -->
+      <div id="search-results"
+           class="search-dropdown position-absolute w-100 bg-white shadow-lg rounded-3 mt-1 d-none"
+           style="z-index: 1050; max-height: 400px; overflow: auto;">
+        <div class="search-results-content">
+          <!-- Results will be populated here -->
+        </div>
+      </div>
     </div>
 
-    <!-- Search Results Dropdown -->
-    <div id="search-results"
-         class="search-dropdown position-absolute w-100 bg-white shadow-lg rounded-3 mt-1 d-none"
-         style="z-index: 1050; max-height: 400px; overflow: auto;">
-      <div class="search-results-content">
-        <!-- Results will be populated here -->
+    <!-- Notification Settings Dropdown -->
+    <div class="notification-settings-dropdown">
+      <button type="button" class="action-btn dropdown-toggle no-arrow" title="Notification Settings"
+              id="notificationSettingsBtn" data-bs-toggle="dropdown" aria-expanded="false">
+        <i class="fas fa-cog"></i>
+      </button>
+      <div class="dropdown-menu py-0" aria-labelledby="notificationSettingsBtn"
+           style="width: 400px;" data-bs-auto-close="outside">
+        <div class="dropdown-header text-center">
+          <h5 class="dropdown-title fw-bold mt-2">
+            Pengaturan Notifikasi
+          </h5>
+        </div>
+        <div class="dropdown-content p-3">
+          <div class="mb-3">
+            <h6 class="dropdown-label text-dark mb-2">Notifikasi Email</h6>
+            <p class="small text-muted mb-3">Pilih jenis aktivitas yang akan mengirim notifikasi email kepada Anda.</p>
+            
+            <div class="custom-control custom-checkbox mb-2">
+              <input class="custom-control-input notification-pref" id="notif_card_created" 
+                     type="checkbox" data-pref="card_created">
+              <label class="custom-control-label" for="notif_card_created">
+                <i class="fas fa-plus-circle me-2 text-success"></i>Kartu dibuat
+              </label>
+            </div>
+            
+            <div class="custom-control custom-checkbox mb-2">
+              <input class="custom-control-input notification-pref" id="notif_card_updated" 
+                     type="checkbox" data-pref="card_updated">
+              <label class="custom-control-label" for="notif_card_updated">
+                <i class="fas fa-edit me-2 text-primary"></i>Kartu diperbarui
+              </label>
+            </div>
+            
+            <div class="custom-control custom-checkbox mb-2">
+              <input class="custom-control-input notification-pref" id="notif_card_moved" 
+                     type="checkbox" data-pref="card_moved">
+              <label class="custom-control-label" for="notif_card_moved">
+                <i class="fas fa-arrows-alt me-2 text-info"></i>Kartu dipindahkan
+              </label>
+            </div>
+            
+            <div class="custom-control custom-checkbox mb-2">
+              <input class="custom-control-input notification-pref" id="notif_card_deleted" 
+                     type="checkbox" data-pref="card_deleted">
+              <label class="custom-control-label" for="notif_card_deleted">
+                <i class="fas fa-trash me-2 text-danger"></i>Kartu dihapus
+              </label>
+            </div>
+            
+            <div class="custom-control custom-checkbox mb-2">
+              <input class="custom-control-input notification-pref" id="notif_comment_added" 
+                     type="checkbox" data-pref="comment_added">
+              <label class="custom-control-label" for="notif_comment_added">
+                <i class="fas fa-comment me-2 text-warning"></i>Komentar ditambahkan
+              </label>
+            </div>
+            
+            <div class="custom-control custom-checkbox mb-2">
+              <input class="custom-control-input notification-pref" id="notif_card_assigned" 
+                     type="checkbox" data-pref="card_assigned">
+              <label class="custom-control-label" for="notif_card_assigned">
+                <i class="fas fa-user-tag me-2 text-purple"></i>Ditugaskan ke kartu
+              </label>
+            </div>
+            
+            <div class="custom-control custom-checkbox mb-2">
+              <input class="custom-control-input notification-pref" id="notif_due_date" 
+                     type="checkbox" data-pref="due_date">
+              <label class="custom-control-label" for="notif_due_date">
+                <i class="fas fa-clock me-2 text-secondary"></i>Pengingat deadline
+              </label>
+            </div>
+          </div>
+          
+          <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="selectAllNotifications()">
+              <i class="fas fa-check-double me-1"></i>Pilih Semua
+            </button>
+            <button type="button" class="btn btn-sm btn-primary" onclick="saveNotificationPreferences()">
+              <i class="fas fa-save me-1"></i>Simpan
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -148,18 +237,91 @@
   .search-dropdown.show {
     animation: fadeInDown 0.3s ease-out;
   }
+
+  /* Notification Settings Dropdown Styles */
+  .notification-settings-dropdown {
+    position: relative;
+  }
+
+  .notification-settings-dropdown .action-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    border: 2px solid #fff;
+    background: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    padding: 0;
+  }
+
+  .notification-settings-dropdown .action-btn:hover {
+    background: #f8f9fa;
+    border-color: #009688;
+  }
+
+  .notification-settings-dropdown .dropdown-menu {
+    margin-top: 8px;
+    border: 1px solid #e9ecef;
+    box-shadow: 0 4px 25px 0 rgba(0, 0, 0, 0.1) !important;
+  }
+
+  .notification-settings-dropdown .dropdown-header {
+    border-bottom: 1px solid #e9ecef;
+  }
+
+  .notification-settings-dropdown .dropdown-title {
+    font-size: 16px;
+    margin: 0;
+    padding: 8px 0;
+  }
+
+  .notification-settings-dropdown .dropdown-label {
+    font-weight: 600;
+    font-size: 14px;
+  }
+
+  .notification-settings-dropdown .custom-control-label {
+    font-size: 14px;
+    font-weight: normal;
+    cursor: pointer;
+  }
+
+  .notification-settings-dropdown .custom-control-input:checked~.custom-control-label::before {
+    background-color: #009688;
+    border-color: #009688;
+  }
+
+  /* Hide dropdown arrow for notification settings button */
+  .notification-settings-dropdown .dropdown-toggle.no-arrow::after {
+    display: none !important;
+  }
 </style>
 
 <script>
   document.addEventListener('DOMContentLoaded', function() {
     const API_SEARCH_URL = @json(url('api/search'));
     const BOARD_SHOW_BASE = @json(url('boards/show'));
+    const API_NOTIFICATION_PREFS_URL = @json(url('api/user/notification-preferences'));
 
     const searchInput = document.getElementById('global-search');
     const searchResults = document.getElementById('search-results');
     const searchLoading = document.querySelector('.search-loading');
     let searchTimeout;
     let isSearching = false;
+
+    // Load notification preferences on page load
+    loadNotificationPreferences();
+
+    // Prevent dropdown from closing when clicking inside
+    const notificationDropdown = document.querySelector('.notification-settings-dropdown .dropdown-menu');
+    if (notificationDropdown) {
+      notificationDropdown.addEventListener('click', function(e) {
+        e.stopPropagation();
+      });
+    }
 
     searchInput.addEventListener('input', function() {
       const query = this.value.trim();
@@ -440,6 +602,82 @@
     window.navigateToCard = function(boardId, cardId) {
       window.location.href = `${BOARD_SHOW_BASE}/${boardId}?card=${cardId}`;
       hideSearchResults();
+    };
+
+    // Notification preferences functions
+    function loadNotificationPreferences() {
+      fetch(API_NOTIFICATION_PREFS_URL, {
+          method: 'GET',
+          headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
+          },
+          credentials: 'same-origin'
+        })
+        .then(response => response.json())
+        .then(data => {
+          if (data.preferences) {
+            const prefs = data.preferences;
+            document.querySelectorAll('.notification-pref').forEach(checkbox => {
+              const prefType = checkbox.getAttribute('data-pref');
+              // Use true as default if preference doesn't exist (for new users with NULL preferences)
+              checkbox.checked = prefs[prefType] !== undefined ? (prefs[prefType] === true || prefs[prefType] === 1) : true;
+            });
+          } else {
+            // If no preferences at all (NULL), default all to checked
+            document.querySelectorAll('.notification-pref').forEach(checkbox => {
+              checkbox.checked = true;
+            });
+          }
+        })
+        .catch(error => {
+          console.error('Error loading notification preferences:', error);
+          // On error, default all to checked
+          document.querySelectorAll('.notification-pref').forEach(checkbox => {
+            checkbox.checked = true;
+          });
+        });
+    }
+
+    window.loadNotificationPreferences = loadNotificationPreferences;
+
+    window.saveNotificationPreferences = function() {
+      const preferences = {};
+      document.querySelectorAll('.notification-pref').forEach(checkbox => {
+        const prefType = checkbox.getAttribute('data-pref');
+        preferences[prefType] = checkbox.checked;
+      });
+
+      fetch(API_NOTIFICATION_PREFS_URL, {
+          method: 'POST',
+          headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
+          },
+          credentials: 'same-origin',
+          body: JSON.stringify({ preferences: preferences })
+        })
+        .then(response => response.json())
+        .then(data => {
+          if (data.success) {
+            showAlert('success', 'Pengaturan notifikasi berhasil disimpan!');
+          } else {
+            showAlert('danger', 'Gagal menyimpan pengaturan.');
+          }
+        })
+        .catch(error => {
+          console.error('Error saving notification preferences:', error);
+          showAlert('danger', 'Gagal menyimpan pengaturan. Silakan coba lagi.');
+        });
+    };
+
+    window.selectAllNotifications = function() {
+      const allChecked = Array.from(document.querySelectorAll('.notification-pref')).every(cb => cb.checked);
+      document.querySelectorAll('.notification-pref').forEach(checkbox => {
+        checkbox.checked = !allChecked;
+      });
     };
   });
 </script>

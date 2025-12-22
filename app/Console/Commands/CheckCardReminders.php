@@ -175,6 +175,7 @@ class CheckCardReminders extends Command
             $actionUrl = url('/boards/show/' . $card->list->board_id);
 
             $user->notify(new \App\Notifications\ActivityNotification([
+                'action' => 'due_date', // Add action type for preference checking
                 'subject' => $subject,
                 'title' => $title,
                 'message' => $message,

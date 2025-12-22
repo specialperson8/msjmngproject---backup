@@ -660,6 +660,7 @@ class NotificationsController extends Controller
             $actionUrl = url('/dashboard');
 
             $recipient->notify(new \App\Notifications\ActivityNotification([
+                'action' => $activity->action, // Add action type for preference checking
                 'subject' => $subject,
                 'title' => $title,
                 'message' => $activity->description,
@@ -862,5 +863,53 @@ class NotificationsController extends Controller
 
             return $matches[0]; // Return original if user not found
         }, $content);
+    }
+
+    /**
+     * Get notification preferences for the authenticated user
+     */
+    public function getNotificationPreferences(Request $request)
+    {
+        $user = Auth::user();
+        
+        if (!$user) {
+            return response()->json(['error' => 'Unauthorized'], 401);
+        }
+
+        return response()->json([
+            'preferences' => $user->getNotificationPreferences()
+        ]);
+    }
+
+    /**
+     * Update notification preferences for the authenticated user
+     */
+    public function updateNotificationPreferences(Request $request)
+    {
+        $user = Auth::user();
+        
+        if (!$user) {
+            return response()->json(['error' => 'Unauthorized'], 401);
+        }
+
+        $validated = $request->validate([
+            'preferences' => 'required|array',
+            'preferences.card_created' => 'boolean',
+            'preferences.card_updated' => 'boolean',
+            'preferences.card_moved' => 'boolean',
+            'preferences.card_deleted' => 'boolean',
+            'preferences.comment_added' => 'boolean',
+            'preferences.card_assigned' => 'boolean',
+            'preferences.due_date' => 'boolean',
+        ]);
+
+        $user->notification_preferences = $validated['preferences'];
+        $user->save();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Notification preferences updated successfully',
+            'preferences' => $user->getNotificationPreferences()
+        ]);
     }
 }

@@ -44,6 +44,10 @@ Route::middleware('web')->get('/users', [\App\Http\Controllers\BoardsController:
 Route::middleware('web')->group(function () {
     Route::get('/search', [SearchController::class, 'search']);
     Route::get('/search/suggestions', [SearchController::class, 'suggestions']);
+    
+    // Notification preferences endpoints
+    Route::get('/user/notification-preferences', [NotificationsController::class, 'getNotificationPreferences']);
+    Route::post('/user/notification-preferences', [NotificationsController::class, 'updateNotificationPreferences']);
 });
 
 // Test search endpoint without session requirement

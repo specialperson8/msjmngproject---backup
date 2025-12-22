@@ -11,6 +11,16 @@ class ActivityNotification extends Notification
 
     public function via(object $notifiable): array
     {
+        // Check if user wants email notifications for this action type
+        $action = $this->data['action'] ?? null;
+        
+        if ($action && method_exists($notifiable, 'wantsNotificationFor')) {
+            if (!$notifiable->wantsNotificationFor($action)) {
+                // User has disabled email notifications for this action
+                return [];
+            }
+        }
+        
         // kirim langsung via email (tanpa antrian)
         return ['mail'];
     }

@@ -495,6 +495,32 @@
     .fs-6 {
       font-size: 0.95rem !important;
     }
+
+    /* Close notification button styling */
+    .btn-close-notification {
+      background: transparent;
+      border: none;
+      padding: 8px;
+      cursor: pointer;
+      border-radius: 4px;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-close-notification:hover {
+      background-color: rgba(0, 0, 0, 0.05);
+    }
+
+    .btn-close-notification:focus {
+      outline: none;
+      box-shadow: none;
+    }
+
+    .btn-close-notification i {
+      font-size: 14px;
+    }
   </style>
 @endpush
 

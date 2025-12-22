@@ -34,7 +34,8 @@ class User extends Authenticatable
     'postal',
     'about',
     'idroles',
-    'image'
+    'image',
+    'notification_preferences'
   ];
 
   /**
@@ -54,6 +55,7 @@ class User extends Authenticatable
    */
   protected $casts = [
     'email_verified_at' => 'datetime',
+    'notification_preferences' => 'array',
   ];
 
   /**
@@ -101,5 +103,32 @@ class User extends Authenticatable
   public function activeCards()
   {
     return $this->cards()->wherePivot('isactive', '1');
+  }
+
+  /**
+   * Get notification preferences with defaults.
+   */
+  public function getNotificationPreferences()
+  {
+    $defaults = [
+      'card_created' => true,
+      'card_updated' => true,
+      'card_moved' => true,
+      'card_deleted' => true,
+      'comment_added' => true,
+      'card_assigned' => true,
+      'due_date' => true,
+    ];
+
+    return array_merge($defaults, $this->notification_preferences ?? []);
+  }
+
+  /**
+   * Check if user wants email notification for a specific action.
+   */
+  public function wantsNotificationFor($action)
+  {
+    $preferences = $this->getNotificationPreferences();
+    return isset($preferences[$action]) ? (bool) $preferences[$action] : true;
   }
 }
