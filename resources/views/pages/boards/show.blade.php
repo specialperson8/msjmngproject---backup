@@ -712,6 +712,8 @@
       background-size: cover !important;
       background-position: center !important;
       background-repeat: no-repeat !important;
+      touch-action: pan-x pan-y;
+      -webkit-overflow-scrolling: touch;
     }
 
     .board-header .d-flex {
@@ -912,12 +914,14 @@
       overflow-x: hidden;
       margin-bottom: 12px;
       scrollbar-color: rgba(52, 71, 103, 0.3) rgba(241, 243, 244, 0.4);
+      touch-action: pan-y;
     }
     
     .cards-container.scrollable {
       overflow-y: auto;
       padding-right: 6px;
       margin-right: -8px;
+      touch-action: pan-y;
     }
 
     .card-archive-btn {
@@ -971,6 +975,7 @@
       z-index: 1;
       min-width: max-content;
       overflow: visible !important;
+      touch-action: inherit;
     }
 
     .kanban-columns.dragging {
@@ -1001,6 +1006,7 @@
       cursor: pointer;
       position: relative;
       border: 2px solid transparent;
+      touch-action: manipulation;
     }
 
     .task-card:hover {
@@ -1183,7 +1189,9 @@
     }
 
     .sortable-drag {
-      /*  */
+      border: none !important;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2) !important;
+      opacity: 0.95;
     }
 
     .kanban-column.sortable-ghost {
@@ -1977,6 +1985,15 @@
           filter: '.add-card, .no-drag',
           preventOnFilter: false,
           disabled: !isAdmin,
+          delay: 200,
+          delayOnTouchOnly: true,
+          touchStartThreshold: 5,
+          direction: 'vertical',
+          forceFallback: false,
+          fallbackOnBody: true,
+          swapThreshold: 0.65,
+          scrollSensitivity: 30,
+          scrollSpeed: 10,
 
           // Keep add-card button at bottom during drag operations
           onMove: function(evt, originalEvent) {
@@ -2036,6 +2053,13 @@
           filter: '.add-list-form, .add-list',
           preventOnFilter: false,
           disabled: !isAdmin,
+          delay: 200,
+          delayOnTouchOnly: true,
+          touchStartThreshold: 5,
+          direction: 'horizontal',
+          forceFallback: false,
+          fallbackOnBody: true,
+          swapThreshold: 0.65,
 
           onMove: function(evt, originalEvent) {
             const addListBtn = evt.to.querySelector('.add-list');
