@@ -3276,7 +3276,7 @@
             });
 
             // Add edit event listeners
-            document.querySelectorAll('.edit-attachment').forEach(link => {
+            attachmentsContainer.querySelectorAll('.edit-attachment').forEach(link => {
                 link.addEventListener('click', function(e) {
                     e.preventDefault();
                     const idx = parseInt(this.getAttribute('data-idx'));
@@ -3302,183 +3302,6 @@
                     // Create new Popper instance
                     window.editLinkPopperInstance = showConfirmationDropdown(ellipsisBtn, dropdown);
                 });
-            });
-
-            // Save edited link
-            document.getElementById('viewSaveEditLinkBtn').addEventListener('click', function() {
-                const dropdown = document.getElementById('viewEditLinkDropdown');
-                const idx = parseInt(dropdown.getAttribute('data-edit-idx'));
-                const link = document.getElementById('viewEditCardLinkInput').value.trim();
-                const displayText = document.getElementById('viewEditDisplayInput').value.trim();
-                const btnText = this.querySelector('.btn-text');
-                const btnLoading = this.querySelector('.btn-loading');
-
-                if (!link) {
-                    showAlert('danger', `Please enter a link.`);
-                    return;
-                }
-
-                const currentCardId = document.getElementById('viewCardModal').getAttribute('data-card-id');
-
-                // Store old values for rollback if needed
-                const oldLink = viewCardAttachments[idx].link;
-                const oldDisplayText = viewCardAttachments[idx].displayText;
-
-                // Update attachment
-                viewCardAttachments[idx].link = link;
-                viewCardAttachments[idx].displayText = displayText;
-                viewCardAttachments[idx].path = link;
-                viewCardAttachments[idx].name = displayText || link;
-
-                // Show loading state
-                btnText.classList.add('d-none');
-                btnLoading.classList.remove('d-none');
-                this.disabled = true;
-
-                const updateUrl = '{{ url('/boards/update') }}';
-
-                fetch(updateUrl, {
-                        method: 'PUT',
-                        headers: {
-                            'X-Requested-With': 'XMLHttpRequest',
-                            'Content-Type': 'application/json',
-                            'X-CSRF-TOKEN': CSRF_TOKEN
-                        },
-                        body: JSON.stringify({
-                            action: 'update_card',
-                            card_id: currentCardId,
-                            field: 'attachments',
-                            value: viewCardAttachments
-                        })
-                    })
-                    .then(response => response.json())
-                    .then(data => {
-                        btnText.classList.remove('d-none');
-                        btnLoading.classList.add('d-none');
-                        this.disabled = false;
-
-                        if (data.success) {
-                            renderViewCardAttachments();
-                            dropdown.style.display = 'none';
-
-                            // Destroy Popper instance
-                            if (window.editLinkPopperInstance) {
-                                window.editLinkPopperInstance.destroy();
-                                window.editLinkPopperInstance = null;
-                            }
-
-                            showAlert('success', 'Tautan berhasil diperbarui!');
-                        } else {
-                            viewCardAttachments[idx].link = oldLink;
-                            viewCardAttachments[idx].displayText = oldDisplayText;
-                            viewCardAttachments[idx].path = oldLink;
-                            viewCardAttachments[idx].name = oldDisplayText || oldLink;
-                            showAlert('danger',
-                                `Gagal memperbarui tautan: ${data.message || 'Unknown error'}`);
-                        }
-                    })
-                    .catch(error => {
-                        btnText.classList.remove('d-none');
-                        btnLoading.classList.add('d-none');
-                        this.disabled = false;
-
-                        // Rollback changes
-                        viewCardAttachments[idx].link = oldLink;
-                        viewCardAttachments[idx].displayText = oldDisplayText;
-                        viewCardAttachments[idx].path = oldLink;
-                        viewCardAttachments[idx].name = oldDisplayText || oldLink;
-
-                        showAlert('danger', 'Error saat memperbarui tautan: ' + error.message);
-                    });
-            });
-
-            // Cancel edit
-            document.getElementById('viewCancelEditLinkBtn').addEventListener('click', function() {
-                document.getElementById('viewEditLinkDropdown').style.display = 'none';
-
-                // Destroy Popper instance
-                if (window.editLinkPopperInstance) {
-                    window.editLinkPopperInstance.destroy();
-                    window.editLinkPopperInstance = null;
-                }
-            });
-
-            // Confirm remove attachment
-            document.getElementById('viewConfirmRemoveAttachmentBtn').addEventListener('click', function() {
-                const confirmDropdown = document.getElementById('viewConfirmRemoveAttachmentDropdown');
-                const idx = parseInt(confirmDropdown.getAttribute('data-remove-idx'));
-                const btnText = this.querySelector('.btn-text');
-                const btnLoading = this.querySelector('.btn-loading');
-                const currentCardId = document.getElementById('viewCardModal').getAttribute('data-card-id');
-
-                const attachment = viewCardAttachments[idx];
-
-                // Show loading state
-                btnText.classList.add('d-none');
-                btnLoading.classList.remove('d-none');
-                this.disabled = true;
-
-                const updatedAttachments = viewCardAttachments.filter((_, i) => i !== idx);
-                const updateUrl = '{{ url('/boards/update') }}';
-
-                fetch(updateUrl, {
-                        method: 'PUT',
-                        headers: {
-                            'X-Requested-With': 'XMLHttpRequest',
-                            'Content-Type': 'application/json',
-                            'X-CSRF-TOKEN': CSRF_TOKEN
-                        },
-                        body: JSON.stringify({
-                            action: 'update_card',
-                            card_id: currentCardId,
-                            field: 'attachments',
-                            value: updatedAttachments
-                        })
-                    })
-                    .then(response => response.json())
-                    .then(data => {
-                        btnText.classList.remove('d-none');
-                        btnLoading.classList.add('d-none');
-                        this.disabled = false;
-
-                        if (data.success) {
-                            viewCardAttachments.splice(idx, 1);
-                            renderViewCardAttachments();
-                            confirmDropdown.style.display = 'none';
-
-                            // Destroy Popper instance
-                            if (window.attachmentConfirmPopperInstance) {
-                                window.attachmentConfirmPopperInstance.destroy();
-                                window.attachmentConfirmPopperInstance = null;
-                            }
-
-                            if (window.updateCardAttachmentCount && currentCardId) {
-                                window.updateCardAttachmentCount(currentCardId, viewCardAttachments.length);
-                            }
-
-                            showAlert('success', 'Lampiran berhasil dihapus!');
-                        } else {
-                            showAlert('danger',
-                                `Gagal menghapus lampiran: ${data.message || 'Unknown error'}`);
-                        }
-                    })
-                    .catch(error => {
-                        btnText.classList.remove('d-none');
-                        btnLoading.classList.add('d-none');
-                        this.disabled = false;
-                        showAlert('danger', `Error saat menghapus lampiran: ${error.message}`);
-                    });
-            });
-
-            // Cancel remove attachment
-            document.getElementById('viewCancelRemoveAttachmentBtn').addEventListener('click', function() {
-                document.getElementById('viewConfirmRemoveAttachmentDropdown').style.display = 'none';
-
-                // Destroy Popper instance
-                if (window.attachmentConfirmPopperInstance) {
-                    window.attachmentConfirmPopperInstance.destroy();
-                    window.attachmentConfirmPopperInstance = null;
-                }
             });
 
             // Close edit dropdown when clicking outside
@@ -3600,6 +3423,184 @@
 
         // Make render function globally accessible
         window.renderViewCardAttachments = renderViewCardAttachments;
+
+        // Event listeners for edit and delete buttons (outside renderViewCardAttachments to prevent stacking)
+        // Save edited link
+        document.getElementById('viewSaveEditLinkBtn').addEventListener('click', function() {
+            const dropdown = document.getElementById('viewEditLinkDropdown');
+            const idx = parseInt(dropdown.getAttribute('data-edit-idx'));
+            const link = document.getElementById('viewEditCardLinkInput').value.trim();
+            const displayText = document.getElementById('viewEditDisplayInput').value.trim();
+            const btnText = this.querySelector('.btn-text');
+            const btnLoading = this.querySelector('.btn-loading');
+
+            if (!link) {
+                showAlert('danger', `Please enter a link.`);
+                return;
+            }
+
+            const currentCardId = document.getElementById('viewCardModal').getAttribute('data-card-id');
+
+            // Store old values for rollback if needed
+            const oldLink = viewCardAttachments[idx].link;
+            const oldDisplayText = viewCardAttachments[idx].displayText;
+
+            // Update attachment
+            viewCardAttachments[idx].link = link;
+            viewCardAttachments[idx].displayText = displayText;
+            viewCardAttachments[idx].path = link;
+            viewCardAttachments[idx].name = displayText || link;
+
+            // Show loading state
+            btnText.classList.add('d-none');
+            btnLoading.classList.remove('d-none');
+            this.disabled = true;
+
+            const updateUrl = '{{ url('/boards/update') }}';
+
+            fetch(updateUrl, {
+                    method: 'PUT',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': CSRF_TOKEN
+                    },
+                    body: JSON.stringify({
+                        action: 'update_card',
+                        card_id: currentCardId,
+                        field: 'attachments',
+                        value: viewCardAttachments
+                    })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    btnText.classList.remove('d-none');
+                    btnLoading.classList.add('d-none');
+                    this.disabled = false;
+
+                    if (data.success) {
+                        renderViewCardAttachments();
+                        dropdown.style.display = 'none';
+
+                        // Destroy Popper instance
+                        if (window.editLinkPopperInstance) {
+                            window.editLinkPopperInstance.destroy();
+                            window.editLinkPopperInstance = null;
+                        }
+
+                        showAlert('success', 'Tautan berhasil diperbarui!');
+                    } else {
+                        viewCardAttachments[idx].link = oldLink;
+                        viewCardAttachments[idx].displayText = oldDisplayText;
+                        viewCardAttachments[idx].path = oldLink;
+                        viewCardAttachments[idx].name = oldDisplayText || oldLink;
+                        showAlert('danger',
+                            `Gagal memperbarui tautan: ${data.message || 'Unknown error'}`);
+                    }
+                })
+                .catch(error => {
+                    btnText.classList.remove('d-none');
+                    btnLoading.classList.add('d-none');
+                    this.disabled = false;
+
+                    // Rollback changes
+                    viewCardAttachments[idx].link = oldLink;
+                    viewCardAttachments[idx].displayText = oldDisplayText;
+                    viewCardAttachments[idx].path = oldLink;
+                    viewCardAttachments[idx].name = oldDisplayText || oldLink;
+
+                    showAlert('danger', 'Error saat memperbarui tautan: ' + error.message);
+                });
+        });
+
+        // Cancel edit
+        document.getElementById('viewCancelEditLinkBtn').addEventListener('click', function() {
+            document.getElementById('viewEditLinkDropdown').style.display = 'none';
+
+            // Destroy Popper instance
+            if (window.editLinkPopperInstance) {
+                window.editLinkPopperInstance.destroy();
+                window.editLinkPopperInstance = null;
+            }
+        });
+
+        // Confirm remove attachment
+        document.getElementById('viewConfirmRemoveAttachmentBtn').addEventListener('click', function() {
+            const confirmDropdown = document.getElementById('viewConfirmRemoveAttachmentDropdown');
+            const idx = parseInt(confirmDropdown.getAttribute('data-remove-idx'));
+            const btnText = this.querySelector('.btn-text');
+            const btnLoading = this.querySelector('.btn-loading');
+            const currentCardId = document.getElementById('viewCardModal').getAttribute('data-card-id');
+
+            const attachment = viewCardAttachments[idx];
+
+            // Show loading state
+            btnText.classList.add('d-none');
+            btnLoading.classList.remove('d-none');
+            this.disabled = true;
+
+            const updatedAttachments = viewCardAttachments.filter((_, i) => i !== idx);
+            const updateUrl = '{{ url('/boards/update') }}';
+
+            fetch(updateUrl, {
+                    method: 'PUT',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': CSRF_TOKEN
+                    },
+                    body: JSON.stringify({
+                        action: 'update_card',
+                        card_id: currentCardId,
+                        field: 'attachments',
+                        value: updatedAttachments
+                    })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    btnText.classList.remove('d-none');
+                    btnLoading.classList.add('d-none');
+                    this.disabled = false;
+
+                    if (data.success) {
+                        viewCardAttachments.splice(idx, 1);
+                        renderViewCardAttachments();
+                        confirmDropdown.style.display = 'none';
+
+                        // Destroy Popper instance
+                        if (window.attachmentConfirmPopperInstance) {
+                            window.attachmentConfirmPopperInstance.destroy();
+                            window.attachmentConfirmPopperInstance = null;
+                        }
+
+                        if (window.updateCardAttachmentCount && currentCardId) {
+                            window.updateCardAttachmentCount(currentCardId, viewCardAttachments.length);
+                        }
+
+                        showAlert('success', 'Lampiran berhasil dihapus!');
+                    } else {
+                        showAlert('danger',
+                            `Gagal menghapus lampiran: ${data.message || 'Unknown error'}`);
+                    }
+                })
+                .catch(error => {
+                    btnText.classList.remove('d-none');
+                    btnLoading.classList.add('d-none');
+                    this.disabled = false;
+                    showAlert('danger', `Error saat menghapus lampiran: ${error.message}`);
+                });
+        });
+
+        // Cancel remove attachment
+        document.getElementById('viewCancelRemoveAttachmentBtn').addEventListener('click', function() {
+            document.getElementById('viewConfirmRemoveAttachmentDropdown').style.display = 'none';
+
+            // Destroy Popper instance
+            if (window.attachmentConfirmPopperInstance) {
+                window.attachmentConfirmPopperInstance.destroy();
+                window.attachmentConfirmPopperInstance = null;
+            }
+        });
 
         // Custom file button logic
         const customChooseFileBtn = document.getElementById('viewCustomChooseFileBtn');
