@@ -1636,11 +1636,14 @@
       if (!container) return;
 
       const cards = Array.from(container.querySelectorAll('.task-card'));
-      const updates = cards.map((card, i) =>
-        updateCardPositionAsync(card.dataset.taskId, listId, i)
-      );
 
-      await Promise.all(updates);
+      // Update positions sequentially to avoid server-side race conditions
+      for (let i = 0; i < cards.length; i++) {
+        const idStr = cards[i].dataset.taskId;
+        const cardId = parseInt(idStr, 10);
+        if (!cardId) continue;
+        await updateCardPositionAsync(cardId, listId, i);
+      }
     }
 
     function updateCardPositionAsync(cardId, newListId, newPosition) {
