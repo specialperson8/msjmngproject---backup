@@ -139,8 +139,13 @@
                                         <div class="dropdown-content pb-0 p-3">
                                             <div class="mb-3">
                                                 <h6 class="dropdown-label text-dark mb-2">Nama field</h6>
-                                                <input type="text" class="form-control" id="viewCustomFieldName"
-                                                    placeholder="Tambah nama field..">
+                                                <div class="position-relative">
+                                                    <input type="text" class="form-control"
+                                                        id="viewCustomFieldName" placeholder="Tambah nama field.."
+                                                        autocomplete="off">
+                                                    <div id="fieldNameSuggestions"
+                                                        class="field-name-suggestions d-none"></div>
+                                                </div>
                                             </div>
                                             <div class="mb-3">
                                                 <h6 class="dropdown-label text-dark mb-2">Tipe field</h6>
@@ -175,8 +180,12 @@
                                 <div class="dropdown-content pb-0 p-3">
                                     <div class="mb-3">
                                         <h6 class="dropdown-label text-dark mb-2">Nama field</h6>
-                                        <input type="text" class="form-control" id="viewEditCustomFieldName"
-                                            placeholder="Tambah nama field..">
+                                        <div class="position-relative">
+                                            <input type="text" class="form-control" id="viewEditCustomFieldName"
+                                                placeholder="Tambah nama field.." autocomplete="off">
+                                            <div id="editFieldNameSuggestions" class="field-name-suggestions d-none">
+                                            </div>
+                                        </div>
                                     </div>
                                     <div class="mb-3">
                                         <h6 class="dropdown-label text-dark mb-2">Tipe field</h6>
@@ -1251,6 +1260,113 @@
         animation: highlightFade 2s ease-out;
     }
 
+    /* Comment Reaction Styling */
+    .comment-reactions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 8px;
+        align-items: center;
+    }
+
+    .reaction-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 4px 8px;
+        background: #f0f2f5;
+        border: 1px solid #e4e6eb;
+        border-radius: 20px;
+        font-size: 13px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        user-select: none;
+    }
+
+    .reaction-badge:hover {
+        background: #e4e6eb;
+        transform: scale(1.05);
+    }
+
+    .reaction-badge.user-reacted {
+        background: #e7f3ff;
+        border-color: #1877f2;
+    }
+
+    .reaction-badge .reaction-emoji {
+        font-size: 14px;
+    }
+
+    .reaction-badge .reaction-count {
+        font-size: 12px;
+        font-weight: 500;
+        color: #65676b;
+    }
+
+    .reaction-badge.user-reacted .reaction-count {
+        color: #1877f2;
+    }
+
+    .add-reaction-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+        background: #f0f2f5;
+        border: 1px dashed #ccd0d5;
+        border-radius: 50%;
+        font-size: 14px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        color: #65676b;
+    }
+
+    .add-reaction-btn:hover {
+        background: #e4e6eb;
+        border-style: solid;
+        transform: scale(1.1);
+    }
+
+    /* Emoji Picker Dropdown */
+    .emoji-picker-dropdown {
+        position: absolute;
+        z-index: 10800;
+        background: #fff;
+        border: 1px solid #e4e6eb;
+        border-radius: 8px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        padding: 8px;
+        display: none;
+    }
+
+    .emoji-picker-dropdown.show {
+        display: block;
+    }
+
+    .emoji-picker-grid {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 4px;
+    }
+
+    .emoji-option {
+        width: 32px;
+        height: 32px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        cursor: pointer;
+        border-radius: 4px;
+        transition: all 0.15s ease;
+    }
+
+    .emoji-option:hover {
+        background: #f0f2f5;
+        transform: scale(1.2);
+    }
+
     @keyframes highlightFade {
         0% {
             background: #cce5ff;
@@ -2070,6 +2186,56 @@
 
     .custom-field-action-btn:hover {
         background: var(--gray-200);
+    }
+
+    /* Field Name Suggestions/Autocomplete */
+    .field-name-suggestions {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        z-index: 10700;
+        background: #fff;
+        border: 1px solid #dee2e6;
+        border-top: none;
+        border-radius: 0 0 6px 6px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        max-height: 200px;
+        overflow-y: auto;
+    }
+
+    .field-name-suggestion-item {
+        padding: 10px 12px;
+        cursor: pointer;
+        font-size: 14px;
+        border-bottom: 1px solid #f0f0f0;
+        transition: background-color 0.15s ease;
+    }
+
+    .field-name-suggestion-item:last-child {
+        border-bottom: none;
+    }
+
+    .field-name-suggestion-item:hover,
+    .field-name-suggestion-item.selected {
+        background-color: #f8f9fa;
+    }
+
+    .field-name-suggestion-item .suggestion-text {
+        color: #333;
+    }
+
+    .field-name-suggestion-item .suggestion-count {
+        color: #6c757d;
+        font-size: 12px;
+        float: right;
+    }
+
+    .field-name-no-results {
+        padding: 12px;
+        text-align: center;
+        color: #6c757d;
+        font-size: 13px;
     }
 
     /* Original message preview in replied messages - Simplified */
@@ -4433,6 +4599,185 @@
 
         // Initial render
         renderViewCardCustomFields();
+
+        // Initialize field name autocomplete
+        initializeFieldNameAutocomplete();
+    }
+
+    // Field Name Autocomplete for Custom Fields
+    function initializeFieldNameAutocomplete() {
+        const addNameInput = document.getElementById('viewCustomFieldName');
+        const editNameInput = document.getElementById('viewEditCustomFieldName');
+        const addSuggestionsContainer = document.getElementById('fieldNameSuggestions');
+        const editSuggestionsContainer = document.getElementById('editFieldNameSuggestions');
+
+        let currentSuggestions = [];
+        let selectedIndex = -1;
+        let debounceTimer = null;
+
+        // Setup autocomplete for add field input
+        if (addNameInput && addSuggestionsContainer) {
+            setupAutocomplete(addNameInput, addSuggestionsContainer);
+        }
+
+        // Setup autocomplete for edit field input
+        if (editNameInput && editSuggestionsContainer) {
+            setupAutocomplete(editNameInput, editSuggestionsContainer);
+        }
+
+        function setupAutocomplete(input, suggestionsContainer) {
+            // Input event - fetch suggestions
+            input.addEventListener('input', function() {
+                const query = this.value.trim();
+                selectedIndex = -1;
+
+                clearTimeout(debounceTimer);
+
+                if (query.length === 0) {
+                    // Show all suggestions when input is empty but focused
+                    fetchSuggestions('', input, suggestionsContainer);
+                    return;
+                }
+
+                // Debounce for typing
+                debounceTimer = setTimeout(() => {
+                    fetchSuggestions(query, input, suggestionsContainer);
+                }, 150);
+            });
+
+            // Focus event - show suggestions
+            input.addEventListener('focus', function() {
+                const query = this.value.trim();
+                fetchSuggestions(query, input, suggestionsContainer);
+            });
+
+            // Keyboard navigation
+            input.addEventListener('keydown', function(e) {
+                const items = suggestionsContainer.querySelectorAll('.field-name-suggestion-item');
+
+                if (items.length === 0) return;
+
+                if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    selectedIndex = Math.min(selectedIndex + 1, items.length - 1);
+                    updateSelectedItem(items);
+                } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    selectedIndex = Math.max(selectedIndex - 1, 0);
+                    updateSelectedItem(items);
+                } else if (e.key === 'Enter') {
+                    if (selectedIndex >= 0 && items[selectedIndex]) {
+                        e.preventDefault();
+                        const selectedText = items[selectedIndex].getAttribute('data-name');
+                        input.value = selectedText;
+                        hideSuggestions(suggestionsContainer);
+                    }
+                } else if (e.key === 'Escape') {
+                    hideSuggestions(suggestionsContainer);
+                }
+            });
+
+            // Click outside to close
+            document.addEventListener('click', function(e) {
+                if (!input.contains(e.target) && !suggestionsContainer.contains(e.target)) {
+                    hideSuggestions(suggestionsContainer);
+                }
+            });
+        }
+
+        function fetchSuggestions(query, input, suggestionsContainer) {
+            const url = `{{ url('/cards/custom-fields/suggestions') }}?query=${encodeURIComponent(query)}`;
+
+            fetch(url, {
+                    method: 'GET',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Accept': 'application/json'
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success && data.suggestions && data.suggestions.length > 0) {
+                        currentSuggestions = data.suggestions;
+                        renderSuggestions(input, suggestionsContainer, data.suggestions);
+                    } else {
+                        if (query.length > 0) {
+                            showNoResults(suggestionsContainer);
+                        } else {
+                            hideSuggestions(suggestionsContainer);
+                        }
+                    }
+                })
+                .catch(error => {
+                    console.error('Error fetching suggestions:', error);
+                    hideSuggestions(suggestionsContainer);
+                });
+        }
+
+        function renderSuggestions(input, suggestionsContainer, suggestions) {
+            let html = suggestions.map((item, index) => `
+                <div class="field-name-suggestion-item" data-index="${index}" data-name="${escapeHtml(item.name)}">
+                    <span class="suggestion-text">${highlightMatch(item.name, input.value)}</span>
+                    <!-- <span class="suggestion-count">digunakan ${item.count}x</span> -->
+                </div>
+            `).join('');
+
+            suggestionsContainer.innerHTML = html;
+            suggestionsContainer.classList.remove('d-none');
+            selectedIndex = -1;
+
+            // Add click handlers
+            suggestionsContainer.querySelectorAll('.field-name-suggestion-item').forEach(item => {
+                item.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const name = this.getAttribute('data-name');
+                    input.value = name;
+                    hideSuggestions(suggestionsContainer);
+                    input.focus();
+                });
+            });
+        }
+
+        function showNoResults(suggestionsContainer) {
+            suggestionsContainer.innerHTML = '<div class="field-name-no-results">Tidak ada saran ditemukan</div>';
+            suggestionsContainer.classList.remove('d-none');
+        }
+
+        function hideSuggestions(suggestionsContainer) {
+            suggestionsContainer.classList.add('d-none');
+            suggestionsContainer.innerHTML = '';
+            selectedIndex = -1;
+        }
+
+        function updateSelectedItem(items) {
+            items.forEach((item, index) => {
+                if (index === selectedIndex) {
+                    item.classList.add('selected');
+                    item.scrollIntoView({
+                        block: 'nearest'
+                    });
+                } else {
+                    item.classList.remove('selected');
+                }
+            });
+        }
+
+        function highlightMatch(text, query) {
+            if (!query) return escapeHtml(text);
+            const regex = new RegExp(`(${escapeRegExp(query)})`, 'gi');
+            return escapeHtml(text).replace(regex, '<strong>$1</strong>');
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function escapeRegExp(string) {
+            return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        }
     }
 
     // Auto-resize card title textarea (ensures no scrollbars, always fits content)
@@ -5451,6 +5796,39 @@
         return escapedText;
     }
 
+    // Available emoji reactions
+    const availableEmojis = ['👍', '❤️', '😊', '😂', '😮', '😢', '👏', '🎉'];
+
+    // Build reactions HTML for a comment
+    function buildReactionsHTML(commentId, reactions) {
+        let reactionBadges = '';
+
+        if (reactions && reactions.length > 0) {
+            reactionBadges = reactions.map(r => {
+                const userReactedClass = r.user_reacted ? 'user-reacted' : '';
+                const usersTooltip = r.users && r.users.length > 0 ? r.users.join(', ') : '';
+                return `
+                    <span class="reaction-badge ${userReactedClass}" 
+                          data-comment-id="${commentId}" 
+                          data-emoji="${r.emoji}"
+                          title="${usersTooltip}">
+                        <span class="reaction-emoji">${r.emoji}</span>
+                        <span class="reaction-count">${r.count}</span>
+                    </span>
+                `;
+            }).join('');
+        }
+
+        return `
+            <div class="comment-reactions" data-comment-id="${commentId}">
+                ${reactionBadges}
+                <button class="add-reaction-btn" data-comment-id="${commentId}" title="Tambah reaksi">
+                    <i class="far fa-smile"></i>
+                </button>
+            </div>
+        `;
+    }
+
     // Function to display comments and activities in the UI
     function displayCommentsAndActivities(items) {
         const commentsFeed = document.querySelector('.comments-feed');
@@ -5573,6 +5951,9 @@
                                 ' <small class="edited-indicator text-muted" style="font-size: 0.75em; margin-left: 0.5em;">(diubah)</small>';
                         }
 
+                        // Build reactions HTML
+                        let reactionsHTML = buildReactionsHTML(item.id, item.reactions || []);
+
                         itemElement.innerHTML = `
           <div class="d-flex align-items-start">
             ${userImage}
@@ -5588,6 +5969,7 @@
               <div class="comment-actions">
                 ${actionButtonsHTML}
               </div>
+              ${reactionsHTML}
               ${item.replies && item.replies.length > 0 ? `
                 <div class="reply-thread">
                   <div class="reply-thread-header">
@@ -5999,6 +6381,18 @@
             else if (e.target.closest('.delete-reply-btn')) {
                 handleDeleteReplyClick(e.target.closest('.delete-reply-btn'));
             }
+            // Handle add reaction button clicks
+            else if (e.target.closest('.add-reaction-btn')) {
+                handleAddReactionClick(e.target.closest('.add-reaction-btn'), e);
+            }
+            // Handle reaction badge clicks (toggle reaction)
+            else if (e.target.closest('.reaction-badge')) {
+                handleReactionBadgeClick(e.target.closest('.reaction-badge'));
+            }
+            // Handle emoji option clicks in picker
+            else if (e.target.closest('.emoji-option')) {
+                handleEmojiOptionClick(e.target.closest('.emoji-option'));
+            }
         });
     }
 
@@ -6085,17 +6479,26 @@
             return; // Already in edit mode
         }
 
-        // Create edit form
+        // Create edit form with mention dropdown
         const editForm = document.createElement('div');
         editForm.className = 'comment-edit-form mt-2';
+        editForm.style.position = 'relative';
         editForm.innerHTML = `
-      <textarea class="form-control comment-edit-input" rows="3">${originalText}</textarea>
-      <div class="d-flex gap-2 mt-2">
-        <button class="btn btn-sm btn-primary save-edit-btn">
-          <i class="fas fa-check me-1"></i> Simpan
+      <div class="edit-input-wrapper" style="position: relative;">
+        <textarea class="form-control comment-edit-input" rows="3">${originalText}</textarea>
+        <div class="edit-mention-dropdown mention-dropdown d-none" style="position: absolute; top: 100%; left: 0; right: 0; z-index: 10600; background: #fff; border: 1px solid #dee2e6; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); max-height: 200px; overflow-y: auto;">
+          <div class="mention-header px-3 py-2 bg-light border-bottom">
+            <small class="text-muted fw-bold">Mention anggota</small>
+          </div>
+          <div class="edit-mention-list"></div>
+        </div>
+      </div>
+      <div class="d-flex gap-2 mt-2 justify-content-end">
+        <button class="btn btn-sm btn-outline-secondary cancel-edit-btn">
+          Batal
         </button>
-        <button class="btn btn-sm btn-secondary cancel-edit-btn">
-          <i class="fas fa-times me-1"></i> Batal
+        <button class="btn btn-sm btn-primary save-edit-btn">
+          <i class="fas fa-paper-plane me-1"></i> Kirim
         </button>
       </div>
     `;
@@ -6108,6 +6511,9 @@
         const editInput = editForm.querySelector('.comment-edit-input');
         editInput.focus();
         editInput.setSelectionRange(editInput.value.length, editInput.value.length);
+
+        // Initialize mention system for edit textarea
+        initializeEditMentionSystem(editForm, editInput);
 
         // Handle save
         editForm.querySelector('.save-edit-btn').addEventListener('click', function() {
@@ -6569,6 +6975,199 @@
         dropdown.style.display = 'none';
     }
 
+    // ============ COMMENT REACTION FUNCTIONS ============
+
+    // Current emoji picker reference
+    let currentEmojiPicker = null;
+
+    // Handle add reaction button click - show emoji picker
+    function handleAddReactionClick(btn, event) {
+        event.stopPropagation();
+        const commentId = btn.dataset.commentId;
+
+        // Close any existing emoji picker
+        closeEmojiPicker();
+
+        // Create emoji picker dropdown
+        const picker = document.createElement('div');
+        picker.className = 'emoji-picker-dropdown show';
+        picker.dataset.commentId = commentId;
+        picker.innerHTML = `
+            <div class="emoji-picker-grid">
+                ${availableEmojis.map(emoji => `
+                    <span class="emoji-option" data-emoji="${emoji}" data-comment-id="${commentId}">${emoji}</span>
+                `).join('')}
+            </div>
+        `;
+
+        // Position the picker near the button
+        const btnRect = btn.getBoundingClientRect();
+        picker.style.position = 'fixed';
+        picker.style.top = (btnRect.bottom + 5) + 'px';
+        picker.style.left = btnRect.left + 'px';
+
+        document.body.appendChild(picker);
+        currentEmojiPicker = picker;
+
+        // Add click handlers directly to emoji options
+        picker.querySelectorAll('.emoji-option').forEach(emojiOption => {
+            emojiOption.addEventListener('click', function(e) {
+                e.stopPropagation();
+                const emoji = this.dataset.emoji;
+                const cId = this.dataset.commentId;
+                closeEmojiPicker();
+                addReaction(cId, emoji);
+            });
+        });
+
+        // Close picker when clicking outside
+        setTimeout(() => {
+            document.addEventListener('click', closeEmojiPickerOnOutsideClick);
+        }, 10);
+    }
+
+    // Close emoji picker when clicking outside
+    function closeEmojiPickerOnOutsideClick(e) {
+        if (currentEmojiPicker && !currentEmojiPicker.contains(e.target) && !e.target.closest('.add-reaction-btn')) {
+            closeEmojiPicker();
+        }
+    }
+
+    // Close emoji picker
+    function closeEmojiPicker() {
+        if (currentEmojiPicker) {
+            currentEmojiPicker.remove();
+            currentEmojiPicker = null;
+            document.removeEventListener('click', closeEmojiPickerOnOutsideClick);
+        }
+    }
+
+    // Handle emoji option click - add reaction
+    function handleEmojiOptionClick(emojiOption) {
+        const emoji = emojiOption.dataset.emoji;
+        const commentId = emojiOption.dataset.commentId;
+
+        closeEmojiPicker();
+        addReaction(commentId, emoji);
+    }
+
+    // Handle reaction badge click - toggle reaction
+    function handleReactionBadgeClick(badge) {
+        const commentId = badge.dataset.commentId;
+        const emoji = badge.dataset.emoji;
+        const userReacted = badge.classList.contains('user-reacted');
+
+        if (!commentId) {
+            return;
+        }
+
+        if (userReacted) {
+            removeReaction(commentId, emoji);
+        } else {
+            addReaction(commentId, emoji);
+        }
+    }
+
+    // Add reaction to comment
+    function addReaction(commentId, emoji) {
+        fetch('{{ url('/boards/comments/reactions') }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': CSRF_TOKEN,
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: JSON.stringify({
+                    comment_id: parseInt(commentId),
+                    emoji: emoji
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    updateCommentReactions(commentId, data.reactions);
+                } else {
+                    // If user already reacted, also update UI to reflect current state
+                    if (data.message === 'Already reacted with this emoji' && data.reactions) {
+                        updateCommentReactions(commentId, data.reactions);
+                    } else {
+                        showAlert('danger', data.message || 'Gagal menambah reaksi');
+                    }
+                }
+            })
+            .catch(error => {
+                console.error('Error adding reaction:', error);
+                showAlert('danger', 'Error saat menambah reaksi');
+            });
+    }
+
+    // Remove reaction from comment
+    function removeReaction(commentId, emoji) {
+        fetch('{{ url('/boards/comments/reactions/remove') }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': CSRF_TOKEN,
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: JSON.stringify({
+                    comment_id: parseInt(commentId),
+                    emoji: emoji
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    updateCommentReactions(commentId, data.reactions);
+                } else {
+                    showAlert('danger', data.message || 'Gagal menghapus reaksi');
+                }
+            })
+            .catch(error => {
+                console.error('Error removing reaction:', error);
+                showAlert('danger', 'Error saat menghapus reaksi');
+            });
+    }
+
+    // Update reactions UI for a comment
+    function updateCommentReactions(commentId, reactions) {
+        const reactionsContainer = document.querySelector(`.comment-reactions[data-comment-id="${commentId}"]`);
+
+        if (!reactionsContainer) {
+            return;
+        }
+
+        // Build new reactions HTML
+        let reactionBadges = '';
+
+        if (reactions && reactions.length > 0) {
+            reactionBadges = reactions.map(r => {
+                const userReactedClass = r.user_reacted ? 'user-reacted' : '';
+                const usersTooltip = r.users && r.users.length > 0 ? r.users.join(', ') : '';
+                return `
+                    <span class="reaction-badge ${userReactedClass}" 
+                          data-comment-id="${commentId}" 
+                          data-emoji="${r.emoji}"
+                          title="${usersTooltip}">
+                        <span class="reaction-emoji">${r.emoji}</span>
+                        <span class="reaction-count">${r.count}</span>
+                    </span>
+                `;
+            }).join('');
+        }
+
+        const newHTML = `
+            ${reactionBadges}
+            <button class="add-reaction-btn" data-comment-id="${commentId}" title="Tambah reaksi">
+                <i class="far fa-smile"></i>
+            </button>
+        `;
+
+        reactionsContainer.innerHTML = newHTML;
+    }
+
+    // ============ END COMMENT REACTION FUNCTIONS ============
+
     // Show global reply preview in main comment form
     function showGlobalReplyPreview(originalData) {
         const replyPreview = document.getElementById('reply-preview');
@@ -6905,6 +7504,231 @@
 
     // Make filter function globally accessible
     window.filterComments = filterComments;
+
+    // Initialize mention system for EDIT comment textarea
+    function initializeEditMentionSystem(editForm, editInput) {
+        const mentionDropdown = editForm.querySelector('.edit-mention-dropdown');
+        const mentionList = editForm.querySelector('.edit-mention-list');
+
+        if (!editInput || !mentionDropdown || !mentionList) {
+            console.error('Edit mention system elements not found');
+            return;
+        }
+
+        let currentMentionQuery = '';
+        let mentionStartPos = 0;
+        let selectedIndex = -1;
+        let availableUsers = [];
+
+        // Handle input for mention detection
+        editInput.addEventListener('input', function(e) {
+            const text = this.value;
+            const cursorPos = this.selectionStart;
+
+            // Find @ symbol before cursor
+            let mentionStart = text.lastIndexOf('@', cursorPos - 1);
+
+            if (mentionStart !== -1 && (mentionStart === 0 || /\s/.test(text[mentionStart - 1]))) {
+                const mentionText = text.substring(mentionStart + 1, cursorPos);
+
+                // Check if we're still in mention mode (no space after @)
+                if (!mentionText.includes(' ') && !mentionText.includes('\n')) {
+                    currentMentionQuery = mentionText;
+                    mentionStartPos = mentionStart;
+                    fetchAndShowEditMentionSuggestions(mentionText);
+                } else {
+                    hideEditMentionDropdown();
+                }
+            } else {
+                hideEditMentionDropdown();
+            }
+        });
+
+        // Also trigger on keyup for immediate @ detection
+        editInput.addEventListener('keyup', function(e) {
+            if (e.key === '@') {
+                const text = this.value;
+                const cursorPos = this.selectionStart;
+                let mentionStart = text.lastIndexOf('@', cursorPos - 1);
+
+                if (mentionStart !== -1) {
+                    currentMentionQuery = '';
+                    mentionStartPos = mentionStart;
+                    fetchAndShowEditMentionSuggestions('');
+                }
+            }
+        });
+
+        // Handle keyboard navigation
+        editInput.addEventListener('keydown', function(e) {
+            if (!mentionDropdown.classList.contains('d-none')) {
+                if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    selectedIndex = Math.min(selectedIndex + 1, availableUsers.length - 1);
+                    updateEditSelection();
+                } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    selectedIndex = Math.max(selectedIndex - 1, -1);
+                    updateEditSelection();
+                } else if (e.key === 'Enter' && selectedIndex >= 0) {
+                    e.preventDefault();
+                    selectEditUser(availableUsers[selectedIndex]);
+                } else if (e.key === 'Escape') {
+                    hideEditMentionDropdown();
+                }
+            }
+        });
+
+        function fetchAndShowEditMentionSuggestions(query) {
+            // Get card members from currentCardData
+            const cardMembers = (currentCardData?.members || window.currentCardData?.members || []);
+
+            if (!cardMembers || cardMembers.length === 0) {
+                showEditNoUsersMessage();
+                return;
+            }
+
+            // Get current user ID
+            const currentUserId = window.currentUserId || (@json($current_user_id ?? null) ? parseInt(
+                @json($current_user_id ?? null)) : null);
+
+            // Filter out current user (can't mention yourself)
+            let filteredUsers = cardMembers.filter(member => {
+                return member.id && currentUserId && parseInt(member.id) !== parseInt(currentUserId);
+            });
+
+            // Filter card members based on search query
+            if (query && query.trim() !== '') {
+                const searchQuery = query.toLowerCase();
+                filteredUsers = filteredUsers.filter(member => {
+                    const fullName = member.name || `${member.firstname || ''} ${member.lastname || ''}`.trim();
+                    const username = member.username || member.email?.split('@')[0] || '';
+                    const email = member.email || '';
+
+                    return fullName.toLowerCase().includes(searchQuery) ||
+                        username.toLowerCase().includes(searchQuery) ||
+                        email.toLowerCase().includes(searchQuery);
+                });
+            }
+
+            // Format users for display
+            availableUsers = filteredUsers.map(member => {
+                const fullName = member.name || `${member.firstname || ''} ${member.lastname || ''}`.trim();
+                return {
+                    id: member.id,
+                    name: fullName || member.username,
+                    username: member.username || member.email?.split('@')[0] || 'user',
+                    email: member.email,
+                    image: member.image || member.avatar || '/img/default-avatar.png',
+                    avatar: member.image || member.avatar || '/img/default-avatar.png'
+                };
+            });
+
+            if (availableUsers.length > 0) {
+                showEditMentionDropdown(availableUsers);
+            } else {
+                showEditNoUsersMessage();
+            }
+        }
+
+        function showEditMentionDropdown(users) {
+            mentionList.innerHTML = '';
+            selectedIndex = -1;
+
+            users.forEach((user, index) => {
+                const userItem = document.createElement('div');
+                userItem.className = 'mention-item';
+
+                const userName = user.name || `${user.firstname || ''} ${user.lastname || ''}`.trim();
+                const userImage = user.image || user.avatar || '/img/default-avatar.png';
+                const username = user.username || user.email?.split('@')[0] || 'user';
+
+                userItem.innerHTML = `
+                    <div class="d-flex align-items-center p-2">
+                        <img src="${userImage}" class="mention-avatar me-2" alt="${userName}" onerror="this.src='/img/default-avatar.png'" style="width: 32px; height: 32px; border-radius: 50%; object-fit: cover;">
+                        <div class="mention-info flex-grow-1">
+                            <div class="mention-name" style="font-weight: 600; font-size: 14px;">${userName}</div>
+                            <div class="mention-username" style="font-size: 12px; color: #6c757d;">@${username}</div>
+                        </div>
+                    </div>
+                `;
+
+                userItem.addEventListener('click', () => selectEditUser(user));
+                userItem.addEventListener('mouseenter', () => {
+                    selectedIndex = index;
+                    updateEditSelection();
+                });
+
+                mentionList.appendChild(userItem);
+            });
+
+            mentionDropdown.classList.remove('d-none');
+        }
+
+        function showEditNoUsersMessage() {
+            mentionList.innerHTML = `
+                <div class="mention-item">
+                    <div class="d-flex align-items-center justify-content-center p-3 text-muted">
+                        <i class="fas fa-users me-2"></i>
+                        <span>Tidak ada anggota ditemukan</span>
+                    </div>
+                </div>
+            `;
+            mentionDropdown.classList.remove('d-none');
+        }
+
+        function updateEditSelection() {
+            const items = mentionList.querySelectorAll('.mention-item');
+            items.forEach((item, index) => {
+                if (index === selectedIndex) {
+                    item.classList.add('selected');
+                    item.style.backgroundColor = '#f8f9fa';
+                } else {
+                    item.classList.remove('selected');
+                    item.style.backgroundColor = '';
+                }
+            });
+        }
+
+        function selectEditUser(user) {
+            const username = user.username || user.email?.split('@')[0] || 'user';
+            const currentText = editInput.value;
+            const cursorPos = editInput.selectionStart;
+
+            // Find the end of current mention text
+            let endPos = cursorPos;
+            while (endPos < currentText.length && !/[\s\n]/.test(currentText[endPos])) {
+                endPos++;
+            }
+
+            // Replace the @mention text
+            const beforeMention = currentText.substring(0, mentionStartPos);
+            const afterMention = currentText.substring(endPos);
+            const newText = beforeMention + '@' + username + ' ' + afterMention;
+
+            editInput.value = newText;
+
+            // Set cursor position after the mention
+            const newCursorPos = mentionStartPos + username.length + 2;
+            editInput.setSelectionRange(newCursorPos, newCursorPos);
+            editInput.focus();
+
+            hideEditMentionDropdown();
+        }
+
+        function hideEditMentionDropdown() {
+            mentionDropdown.classList.add('d-none');
+            selectedIndex = -1;
+            availableUsers = [];
+        }
+
+        // Close dropdown when clicking outside
+        document.addEventListener('click', function(e) {
+            if (!editInput.contains(e.target) && !mentionDropdown.contains(e.target)) {
+                hideEditMentionDropdown();
+            }
+        });
+    }
 
     // Initialize mention system
     function initializeMentionSystem() {

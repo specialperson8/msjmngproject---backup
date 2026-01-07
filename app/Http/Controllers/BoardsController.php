@@ -10,6 +10,7 @@ use App\Models\BoardList;
 use App\Models\Card;
 use App\Models\Comment;
 use App\Models\CommentReply;
+use App\Models\CommentReaction;
 use App\Models\User;
 use App\Models\CustomField;
 use App\Http\Controllers\NotificationsController;
@@ -1723,6 +1724,45 @@ class BoardsController extends Controller
   }
 
   /**
+   * Get custom field name suggestions from history
+   */
+  public function getCustomFieldSuggestions(Request $request)
+  {
+    try {
+      $query = $request->get('query', '');
+      
+      // Get distinct custom field names with count, ordered by most used
+      $suggestions = CustomField::select('name', \DB::raw('COUNT(*) as count'))
+        ->where('isactive', '1')
+        ->when($query, function ($q) use ($query) {
+          $q->where('name', 'LIKE', '%' . $query . '%');
+        })
+        ->groupBy('name')
+        ->orderByRaw('COUNT(*) DESC')
+        ->limit(10)
+        ->get()
+        ->map(function ($item) {
+          return [
+            'name' => $item->name,
+            'count' => $item->count
+          ];
+        })
+        ->toArray();
+      
+      return response()->json([
+        'success' => true,
+        'suggestions' => $suggestions
+      ]);
+    } catch (\Exception $e) {
+      Log::error('Error getting custom field suggestions: ' . $e->getMessage());
+      return response()->json([
+        'success' => false,
+        'suggestions' => []
+      ], 500);
+    }
+  }
+
+  /**
    * Create a new custom field for a card
    */
   public function storeCustomField(Request $request)
@@ -2787,6 +2827,12 @@ class BoardsController extends Controller
         ->orderBy('created_at', 'desc')
         ->get();
 
+      // Add reactions to each comment
+      $comments = $comments->map(function ($comment) {
+        $comment->reactions = $this->getCommentReactions($comment->id);
+        return $comment;
+      });
+
       return response()->json([
         'success' => true,
         'comments' => $comments
@@ -3324,6 +3370,208 @@ class BoardsController extends Controller
         'message' => 'Error deleting reply: ' . $e->getMessage()
       ], 500);
     }
+  }
+
+  /**
+   * Add emoji reaction to a comment
+   */
+  public function addReaction(Request $request)
+  {
+    $currentUsername = session('username');
+    $user = User::find($currentUsername);
+
+    if (!$user) {
+      return response()->json([
+        'success' => false,
+        'message' => 'User not found'
+      ], 404);
+    }
+
+    try {
+      $commentId = $request->input('comment_id');
+      $emoji = $request->input('emoji');
+
+      if (!$commentId || !$emoji) {
+        return response()->json([
+          'success' => false,
+          'message' => 'Comment ID and emoji are required'
+        ], 400);
+      }
+
+      // Check if comment exists
+      $comment = Comment::find($commentId);
+      if (!$comment) {
+        return response()->json([
+          'success' => false,
+          'message' => 'Comment not found'
+        ], 404);
+      }
+
+      // Check if user already reacted with this EXACT emoji
+      // Use BINARY comparison to ensure exact emoji matching (avoid collation issues)
+      $existingReaction = CommentReaction::where('comment_id', $commentId)
+        ->where('user_id', $user->id)
+        ->whereRaw('BINARY emoji = ?', [$emoji])
+        ->first();
+
+      Log::info("Checking existing reaction - comment_id: $commentId, user_id: {$user->id}, emoji: $emoji, found: " . ($existingReaction ? 'yes (id: ' . $existingReaction->id . ')' : 'no'));
+
+      if ($existingReaction) {
+        // User already has this exact emoji - just return current reactions without changes
+        $reactions = $this->getCommentReactions($commentId);
+        return response()->json([
+          'success' => true,
+          'message' => 'Already reacted with this emoji',
+          'reactions' => $reactions
+        ]);
+      }
+
+      // Create the new reaction
+      $reaction = CommentReaction::create([
+        'comment_id' => $commentId,
+        'user_id' => $user->id,
+        'emoji' => $emoji,
+        'user_create' => $currentUsername,
+        'user_update' => $currentUsername
+      ]);
+
+      // Get updated reactions for this comment
+      $reactions = $this->getCommentReactions($commentId);
+
+      return response()->json([
+        'success' => true,
+        'message' => 'Reaction added successfully',
+        'reaction' => $reaction,
+        'reactions' => $reactions
+      ]);
+    } catch (\Exception $e) {
+      Log::error("Error adding reaction: " . $e->getMessage());
+      return response()->json([
+        'success' => false,
+        'message' => 'Error adding reaction: ' . $e->getMessage()
+      ], 500);
+    }
+  }
+
+  /**
+   * Remove emoji reaction from a comment
+   */
+  public function removeReaction(Request $request)
+  {
+    $currentUsername = session('username');
+    $user = User::find($currentUsername);
+
+    if (!$user) {
+      return response()->json([
+        'success' => false,
+        'message' => 'User not found'
+      ], 404);
+    }
+
+    try {
+      $commentId = $request->input('comment_id');
+      $emoji = $request->input('emoji');
+      
+      Log::info("Remove reaction request - comment_id: " . $commentId . ", emoji: " . $emoji . ", user_id: " . $user->id);
+
+      if (!$commentId || !$emoji) {
+        return response()->json([
+          'success' => false,
+          'message' => 'Comment ID and emoji are required'
+        ], 400);
+      }
+
+      // Check if comment exists
+      $comment = Comment::find($commentId);
+      if (!$comment) {
+        return response()->json([
+          'success' => false,
+          'message' => 'Comment not found'
+        ], 404);
+      }
+
+      // Find and delete the reaction
+      $reaction = CommentReaction::where('comment_id', $commentId)
+        ->where('user_id', $user->id)
+        ->whereRaw('BINARY emoji = ?', [$emoji])
+        ->first();
+
+      if (!$reaction) {
+        // Reaction doesn't exist, just return current reactions
+        $reactions = $this->getCommentReactions($commentId);
+        return response()->json([
+          'success' => true,
+          'message' => 'Reaction already removed',
+          'reactions' => $reactions
+        ]);
+      }
+
+      $reaction->delete();
+
+      // Get updated reactions for this comment
+      $reactions = $this->getCommentReactions($commentId);
+
+      return response()->json([
+        'success' => true,
+        'message' => 'Reaction removed successfully',
+        'reactions' => $reactions
+      ]);
+    } catch (\Exception $e) {
+      Log::error("Error removing reaction: " . $e->getMessage());
+      return response()->json([
+        'success' => false,
+        'message' => 'Error removing reaction: ' . $e->getMessage()
+      ], 500);
+    }
+  }
+
+  /**
+   * Get aggregated reactions for a comment
+   */
+  private function getCommentReactions($commentId)
+  {
+    $currentUsername = session('username');
+    $user = User::find($currentUsername);
+    $userId = $user ? $user->id : null;
+
+    $reactions = CommentReaction::where('comment_id', $commentId)
+      ->select('emoji', \DB::raw('COUNT(*) as count'))
+      ->groupBy('emoji')
+      ->get()
+      ->map(function ($item) use ($commentId, $userId) {
+        // Check if current user has reacted with this emoji
+        $userReacted = false;
+        if ($userId) {
+          $userReacted = CommentReaction::where('comment_id', $commentId)
+            ->where('user_id', $userId)
+            ->whereRaw('BINARY emoji = ?', [$item->emoji])
+            ->exists();
+        }
+
+        // Get users who reacted with this emoji
+        $reactedUsers = CommentReaction::where('comment_id', $commentId)
+          ->whereRaw('BINARY emoji = ?', [$item->emoji])
+          ->with('user:id,firstname,lastname')
+          ->get()
+          ->map(function ($reaction) {
+            if ($reaction->user) {
+              return trim($reaction->user->firstname . ' ' . $reaction->user->lastname);
+            }
+            return null;
+          })
+          ->filter()
+          ->toArray();
+
+        return [
+          'emoji' => $item->emoji,
+          'count' => $item->count,
+          'user_reacted' => $userReacted,
+          'users' => $reactedUsers
+        ];
+      })
+      ->toArray();
+
+    return $reactions;
   }
 
   /**

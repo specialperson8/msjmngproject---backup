@@ -77,7 +77,7 @@ Route::group(['middleware' => 'auth'], function () {
     Route::put('/boards/comments/replies/{replyId}', [BoardsController::class, 'updateReply'])->name('boards.comments.replies.update');
     Route::delete('/boards/comments/replies/{replyId}', [BoardsController::class, 'deleteReply'])->name('boards.comments.replies.delete');
     Route::post('/boards/comments/reactions', [BoardsController::class, 'addReaction'])->name('boards.comments.reactions.add');
-    Route::delete('/boards/comments/reactions', [BoardsController::class, 'removeReaction'])->name('boards.comments.reactions.remove');
+    Route::post('/boards/comments/reactions/remove', [BoardsController::class, 'removeReaction'])->name('boards.comments.reactions.remove');
 
     // Route for card reminder
     Route::post('/boards/cards/reminder', [BoardsController::class, 'updateReminder'])->name('boards.cards.reminder.update');
@@ -93,6 +93,7 @@ Route::group(['middleware' => 'auth'], function () {
     Route::post('/cards/custom-fields', [BoardsController::class, 'storeCustomField'])->name('cards.custom-fields.store');
     Route::put('/cards/custom-fields/{fieldId}', [BoardsController::class, 'updateCustomField'])->name('cards.custom-fields.update');
     Route::delete('/cards/custom-fields/{fieldId}', [BoardsController::class, 'deleteCustomField'])->name('cards.custom-fields.delete');
+    Route::get('/cards/custom-fields/suggestions', [BoardsController::class, 'getCustomFieldSuggestions'])->name('cards.custom-fields.suggestions');
 
     // Board Export Route
     Route::post('/boards/export', [BoardsController::class, 'export'])->name('boards.export');
