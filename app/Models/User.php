@@ -111,13 +111,13 @@ class User extends Authenticatable
   public function getNotificationPreferences()
   {
     $defaults = [
-      'card_created' => true,
-      'card_updated' => true,
-      'card_moved' => true,
-      'card_deleted' => true,
-      'comment_added' => true,
-      'card_assigned' => true,
-      'due_date' => true,
+      'card_created' => false,
+      'card_updated' => false,
+      'card_moved' => false,
+      'card_deleted' => false,
+      'comment_added' => false,
+      'card_assigned' => false,
+      'due_date' => false,
     ];
 
     return array_merge($defaults, $this->notification_preferences ?? []);
@@ -129,6 +129,6 @@ class User extends Authenticatable
   public function wantsNotificationFor($action)
   {
     $preferences = $this->getNotificationPreferences();
-    return isset($preferences[$action]) ? (bool) $preferences[$action] : true;
+    return isset($preferences[$action]) ? (bool) $preferences[$action] : false;
   }
 }

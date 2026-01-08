@@ -2723,8 +2723,11 @@
                         const priorityElement = document.getElementById('cardPriority');
                         priorityElement.textContent = card.priority_text;
 
-                        // Set priority colors
-                        if (card.priority_color === 'red') {
+                        // Set priority colors based on priority_color from backend
+                        if (card.priority_color === 'black') {
+                            priorityElement.style.background = '#262626';
+                            priorityElement.style.color = '#ffffff';
+                        } else if (card.priority_color === 'red') {
                             priorityElement.style.background = '#FF4D4F';
                             priorityElement.style.color = '#ffffff';
                         } else {
@@ -5336,7 +5339,13 @@
                 const now = new Date();
                 const daysUntilDue = Math.ceil((due - now) / (1000 * 60 * 60 * 24));
 
-                if (daysUntilDue <= 7) {
+                // Overdue (sudah melewati deadline)
+                if (daysUntilDue < 0) {
+                    priority = 'OVERDUE';
+                    backgroundColor = '#262626';
+                }
+                // Urgent (kurang dari atau sama dengan 7 hari)
+                else if (daysUntilDue <= 7) {
                     priority = 'URGENT';
                     backgroundColor = '#FF4D4F';
                 }
@@ -5406,7 +5415,8 @@
                     // Update border color based on due date
                     const borderElement = taskCard.querySelector('.task-card-border');
                     if (borderElement) {
-                        borderElement.classList.remove('task-card-border-red', 'task-card-border-blue');
+                        borderElement.classList.remove('task-card-border-red', 'task-card-border-blue',
+                            'task-card-border-black');
 
                         let borderColor = 'blue';
                         if (value) {
@@ -5414,7 +5424,12 @@
                             const now = new Date();
                             const daysUntilDue = Math.ceil((dueDate - now) / (1000 * 60 * 60 * 24));
 
-                            if (daysUntilDue <= 7) {
+                            // Overdue (sudah melewati deadline)
+                            if (daysUntilDue < 0) {
+                                borderColor = 'black';
+                            }
+                            // Urgent (kurang dari atau sama dengan 7 hari)
+                            else if (daysUntilDue <= 7) {
                                 borderColor = 'red';
                             }
                         }

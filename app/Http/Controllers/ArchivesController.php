@@ -235,7 +235,14 @@ class ArchivesController extends Controller
             $now = \Carbon\Carbon::now();
             $daysUntilDue = $now->diffInDays($dueDate, false);
 
-            if ($daysUntilDue <= 7) {
+            // Overdue (sudah melewati deadline)
+            if ($daysUntilDue < 0) {
+                $priority = 'overdue';
+                $priorityColor = 'black';
+                $priorityText = 'OVERDUE';
+            }
+            // Urgent (kurang dari atau sama dengan 7 hari)
+            elseif ($daysUntilDue <= 7) {
                 $priority = 'urgent';
                 $priorityColor = 'red';
                 $priorityText = 'URGENT';

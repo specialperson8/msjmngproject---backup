@@ -88,6 +88,9 @@ Route::group(['middleware' => 'auth'], function () {
     // API Routes for board and card operations (MUST be before catch-all routes)
     Route::get('/api/boards/{id}/members', [BoardsController::class, 'getBoardMembers'])->name('boards.members.get');
     Route::get('/api/cards/{id}', [BoardsController::class, 'getCardForModal'])->name('cards.modal');
+    
+    // Route for getting lists from a board (for move card modal)
+    Route::get('/boards/{boardId}/lists', [BoardsController::class, 'getBoardLists'])->name('boards.lists.get');
 
     // Custom Fields Routes
     Route::post('/cards/custom-fields', [BoardsController::class, 'storeCustomField'])->name('cards.custom-fields.store');

@@ -291,6 +291,14 @@ class BoardsController extends Controller
       return $this->moveCard(request(), $data);
     }
 
+    if (request()->ajax() && request()->has('action') && request()->get('action') === 'move_card_to_board') {
+      return $this->moveCardToBoard(request(), $data);
+    }
+
+    if (request()->ajax() && request()->has('action') && request()->get('action') === 'move_cards_to_board') {
+      return $this->moveCardsToBoard(request(), $data);
+    }
+
     if (request()->ajax() && request()->has('action') && request()->get('action') === 'move_list') {
       return $this->moveList(request(), $data);
     }
@@ -447,7 +455,14 @@ class BoardsController extends Controller
       $dueDate = \Carbon\Carbon::parse($card->due_date);
       $daysUntilDue = \Carbon\Carbon::now()->diffInDays($dueDate, false);
 
-      if ($daysUntilDue <= 7) {
+      // Overdue (sudah melewati deadline)
+      if ($daysUntilDue < 0) {
+        $priority = 'overdue';
+        $priorityColor = 'black';
+        $priorityText = 'OVERDUE';
+      }
+      // Urgent (kurang dari atau sama dengan 7 hari)
+      elseif ($daysUntilDue <= 7) {
         $priority = 'urgent';
         $priorityColor = 'red';
         $priorityText = 'URGENT';
@@ -2225,6 +2240,338 @@ class BoardsController extends Controller
         'new_list_id' => $newListId,
         'new_position' => $newPosition,
       ],
+    ]);
+  }
+
+  /**
+   * Move a card to a different board
+   */
+  public function moveCardToBoard(Request $request, $data)
+  {
+    $currentUsername = session('username');
+    $user = User::find($currentUsername);
+    $userId = $user->id;
+    $isSuperAdmin = $this->isSuperAdmin($user);
+    $cardId = $request->get('card_id');
+    $targetBoardId = $request->get('target_board_id');
+    $targetListId = $request->get('target_list_id');
+
+    $request->validate([
+      'card_id' => 'required|integer|exists:cards,id',
+      'target_board_id' => 'required|integer|exists:boards,id',
+      'target_list_id' => 'required|integer|exists:lists,id',
+    ]);
+
+    // Get the card with its current list and board
+    $cardQuery = Card::with(['list.board']);
+    
+    if (!$isSuperAdmin) {
+      $cardQuery->whereHas('list.board.users', function ($query) use ($userId) {
+        $query->where('user_id', $userId)
+          ->where('board_user.isactive', '1');
+      });
+    }
+    
+    $card = $cardQuery->findOrFail($cardId);
+    $oldList = $card->list;
+    $oldBoard = $oldList->board;
+
+    // Verify target board access
+    $targetBoardQuery = Board::query();
+    if (!$isSuperAdmin) {
+      $targetBoardQuery->whereHas('users', function ($query) use ($userId) {
+        $query->where('user_id', $userId)
+          ->where('board_user.isactive', '1');
+      });
+    }
+    $targetBoard = $targetBoardQuery->findOrFail($targetBoardId);
+
+    // Verify target list belongs to target board
+    $targetList = BoardList::where('id', $targetListId)
+      ->where('board_id', $targetBoardId)
+      ->where('isactive', '1')
+      ->firstOrFail();
+
+    // Check if target board is different from current board
+    if ($oldBoard->id === $targetBoard->id) {
+      return response()->json([
+        'success' => false,
+        'message' => 'Card already in this board. Use move card to list instead.'
+      ], 400);
+    }
+
+    // Check permission - only admin or card creator can move card to another board
+    $isAdmin = DB::table('board_user')
+      ->where('board_id', $oldBoard->id)
+      ->where('user_id', $userId)
+      ->where('isactive', '1')
+      ->where('role_in_board', 'admin')
+      ->exists();
+
+    $isCardCreator = $card->user_create_id == $userId;
+
+    if (!$isSuperAdmin && !$isAdmin && !$isCardCreator) {
+      return response()->json([
+        'success' => false,
+        'message' => 'Only board admins or card creator can move cards to another board'
+      ], 403);
+    }
+
+    // Get the maximum position in target list
+    $maxPosition = Card::where('list_id', $targetListId)
+      ->where('isactive', '1')
+      ->max('position') ?? 0;
+
+    // Update card
+    $card->list_id = $targetListId;
+    $card->position = $maxPosition + 1;
+    $card->user_update = $currentUsername;
+    $card->save();
+
+    // Create activity log
+    Activity::create([
+      'action' => 'card_moved_to_board',
+      'description' => "memindahkan card \"{$card->title}\" dari board \"{$oldBoard->title}\" ke board \"{$targetBoard->title}\" (list: {$targetList->title})",
+      'card_id' => $card->id,
+      'board_id' => $targetBoard->id,
+      'user_id' => $userId,
+      'user_create' => $currentUsername,
+      'isactive' => '1',
+    ]);
+
+    // Notify relevant users
+    // Notify old board admins
+    $oldBoardAdminIds = $this->getBoardAdminIds($oldBoard->id)->reject(fn($id) => $id == $userId);
+    foreach ($oldBoardAdminIds as $adminId) {
+      NotificationsController::createNotification(
+        $adminId,
+        'card_moved_to_board',
+        "memindahkan card \"{$card->title}\" dari board \"{$oldBoard->title}\" ke board \"{$targetBoard->title}\"",
+        $oldBoard->id,
+        $card->id
+      );
+    }
+
+    // Notify target board admins (if different from old board admins)
+    $targetBoardAdminIds = $this->getBoardAdminIds($targetBoard->id)->reject(fn($id) => $id == $userId);
+    $uniqueTargetAdmins = $targetBoardAdminIds->diff($oldBoardAdminIds);
+    foreach ($uniqueTargetAdmins as $adminId) {
+      NotificationsController::createNotification(
+        $adminId,
+        'card_moved_to_board',
+        "memindahkan card \"{$card->title}\" dari board \"{$oldBoard->title}\" ke list \"{$targetList->title}\"",
+        $targetBoard->id,
+        $card->id
+      );
+    }
+
+    return response()->json([
+      'success' => true,
+      'message' => 'Card moved to another board successfully',
+      'card' => [
+        'id' => $card->id,
+        'old_board_id' => $oldBoard->id,
+        'old_board_title' => $oldBoard->title,
+        'new_board_id' => $targetBoard->id,
+        'new_board_title' => $targetBoard->title,
+        'new_list_id' => $targetListId,
+        'new_list_title' => $targetList->title,
+      ],
+    ]);
+  }
+
+  /**
+   * Move multiple cards to another board
+   */
+  public function moveCardsToBoard(Request $request, $data)
+  {
+    $currentUsername = session('username');
+    $user = User::find($currentUsername);
+    $userId = $user->id;
+    $isSuperAdmin = $this->isSuperAdmin($user);
+    $cardIds = $request->get('card_ids', []);
+    $targetBoardId = $request->get('target_board_id');
+    $targetListId = $request->get('target_list_id');
+
+    $request->validate([
+      'card_ids' => 'required|array|min:1',
+      'card_ids.*' => 'required|integer|exists:cards,id',
+      'target_board_id' => 'required|integer|exists:boards,id',
+      'target_list_id' => 'required|integer|exists:lists,id',
+    ]);
+
+    // Verify target board access
+    $targetBoardQuery = Board::query();
+    if (!$isSuperAdmin) {
+      $targetBoardQuery->whereHas('users', function ($query) use ($userId) {
+        $query->where('user_id', $userId)
+          ->where('board_user.isactive', '1');
+      });
+    }
+    $targetBoard = $targetBoardQuery->findOrFail($targetBoardId);
+
+    // Verify target list belongs to target board
+    $targetList = BoardList::where('id', $targetListId)
+      ->where('board_id', $targetBoardId)
+      ->where('isactive', '1')
+      ->firstOrFail();
+
+    // Get the maximum position in target list
+    $maxPosition = Card::where('list_id', $targetListId)
+      ->where('isactive', '1')
+      ->max('position') ?? 0;
+
+    $movedCards = [];
+    $errors = [];
+
+    foreach ($cardIds as $cardId) {
+      try {
+        // Get the card with its current list and board
+        $cardQuery = Card::with(['list.board']);
+        
+        if (!$isSuperAdmin) {
+          $cardQuery->whereHas('list.board.users', function ($query) use ($userId) {
+            $query->where('user_id', $userId)
+              ->where('board_user.isactive', '1');
+          });
+        }
+        
+        $card = $cardQuery->find($cardId);
+        
+        if (!$card) {
+          $errors[] = "Card ID {$cardId} tidak ditemukan atau tidak memiliki akses";
+          continue;
+        }
+
+        $oldList = $card->list;
+        $oldBoard = $oldList->board;
+
+        // Check if target board is different from current board
+        if ($oldBoard->id === $targetBoard->id) {
+          $errors[] = "Card \"{$card->title}\" sudah berada di board ini";
+          continue;
+        }
+
+        // Check permission - only admin or card creator can move card to another board
+        $isAdmin = DB::table('board_user')
+          ->where('board_id', $oldBoard->id)
+          ->where('user_id', $userId)
+          ->where('isactive', '1')
+          ->where('role_in_board', 'admin')
+          ->exists();
+
+        $isCardCreator = $card->user_create_id == $userId;
+
+        if (!$isSuperAdmin && !$isAdmin && !$isCardCreator) {
+          $errors[] = "Tidak memiliki izin untuk memindahkan card \"{$card->title}\"";
+          continue;
+        }
+
+        // Update card
+        $maxPosition++;
+        $card->list_id = $targetListId;
+        $card->position = $maxPosition;
+        $card->user_update = $currentUsername;
+        $card->save();
+
+        // Create activity log
+        Activity::create([
+          'action' => 'card_moved_to_board',
+          'description' => "memindahkan card \"{$card->title}\" dari board \"{$oldBoard->title}\" ke board \"{$targetBoard->title}\" (list: {$targetList->title})",
+          'card_id' => $card->id,
+          'board_id' => $targetBoard->id,
+          'user_id' => $userId,
+          'user_create' => $currentUsername,
+          'isactive' => '1',
+        ]);
+
+        $movedCards[] = [
+          'id' => $card->id,
+          'title' => $card->title,
+          'old_board' => $oldBoard->title,
+        ];
+
+      } catch (\Exception $e) {
+        $errors[] = "Gagal memindahkan card ID {$cardId}: " . $e->getMessage();
+      }
+    }
+
+    // Send notifications only once (summary)
+    if (count($movedCards) > 0) {
+      $cardTitles = array_column($movedCards, 'title');
+      $cardSummary = count($cardTitles) > 3 
+        ? implode(', ', array_slice($cardTitles, 0, 3)) . " dan " . (count($cardTitles) - 3) . " card lainnya"
+        : implode(', ', $cardTitles);
+
+      // Notify target board admins
+      $targetBoardAdminIds = $this->getBoardAdminIds($targetBoard->id)->reject(fn($id) => $id == $userId);
+      foreach ($targetBoardAdminIds as $adminId) {
+        NotificationsController::createNotification(
+          $adminId,
+          'cards_moved_to_board',
+          "memindahkan " . count($movedCards) . " card ({$cardSummary}) ke list \"{$targetList->title}\"",
+          $targetBoard->id,
+          null
+        );
+      }
+    }
+
+    if (count($movedCards) === 0) {
+      return response()->json([
+        'success' => false,
+        'message' => 'Tidak ada card yang berhasil dipindahkan. ' . implode('; ', $errors),
+      ], 400);
+    }
+
+    $message = count($movedCards) . ' card berhasil dipindahkan ke board "' . $targetBoard->title . '"';
+    if (count($errors) > 0) {
+      $message .= '. ' . count($errors) . ' card gagal dipindahkan.';
+    }
+
+    return response()->json([
+      'success' => true,
+      'message' => $message,
+      'moved_cards' => $movedCards,
+      'errors' => $errors,
+      'target_board' => [
+        'id' => $targetBoard->id,
+        'title' => $targetBoard->title,
+      ],
+      'target_list' => [
+        'id' => $targetList->id,
+        'title' => $targetList->title,
+      ],
+    ]);
+  }
+
+  /**
+   * Get lists from a board (for move card modal)
+   */
+  public function getBoardLists($boardId)
+  {
+    $currentUsername = session('username');
+    $user = User::find($currentUsername);
+    $userId = $user->id;
+    $isSuperAdmin = $this->isSuperAdmin($user);
+
+    $boardQuery = Board::query();
+    if (!$isSuperAdmin) {
+      $boardQuery->whereHas('users', function ($query) use ($userId) {
+        $query->where('user_id', $userId)
+          ->where('board_user.isactive', '1');
+      });
+    }
+    
+    $board = $boardQuery->findOrFail($boardId);
+
+    $lists = BoardList::where('board_id', $boardId)
+      ->where('isactive', '1')
+      ->orderBy('position', 'asc')
+      ->get(['id', 'title', 'position']);
+
+    return response()->json([
+      'success' => true,
+      'lists' => $lists
     ]);
   }
 
