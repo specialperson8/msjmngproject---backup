@@ -91,6 +91,9 @@ Route::group(['middleware' => 'auth'], function () {
     
     // Route for getting lists from a board (for move card modal)
     Route::get('/boards/{boardId}/lists', [BoardsController::class, 'getBoardLists'])->name('boards.lists.get');
+    
+    // Route for checking card members before copy
+    Route::post('/boards/{boardId}/copy-check', [BoardsController::class, 'checkCopyCardMembers'])->name('boards.copy.check');
 
     // Custom Fields Routes
     Route::post('/cards/custom-fields', [BoardsController::class, 'storeCustomField'])->name('cards.custom-fields.store');

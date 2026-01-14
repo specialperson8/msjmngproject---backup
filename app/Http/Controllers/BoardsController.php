@@ -299,6 +299,10 @@ class BoardsController extends Controller
       return $this->moveCardsToBoard(request(), $data);
     }
 
+    if (request()->ajax() && request()->has('action') && request()->get('action') === 'copy_cards_to_board') {
+      return $this->copyCardsToBoard(request(), $data);
+    }
+
     if (request()->ajax() && request()->has('action') && request()->get('action') === 'move_list') {
       return $this->moveList(request(), $data);
     }
@@ -678,12 +682,15 @@ class BoardsController extends Controller
         'title' => 'required|string|max:150',
         'background' => 'nullable|string',
         'background_type' => 'required|string|in:color,image',
-        'custom_image' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:10240',
+        'custom_image' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:5120',
         'member_ids' => 'nullable|string',
       ], [
         'title.required' => 'Judul board wajib diisi.',
         'title.max' => 'Judul board tidak boleh lebih dari 150 karakter.',
         'background_type.required' => 'Silakan pilih jenis latar belakang.',
+        'custom_image.image' => 'File harus berupa gambar.',
+        'custom_image.mimes' => 'Format gambar harus JPEG, PNG, JPG, GIF, atau WEBP.',
+        'custom_image.max' => 'Ukuran gambar maksimal 5MB.',
       ]);
     } catch (\Illuminate\Validation\ValidationException $e) {
       return response()->json([
@@ -788,12 +795,15 @@ class BoardsController extends Controller
         'title' => 'required|string|max:150',
         'background' => 'nullable|string',
         'background_type' => 'required|string|in:color,image',
-        'custom_image' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:10240',
+        'custom_image' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:5120',
         'member_ids' => 'nullable|string',
       ], [
         'title.required' => 'Judul board wajib diisi.',
         'title.max' => 'Judul board tidak boleh lebih dari 150 karakter.',
         'background_type.required' => 'Silakan pilih jenis latar belakang.',
+        'custom_image.image' => 'File harus berupa gambar.',
+        'custom_image.mimes' => 'Format gambar harus JPEG, PNG, JPG, GIF, atau WEBP.',
+        'custom_image.max' => 'Ukuran gambar maksimal 5MB.',
       ]);
     } catch (\Illuminate\Validation\ValidationException $e) {
       return response()->json([
@@ -1133,7 +1143,12 @@ class BoardsController extends Controller
       $borderColor = 'blue';
       if ($card->due_date) {
         $daysUntilDue = \Carbon\Carbon::now()->diffInDays($card->due_date, false);
-        if ($daysUntilDue <= 7) {
+        // Overdue (deadline sudah lewat) - hitam
+        if ($daysUntilDue < 0) {
+          $borderColor = 'black';
+        }
+        // Urgent (kurang dari 7 hari) - merah
+        elseif ($daysUntilDue <= 7) {
           $borderColor = 'red';
         }
       }
@@ -1739,16 +1754,18 @@ class BoardsController extends Controller
   }
 
   /**
-   * Get custom field name suggestions from history
+   * Get custom field name suggestions from history (filtered by current user)
    */
   public function getCustomFieldSuggestions(Request $request)
   {
     try {
       $query = $request->get('query', '');
+      $currentUsername = session('username');
       
-      // Get distinct custom field names with count, ordered by most used
+      // Get distinct custom field names created by current user, ordered by most used
       $suggestions = CustomField::select('name', \DB::raw('COUNT(*) as count'))
         ->where('isactive', '1')
+        ->where('user_create', $currentUsername) // Filter by current user only
         ->when($query, function ($q) use ($query) {
           $q->where('name', 'LIKE', '%' . $query . '%');
         })
@@ -2545,6 +2562,237 @@ class BoardsController extends Controller
   }
 
   /**
+   * Copy multiple cards to another board
+   */
+  public function copyCardsToBoard(Request $request, $data)
+  {
+    $currentUsername = session('username');
+    $user = User::find($currentUsername);
+    $userId = $user->id;
+    $isSuperAdmin = $this->isSuperAdmin($user);
+    $cardIds = $request->get('card_ids', []);
+    $targetBoardId = $request->get('target_board_id');
+    $targetListId = $request->get('target_list_id');
+    $withComments = $request->get('with_comments', true);
+    $withAttachments = $request->get('with_attachments', true);
+    $withChecklists = $request->get('with_checklists', true);
+    $withDeadline = $request->get('with_deadline', true);
+
+    $request->validate([
+      'card_ids' => 'required|array|min:1',
+      'card_ids.*' => 'required|integer|exists:cards,id',
+      'target_board_id' => 'required|integer|exists:boards,id',
+      'target_list_id' => 'required|integer|exists:lists,id',
+    ]);
+
+    // Verify target board access
+    $targetBoardQuery = Board::query();
+    if (!$isSuperAdmin) {
+      $targetBoardQuery->whereHas('users', function ($query) use ($userId) {
+        $query->where('user_id', $userId)
+          ->where('board_user.isactive', '1');
+      });
+    }
+    $targetBoard = $targetBoardQuery->findOrFail($targetBoardId);
+
+    // Verify target list belongs to target board
+    $targetList = BoardList::where('id', $targetListId)
+      ->where('board_id', $targetBoardId)
+      ->where('isactive', '1')
+      ->firstOrFail();
+
+    // Get the maximum position in target list
+    $maxPosition = Card::where('list_id', $targetListId)
+      ->where('isactive', '1')
+      ->max('position') ?? 0;
+
+    $copiedCards = [];
+    $errors = [];
+
+    foreach ($cardIds as $cardId) {
+      try {
+        // Get the source card with all its relations
+        $cardQuery = Card::with([
+          'users',
+          'comments' => fn($q) => $q->where('isactive', '1'),
+          'attachments' => fn($q) => $q->where('isactive', '1'),
+          'customFields' => fn($q) => $q->where('isactive', '1'),
+          'list.board'
+        ]);
+        
+        if (!$isSuperAdmin) {
+          $cardQuery->whereHas('list.board.users', function ($query) use ($userId) {
+            $query->where('user_id', $userId)
+              ->where('board_user.isactive', '1');
+          });
+        }
+        
+        $sourceCard = $cardQuery->find($cardId);
+        
+        if (!$sourceCard) {
+          $errors[] = "Card ID {$cardId} tidak ditemukan atau tidak memiliki akses";
+          continue;
+        }
+
+        $sourceBoard = $sourceCard->list->board;
+
+        // Check permission - only admin or card creator can copy card
+        $isAdmin = DB::table('board_user')
+          ->where('board_id', $sourceBoard->id)
+          ->where('user_id', $userId)
+          ->where('isactive', '1')
+          ->where('role_in_board', 'admin')
+          ->exists();
+
+        $isCardCreator = $sourceCard->user_create_id == $userId;
+
+        if (!$isSuperAdmin && !$isAdmin && !$isCardCreator) {
+          $errors[] = "Tidak memiliki izin untuk menyalin card \"{$sourceCard->title}\"";
+          continue;
+        }
+
+        // Create new card (copy)
+        $maxPosition++;
+        $newCard = Card::create([
+          'list_id' => $targetListId,
+          'title' => $sourceCard->title,
+          'description' => $sourceCard->description,
+          'position' => $maxPosition,
+          'due_date' => $withDeadline ? $sourceCard->due_date : null,
+          'user_create' => $currentUsername,
+          'isactive' => '1',
+        ]);
+
+        // Copy card members
+        foreach ($sourceCard->users as $cardUser) {
+          // Check if user is member of target board
+          $isTargetBoardMember = DB::table('board_user')
+            ->where('board_id', $targetBoardId)
+            ->where('user_id', $cardUser->id)
+            ->where('isactive', '1')
+            ->exists();
+
+          if ($isTargetBoardMember) {
+            $newCard->users()->attach($cardUser->id, [
+              'isactive' => '1',
+            ]);
+          }
+        }
+
+        // Copy comments if requested
+        if ($withComments && $sourceCard->comments->count() > 0) {
+          foreach ($sourceCard->comments as $comment) {
+            Comment::create([
+              'card_id' => $newCard->id,
+              'user_id' => $comment->user_id,
+              'content' => $comment->content,
+              'original_message' => $comment->original_message,
+              'user_create' => $comment->user_create,
+              'isactive' => '1',
+            ]);
+          }
+        }
+
+        // Copy attachments if requested
+        if ($withAttachments && $sourceCard->attachments->count() > 0) {
+          foreach ($sourceCard->attachments as $attachment) {
+            Attachment::create([
+              'card_id' => $newCard->id,
+              'filename' => $attachment->filename,
+              'file_path' => $attachment->file_path,
+              'type' => $attachment->type,
+              'user_create' => $currentUsername,
+              'isactive' => '1',
+            ]);
+          }
+        }
+
+        // Copy custom fields (checklists) if requested
+        if ($withChecklists && $sourceCard->customFields->count() > 0) {
+          foreach ($sourceCard->customFields as $customField) {
+            CustomField::create([
+              'card_id' => $newCard->id,
+              'name' => $customField->name,
+              'type' => $customField->type,
+              'value' => $customField->value,
+              'user_create' => $currentUsername,
+              'isactive' => '1',
+            ]);
+          }
+        }
+
+        // Create activity log
+        Activity::create([
+          'action' => 'card_copied_to_board',
+          'description' => "menyalin card \"{$sourceCard->title}\" dari board \"{$sourceBoard->title}\" ke board \"{$targetBoard->title}\" (list: {$targetList->title})",
+          'card_id' => $newCard->id,
+          'board_id' => $targetBoard->id,
+          'user_id' => $userId,
+          'user_create' => $currentUsername,
+          'isactive' => '1',
+        ]);
+
+        $copiedCards[] = [
+          'id' => $newCard->id,
+          'title' => $newCard->title,
+          'source_board' => $sourceBoard->title,
+          'source_card_id' => $sourceCard->id,
+        ];
+
+      } catch (\Exception $e) {
+        $errors[] = "Gagal menyalin card ID {$cardId}: " . $e->getMessage();
+      }
+    }
+
+    // Send notifications only once (summary)
+    if (count($copiedCards) > 0) {
+      $cardTitles = array_column($copiedCards, 'title');
+      $cardSummary = count($cardTitles) > 3 
+        ? implode(', ', array_slice($cardTitles, 0, 3)) . " dan " . (count($cardTitles) - 3) . " card lainnya"
+        : implode(', ', $cardTitles);
+
+      // Notify target board admins
+      $targetBoardAdminIds = $this->getBoardAdminIds($targetBoard->id)->reject(fn($id) => $id == $userId);
+      foreach ($targetBoardAdminIds as $adminId) {
+        NotificationsController::createNotification(
+          $adminId,
+          'cards_copied_to_board',
+          "menyalin " . count($copiedCards) . " card ({$cardSummary}) ke list \"{$targetList->title}\"",
+          $targetBoard->id,
+          null
+        );
+      }
+    }
+
+    if (count($copiedCards) === 0) {
+      return response()->json([
+        'success' => false,
+        'message' => 'Tidak ada card yang berhasil disalin. ' . implode('; ', $errors),
+      ], 400);
+    }
+
+    $message = count($copiedCards) . ' card berhasil disalin ke board "' . $targetBoard->title . '"';
+    if (count($errors) > 0) {
+      $message .= '. ' . count($errors) . ' card gagal disalin.';
+    }
+
+    return response()->json([
+      'success' => true,
+      'message' => $message,
+      'copied_cards' => $copiedCards,
+      'errors' => $errors,
+      'target_board' => [
+        'id' => $targetBoard->id,
+        'title' => $targetBoard->title,
+      ],
+      'target_list' => [
+        'id' => $targetList->id,
+        'title' => $targetList->title,
+      ],
+    ]);
+  }
+
+  /**
    * Get lists from a board (for move card modal)
    */
   public function getBoardLists($boardId)
@@ -2569,9 +2817,88 @@ class BoardsController extends Controller
       ->orderBy('position', 'asc')
       ->get(['id', 'title', 'position']);
 
+    // Get member count for warning in copy card modal
+    $memberCount = DB::table('board_user')
+      ->where('board_id', $boardId)
+      ->where('isactive', '1')
+      ->count();
+
     return response()->json([
       'success' => true,
-      'lists' => $lists
+      'lists' => $lists,
+      'member_count' => $memberCount
+    ]);
+  }
+
+  /**
+   * Check card members before copy to another board
+   * Returns card member count, board member count, and unmatched members
+   */
+  public function checkCopyCardMembers(Request $request, $boardId)
+  {
+    $currentUsername = session('username');
+    $user = User::find($currentUsername);
+    $userId = $user->id;
+    $isSuperAdmin = $this->isSuperAdmin($user);
+
+    // Validate request
+    $request->validate([
+      'card_ids' => 'required|array',
+      'card_ids.*' => 'integer|exists:cards,id',
+    ]);
+
+    $cardIds = $request->input('card_ids', []);
+
+    // Check access to target board
+    $boardQuery = Board::query();
+    if (!$isSuperAdmin) {
+      $boardQuery->whereHas('users', function ($query) use ($userId) {
+        $query->where('user_id', $userId)
+          ->where('board_user.isactive', '1');
+      });
+    }
+    
+    $targetBoard = $boardQuery->findOrFail($boardId);
+
+    // Get target board members
+    $targetBoardMemberIds = DB::table('board_user')
+      ->where('board_id', $boardId)
+      ->where('isactive', '1')
+      ->pluck('user_id')
+      ->toArray();
+
+    // Get unique members from selected cards
+    $cardMembers = DB::table('card_user')
+      ->whereIn('card_id', $cardIds)
+      ->where('isactive', '1')
+      ->distinct()
+      ->pluck('user_id')
+      ->toArray();
+
+    // Find unmatched members (card members not in target board)
+    $unmatchedMemberIds = array_diff($cardMembers, $targetBoardMemberIds);
+
+    // Get unmatched member details
+    $unmatchedMembers = [];
+    if (!empty($unmatchedMemberIds)) {
+      $unmatchedMembers = User::whereIn('id', $unmatchedMemberIds)
+        ->get(['id', 'username', 'firstname', 'lastname', 'email', 'image'])
+        ->map(function ($user) {
+          return [
+            'id' => $user->id,
+            'name' => trim(($user->firstname ?? '') . ' ' . ($user->lastname ?? '')) ?: $user->username,
+            'email' => $user->email,
+            'avatar' => $user->image ? asset('storage/' . $user->image) : asset('img/default-avatar.png'),
+          ];
+        })
+        ->toArray();
+    }
+
+    return response()->json([
+      'success' => true,
+      'card_member_count' => count($cardMembers),
+      'board_member_count' => count($targetBoardMemberIds),
+      'unmatched_members' => $unmatchedMembers,
     ]);
   }
 

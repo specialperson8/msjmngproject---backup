@@ -450,7 +450,8 @@
                                                     data-due-date="{{ $card->due_date ? \Carbon\Carbon::parse($card->due_date)->timestamp : '' }}"
                                                     data-comments-count="{{ $card->comments_count ?? 0 }}"
                                                     data-attachments-count="{{ $card->attachments_count ?? 0 }}"
-                                                    data-priority="{{ $priority }}">
+                                                    data-priority="{{ $priority }}"
+                                                    data-created-by="{{ Str::lower($card->user_create ?? '') }}">
                                                     <div class="task-card-border task-card-border-{{ $borderColor }}">
                                                     </div>
                                                     <div class="task-card-content">
@@ -483,19 +484,55 @@
                                                             </div>
                                                         </div>
                                                         @if ($isAdmin)
-                                                            <div class="card-action-dropdown dropdown dropstart"
+                                                            <div class="card-action-dropdown dropdown"
                                                                 style="position: absolute; top: 10px; right: 10px;">
                                                                 <button class="card-action-btn" type="button"
                                                                     id="cardActionDropdownBtn-{{ $card->id }}"
-                                                                    data-bs-toggle="dropdown" aria-expanded="false"
-                                                                    onclick="event.stopPropagation();" title="Edit">
-                                                                    <i class="fas fa-edit"></i>
+                                                                    data-bs-toggle="dropdown" data-bs-auto-close="true"
+                                                                    aria-expanded="false"
+                                                                    onclick="event.stopPropagation();" title="Aksi Card">
+                                                                    <i class="fas fa-ellipsis-h"></i>
                                                                 </button>
-                                                                <ul class="dropdown-menu"
+                                                                <ul class="dropdown-menu dropdown-menu-end card-action-menu"
                                                                     aria-labelledby="cardActionDropdownBtn-{{ $card->id }}"
-                                                                    style="min-width: 160px;">
-                                                                    <li class="mt-0">
-                                                                        <a class="dropdown-item text-dark d-flex justify-content-between align-items-center"
+                                                                    data-bs-boundary="viewport" style="min-width: 220px;">
+                                                                    <li class="dropdown-header py-1">
+                                                                        <h6
+                                                                            class="dropdown-title fw-bold text-center mb-0">
+                                                                            Aksi Card</h6>
+                                                                    </li>
+                                                                    <li>
+                                                                        <hr class="dropdown-divider my-1">
+                                                                    </li>
+                                                                    @php
+                                                                        $hasMovableBoards =
+                                                                            isset($movable_boards) &&
+                                                                            $movable_boards->count() > 0;
+                                                                    @endphp
+                                                                    <li>
+                                                                        <a class="dropdown-item text-dark {{ $hasMovableBoards ? '' : 'disabled' }}"
+                                                                            href="#"
+                                                                            onclick="event.preventDefault(); event.stopPropagation(); {{ $hasMovableBoards ? 'openMoveCardToBoardModal(' . $card->id . ')' : '' }}"
+                                                                            style="{{ $hasMovableBoards ? '' : 'opacity:0.6; pointer-events:none;' }}">
+                                                                            <i
+                                                                                class="fas fa-external-link-alt me-2"></i>Pindahkan
+                                                                            ke Board Lain
+                                                                        </a>
+                                                                    </li>
+                                                                    <li>
+                                                                        <a class="dropdown-item text-dark {{ $hasMovableBoards ? '' : 'disabled' }}"
+                                                                            href="#"
+                                                                            onclick="event.preventDefault(); event.stopPropagation(); {{ $hasMovableBoards ? 'openCopyCardToBoardModal(' . $card->id . ')' : '' }}"
+                                                                            style="{{ $hasMovableBoards ? '' : 'opacity:0.6; pointer-events:none;' }}">
+                                                                            <i class="fas fa-copy me-2"></i>Salin ke Board
+                                                                            Lain
+                                                                        </a>
+                                                                    </li>
+                                                                    <li>
+                                                                        <hr class="dropdown-divider my-1">
+                                                                    </li>
+                                                                    <li>
+                                                                        <a class="dropdown-item text-danger d-flex justify-content-between align-items-center"
                                                                             href="#"
                                                                             onclick="event.preventDefault(); event.stopPropagation(); archiveCard({{ $card->id }})"
                                                                             id="archive-card-btn-{{ $card->id }}">
@@ -580,6 +617,7 @@
                             <option value="comments">Komentar (Paling/Berita)</option>
                             <option value="attachments">Lampiran (Paling/Sedikit)</option>
                             <option value="priority">Prioritas (Tinggi/Rendah)</option>
+                            <option value="created_by">Pembuat Card (A → Z / Z → A)</option>
                         </select>
                     </div>
                     <div class="mb-2">
@@ -703,6 +741,151 @@
                         onclick="submitMoveCardToBoard()" disabled>
                         <span class="btn-text">Pindahkan</span>
                         <span class="btn-loading d-none"><i class="fas fa-spinner fa-spin me-1"></i>Memindahkan...</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- Copy Card to Another Board Modal --}}
+    <div class="modal fade" id="copyCardToBoardModal" tabindex="-1" aria-labelledby="copyCardToBoardModalLabel"
+        aria-hidden="true" data-bs-backdrop="static">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header py-2">
+                    <h6 class="modal-title" id="copyCardToBoardModalLabel">Salin card ke board lain</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body pt-2">
+                    <div class="mb-3">
+                        <label class="form-label mb-1">Card yang akan disalin</label>
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <small class="text-muted"><span id="selectedCopyCardCount">0</span> card dipilih</small>
+                            <div>
+                                <button type="button" class="btn btn-link btn-sm p-0 me-2"
+                                    onclick="selectAllCopyCards()">Pilih Semua</button>
+                                <button type="button" class="btn btn-link btn-sm p-0 text-secondary"
+                                    onclick="deselectAllCopyCards()">Hapus Semua</button>
+                            </div>
+                        </div>
+                        <div class="mb-2">
+                            <input type="text" id="copyCardSearchInput" class="form-control form-control-sm"
+                                placeholder="Cari card..." oninput="filterCopyCardList()">
+                        </div>
+                        <div id="copyCardCheckboxList" class="border rounded p-2"
+                            style="max-height: 200px; overflow-y: auto;">
+                            <!-- Cards checkbox will be populated here -->
+                            <div class="text-muted text-center py-2">Tidak ada card</div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label mb-1">Board tujuan</label>
+                        <select id="copyCardBoardSelect" class="form-select form-select-sm"
+                            onchange="loadCopyTargetBoardLists()">
+                            <option value="" disabled selected>Pilih board tujuan...</option>
+                            @forelse ($movable_boards ?? [] as $mb)
+                                <option value="{{ $mb->id }}">{{ $mb->title }}</option>
+                            @empty
+                                <option value="" disabled>Tidak ada board yang tersedia</option>
+                            @endforelse
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label mb-1">List tujuan</label>
+                        <select id="copyCardListSelect" class="form-select form-select-sm" disabled>
+                            <option value="" disabled selected>Pilih board terlebih dahulu...</option>
+                        </select>
+                        <small class="text-muted d-block mt-1">Card akan ditempatkan di bagian bawah list.</small>
+                    </div>
+                    <div class="mb-2">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="copyCardWithComments" checked>
+                            <label class="form-check-label" for="copyCardWithComments">
+                                Sertakan komentar
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="copyCardWithAttachments" checked>
+                            <label class="form-check-label" for="copyCardWithAttachments">
+                                Sertakan lampiran
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="copyCardWithChecklists" checked>
+                            <label class="form-check-label" for="copyCardWithChecklists">
+                                Sertakan checklist
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="copyCardWithDeadline" checked>
+                            <label class="form-check-label" for="copyCardWithDeadline">
+                                Sertakan deadline
+                            </label>
+                        </div>
+                    </div>
+                    {{-- Warning when target board has fewer members --}}
+                    <div id="copyCardMemberWarning" class="alert alert-warning py-2 px-3 mb-2 d-none" role="alert">
+                        <i class="fas fa-exclamation-triangle me-1"></i>
+                        <small>Board tujuan memiliki lebih sedikit anggota. Beberapa member card mungkin tidak akan
+                            disalin.</small>
+                    </div>
+                </div>
+                <div class="modal-footer py-2">
+                    <button type="button" class="btn btn-sm btn-outline-secondary"
+                        data-bs-dismiss="modal">Batal</button>
+                    <button type="button" class="btn btn-sm btn-success" id="confirmCopyCardToBoardBtn"
+                        onclick="checkMembersBeforeCopy()" disabled>
+                        <span class="btn-text">Salin</span>
+                        <span class="btn-loading d-none"><i class="fas fa-spinner fa-spin me-1"></i>Memeriksa...</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- Copy Card Warning Modal --}}
+    <div class="modal fade" id="copyCardWarningModal" tabindex="-1" aria-labelledby="copyCardWarningModalLabel"
+        aria-hidden="true" data-bs-backdrop="static">
+        <div class="modal-dialog modal-dialog-centered" style="max-width: 400px;">
+            <div class="modal-content border-0 shadow-lg" style="border-radius: 12px; overflow: hidden;">
+                <div class="modal-header bg-warning py-3 border-0">
+                    <h6 class="modal-title text-dark fw-bold mb-0" id="copyCardWarningModalLabel">
+                        <i class="fas fa-exclamation-triangle me-2"></i>Peringatan
+                    </h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body py-4 px-4">
+                    <p class="mb-3 text-center" style="font-size: 15px;">
+                        Anda akan menyalin <strong id="copyWarningCardCount">0</strong> card ke board
+                        <strong id="copyWarningBoardName" class="text-primary">-</strong>.
+                    </p>
+
+                    <div id="copyWarningMemberInfo" class="d-none">
+                        <hr class="my-3">
+                        <div class="bg-light rounded p-3 mb-3">
+                            <p class="fw-bold mb-2 small text-dark">
+                                <i class="fas fa-user-times me-1"></i> Anggota yang tidak akan disalin:
+                            </p>
+                            <div id="copyWarningMemberList" class="d-flex flex-wrap gap-2">
+                                <!-- Member badges will be added here dynamically -->
+                            </div>
+                            <p class="text-muted small mb-0 mt-2 fst-italic" id="copyWarningMemberReason">
+                                <i class="fas fa-info-circle me-1"></i>
+                                Anggota ini belum terdaftar di board tujuan.
+                            </p>
+                        </div>
+                    </div>
+
+                    <p class="text-muted text-center small mb-0 mt-3">Apakah Anda yakin ingin melanjutkan?</p>
+                </div>
+                <div class="modal-footer border-0 pt-0 pb-4 px-4 justify-content-center gap-2">
+                    <button type="button" class="btn btn-outline-secondary px-4" data-bs-dismiss="modal">
+                        Batal
+                    </button>
+                    <button type="button" class="btn btn-warning px-4" id="confirmCopyWarningBtn"
+                        onclick="executeCopyCardToBoard()">
+                        <span class="btn-text">Lanjutkan Salin</span>
+                        <span class="btn-loading d-none"><i class="fas fa-spinner fa-spin me-1"></i>Menyalin...</span>
                     </button>
                 </div>
             </div>
@@ -917,6 +1100,18 @@
             transition: all 0.2s ease;
         }
 
+        /* Card action dropdown positioning */
+        .card-action-menu {
+            z-index: 1050;
+        }
+
+        .card-action-menu.dropdown-menu-up {
+            top: auto !important;
+            bottom: 100% !important;
+            transform: none !important;
+            margin-bottom: 5px !important;
+        }
+
         .dropdown-header {
             border-bottom: 1px solid var(--gray-300);
             border-top-left-radius: 8px;
@@ -1010,24 +1205,18 @@
 
         .card-action-dropdown .dropdown-menu {
             z-index: 99999 !important;
-            width: 200px;
+            width: 220px;
             font-size: 14px;
-            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
             border-radius: 8px;
             border: 1px solid var(--gray-300);
             transition: none !important;
-            animation: none !important;
         }
 
         .card-action-dropdown .dropdown-menu::before,
         .card-action-dropdown .dropdown-menu::after {
             display: none !important;
             content: none !important;
-        }
-
-        .card-action-dropdown.dropstart .dropdown-menu {
-            top: 0 !important;
-            transform: translateY(-10px) !important;
         }
 
         .cards-container {
@@ -1182,6 +1371,9 @@
             line-height: 1.4;
             margin-bottom: 16px;
             text-transform: uppercase;
+            word-break: break-word;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
         }
 
         .task-bottom {
@@ -1730,6 +1922,8 @@
                         return parseInt(ds.attachmentsCount || '0', 10);
                     case 'priority':
                         return parseInt(ds.priority || '0', 10);
+                    case 'created_by':
+                        return (ds.createdBy || '').toString();
                     default:
                         return 0;
                 }
@@ -1739,7 +1933,7 @@
                 const va = getVal(a);
                 const vb = getVal(b);
 
-                if (criteria === 'title') {
+                if (criteria === 'title' || criteria === 'created_by') {
                     return va.localeCompare(vb) * dir;
                 }
 
@@ -2075,7 +2269,8 @@
 
             // Check cache first
             if (TARGET_BOARD_LISTS_CACHE[targetBoardId]) {
-                populateListSelect(TARGET_BOARD_LISTS_CACHE[targetBoardId]);
+                const cachedData = TARGET_BOARD_LISTS_CACHE[targetBoardId];
+                populateListSelect(cachedData.lists || cachedData);
                 return;
             }
 
@@ -2090,7 +2285,10 @@
                 .then(res => res.json())
                 .then(data => {
                     if (data.success && data.lists) {
-                        TARGET_BOARD_LISTS_CACHE[targetBoardId] = data.lists;
+                        TARGET_BOARD_LISTS_CACHE[targetBoardId] = {
+                            lists: data.lists,
+                            member_count: data.member_count || 0
+                        };
                         populateListSelect(data.lists);
                     } else {
                         throw new Error(data.message || 'Gagal memuat list');
@@ -2218,6 +2416,435 @@
         // Make function globally accessible
         window.openMoveCardToBoardModal = openMoveCardToBoardModal;
         // ========== End Move Card Functions ==========
+
+        // ========== Copy Card to Board Functions ==========
+        let CURRENT_COPY_CARD_ID = null;
+        let CURRENT_COPY_SOURCE_LIST_ID = null;
+
+        function openCopyCardToBoardModal(cardId) {
+            CURRENT_COPY_CARD_ID = cardId;
+            CURRENT_COPY_SOURCE_LIST_ID = null;
+
+            // Reset form
+            const checkboxList = document.getElementById('copyCardCheckboxList');
+            const boardSelect = document.getElementById('copyCardBoardSelect');
+            const listSelect = document.getElementById('copyCardListSelect');
+            const copyBtn = document.getElementById('confirmCopyCardToBoardBtn');
+            const searchInput = document.getElementById('copyCardSearchInput');
+
+            if (searchInput) searchInput.value = '';
+
+            // Find the card element to get the list it belongs to
+            const cardElement = document.querySelector(`[data-task-id="${cardId}"]`);
+            if (cardElement) {
+                const listId = cardElement.dataset.listId;
+                CURRENT_COPY_SOURCE_LIST_ID = listId;
+
+                // Populate checkbox list with cards, pre-select the target card
+                const cardsContainer = document.getElementById(`list-${listId}-cards`);
+                const cards = cardsContainer ? cardsContainer.querySelectorAll('.task-card') : [];
+
+                let checkboxHtml = '';
+                cards.forEach(card => {
+                    const cId = card.dataset.taskId;
+                    const cardTitle = card.querySelector('.task-title')?.textContent?.trim() || 'Untitled';
+                    const checked = cId == cardId ? 'checked' : '';
+                    checkboxHtml += `
+                        <div class="form-check py-1 border-bottom">
+                            <input class="form-check-input copy-card-checkbox" type="checkbox" 
+                                   value="${cId}" id="copyCard${cId}" ${checked} onchange="updateSelectedCopyCardCount()">
+                            <label class="form-check-label w-100 cursor-pointer" for="copyCard${cId}">
+                                ${cardTitle}
+                            </label>
+                        </div>
+                    `;
+                });
+                checkboxList.innerHTML = checkboxHtml;
+            }
+
+            // Update selected count
+            updateSelectedCopyCardCount();
+
+            if (boardSelect) boardSelect.value = '';
+            if (listSelect) {
+                listSelect.innerHTML = '<option value="" disabled selected>Pilih board terlebih dahulu...</option>';
+                listSelect.disabled = true;
+            }
+            if (copyBtn) copyBtn.disabled = true;
+
+            const modalEl = document.getElementById('copyCardToBoardModal');
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        }
+
+        // Update selected copy card count display
+        function updateSelectedCopyCardCount() {
+            const checkboxes = document.querySelectorAll('.copy-card-checkbox:checked');
+            const countEl = document.getElementById('selectedCopyCardCount');
+            if (countEl) {
+                countEl.textContent = checkboxes.length;
+            }
+            validateCopyCardForm();
+        }
+
+        // Select all copy cards (only visible ones after filter)
+        function selectAllCopyCards() {
+            const checkboxes = document.querySelectorAll('.copy-card-checkbox');
+            checkboxes.forEach(cb => {
+                if (cb.closest('.form-check').style.display !== 'none') {
+                    cb.checked = true;
+                }
+            });
+            updateSelectedCopyCardCount();
+        }
+
+        // Deselect all copy cards
+        function deselectAllCopyCards() {
+            const checkboxes = document.querySelectorAll('.copy-card-checkbox');
+            checkboxes.forEach(cb => cb.checked = false);
+            updateSelectedCopyCardCount();
+        }
+
+        // Filter copy card list based on search input
+        function filterCopyCardList() {
+            const searchInput = document.getElementById('copyCardSearchInput');
+            const searchTerm = searchInput?.value?.toLowerCase()?.trim() || '';
+            const checkboxItems = document.querySelectorAll('#copyCardCheckboxList .form-check');
+
+            checkboxItems.forEach(item => {
+                const label = item.querySelector('.form-check-label');
+                const cardTitle = label?.textContent?.toLowerCase() || '';
+
+                if (searchTerm === '' || cardTitle.includes(searchTerm)) {
+                    item.style.display = '';
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+        }
+
+        // Get selected copy card IDs
+        function getSelectedCopyCardIds() {
+            const checkboxes = document.querySelectorAll('.copy-card-checkbox:checked');
+            return Array.from(checkboxes).map(cb => parseInt(cb.value, 10));
+        }
+
+        // Validate copy form and enable/disable copy button
+        function validateCopyCardForm() {
+            const selectedCards = getSelectedCopyCardIds();
+            const listSelect = document.getElementById('copyCardListSelect');
+            const copyBtn = document.getElementById('confirmCopyCardToBoardBtn');
+
+            const hasCards = selectedCards.length > 0;
+            const hasList = listSelect && listSelect.value;
+
+            if (copyBtn) {
+                copyBtn.disabled = !(hasCards && hasList);
+                const btnText = copyBtn.querySelector('.btn-text');
+                if (btnText) {
+                    btnText.textContent = selectedCards.length > 1 ?
+                        `Salin ${selectedCards.length} Card` :
+                        'Salin';
+                }
+            }
+        }
+
+        function loadCopyTargetBoardLists() {
+            const boardSelect = document.getElementById('copyCardBoardSelect');
+            const listSelect = document.getElementById('copyCardListSelect');
+            const copyBtn = document.getElementById('confirmCopyCardToBoardBtn');
+            const memberWarning = document.getElementById('copyCardMemberWarning');
+            const targetBoardId = boardSelect?.value;
+
+            // Hide warning by default
+            memberWarning?.classList.add('d-none');
+
+            if (!targetBoardId) {
+                listSelect.innerHTML = '<option value="" disabled selected>Pilih board terlebih dahulu...</option>';
+                listSelect.disabled = true;
+                copyBtn.disabled = true;
+                return;
+            }
+
+            // Show loading state
+            listSelect.innerHTML = '<option value="" disabled selected>Memuat list...</option>';
+            listSelect.disabled = true;
+
+            // Check cache first (reuse the move card cache)
+            if (TARGET_BOARD_LISTS_CACHE[targetBoardId]) {
+                const cachedData = TARGET_BOARD_LISTS_CACHE[targetBoardId];
+                populateCopyListSelect(cachedData.lists || cachedData);
+                // Show warning if target board has fewer members than current board
+                const targetMemberCount = cachedData.member_count || 0;
+                const currentMemberCount = typeof boardMembers !== 'undefined' ? boardMembers.length : 0;
+                if (targetMemberCount < currentMemberCount) {
+                    memberWarning?.classList.remove('d-none');
+                } else {
+                    memberWarning?.classList.add('d-none');
+                }
+                return;
+            }
+
+            // Fetch lists from target board
+            fetch(`{{ url('/boards') }}/${targetBoardId}/lists`, {
+                    method: 'GET',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Accept': 'application/json'
+                    }
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success && data.lists) {
+                        // Cache both lists and member count
+                        TARGET_BOARD_LISTS_CACHE[targetBoardId] = {
+                            lists: data.lists,
+                            member_count: data.member_count || 0
+                        };
+                        populateCopyListSelect(data.lists);
+                        // Show warning if target board has fewer members than current board
+                        const targetMemberCount = data.member_count || 0;
+                        const currentMemberCount = typeof boardMembers !== 'undefined' ? boardMembers.length : 0;
+                        if (targetMemberCount < currentMemberCount) {
+                            memberWarning?.classList.remove('d-none');
+                        } else {
+                            memberWarning?.classList.add('d-none');
+                        }
+                    } else {
+                        throw new Error(data.message || 'Gagal memuat list');
+                    }
+                })
+                .catch(err => {
+                    console.error('Error loading lists:', err);
+                    listSelect.innerHTML = '<option value="" disabled selected>Gagal memuat list</option>';
+                    showAlert?.('danger', 'Gagal memuat list dari board tujuan.');
+                });
+        }
+
+        function populateCopyListSelect(lists) {
+            const listSelect = document.getElementById('copyCardListSelect');
+
+            if (!lists || lists.length === 0) {
+                listSelect.innerHTML = '<option value="" disabled selected>Board tidak memiliki list</option>';
+                listSelect.disabled = true;
+                validateCopyCardForm();
+                return;
+            }
+
+            let optionsHtml = '<option value="" disabled selected>Pilih list tujuan...</option>';
+            lists.forEach(list => {
+                optionsHtml += `<option value="${list.id}">${list.title}</option>`;
+            });
+
+            listSelect.innerHTML = optionsHtml;
+            listSelect.disabled = false;
+
+            listSelect.onchange = function() {
+                validateCopyCardForm();
+            };
+        }
+
+        // Store copy data for warning modal confirmation
+        let pendingCopyData = null;
+
+        function checkMembersBeforeCopy() {
+            const selectedCardIds = getSelectedCopyCardIds();
+
+            if (selectedCardIds.length === 0) {
+                showAlert?.('warning', 'Silakan pilih minimal 1 card yang akan disalin.');
+                return;
+            }
+
+            const boardSelect = document.getElementById('copyCardBoardSelect');
+            const listSelect = document.getElementById('copyCardListSelect');
+            const targetBoardId = boardSelect?.value;
+            const targetListId = listSelect?.value;
+            const targetBoardName = boardSelect?.options[boardSelect.selectedIndex]?.text || 'Board Tujuan';
+
+            if (!targetBoardId || !targetListId) {
+                showAlert?.('warning', 'Silakan pilih board dan list tujuan.');
+                return;
+            }
+
+            const btn = document.getElementById('confirmCopyCardToBoardBtn');
+            const btnText = btn.querySelector('.btn-text');
+            const btnLoading = btn.querySelector('.btn-loading');
+
+            btn.disabled = true;
+            btnText.classList.add('d-none');
+            btnLoading.classList.remove('d-none');
+
+            // Fetch member info for selected cards and target board
+            fetch(`{{ url('/boards') }}/${targetBoardId}/copy-check`, {
+                    method: 'POST',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': CSRF_TOKEN
+                    },
+                    body: JSON.stringify({
+                        card_ids: selectedCardIds
+                    })
+                })
+                .then(res => res.json())
+                .then(data => {
+                    btn.disabled = false;
+                    btnText.classList.remove('d-none');
+                    btnLoading.classList.add('d-none');
+
+                    if (data?.success) {
+                        const cardMemberCount = data.card_member_count || 0;
+                        const boardMemberCount = data.board_member_count || 0;
+                        const unmatchedMembers = data.unmatched_members || [];
+
+                        // Store copy data for later execution
+                        pendingCopyData = {
+                            card_ids: selectedCardIds,
+                            target_board_id: parseInt(targetBoardId, 10),
+                            target_list_id: parseInt(targetListId, 10),
+                            with_comments: document.getElementById('copyCardWithComments')?.checked ?? true,
+                            with_attachments: document.getElementById('copyCardWithAttachments')?.checked ?? true,
+                            with_checklists: document.getElementById('copyCardWithChecklists')?.checked ?? true,
+                            with_deadline: document.getElementById('copyCardWithDeadline')?.checked ?? true
+                        };
+
+                        // If there are unmatched members, show warning modal
+                        if (unmatchedMembers.length > 0 || cardMemberCount > boardMemberCount) {
+                            // Update warning modal content
+                            const cardCountEl = document.getElementById('copyWarningCardCount');
+                            const boardNameEl = document.getElementById('copyWarningBoardName');
+                            const cardMemberCountEl = document.getElementById('copyWarningCardMemberCount');
+                            const boardMemberCountEl = document.getElementById('copyWarningBoardMemberCount');
+                            const memberInfoEl = document.getElementById('copyWarningMemberInfo');
+                            const memberListEl = document.getElementById('copyWarningMemberList');
+
+                            if (cardCountEl) cardCountEl.textContent = selectedCardIds.length;
+                            if (boardNameEl) boardNameEl.textContent = targetBoardName;
+
+                            // Show member info section only if there are unmatched members
+                            if (unmatchedMembers.length > 0 && memberInfoEl) {
+                                memberInfoEl.classList.remove('d-none');
+
+                                // Render member badges with avatars
+                                if (memberListEl) {
+                                    memberListEl.innerHTML = unmatchedMembers.map(member => `
+                                        <div class="d-flex align-items-center bg-white border rounded-pill px-2 py-1" style="gap: 6px;">
+                                            <img src="${member.avatar || '/img/default-avatar.png'}" 
+                                                 alt="${member.name}" 
+                                                 class="rounded-circle" 
+                                                 style="width: 24px; height: 24px; object-fit: cover;">
+                                            <span class="small text-dark">${member.name}</span>
+                                        </div>
+                                    `).join('');
+                                }
+                            } else if (memberInfoEl) {
+                                memberInfoEl.classList.add('d-none');
+                            }
+
+                            // Show warning modal
+                            const warningModal = document.getElementById('copyCardWarningModal');
+                            if (warningModal) {
+                                bootstrap.Modal.getOrCreateInstance(warningModal).show();
+                            } else {
+                                // Fallback: if modal not found, proceed directly
+                                executeCopyCardToBoard();
+                            }
+                        } else {
+                            // No warning needed, proceed directly
+                            executeCopyCardToBoard();
+                        }
+                    } else {
+                        throw new Error(data?.message || 'Gagal memeriksa data member.');
+                    }
+                })
+                .catch(err => {
+                    console.error(err);
+                    showAlert?.('danger', err.message || 'Gagal memeriksa data member.');
+                    btn.disabled = false;
+                    btnText.classList.remove('d-none');
+                    btnLoading.classList.add('d-none');
+                });
+        }
+
+        function executeCopyCardToBoard() {
+            if (!pendingCopyData) {
+                showAlert?.('danger', 'Data tidak valid. Silakan coba lagi.');
+                return;
+            }
+
+            // Close warning modal if open
+            const warningModal = document.getElementById('copyCardWarningModal');
+            bootstrap.Modal.getOrCreateInstance(warningModal).hide();
+
+            const btn = document.getElementById('confirmCopyWarningBtn');
+            const btnText = btn?.querySelector('.btn-text');
+            const btnLoading = btn?.querySelector('.btn-loading');
+
+            if (btn) {
+                btn.disabled = true;
+                btnText?.classList.add('d-none');
+                btnLoading?.classList.remove('d-none');
+            }
+
+            const payload = {
+                action: 'copy_cards_to_board',
+                ...pendingCopyData
+            };
+
+            fetch(UPDATE_URL, {
+                    method: 'PUT',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': CSRF_TOKEN
+                    },
+                    body: JSON.stringify(payload)
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (data?.success) {
+                        const count = pendingCopyData.card_ids.length;
+                        const msg = count > 1 ?
+                            `${count} card berhasil disalin ke board lain!` :
+                            'Card berhasil disalin ke board lain!';
+                        showAlert?.('success', msg);
+
+                        // Close copy card modal
+                        const copyCardModal = document.getElementById('copyCardToBoardModal');
+                        bootstrap.Modal.getOrCreateInstance(copyCardModal).hide();
+
+                        // Close view card modal if open
+                        const viewCardModal = document.getElementById('viewCardModal');
+                        if (viewCardModal) {
+                            bootstrap.Modal.getOrCreateInstance(viewCardModal).hide();
+                        }
+
+                        // Clear pending data
+                        pendingCopyData = null;
+                    } else {
+                        throw new Error(data?.message || 'Gagal menyalin card.');
+                    }
+                })
+                .catch(err => {
+                    console.error(err);
+                    showAlert?.('danger', err.message || 'Gagal menyalin card.');
+                })
+                .finally(() => {
+                    if (btn) {
+                        btn.disabled = false;
+                        btnText?.classList.remove('d-none');
+                        btnLoading?.classList.add('d-none');
+                    }
+                });
+        }
+
+        // Legacy function for backward compatibility
+        function submitCopyCardToBoard() {
+            checkMembersBeforeCopy();
+        }
+
+        // Make copy function globally accessible
+        window.openCopyCardToBoardModal = openCopyCardToBoardModal;
+        // ========== End Copy Card Functions ==========
 
         function addNewList() {
             const addListBtn = document.getElementById('add-list-btn');
@@ -2911,6 +3538,8 @@
         const RESTORE_LIST_URL = "{{ url('restore/list') }}";
         const DELETE_CARD_URL = "{{ url('delete/card') }}";
         const DELETE_LIST_URL = "{{ url('delete/list') }}";
+
+
 
         function archiveCard(cardId) {
             // Tampilkan spinner
@@ -3865,32 +4494,32 @@
                 </button>
                 <ul class="dropdown-menu role-dropdown-menu" style="width: 320px;">
                   ${isOwner ? `
-                                                          <li>
-                                                            <span class="dropdown-item px-3 py-2 text-muted d-flex justify-content-between align-items-center">
-                                                              <span>Owner</span>
-                                                              <i class="fas fa-check"></i>
-                                                            </span>
-                                                          </li>
-                                                        ` : `
-                                                          <li>
-                                                            <a class="dropdown-item px-3 py-4 set-role-btn d-flex justify-content-between align-items-center ${isAdmin ? 'active disabled' : ''} ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Admin">
-                                                              <span>Admin</span>
-                                                              <i class="fas fa-check ${isAdmin ? '' : 'invisible'}"></i>
-                                                            </a>
-                                                          </li>
-                                                          <li>
-                                                            <a class="dropdown-item px-3 py-4 set-role-btn d-flex justify-content-between align-items-center ${isMember ? 'active disabled' : ''} ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Member">
-                                                              <span>Member</span>
-                                                              <i class="fas fa-check ${isMember ? '' : 'invisible'}"></i>
-                                                            </a>
-                                                          </li>
-                                                          <li><hr class="dropdown-divider"></li>
-                                                          <li>
-                                                            <a class="dropdown-item px-3 py-2 text-danger remove-board-member-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}">
-                                                              Hapus dari board ini
-                                                            </a>
-                                                          </li>
-                                                        `}
+                                                                                                                          <li>
+                                                                                                                            <span class="dropdown-item px-3 py-2 text-muted d-flex justify-content-between align-items-center">
+                                                                                                                              <span>Owner</span>
+                                                                                                                              <i class="fas fa-check"></i>
+                                                                                                                            </span>
+                                                                                                                          </li>
+                                                                                                                        ` : `
+                                                                                                                          <li>
+                                                                                                                            <a class="dropdown-item px-3 py-4 set-role-btn d-flex justify-content-between align-items-center ${isAdmin ? 'active disabled' : ''} ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Admin">
+                                                                                                                              <span>Admin</span>
+                                                                                                                              <i class="fas fa-check ${isAdmin ? '' : 'invisible'}"></i>
+                                                                                                                            </a>
+                                                                                                                          </li>
+                                                                                                                          <li>
+                                                                                                                            <a class="dropdown-item px-3 py-4 set-role-btn d-flex justify-content-between align-items-center ${isMember ? 'active disabled' : ''} ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Member">
+                                                                                                                              <span>Member</span>
+                                                                                                                              <i class="fas fa-check ${isMember ? '' : 'invisible'}"></i>
+                                                                                                                            </a>
+                                                                                                                          </li>
+                                                                                                                          <li><hr class="dropdown-divider"></li>
+                                                                                                                          <li>
+                                                                                                                            <a class="dropdown-item px-3 py-2 text-danger remove-board-member-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}">
+                                                                                                                              Hapus dari board ini
+                                                                                                                            </a>
+                                                                                                                          </li>
+                                                                                                                        `}
                 </ul>
               </div>
             </div>

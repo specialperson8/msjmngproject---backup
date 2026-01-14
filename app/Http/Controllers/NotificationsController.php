@@ -646,6 +646,32 @@ class NotificationsController extends Controller
                 return;
             }
 
+            // For card-related activities, check if user should receive notification
+            // User member hanya dapat notif untuk card yang dia jadi member (kecuali admin board)
+            if ($activity->card_id && $activity->board_id) {
+                // Check if user is a board admin
+                $isBoardAdmin = DB::table('board_user')
+                    ->where('board_id', $activity->board_id)
+                    ->where('user_id', $recipient->id)
+                    ->where('role_in_board', 'admin')
+                    ->where('isactive', '1')
+                    ->exists();
+
+                // If not admin, check if user is a member of the card
+                if (!$isBoardAdmin) {
+                    $isCardMember = DB::table('card_user')
+                        ->where('card_id', $activity->card_id)
+                        ->where('user_id', $recipient->id)
+                        ->where('isactive', '1')
+                        ->exists();
+
+                    // Skip email if user is not a card member and not board admin
+                    if (!$isCardMember) {
+                        return;
+                    }
+                }
+            }
+
             $boardName = optional($activity->board)->title ?? optional($activity->board)->name;
             $cardTitle = optional($activity->card)->title;
 

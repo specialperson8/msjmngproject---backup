@@ -677,12 +677,13 @@
         box-sizing: border-box;
         resize: none;
         min-height: 40px;
-        max-height: 400px;
+        max-height: none;
         overflow-y: hidden !important;
         overflow-x: hidden !important;
         padding: 6px 2px;
-        line-height: 1.2;
+        line-height: 1.3;
         word-wrap: break-word;
+        word-break: break-word;
         overflow-wrap: break-word;
         white-space: pre-wrap;
         text-transform: uppercase;
@@ -2716,6 +2717,14 @@
                         document.getElementById('cardTitle').value = card.title;
                         document.getElementById('cardTitle').setAttribute('data-original-title', card.title);
                         document.getElementById('cardTitle').setAttribute('data-card-id', taskId);
+
+                        // Auto-resize card title after setting value
+                        setTimeout(() => {
+                            if (typeof autoResizeCardTitle === 'function') {
+                                autoResizeCardTitle();
+                            }
+                        }, 50);
+
                         document.getElementById('cardCreatedAt').value = card.created_at;
                         document.getElementById('cardDueDate').value = card.due_date || '';
 
