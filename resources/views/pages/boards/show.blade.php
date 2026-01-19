@@ -485,17 +485,20 @@
                                                         </div>
                                                         @if ($isAdmin)
                                                             <div class="card-action-dropdown dropdown"
-                                                                style="position: absolute; top: 10px; right: 10px;">
+                                                                style="position: absolute; top: 8px; right: 8px; z-index: 10;">
                                                                 <button class="card-action-btn" type="button"
                                                                     id="cardActionDropdownBtn-{{ $card->id }}"
                                                                     data-bs-toggle="dropdown" data-bs-auto-close="true"
                                                                     aria-expanded="false"
-                                                                    onclick="event.stopPropagation();" title="Aksi Card">
-                                                                    <i class="fas fa-ellipsis-h"></i>
+                                                                    onclick="event.stopPropagation();" title="Aksi Card"
+                                                                    style="width: 28px; height: 28px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 6px;">
+                                                                    <i class="fas fa-ellipsis-h"
+                                                                        style="font-size: 14px;"></i>
                                                                 </button>
                                                                 <ul class="dropdown-menu dropdown-menu-end card-action-menu"
                                                                     aria-labelledby="cardActionDropdownBtn-{{ $card->id }}"
-                                                                    data-bs-boundary="viewport" style="min-width: 220px;">
+                                                                    data-bs-boundary="viewport"
+                                                                    style="min-width: 220px; margin-top: 4px;">
                                                                     <li class="dropdown-header py-1">
                                                                         <h6
                                                                             class="dropdown-title fw-bold text-center mb-0">
@@ -1079,14 +1082,21 @@
 
         .card-action-btn {
             position: absolute;
-            right: 0px;
-            background: #fff;
-            border: none;
-            border-radius: 8px;
-            font-size: 16px;
+            top: 8px;
+            right: 8px;
+            width: 28px;
+            height: 28px;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255, 255, 255, 0.9);
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            border-radius: 6px;
+            font-size: 14px;
             cursor: pointer;
             opacity: 0;
-            transition: opacity 0.2s;
+            transition: all 0.2s ease;
             z-index: 2;
         }
 
@@ -1096,8 +1106,9 @@
         }
 
         .card-action-btn:hover {
-            background: var(--gray-100);
-            transition: all 0.2s ease;
+            background: #fff;
+            border-color: rgba(0, 0, 0, 0.2);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
         }
 
         /* Card action dropdown positioning */
@@ -1140,6 +1151,7 @@
             flex-shrink: 0;
             width: 320px;
             position: relative;
+            overflow: visible !important;
         }
 
         .column-container {
@@ -1153,6 +1165,7 @@
             flex-direction: column;
             position: relative;
             z-index: 1;
+            overflow: visible !important;
         }
 
         .column-header {
@@ -1211,6 +1224,15 @@
             border-radius: 8px;
             border: 1px solid var(--gray-300);
             transition: none !important;
+            position: absolute !important;
+            will-change: transform;
+        }
+
+        .card-action-dropdown {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            z-index: 10;
         }
 
         .card-action-dropdown .dropdown-menu::before,
@@ -1223,8 +1245,8 @@
             display: flex;
             flex-direction: column;
             gap: 12px;
-            overflow-y: hidden;
-            overflow-x: hidden;
+            overflow-y: auto;
+            overflow-x: visible !important;
             margin-bottom: 12px;
             scrollbar-color: rgba(52, 71, 103, 0.3) rgba(241, 243, 244, 0.4);
             touch-action: pan-y;
@@ -2064,6 +2086,7 @@
                     btn.innerHTML = originalHtml;
                 });
         }
+
 
         // ========== Move Card to Another Board Functions ==========
         let CURRENT_MOVE_CARD_ID = null;
@@ -4494,32 +4517,32 @@
                 </button>
                 <ul class="dropdown-menu role-dropdown-menu" style="width: 320px;">
                   ${isOwner ? `
-                                                                                                                          <li>
-                                                                                                                            <span class="dropdown-item px-3 py-2 text-muted d-flex justify-content-between align-items-center">
-                                                                                                                              <span>Owner</span>
-                                                                                                                              <i class="fas fa-check"></i>
-                                                                                                                            </span>
-                                                                                                                          </li>
-                                                                                                                        ` : `
-                                                                                                                          <li>
-                                                                                                                            <a class="dropdown-item px-3 py-4 set-role-btn d-flex justify-content-between align-items-center ${isAdmin ? 'active disabled' : ''} ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Admin">
-                                                                                                                              <span>Admin</span>
-                                                                                                                              <i class="fas fa-check ${isAdmin ? '' : 'invisible'}"></i>
-                                                                                                                            </a>
-                                                                                                                          </li>
-                                                                                                                          <li>
-                                                                                                                            <a class="dropdown-item px-3 py-4 set-role-btn d-flex justify-content-between align-items-center ${isMember ? 'active disabled' : ''} ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Member">
-                                                                                                                              <span>Member</span>
-                                                                                                                              <i class="fas fa-check ${isMember ? '' : 'invisible'}"></i>
-                                                                                                                            </a>
-                                                                                                                          </li>
-                                                                                                                          <li><hr class="dropdown-divider"></li>
-                                                                                                                          <li>
-                                                                                                                            <a class="dropdown-item px-3 py-2 text-danger remove-board-member-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}">
-                                                                                                                              Hapus dari board ini
-                                                                                                                            </a>
-                                                                                                                          </li>
-                                                                                                                        `}
+                                                                                                                                                      <li>
+                                                                                                                                                        <span class="dropdown-item px-3 py-2 text-muted d-flex justify-content-between align-items-center">
+                                                                                                                                                          <span>Owner</span>
+                                                                                                                                                          <i class="fas fa-check"></i>
+                                                                                                                                                        </span>
+                                                                                                                                                      </li>
+                                                                                                                                                    ` : `
+                                                                                                                                                      <li>
+                                                                                                                                                        <a class="dropdown-item px-3 py-4 set-role-btn d-flex justify-content-between align-items-center ${isAdmin ? 'active disabled' : ''} ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Admin">
+                                                                                                                                                          <span>Admin</span>
+                                                                                                                                                          <i class="fas fa-check ${isAdmin ? '' : 'invisible'}"></i>
+                                                                                                                                                        </a>
+                                                                                                                                                      </li>
+                                                                                                                                                      <li>
+                                                                                                                                                        <a class="dropdown-item px-3 py-4 set-role-btn d-flex justify-content-between align-items-center ${isMember ? 'active disabled' : ''} ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Member">
+                                                                                                                                                          <span>Member</span>
+                                                                                                                                                          <i class="fas fa-check ${isMember ? '' : 'invisible'}"></i>
+                                                                                                                                                        </a>
+                                                                                                                                                      </li>
+                                                                                                                                                      <li><hr class="dropdown-divider"></li>
+                                                                                                                                                      <li>
+                                                                                                                                                        <a class="dropdown-item px-3 py-2 text-danger remove-board-member-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}">
+                                                                                                                                                          Hapus dari board ini
+                                                                                                                                                        </a>
+                                                                                                                                                      </li>
+                                                                                                                                                    `}
                 </ul>
               </div>
             </div>
@@ -5174,5 +5197,46 @@
                 }, 500);
             }
         }
+
+        // Fix card action dropdown positioning to prevent cut-off
+        document.querySelectorAll('.card-action-dropdown').forEach(dropdown => {
+            const btn = dropdown.querySelector('.card-action-btn');
+
+            if (btn) {
+                btn.addEventListener('show.bs.dropdown', function() {
+                    const dropdownMenu = this.nextElementSibling;
+
+                    // Use fixed strategy with better boundary detection
+                    const dropdownInstance = bootstrap.Dropdown.getInstance(this) || new bootstrap.Dropdown(
+                        this, {
+                            boundary: 'viewport',
+                            popperConfig: {
+                                strategy: 'fixed',
+                                modifiers: [{
+                                        name: 'preventOverflow',
+                                        options: {
+                                            boundary: 'viewport',
+                                            altAxis: true,
+                                            padding: 8
+                                        }
+                                    },
+                                    {
+                                        name: 'flip',
+                                        options: {
+                                            fallbackPlacements: ['bottom', 'top', 'left', 'right'],
+                                            boundary: 'viewport'
+                                        }
+                                    }
+                                ]
+                            }
+                        });
+
+                    // Add high z-index to ensure menu is on top
+                    if (dropdownMenu) {
+                        dropdownMenu.style.zIndex = '99999';
+                    }
+                });
+            }
+        });
     </script>
 @endpush
