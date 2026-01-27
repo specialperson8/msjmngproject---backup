@@ -1,6 +1,6 @@
 {{-- Create Card Modal --}}
 <div class="modal fade" id="createCardModal" tabindex="-1" aria-labelledby="createCardModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header bg-primary justify-content-center position-relative">
                 <h5 class="modal-title fw-bold text-white" id="createCardModalLabel">
@@ -9,7 +9,7 @@
                 <button type="button" class="btn-close text-white position-absolute" style="right: 16px;"
                     data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body">
+            <div class="modal-body" style="max-height: 65vh; overflow-y: auto;">
                 <div class="mb-4">
                     <label class="fw-bold mb-2">Judul card <span class="text-danger">*</span></label>
                     <input type="text" class="form-control" id="cardTitleInput"
@@ -574,6 +574,133 @@
     .custom-field-action-btn:hover {
         background: var(--gray-200);
     }
+
+    /* ========== Mobile Responsive Styles ========== */
+
+    /* Tablet and below (< 992px) */
+    @media (max-width: 991.98px) {
+        #createCardModal .modal-dialog {
+            max-width: 95vw;
+            margin: 10px auto;
+        }
+
+        #createCardModal .modal-body {
+            max-height: 60vh !important;
+            overflow-y: auto !important;
+            -webkit-overflow-scrolling: touch;
+            padding-bottom: 10px !important;
+        }
+
+        /* Modal footer sticky di bawah */
+        #createCardModal .modal-footer {
+            position: sticky;
+            bottom: 0;
+            background: #fff;
+            z-index: 10;
+            box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Fix Summernote toolbar untuk mobile */
+        #createCardModal .note-editor.note-frame {
+            border: 1px solid var(--gray-400) !important;
+        }
+
+        #createCardModal .note-toolbar {
+            flex-wrap: wrap !important;
+        }
+
+        #createCardModal .note-btn-group {
+            flex-wrap: wrap !important;
+        }
+    }
+
+    /* Mobile (< 768px) */
+    @media (max-width: 767.98px) {
+        #createCardModal .modal-dialog {
+            max-width: 98vw;
+            margin: 5px auto;
+        }
+
+        #createCardModal .modal-body {
+            padding: 12px !important;
+            max-height: 55vh !important;
+        }
+
+        #createCardModal .mb-4 {
+            margin-bottom: 0.75rem !important;
+        }
+
+        /* Fix Summernote editor di mobile agar tidak freeze/hilang */
+        #createCardModal .note-editable {
+            min-height: 100px !important;
+            -webkit-user-select: text !important;
+            user-select: text !important;
+            -webkit-touch-callout: default !important;
+        }
+
+        /* Toolbar lebih compact di mobile */
+        #createCardModal .note-toolbar .note-btn {
+            padding: 4px 8px !important;
+            font-size: 12px !important;
+        }
+
+        /* Dropdown fix untuk mobile - JANGAN pakai position fixed */
+        #createCardModal .dropdown-menu:not(.attachment-action-dropdown) {
+            max-width: calc(100vw - 30px) !important;
+            width: auto !important;
+        }
+
+        /* Attachment action dropdown (titik 3) - munculkan di bawah */
+        #createCardModal .attachment-action-dropdown,
+        .attachment-action-dropdown {
+            position: absolute !important;
+            transform: none !important;
+            top: 100% !important;
+            bottom: auto !important;
+            right: 0 !important;
+            left: auto !important;
+            min-width: 120px !important;
+            z-index: 1060 !important;
+        }
+
+        #createCardModal .custom-field-dropdown .dropdown-menu,
+        #createCardModal .attachment-dropdown .dropdown-menu,
+        #createCardModal .member-dropdown .dropdown-menu {
+            width: calc(100vw - 30px) !important;
+            max-width: none !important;
+            position: absolute !important;
+            left: 50% !important;
+            right: auto !important;
+            transform: translateX(-50%) !important;
+        }
+    }
+
+    /* Very small mobile (< 576px) */
+    @media (max-width: 575.98px) {
+        #createCardModal .modal-header {
+            padding: 10px 12px;
+        }
+
+        #createCardModal .modal-title {
+            font-size: 1rem;
+        }
+
+        #createCardModal label.fw-bold {
+            font-size: 0.875rem;
+        }
+
+        #createCardModal .form-control {
+            font-size: 14px;
+        }
+
+        /* Prevent iOS zoom on input focus */
+        #createCardModal input[type="text"],
+        #createCardModal input[type="date"],
+        #createCardModal textarea,
+        #createCardModal .note-editable {
+            font-size: 16px !important;
+        }
+    }
 </style>
 
 <script>
@@ -597,15 +724,55 @@
     }
 
     $(document).ready(function() {
+        // Detect if mobile device
+        const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator
+                .userAgent) ||
+            window.innerWidth < 768;
+
+        // Konfigurasi Summernote dengan dukungan mobile
         $('#cardDescriptionInput').summernote({
             placeholder: "Masukkan deskripsi card di sini..",
-            height: 120,
-            toolbar: [
+            height: isMobile ? 100 : 120,
+            toolbar: isMobile ? [
+                // Toolbar lebih sederhana untuk mobile
+                ['style', ['bold', 'italic', 'underline']],
+                ['para', ['ul', 'ol']],
+            ] : [
                 ['style', ['bold', 'italic', 'underline', 'clear']],
                 ['color', ['color']],
                 ['para', ['ul', 'ol']],
                 ['view', ['fullscreen', 'codeview']],
             ],
+            // Opsi tambahan untuk mobile support
+            disableDragAndDrop: isMobile,
+            shortcuts: !isMobile,
+            callbacks: {
+                onInit: function() {
+                    // Fix untuk iOS/Android agar editor bisa di-tap dan diketik
+                    if (isMobile) {
+                        var $editable = $(this).next('.note-editor').find('.note-editable');
+                        $editable.attr('contenteditable', 'true');
+                        $editable.css({
+                            '-webkit-user-select': 'text',
+                            'user-select': 'text',
+                            '-webkit-touch-callout': 'default'
+                        });
+                    }
+                },
+                onFocus: function() {
+                    // Scroll ke editor saat fokus di mobile
+                    if (isMobile) {
+                        setTimeout(function() {
+                            var editorTop = $('.note-editor').offset().top;
+                            var modalBody = $('#createCardModal .modal-body');
+                            modalBody.animate({
+                                scrollTop: modalBody.scrollTop() + editorTop -
+                                    modalBody.offset().top - 50
+                            }, 300);
+                        }, 300);
+                    }
+                }
+            }
         });
     });
 
@@ -918,11 +1085,11 @@
                     return `
             <div class="attachment-text d-flex align-items-center mb-1 p-2 rounded">
               <span class="me-2">${previewHtml}</span> <small>${att.displayText || att.file.name}</small>
-              <div class="attachment-dropdown ms-auto">
+              <div class="attachment-dropdown ms-auto position-relative">
                 <button class="attachment-action-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                   <i class="fas fa-ellipsis-h"></i>
                 </button>
-                <ul class="dropdown-menu dropdown-menu-end">
+                <ul class="dropdown-menu dropdown-menu-end attachment-action-dropdown">
                   <li><a class="dropdown-item text-danger remove-attachment" href="#" data-idx="${mainIdx}">Hapus</a></li>
                 </ul>
               </div>
@@ -939,11 +1106,11 @@
                     return `
             <div class="attachment-text d-flex align-items-center mb-1 p-2 rounded">
               <span class="me-2"><i class="fas fa-link"></i></span> <a class="attachment-link" href="${att.link}" target="_blank">${att.displayText || att.link}</a>
-              <div class="attachment-dropdown ms-auto">
+              <div class="attachment-dropdown ms-auto position-relative">
                 <button class="attachment-action-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                   <i class="fas fa-ellipsis-h"></i>
                 </button>
-                <ul class="dropdown-menu dropdown-menu-end">
+                <ul class="dropdown-menu dropdown-menu-end attachment-action-dropdown">
                   <li><a class="dropdown-item edit-attachment" href="#" data-idx="${mainIdx}">Edit</a></li>
                   <li><a class="dropdown-item text-danger remove-attachment" href="#" data-idx="${mainIdx}">Hapus</a></li>
                 </ul>

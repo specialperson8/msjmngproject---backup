@@ -1,7 +1,8 @@
 ﻿{{-- View Card Modal --}}
 <div class="modal fade" id="viewCardModal" tabindex="-1" aria-labelledby="viewCardModalLabel" aria-hidden="true"
     data-modal-version="3.0">
-    <div class="modal-dialog modal-dialog-centered" id="viewCardModalDialog" style="height: 90vh; max-width: 80vw;">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" id="viewCardModalDialog"
+        style="height: 90vh; max-width: 80vw;">
         <div class="modal-content position-relative view-card-modal-content" id="viewCardModalContent"
             style="height: 90vh;">
             {{-- Loading Overlay - Covers entire modal --}}
@@ -23,9 +24,9 @@
             <div class="modal-body p-0">
 
                 {{-- Main Content --}}
-                <div id="cardModalContent" class="row g-0" style="height: 100%;">
+                <div id="cardModalContent" class="row g-0 view-card-main-content">
                     {{-- Left Column - Card Details --}}
-                    <div class="col-md-7 p-4" style="overflow-y: auto; max-height: 100%;">
+                    <div class="col-12 col-lg-7 p-3 p-lg-4 view-card-left-column">
                         <div class="mb-4">
                             <h6 class="text-center view-card-priority" id="cardPriority"
                                 style="background: #1890FF; color: #ffffff;">NORMAL</h6>
@@ -398,8 +399,8 @@
                     </div>
 
                     {{-- Right Column - Comments and Activities --}}
-                    <div class="col-md-5" style="overflow-y: auto; max-height: 100%;">
-                        <div class="bg-light h-100 p-4 d-flex flex-column view-card-comments-section">
+                    <div class="col-12 col-lg-5 view-card-right-column">
+                        <div class="bg-light h-100 p-3 p-lg-4 d-flex flex-column view-card-comments-section">
                             {{-- Header Section --}}
                             <div class="comments-section-header mb-0">
                                 <div class="d-flex justify-content-between align-items-center">
@@ -1428,14 +1429,92 @@
         animation: fadeInUp 0.3s ease-out;
     }
 
-    /* Responsive Design */
-    @media (max-width: 768px) {
+    /* Responsive Design - Mobile First */
+
+    /* Mobile view (< 992px) - Layout vertikal stacked */
+    @media (max-width: 991.98px) {
+        #viewCardModalDialog {
+            max-width: 95vw !important;
+            height: auto !important;
+            max-height: 95vh !important;
+            margin: 10px auto !important;
+        }
+
+        #viewCardModalContent {
+            height: auto !important;
+            max-height: 90vh !important;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #viewCardModal .modal-body {
+            flex: 1;
+            overflow-y: auto !important;
+            -webkit-overflow-scrolling: touch;
+            padding: 0 !important;
+        }
+
+        .view-card-main-content {
+            height: auto !important;
+            flex-direction: column !important;
+            display: flex !important;
+        }
+
+        .view-card-left-column {
+            overflow-y: visible !important;
+            max-height: none !important;
+            border-bottom: 1px solid #e9ecef;
+            flex-shrink: 0;
+        }
+
+        .view-card-right-column {
+            overflow-y: visible !important;
+            max-height: none !important;
+            min-height: 350px !important;
+            flex-shrink: 0;
+        }
+
         .view-card-comments-section {
-            padding: 16px;
+            padding: 12px !important;
+            min-height: 320px !important;
+        }
+
+        .comments-feed-wrapper {
+            flex: 1;
+            min-height: 150px;
         }
 
         .comments-feed {
-            max-height: 45vh;
+            max-height: none !important;
+            min-height: 150px;
+            overflow-y: visible !important;
+        }
+
+        /* Tanggal section - stack vertikal di mobile */
+        .view-card-left-column .row .col-md-4 {
+            margin-bottom: 12px;
+        }
+    }
+
+    /* Small mobile (< 768px) - Adjustment lebih kecil */
+    @media (max-width: 767.98px) {
+        #viewCardModalDialog {
+            max-width: 98vw !important;
+            margin: 5px auto !important;
+        }
+
+        .view-card-right-column {
+            min-height: 300px !important;
+        }
+
+        .view-card-comments-section {
+            padding: 10px !important;
+            min-height: 280px !important;
+        }
+
+        .comments-feed {
+            max-height: none !important;
+            min-height: 120px;
         }
 
         .comment-textarea {
@@ -1480,6 +1559,28 @@
 
         .comments-section-label {
             font-size: 0.875rem;
+        }
+
+        /* Field kustom dropdown di mobile */
+        .custom-field-dropdown .dropdown-menu,
+        .attachment-dropdown .dropdown-menu {
+            max-width: calc(100vw - 40px) !important;
+            width: auto !important;
+        }
+    }
+
+    /* Very small mobile (< 576px) */
+    @media (max-width: 575.98px) {
+        .view-card-left-column .mb-4 {
+            margin-bottom: 0.75rem !important;
+        }
+
+        .view-card-title-input {
+            font-size: 1rem;
+        }
+
+        #cardDescriptionEditor {
+            min-height: 80px !important;
         }
     }
 

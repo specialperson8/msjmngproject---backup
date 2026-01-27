@@ -1875,6 +1875,126 @@
         .ps__thumb-y {
             display: none !important;
         }
+
+        /* ========== Mobile Responsive Styles ========== */
+
+        /* Tablet (< 992px) */
+        @media (max-width: 991.98px) {
+            .board-body {
+                height: auto;
+                min-height: calc(100vh - 200px);
+            }
+
+            .lists-container {
+                padding: 10px !important;
+            }
+
+            .list {
+                min-width: 260px !important;
+                max-width: 260px !important;
+            }
+
+            .card-item {
+                padding: 10px !important;
+            }
+        }
+
+        /* Mobile (< 768px) */
+        @media (max-width: 767.98px) {
+            .board.rounded-lg {
+                border-radius: 8px !important;
+                margin: 0 -12px;
+            }
+
+            .board-header {
+                border-radius: 8px 8px 0 0;
+                padding: 8px 12px !important;
+            }
+
+            .board-header h6 {
+                font-size: 0.9rem;
+            }
+
+            .action-buttons {
+                gap: 3px;
+            }
+
+            .action-btn {
+                width: 32px;
+                height: 32px;
+                font-size: 12px;
+            }
+
+            .board-body {
+                border-radius: 0 0 8px 8px;
+                padding: 8px !important;
+            }
+
+            .lists-container {
+                gap: 10px !important;
+                padding: 5px !important;
+            }
+
+            .list {
+                min-width: 240px !important;
+                max-width: 240px !important;
+            }
+
+            .list-header {
+                padding: 8px 10px !important;
+            }
+
+            .list-title {
+                font-size: 0.875rem !important;
+            }
+
+            .card-item {
+                padding: 8px !important;
+                font-size: 0.8125rem;
+            }
+
+            .card-action-btn {
+                width: 24px;
+                height: 24px;
+                font-size: 12px;
+                opacity: 1;
+                background: rgba(255, 255, 255, 0.95);
+            }
+
+            /* Filter dan sorting buttons */
+            #filterContainer .dropdown-toggle,
+            #sortContainer .dropdown-toggle {
+                font-size: 0.75rem !important;
+                padding: 4px 8px !important;
+            }
+        }
+
+        /* Very small mobile (< 576px) */
+        @media (max-width: 575.98px) {
+            .list {
+                min-width: 220px !important;
+                max-width: 220px !important;
+            }
+
+            .card-title {
+                font-size: 0.8125rem !important;
+            }
+
+            .card-labels {
+                gap: 3px !important;
+            }
+
+            .card-labels .badge {
+                font-size: 0.625rem !important;
+                padding: 2px 5px !important;
+            }
+
+            /* Due date badge */
+            .card-item .badge[class*="bg-"] {
+                font-size: 0.625rem !important;
+                padding: 2px 5px !important;
+            }
+        }
     </style>
 @endpush
 
@@ -4517,32 +4637,32 @@
                 </button>
                 <ul class="dropdown-menu role-dropdown-menu" style="width: 320px;">
                   ${isOwner ? `
-                                                                                                                                                      <li>
-                                                                                                                                                        <span class="dropdown-item px-3 py-2 text-muted d-flex justify-content-between align-items-center">
-                                                                                                                                                          <span>Owner</span>
-                                                                                                                                                          <i class="fas fa-check"></i>
-                                                                                                                                                        </span>
-                                                                                                                                                      </li>
-                                                                                                                                                    ` : `
-                                                                                                                                                      <li>
-                                                                                                                                                        <a class="dropdown-item px-3 py-4 set-role-btn d-flex justify-content-between align-items-center ${isAdmin ? 'active disabled' : ''} ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Admin">
-                                                                                                                                                          <span>Admin</span>
-                                                                                                                                                          <i class="fas fa-check ${isAdmin ? '' : 'invisible'}"></i>
-                                                                                                                                                        </a>
-                                                                                                                                                      </li>
-                                                                                                                                                      <li>
-                                                                                                                                                        <a class="dropdown-item px-3 py-4 set-role-btn d-flex justify-content-between align-items-center ${isMember ? 'active disabled' : ''} ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Member">
-                                                                                                                                                          <span>Member</span>
-                                                                                                                                                          <i class="fas fa-check ${isMember ? '' : 'invisible'}"></i>
-                                                                                                                                                        </a>
-                                                                                                                                                      </li>
-                                                                                                                                                      <li><hr class="dropdown-divider"></li>
-                                                                                                                                                      <li>
-                                                                                                                                                        <a class="dropdown-item px-3 py-2 text-danger remove-board-member-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}">
-                                                                                                                                                          Hapus dari board ini
-                                                                                                                                                        </a>
-                                                                                                                                                      </li>
-                                                                                                                                                    `}
+                                                                                                                                                          <li>
+                                                                                                                                                            <span class="dropdown-item px-3 py-2 text-muted d-flex justify-content-between align-items-center">
+                                                                                                                                                              <span>Owner</span>
+                                                                                                                                                              <i class="fas fa-check"></i>
+                                                                                                                                                            </span>
+                                                                                                                                                          </li>
+                                                                                                                                                        ` : `
+                                                                                                                                                          <li>
+                                                                                                                                                            <a class="dropdown-item px-3 py-4 set-role-btn d-flex justify-content-between align-items-center ${isAdmin ? 'active disabled' : ''} ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Admin">
+                                                                                                                                                              <span>Admin</span>
+                                                                                                                                                              <i class="fas fa-check ${isAdmin ? '' : 'invisible'}"></i>
+                                                                                                                                                            </a>
+                                                                                                                                                          </li>
+                                                                                                                                                          <li>
+                                                                                                                                                            <a class="dropdown-item px-3 py-4 set-role-btn d-flex justify-content-between align-items-center ${isMember ? 'active disabled' : ''} ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Member">
+                                                                                                                                                              <span>Member</span>
+                                                                                                                                                              <i class="fas fa-check ${isMember ? '' : 'invisible'}"></i>
+                                                                                                                                                            </a>
+                                                                                                                                                          </li>
+                                                                                                                                                          <li><hr class="dropdown-divider"></li>
+                                                                                                                                                          <li>
+                                                                                                                                                            <a class="dropdown-item px-3 py-2 text-danger remove-board-member-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}">
+                                                                                                                                                              Hapus dari board ini
+                                                                                                                                                            </a>
+                                                                                                                                                          </li>
+                                                                                                                                                        `}
                 </ul>
               </div>
             </div>
