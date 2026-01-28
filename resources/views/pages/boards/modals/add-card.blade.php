@@ -576,6 +576,20 @@
         background: var(--gray-200);
     }
 
+    /* ========== Desktop Styles ========== */
+    /* Desktop view (>= 992px) - ensure modal body is scrollable */
+    @media (min-width: 992px) {
+        #createCardModal .modal-dialog {
+            max-width: 500px;
+        }
+
+        #createCardModal .modal-body {
+            max-height: 70vh !important;
+            overflow-y: auto !important;
+            padding-bottom: 16px !important;
+        }
+    }
+
     /* ========== Mobile Responsive Styles ========== */
 
     /* Tablet and below (< 992px) */
