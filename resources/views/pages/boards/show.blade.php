@@ -3110,6 +3110,24 @@
             document.getElementById('add-list-btn').style.display = 'block';
         }
 
+        // Global fix: Ensure body scroll is restored when any modal is closed
+        document.addEventListener('DOMContentLoaded', function() {
+            // Listen for all modal hidden events
+            document.body.addEventListener('hidden.bs.modal', function() {
+                // Small delay to allow Bootstrap to process
+                setTimeout(function() {
+                    // Check if any modal is still open
+                    const openModals = document.querySelectorAll('.modal.show');
+                    if (openModals.length === 0) {
+                        // No modals are open, restore body scroll
+                        document.body.style.overflow = '';
+                        document.body.style.paddingRight = '';
+                        document.body.classList.remove('modal-open');
+                    }
+                }, 100);
+            });
+        });
+
         document.addEventListener('DOMContentLoaded', function() {
             const dragThreshold = 5;
 
@@ -4637,32 +4655,32 @@
                 </button>
                 <ul class="dropdown-menu role-dropdown-menu" style="width: 320px;">
                   ${isOwner ? `
-                                                                                                                                                          <li>
-                                                                                                                                                            <span class="dropdown-item px-3 py-2 text-muted d-flex justify-content-between align-items-center">
-                                                                                                                                                              <span>Owner</span>
-                                                                                                                                                              <i class="fas fa-check"></i>
-                                                                                                                                                            </span>
-                                                                                                                                                          </li>
-                                                                                                                                                        ` : `
-                                                                                                                                                          <li>
-                                                                                                                                                            <a class="dropdown-item px-3 py-4 set-role-btn d-flex justify-content-between align-items-center ${isAdmin ? 'active disabled' : ''} ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Admin">
-                                                                                                                                                              <span>Admin</span>
-                                                                                                                                                              <i class="fas fa-check ${isAdmin ? '' : 'invisible'}"></i>
-                                                                                                                                                            </a>
-                                                                                                                                                          </li>
-                                                                                                                                                          <li>
-                                                                                                                                                            <a class="dropdown-item px-3 py-4 set-role-btn d-flex justify-content-between align-items-center ${isMember ? 'active disabled' : ''} ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Member">
-                                                                                                                                                              <span>Member</span>
-                                                                                                                                                              <i class="fas fa-check ${isMember ? '' : 'invisible'}"></i>
-                                                                                                                                                            </a>
-                                                                                                                                                          </li>
-                                                                                                                                                          <li><hr class="dropdown-divider"></li>
-                                                                                                                                                          <li>
-                                                                                                                                                            <a class="dropdown-item px-3 py-2 text-danger remove-board-member-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}">
-                                                                                                                                                              Hapus dari board ini
-                                                                                                                                                            </a>
-                                                                                                                                                          </li>
-                                                                                                                                                        `}
+                                                                                                                                                              <li>
+                                                                                                                                                                <span class="dropdown-item px-3 py-2 text-muted d-flex justify-content-between align-items-center">
+                                                                                                                                                                  <span>Owner</span>
+                                                                                                                                                                  <i class="fas fa-check"></i>
+                                                                                                                                                                </span>
+                                                                                                                                                              </li>
+                                                                                                                                                            ` : `
+                                                                                                                                                              <li>
+                                                                                                                                                                <a class="dropdown-item px-3 py-4 set-role-btn d-flex justify-content-between align-items-center ${isAdmin ? 'active disabled' : ''} ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Admin">
+                                                                                                                                                                  <span>Admin</span>
+                                                                                                                                                                  <i class="fas fa-check ${isAdmin ? '' : 'invisible'}"></i>
+                                                                                                                                                                </a>
+                                                                                                                                                              </li>
+                                                                                                                                                              <li>
+                                                                                                                                                                <a class="dropdown-item px-3 py-4 set-role-btn d-flex justify-content-between align-items-center ${isMember ? 'active disabled' : ''} ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Member">
+                                                                                                                                                                  <span>Member</span>
+                                                                                                                                                                  <i class="fas fa-check ${isMember ? '' : 'invisible'}"></i>
+                                                                                                                                                                </a>
+                                                                                                                                                              </li>
+                                                                                                                                                              <li><hr class="dropdown-divider"></li>
+                                                                                                                                                              <li>
+                                                                                                                                                                <a class="dropdown-item px-3 py-2 text-danger remove-board-member-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}">
+                                                                                                                                                                  Hapus dari board ini
+                                                                                                                                                                </a>
+                                                                                                                                                              </li>
+                                                                                                                                                            `}
                 </ul>
               </div>
             </div>

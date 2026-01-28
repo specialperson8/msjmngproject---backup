@@ -9,7 +9,7 @@
                 <button type="button" class="btn-close text-white position-absolute" style="right: 16px;"
                     data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body" style="max-height: 65vh; overflow-y: auto;">
+            <div class="modal-body" style="max-height: 70vh; overflow-y: auto; padding-bottom: 16px;">
                 <div class="mb-4">
                     <label class="fw-bold mb-2">Judul card <span class="text-danger">*</span></label>
                     <input type="text" class="form-control" id="cardTitleInput"
@@ -205,12 +205,13 @@
                     </div>
                     <input type="hidden" id="cardSelectedMemberIds" name="view_card_member_ids" value="">
                 </div>
-            </div>
-            <div class="modal-footer border-0">
-                <button type="button" class="btn bg-primary text-white w-100 fw-bold" id="createCardBtn"
-                    onclick="createCard()">
-                    <i class="fas fa-check me-1"></i> Buat card
-                </button>
+                <!-- Buat Card Button -->
+                <div class="mt-4">
+                    <button type="button" class="btn bg-primary text-white w-100 fw-bold" id="createCardBtn"
+                        onclick="createCard()">
+                        <i class="fas fa-check me-1"></i> Buat card
+                    </button>
+                </div>
             </div>
         </div>
     </div>
@@ -1646,6 +1647,11 @@
             createCardModal.addEventListener('hidden.bs.modal', function() {
                 cardCustomFields = [];
                 renderCardCustomFields();
+
+                // Restore body scroll when modal closes
+                document.body.style.overflow = '';
+                document.body.style.paddingRight = '';
+                document.body.classList.remove('modal-open');
             });
         }
 

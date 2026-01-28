@@ -604,7 +604,7 @@
 
     #viewCardModal .modal-body {
         flex: 1;
-        overflow: hidden !important;
+        overflow: hidden;
     }
 
     #cardModalContent {
@@ -612,10 +612,29 @@
     }
 
     #cardModalContent>.col-md-7,
-    #cardModalContent>.col-md-5 {
+    #cardModalContent>.col-md-5,
+    #cardModalContent>.col-lg-7,
+    #cardModalContent>.col-lg-5 {
         overflow-y: auto !important;
         overflow-x: visible !important;
         max-height: 100% !important;
+    }
+
+    /* Desktop view - ensure columns are scrollable */
+    @media (min-width: 992px) {
+        #viewCardModal .modal-body {
+            overflow: hidden !important;
+        }
+
+        .view-card-left-column {
+            overflow-y: auto !important;
+            max-height: calc(90vh - 60px) !important;
+        }
+
+        .view-card-right-column {
+            overflow-y: auto !important;
+            max-height: calc(90vh - 60px) !important;
+        }
     }
 
     /* Allow dropdowns to overflow outside scrollable areas */
@@ -5202,6 +5221,45 @@
 
         // Don't clear reminder - it should persist and be loaded from backend
         // The reminder will be reset/loaded when a new card is opened
+
+        // Restore body scroll when modal closes
+        document.body.style.overflow = '';
+        document.body.style.paddingRight = '';
+        document.body.classList.remove('modal-open');
+    });
+
+    // Handle responsive view switching - reset inline styles when viewport changes
+    function handleViewCardResponsive() {
+        const modalBody = document.querySelector('#viewCardModal .modal-body');
+        const leftColumn = document.querySelector('.view-card-left-column');
+        const rightColumn = document.querySelector('.view-card-right-column');
+        const isDesktop = window.innerWidth >= 992;
+
+        if (modalBody && leftColumn && rightColumn) {
+            if (isDesktop) {
+                // Desktop view - columns scroll individually
+                modalBody.style.overflowY = 'hidden';
+                leftColumn.style.overflowY = 'auto';
+                rightColumn.style.overflowY = 'auto';
+            } else {
+                // Mobile view - modal body scrolls
+                modalBody.style.overflowY = 'auto';
+                leftColumn.style.overflowY = 'visible';
+                rightColumn.style.overflowY = 'visible';
+            }
+        }
+    }
+
+    // Listen for window resize
+    let resizeTimeout;
+    window.addEventListener('resize', function() {
+        clearTimeout(resizeTimeout);
+        resizeTimeout = setTimeout(function() {
+            const viewCardModal = document.getElementById('viewCardModal');
+            if (viewCardModal && viewCardModal.classList.contains('show')) {
+                handleViewCardResponsive();
+            }
+        }, 100);
     });
 
     // Reset reply state when modal is shown
@@ -5221,6 +5279,9 @@
 
     // Restore reply state when modal content is loaded
     document.getElementById('viewCardModal').addEventListener('shown.bs.modal', function() {
+        // Apply responsive layout when modal is shown
+        handleViewCardResponsive();
+
         // Try to restore reply state from sessionStorage
         const cardId = this.getAttribute('data-card-id');
         if (cardId) {
