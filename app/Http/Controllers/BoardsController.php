@@ -4671,15 +4671,15 @@ class BoardsController extends Controller
         }
       ])->findOrFail($boardId);
 
-      // Derive unique custom field names from eager-loaded relations (no separate query)
-      $allCustomFieldNames = $board->lists
+      // Derive unique custom field names and their types from eager-loaded relations
+      $customFieldsInfo = $board->lists
         ->flatMap(fn($list) => $list->cards)
         ->flatMap(fn($card) => $card->customFields)
-        ->pluck('name')
-        ->unique()
-        ->sort()
-        ->values()
+        ->unique('name')
+        ->mapWithKeys(fn($field) => [$field->name => $field->type])
         ->toArray();
+
+      $allCustomFieldNames = collect($customFieldsInfo)->keys()->sort()->values()->toArray();
 
       $exportData = [];
 
@@ -4687,7 +4687,17 @@ class BoardsController extends Controller
         foreach ($list->cards as $card) {
           $customFieldsMap = [];
           foreach ($card->customFields as $field) {
-            $customFieldsMap[$field->name] = $field->value;
+            // Convert date format from YYYY-MM-DD to DD/MM/YYYY for date type fields
+            if ($field->type === 'date' && !empty($field->value)) {
+              try {
+                $date = \Carbon\Carbon::parse($field->value);
+                $customFieldsMap[$field->name] = $date->format('d/m/Y');
+              } catch (\Exception $e) {
+                $customFieldsMap[$field->name] = $field->value;
+              }
+            } else {
+              $customFieldsMap[$field->name] = $field->value;
+            }
           }
 
           $rowData = [
@@ -4695,8 +4705,8 @@ class BoardsController extends Controller
             'Card Title' => $card->title,
             'Description' => strip_tags($card->description ?? ''),
             'Created By' => $card->user_create,
-            'Created Date' => $card->created_at ? $card->created_at->format('Y-m-d') : '',
-            'Due Date' => $card->due_date ? $card->due_date->format('Y-m-d') : '',
+            'Created Date' => $card->created_at ? $card->created_at->format('d/m/Y') : '',
+            'Due Date' => $card->due_date ? $card->due_date->format('d/m/Y') : '',
             'Status' => $card->isactive == '1' ? 'Active' : 'Archived',
           ];
 
