@@ -4687,11 +4687,10 @@ class BoardsController extends Controller
         foreach ($list->cards as $card) {
           $customFieldsMap = [];
           foreach ($card->customFields as $field) {
-            // Convert date format from YYYY-MM-DD to DD/MM/YYYY for date type fields
+            // Store date as Carbon object for Excel date formatting
             if ($field->type === 'date' && !empty($field->value)) {
               try {
-                $date = \Carbon\Carbon::parse($field->value);
-                $customFieldsMap[$field->name] = $date->format('d/m/Y');
+                $customFieldsMap[$field->name] = \Carbon\Carbon::parse($field->value);
               } catch (\Exception $e) {
                 $customFieldsMap[$field->name] = $field->value;
               }
@@ -4705,8 +4704,8 @@ class BoardsController extends Controller
             'Card Title' => $card->title,
             'Description' => strip_tags($card->description ?? ''),
             'Created By' => $card->user_create,
-            'Created Date' => $card->created_at ? $card->created_at->format('d/m/Y') : '',
-            'Due Date' => $card->due_date ? $card->due_date->format('d/m/Y') : '',
+            'Created Date' => $card->created_at ? $card->created_at : null,
+            'Due Date' => $card->due_date ? \Carbon\Carbon::parse($card->due_date) : null,
             'Status' => $card->isactive == '1' ? 'Active' : 'Archived',
           ];
 
@@ -4790,12 +4789,36 @@ class BoardsController extends Controller
         $lastCol = $getColumnLetter($lastColIndex);
         $sheet->getStyle('A1:' . $lastCol . '1')->applyFromArray($headerStyle);
 
+        // Track date columns for formatting
+        $dateColumns = [];
+        $colIndex = 1;
+        foreach ($headers as $header) {
+          // Check if this column contains date data
+          if (in_array($header, ['Created Date', 'Due Date']) || 
+              (isset($customFieldsInfo) && isset($customFieldsInfo[$header]) && $customFieldsInfo[$header] === 'date')) {
+            $dateColumns[] = $getColumnLetter($colIndex);
+          }
+          $colIndex++;
+        }
+
         $row = 2;
         foreach ($data as $rowData) {
           $colIndex = 1;
-          foreach ($rowData as $value) {
+          foreach ($rowData as $key => $value) {
             $colLetter = $getColumnLetter($colIndex);
-            $sheet->setCellValue($colLetter . $row, $value);
+            $cellRef = $colLetter . $row;
+            
+            // Handle date values - convert to Excel date serial number
+            if ($value instanceof \Carbon\Carbon) {
+              // Convert Carbon to Excel date serial number
+              $excelDate = \PhpOffice\PhpSpreadsheet\Shared\Date::PHPToExcel($value);
+              $sheet->setCellValue($cellRef, $excelDate);
+              // Apply Excel built-in date format ID 14 (m/d/yyyy) - recognized as Date type
+              $sheet->getStyle($cellRef)->getNumberFormat()
+                ->setBuiltInFormatCode(14);
+            } else {
+              $sheet->setCellValue($cellRef, $value);
+            }
             $colIndex++;
           }
           $row++;
