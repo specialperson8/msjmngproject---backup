@@ -172,6 +172,97 @@
                             </div>
                             <div id="viewCustomFieldsContainer"></div>
 
+                            {{-- Intern Tasks Section (MIS Feature) --}}
+                            <div class="mb-4" id="internTasksSection" style="display: none;">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <label class="fw-bold mb-0">Tugas Intern (MIS)</label>
+                                    <button type="button" class="btn btn-outline-primary btn-sm mt-3"
+                                        id="addInternTaskBtn">
+                                        <i class="fas fa-plus me-1"></i> Tambah Tugas
+                                    </button>
+                                </div>
+                                <div class="table-responsive mt-3" id="internTasksTableContainer"
+                                    style="display: none;">
+                                    <table class="table table-bordered table-hover table-sm">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th style="width: 20%;">Website</th>
+                                                <th style="width: 30%;">Uraian</th>
+                                                <th style="width: 15%;">Deadline</th>
+                                                <th style="width: 18%;">Status</th>
+                                                <th style="width: 12%;">Catatan</th>
+                                                <th style="width: 5%;">Aksi</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="internTasksTableBody">
+                                            <!-- Tasks will be rendered here dynamically -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div id="noInternTasksMessage" class="text-muted text-center py-3"
+                                    style="display: none;">
+                                    Belum ada tugas. Klik "Tambah Tugas" untuk menambahkan.
+                                </div>
+                            </div>
+
+                            {{-- Add/Edit Intern Task Modal --}}
+                            <div class="modal fade" id="internTaskModal" tabindex="-1" aria-hidden="true">
+                                <div class="modal-dialog">
+                                    <div class="modal-content">
+                                        <div class="modal-header bg-primary">
+                                            <h5 class="modal-title text-white" id="internTaskModalTitle">Tambah Tugas
+                                                Intern</h5>
+                                            <button type="button" class="btn-close text-white"
+                                                data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <form id="internTaskForm">
+                                                <input type="hidden" id="internTaskId">
+                                                <input type="hidden" id="internTaskCardId">
+                                                <div class="mb-3">
+                                                    <label for="internTaskWebsite" class="form-label">Website</label>
+                                                    <input type="text" class="form-control" id="internTaskWebsite"
+                                                        placeholder="Masukkan nama website">
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label for="internTaskUraian" class="form-label">Uraian</label>
+                                                    <textarea class="form-control" id="internTaskUraian" rows="3" placeholder="Deskripsi tugas"></textarea>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label for="internTaskDeadline"
+                                                        class="form-label">Deadline</label>
+                                                    <input type="date" class="form-control"
+                                                        id="internTaskDeadline">
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label for="internTaskStatus" class="form-label">Status</label>
+                                                    <select class="form-select" id="internTaskStatus">
+                                                        <option value="Belum Mulai">Belum Mulai</option>
+                                                        <option value="Sedang Dikerjakan">Sedang Dikerjakan</option>
+                                                        <option value="Selesai">Selesai</option>
+                                                        <option value="Tertunda">Tertunda</option>
+                                                    </select>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label for="internTaskCatatan" class="form-label">Catatan</label>
+                                                    <textarea class="form-control" id="internTaskCatatan" rows="2" placeholder="Catatan tambahan"></textarea>
+                                                </div>
+                                            </form>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary"
+                                                data-bs-dismiss="modal">Batal</button>
+                                            <button type="button" class="btn btn-primary" id="saveInternTaskBtn">
+                                                <span class="btn-text">Simpan</span>
+                                                <span class="btn-loading d-none">
+                                                    <i class="fas fa-spinner fa-spin me-1"></i>Menyimpan..
+                                                </span>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
                             {{-- Edit Custom Field Dropdown --}}
                             <div id="viewEditCustomFieldDropdown" class="dropdown-menu py-0"
                                 style="width: 350px; display: none;">
@@ -600,6 +691,51 @@
         display: flex;
         flex-direction: column;
         overflow: hidden;
+    }
+
+    /* Intern Tasks Section Styles (MIS Feature) */
+    #internTasksSection .table {
+        font-size: 0.875rem;
+        margin-bottom: 0;
+    }
+
+    #internTasksSection .table th {
+        font-weight: 600;
+        white-space: nowrap;
+        vertical-align: middle;
+    }
+
+    #internTasksSection .table td {
+        vertical-align: middle;
+    }
+
+    #internTasksSection .task-status-select {
+        font-size: 0.75rem;
+        padding: 0.25rem 0.5rem;
+        min-width: 130px;
+    }
+
+    #internTasksSection .task-website,
+    #internTasksSection .task-uraian,
+    #internTasksSection .task-catatan {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        max-width: 150px;
+    }
+
+    #internTasksSection .btn-group-sm .btn {
+        padding: 0.2rem 0.4rem;
+    }
+
+    /* Intern Task Modal z-index higher than view card modal */
+    #internTaskModal {
+        z-index: 10600 !important;
+    }
+
+    #internTaskModal .modal-backdrop {
+        z-index: 10599 !important;
     }
 
     #viewCardModal .modal-body {
@@ -2986,6 +3122,11 @@
                         // Load reminder data
                         if (typeof window.loadReminderFromCard === 'function') {
                             window.loadReminderFromCard(card);
+                        }
+
+                        // Load intern tasks (MIS Feature) - only if enabled for this board
+                        if (typeof window.showInternTasksSection === 'function') {
+                            window.showInternTasksSection(taskId, card.board_id, card.enable_mis, card.is_admin);
                         }
 
                         // Mark as successfully loaded
@@ -8635,5 +8776,383 @@
         // Make functions globally accessible
         window.closePreviewModal = closePreviewModal;
         window.previewModalDownload = downloadImage;
+    })();
+</script>
+{{-- Intern Tasks Management Script (MIS Feature) --}}
+<script>
+    (function() {
+        // Intern Tasks Management
+        let currentCardId = null;
+        let currentBoardId = null;
+        let internTasks = [];
+        let internTaskModal = null;
+
+        // Initialize intern task modal
+        document.addEventListener('DOMContentLoaded', function() {
+            const modalElement = document.getElementById('internTaskModal');
+            if (modalElement) {
+                internTaskModal = new bootstrap.Modal(modalElement);
+            }
+        });
+
+        // Show Intern Tasks section when card is loaded (only if MIS enabled)
+        window.showInternTasksSection = function(cardId, boardId, enableMis, isAdmin) {
+            const section = document.getElementById('internTasksSection');
+            if (!section) {
+                console.log('MIS: Section not found');
+                return;
+            }
+
+            // Convert to boolean (handle 0, 1, "0", "1", true, false)
+            const isMisEnabled = enableMis === true || enableMis === 1 || enableMis === "1";
+
+            console.log('MIS Debug:', {
+                cardId,
+                boardId,
+                enableMis,
+                isMisEnabled
+            });
+
+            // Only show if MIS is enabled for this board
+            if (!isMisEnabled) {
+                section.style.display = 'none';
+                return;
+            }
+
+            currentCardId = cardId;
+            currentBoardId = boardId;
+            section.style.display = 'block';
+            loadInternTasks(cardId);
+        };
+
+        // Hide Intern Tasks section
+        window.hideInternTasksSection = function() {
+            const section = document.getElementById('internTasksSection');
+            if (section) {
+                section.style.display = 'none';
+            }
+            currentCardId = null;
+            internTasks = [];
+        };
+
+        // Load tasks from server
+        function loadInternTasks(cardId) {
+            fetch(`/cards/${cardId}/intern-tasks`, {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute(
+                            'content') || ''
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        internTasks = data.tasks || [];
+                        renderInternTasksTable();
+                    } else {
+                        console.error('Error loading tasks:', data.message);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error loading intern tasks:', error);
+                });
+        }
+
+        // Render tasks table
+        function renderInternTasksTable() {
+            const tableContainer = document.getElementById('internTasksTableContainer');
+            const noTasksMessage = document.getElementById('noInternTasksMessage');
+            const tableBody = document.getElementById('internTasksTableBody');
+
+            if (!tableContainer || !noTasksMessage || !tableBody) return;
+
+            if (internTasks.length === 0) {
+                tableContainer.style.display = 'none';
+                noTasksMessage.style.display = 'block';
+                return;
+            }
+
+            tableContainer.style.display = 'block';
+            noTasksMessage.style.display = 'none';
+
+            tableBody.innerHTML = internTasks.map(task => {
+                const statusClass = getStatusBadgeClass(task.status);
+                const deadlineFormatted = task.deadline ? formatDate(task.deadline) : '-';
+                const deadlineClass = isOverdue(task.deadline, task.status) ? 'text-danger fw-bold' : '';
+
+                return `
+                    <tr data-task-id="${task.id}">
+                        <td class="align-middle">
+                            <span class="task-website" title="${escapeHtml(task.website || '-')}">${escapeHtml(task.website || '-')}</span>
+                        </td>
+                        <td class="align-middle">
+                            <span class="task-uraian small" title="${escapeHtml(task.uraian || '-')}">${escapeHtml(truncateText(task.uraian || '-', 50))}</span>
+                        </td>
+                        <td class="align-middle ${deadlineClass}">
+                            <small>${deadlineFormatted}</small>
+                        </td>
+                        <td class="align-middle">
+                            <select class="form-select form-select-sm task-status-select" onchange="updateTaskStatus(${task.id}, this.value)">
+                                <option value="Belum Mulai" ${task.status === 'Belum Mulai' ? 'selected' : ''}>Belum Mulai</option>
+                                <option value="Sedang Dikerjakan" ${task.status === 'Sedang Dikerjakan' ? 'selected' : ''}>Sedang Dikerjakan</option>
+                                <option value="Selesai" ${task.status === 'Selesai' ? 'selected' : ''}>Selesai</option>
+                                <option value="Tertunda" ${task.status === 'Tertunda' ? 'selected' : ''}>Tertunda</option>
+                            </select>
+                        </td>
+                        <td class="align-middle">
+                            <span class="task-catatan small" title="${escapeHtml(task.catatan || '-')}">${escapeHtml(truncateText(task.catatan || '-', 20))}</span>
+                        </td>
+                        <td class="align-middle text-center">
+                            <div class="btn-group btn-group-sm">
+                                <button class="btn btn-outline-primary btn-sm" onclick="editInternTask(${task.id})" title="Edit">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button class="btn btn-outline-danger btn-sm" onclick="deleteInternTask(${task.id})" title="Hapus">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // Status badge class
+        function getStatusBadgeClass(status) {
+            switch (status) {
+                case 'Selesai':
+                    return 'bg-success';
+                case 'Sedang Dikerjakan':
+                    return 'bg-warning text-dark';
+                case 'Tertunda':
+                    return 'bg-danger';
+                default:
+                    return 'bg-secondary';
+            }
+        }
+
+        // Check if task is overdue
+        function isOverdue(deadline, status) {
+            if (!deadline || status === 'Selesai') return false;
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const dueDate = new Date(deadline);
+            return dueDate < today;
+        }
+
+        // Format date to DD/MM/YYYY
+        function formatDate(dateString) {
+            if (!dateString) return '-';
+            const date = new Date(dateString);
+            const day = String(date.getDate()).padStart(2, '0');
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const year = date.getFullYear();
+            return `${day}/${month}/${year}`;
+        }
+
+        // Truncate text
+        function truncateText(text, maxLength) {
+            if (!text || text.length <= maxLength) return text;
+            return text.substring(0, maxLength) + '...';
+        }
+
+        // Escape HTML
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Add task button click
+        document.getElementById('addInternTaskBtn')?.addEventListener('click', function() {
+            openInternTaskModal();
+        });
+
+        // Open modal for add/edit
+        function openInternTaskModal(taskId = null) {
+            const modalTitle = document.getElementById('internTaskModalTitle');
+            const form = document.getElementById('internTaskForm');
+
+            // Reset form
+            form?.reset();
+            document.getElementById('internTaskId').value = '';
+            document.getElementById('internTaskCardId').value = currentCardId;
+
+            if (taskId) {
+                // Edit mode
+                const task = internTasks.find(t => t.id === taskId);
+                if (task) {
+                    modalTitle.textContent = 'Edit Tugas Intern';
+                    document.getElementById('internTaskId').value = task.id;
+                    document.getElementById('internTaskWebsite').value = task.website || '';
+                    document.getElementById('internTaskUraian').value = task.uraian || '';
+                    document.getElementById('internTaskDeadline').value = task.deadline || '';
+                    document.getElementById('internTaskStatus').value = task.status || 'Belum Mulai';
+                    document.getElementById('internTaskCatatan').value = task.catatan || '';
+                }
+            } else {
+                modalTitle.textContent = 'Tambah Tugas Intern';
+            }
+
+            internTaskModal?.show();
+        }
+
+        // Edit task
+        window.editInternTask = function(taskId) {
+            openInternTaskModal(taskId);
+        };
+
+        // Delete task
+        window.deleteInternTask = function(taskId) {
+            if (!confirm('Apakah Anda yakin ingin menghapus tugas ini?')) return;
+
+            fetch(`/intern-tasks/${taskId}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute(
+                            'content') || ''
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        internTasks = internTasks.filter(t => t.id !== taskId);
+                        renderInternTasksTable();
+                        showToast('Tugas berhasil dihapus', 'success');
+                    } else {
+                        showToast('Gagal menghapus tugas: ' + data.message, 'error');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error deleting task:', error);
+                    showToast('Error menghapus tugas', 'error');
+                });
+        };
+
+        // Update task status directly from table
+        window.updateTaskStatus = function(taskId, newStatus) {
+            fetch(`/intern-tasks/${taskId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute(
+                            'content') || ''
+                    },
+                    body: JSON.stringify({
+                        status: newStatus
+                    })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        // Update local data
+                        const task = internTasks.find(t => t.id === taskId);
+                        if (task) task.status = newStatus;
+                        renderInternTasksTable();
+                        showToast('Status berhasil diperbarui', 'success');
+                    } else {
+                        showToast('Gagal memperbarui status: ' + data.message, 'error');
+                        loadInternTasks(currentCardId); // Reload on error
+                    }
+                })
+                .catch(error => {
+                    console.error('Error updating status:', error);
+                    showToast('Error memperbarui status', 'error');
+                    loadInternTasks(currentCardId);
+                });
+        };
+
+        // Save task button
+        document.getElementById('saveInternTaskBtn')?.addEventListener('click', function() {
+            const btn = this;
+            const btnText = btn.querySelector('.btn-text');
+            const btnLoading = btn.querySelector('.btn-loading');
+
+            const taskId = document.getElementById('internTaskId').value;
+            const cardId = document.getElementById('internTaskCardId').value || currentCardId;
+
+            const taskData = {
+                card_id: cardId,
+                board_id: currentBoardId,
+                website: document.getElementById('internTaskWebsite').value,
+                uraian: document.getElementById('internTaskUraian').value,
+                deadline: document.getElementById('internTaskDeadline').value || null,
+                status: document.getElementById('internTaskStatus').value,
+                catatan: document.getElementById('internTaskCatatan').value
+            };
+
+            // Validate required fields
+            if (!cardId || !currentBoardId) {
+                showToast('Error: Card ID atau Board ID tidak ditemukan', 'error');
+                return;
+            }
+
+            // Show loading
+            btnText.classList.add('d-none');
+            btnLoading.classList.remove('d-none');
+            btn.disabled = true;
+
+            const url = taskId ? `/intern-tasks/${taskId}` : '/intern-tasks';
+            const method = taskId ? 'PUT' : 'POST';
+
+            fetch(url, {
+                    method: method,
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute(
+                            'content') || ''
+                    },
+                    body: JSON.stringify(taskData)
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        internTaskModal?.hide();
+                        loadInternTasks(currentCardId);
+                        showToast(taskId ? 'Tugas berhasil diperbarui' : 'Tugas berhasil ditambahkan',
+                            'success');
+                    } else {
+                        showToast('Gagal menyimpan tugas: ' + data.message, 'error');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error saving task:', error);
+                    showToast('Error menyimpan tugas', 'error');
+                })
+                .finally(() => {
+                    btnText.classList.remove('d-none');
+                    btnLoading.classList.add('d-none');
+                    btn.disabled = false;
+                });
+        });
+
+        // Toast notification helper
+        function showToast(message, type = 'info') {
+            // Check if there's an existing toast function in the page
+            if (typeof window.showToastNotification === 'function') {
+                window.showToastNotification(message, type);
+                return;
+            }
+
+            // Simple alert fallback
+            if (type === 'error') {
+                console.error(message);
+            } else {
+                console.log(message);
+            }
+        }
+
+        // Hook into card modal close event to cleanup
+        const viewCardModal = document.getElementById('viewCardModal');
+        if (viewCardModal) {
+            viewCardModal.addEventListener('hidden.bs.modal', function() {
+                hideInternTasksSection();
+            });
+        }
     })();
 </script>

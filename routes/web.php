@@ -104,6 +104,21 @@ Route::group(['middleware' => 'auth'], function () {
     // Board Export Route
     Route::post('/boards/export', [BoardsController::class, 'export'])->name('boards.export');
 
+    // MIS Intern Routes (Admin only - dedicated page, clone of Boards menu)
+    Route::post('/misintern/tasks', [\App\Http\Controllers\MisinternController::class, 'storeTask'])->name('misintern.tasks.store');
+    Route::put('/misintern/tasks/{taskId}', [\App\Http\Controllers\MisinternController::class, 'updateTask'])->name('misintern.tasks.update');
+    Route::delete('/misintern/tasks/{taskId}', [\App\Http\Controllers\MisinternController::class, 'deleteTask'])->name('misintern.tasks.delete');
+    Route::get('/misintern/lists/{boardId}', [\App\Http\Controllers\MisinternController::class, 'getListsByBoard'])->name('misintern.lists');
+    Route::get('/misintern/cards/{listId}', [\App\Http\Controllers\MisinternController::class, 'getCardsByList'])->name('misintern.cards');
+    Route::get('/api/misintern/cards/{cardId}', [\App\Http\Controllers\MisinternController::class, 'getCard'])->name('misintern.card.get');
+    Route::get('/misintern/cards/{cardId}/tasks', [\App\Http\Controllers\MisinternController::class, 'getInternTasks'])->name('misintern.card.tasks');
+
+    // Intern Task Management Routes (MIS Feature - from card modal, keep for backward compatibility)
+    Route::get('/cards/{cardId}/intern-tasks', [BoardsController::class, 'getInternTasks'])->name('cards.intern-tasks.get');
+    Route::post('/intern-tasks', [BoardsController::class, 'storeInternTask'])->name('intern-tasks.store');
+    Route::put('/intern-tasks/{taskId}', [BoardsController::class, 'updateInternTask'])->name('intern-tasks.update');
+    Route::delete('/intern-tasks/{taskId}', [BoardsController::class, 'deleteInternTask'])->name('intern-tasks.delete');
+
     Route::get('/{page}', [PageController::class, 'index'])->name(''); // route list
     Route::post('/{page}', [PageController::class, 'index'])->name(''); // route store
     Route::get('/{page}/{action}', [PageController::class, 'index'])->name(''); // route show, add, edit

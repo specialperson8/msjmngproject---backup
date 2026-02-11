@@ -168,4 +168,12 @@ class Card extends Model
   {
     return $this->hasMany(CustomField::class);
   }
+
+  /**
+   * Get the intern tasks for this card.
+   */
+  public function internTasks(): HasMany
+  {
+    return $this->hasMany(InternTask::class);
+  }
 }

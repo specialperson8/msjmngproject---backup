@@ -14,12 +14,14 @@ class Board extends Model
   protected $fillable = [
     'title',
     'image_path',
+    'enable_mis',
     'isactive',
     'user_create',
     'user_update'
   ];
 
   protected $casts = [
+    'enable_mis' => 'boolean',
     'created_at' => 'datetime',
     'updated_at' => 'datetime',
   ];

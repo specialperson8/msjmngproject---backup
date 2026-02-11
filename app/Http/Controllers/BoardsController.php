@@ -389,7 +389,7 @@ class BoardsController extends Controller
     $cardId = $request->get('card_id');
 
     $cardQuery = Card::with([
-      'list.board' => fn($q) => $q->select('id', 'title'),
+      'list.board' => fn($q) => $q->select('id', 'title', 'enable_mis'),
       'users' => fn($query) => $query->select('users.id', 'firstname', 'lastname', 'email', 'image')
         ->wherePivot('isactive', '1'),
       'comments' => function ($query) {
@@ -583,7 +583,9 @@ class BoardsController extends Controller
           'image' => $user->image ? asset('storage/' . $user->image) : asset('storage/noimage.png')
         ]),
         'list_title' => $card->list->title,
+        'board_id' => $card->list->board->id,
         'board_title' => $card->list->board->title,
+        'enable_mis' => $card->list->board->enable_mis ?? false,
         'priority' => $priority,
         'priority_color' => $priorityColor,
         'priority_text' => $priorityText,
@@ -4970,5 +4972,293 @@ class BoardsController extends Controller
         'message' => 'Error fetching members: ' . $e->getMessage()
       ], 500);
     }
+  }
+
+  /**
+   * Update MIS setting for a board (Admin only)
+   */
+  public function updateMisSetting(Request $request)
+  {
+    try {
+      $request->validate([
+        'board_id' => 'required|exists:boards,id',
+        'enable_mis' => 'required|boolean',
+      ]);
+
+      $board = Board::findOrFail($request->board_id);
+      $user = auth()->user();
+
+      // Check if user is admin of this board
+      $isAdmin = $this->isSuperAdmin($user) || 
+        DB::table('board_user')
+          ->where('board_id', $board->id)
+          ->where('user_id', $user->id)
+          ->where('role_in_board', 'admin')
+          ->where('isactive', '1')
+          ->exists();
+
+      if (!$isAdmin) {
+        return response()->json([
+          'success' => false,
+          'message' => 'Hanya admin board yang dapat mengubah pengaturan ini'
+        ], 403);
+      }
+
+      $board->enable_mis = $request->enable_mis;
+      $board->save();
+
+      // Log activity
+      Activity::create([
+        'board_id' => $board->id,
+        'user_id' => $user->id,
+        'action' => $request->enable_mis ? 'mengaktifkan fitur MIS' : 'menonaktifkan fitur MIS',
+        'description' => 'Pengaturan fitur MIS diubah oleh ' . $user->username,
+      ]);
+
+      return response()->json([
+        'success' => true,
+        'message' => $request->enable_mis ? 'Fitur MIS berhasil diaktifkan' : 'Fitur MIS berhasil dinonaktifkan'
+      ]);
+    } catch (\Exception $e) {
+      Log::error('Error updating MIS setting: ' . $e->getMessage());
+      return response()->json([
+        'success' => false,
+        'message' => 'Error: ' . $e->getMessage()
+      ], 500);
+    }
+  }
+
+  /**
+   * Get all tasks for a specific card (intern)
+   */
+  public function getInternTasks(Request $request, $cardId)
+  {
+    try {
+      $card = Card::with('list.board')->findOrFail($cardId);
+      
+      // Check access
+      $user = auth()->user();
+      $board = $card->list->board;
+      
+      if (!$this->hasAccessToBoard($user, $board)) {
+        return response()->json([
+          'success' => false,
+          'message' => 'Anda tidak memiliki akses ke board ini'
+        ], 403);
+      }
+
+      $tasks = \App\Models\InternTask::where('card_id', $cardId)
+        ->orderBy('deadline', 'asc')
+        ->orderBy('created_at', 'desc')
+        ->get();
+
+      return response()->json([
+        'success' => true,
+        'tasks' => $tasks
+      ]);
+    } catch (\Exception $e) {
+      Log::error('Error fetching intern tasks: ' . $e->getMessage());
+      return response()->json([
+        'success' => false,
+        'message' => 'Error: ' . $e->getMessage()
+      ], 500);
+    }
+  }
+
+  /**
+   * Create a new task for intern
+   */
+  public function storeInternTask(Request $request)
+  {
+    try {
+      $request->validate([
+        'card_id' => 'required|exists:cards,id',
+        'board_id' => 'nullable|exists:boards,id',
+        'website' => 'nullable|string|max:255',
+        'uraian' => 'nullable|string',
+        'deadline' => 'nullable|date',
+        'status' => 'nullable|in:Belum Mulai,Sedang Dikerjakan,Selesai,Tertunda',
+        'catatan' => 'nullable|string',
+      ]);
+
+      $card = Card::with('list.board')->findOrFail($request->card_id);
+      $user = auth()->user();
+      $board = $card->list->board;
+
+      // Check access
+      if (!$this->hasAccessToBoard($user, $board)) {
+        return response()->json([
+          'success' => false,
+          'message' => 'Anda tidak memiliki akses ke board ini'
+        ], 403);
+      }
+
+      // Check if MIS is enabled for this board
+      if (!$board->enable_mis) {
+        return response()->json([
+          'success' => false,
+          'message' => 'Fitur MIS tidak diaktifkan untuk board ini'
+        ], 403);
+      }
+
+      $task = \App\Models\InternTask::create([
+        'board_id' => $board->id,
+        'list_id' => $card->list_id,
+        'card_id' => $card->id,
+        'website' => $request->website,
+        'uraian' => $request->uraian,
+        'deadline' => $request->deadline,
+        'status' => $request->status ?? 'Belum Mulai',
+        'catatan' => $request->catatan,
+      ]);
+
+      // Log activity
+      Activity::create([
+        'board_id' => $board->id,
+        'card_id' => $card->id,
+        'user_id' => $user->id,
+        'action' => 'menambahkan task baru',
+        'description' => 'Task: ' . ($request->website ?: 'Tanpa judul'),
+        'user_create' => $user->username,
+      ]);
+
+      return response()->json([
+        'success' => true,
+        'message' => 'Task berhasil ditambahkan',
+        'task' => $task
+      ]);
+    } catch (\Exception $e) {
+      Log::error('Error creating intern task: ' . $e->getMessage());
+      return response()->json([
+        'success' => false,
+        'message' => 'Error: ' . $e->getMessage()
+      ], 500);
+    }
+  }
+
+  /**
+   * Update an existing intern task
+   */
+  public function updateInternTask(Request $request, $taskId)
+  {
+    try {
+      $request->validate([
+        'website' => 'nullable|string|max:255',
+        'uraian' => 'nullable|string',
+        'deadline' => 'nullable|date',
+        'status' => 'nullable|in:Belum Mulai,Sedang Dikerjakan,Selesai,Tertunda',
+        'catatan' => 'nullable|string',
+      ]);
+
+      $task = \App\Models\InternTask::with('card.list.board')->findOrFail($taskId);
+      $card = $task->card;
+      $user = auth()->user();
+      $board = $card->list->board;
+
+      // Check access
+      if (!$this->hasAccessToBoard($user, $board)) {
+        return response()->json([
+          'success' => false,
+          'message' => 'Anda tidak memiliki akses ke board ini'
+        ], 403);
+      }
+
+      $oldStatus = $task->status;
+      
+      $task->update([
+        'website' => $request->has('website') ? $request->website : $task->website,
+        'uraian' => $request->has('uraian') ? $request->uraian : $task->uraian,
+        'deadline' => $request->has('deadline') ? $request->deadline : $task->deadline,
+        'status' => $request->has('status') ? $request->status : $task->status,
+        'catatan' => $request->has('catatan') ? $request->catatan : $task->catatan,
+      ]);
+
+      // Log activity if status changed
+      if ($request->has('status') && $oldStatus !== $request->status) {
+        Activity::create([
+          'board_id' => $board->id,
+          'card_id' => $card->id,
+          'user_id' => $user->id,
+          'action' => 'mengubah status task',
+          'description' => "Task '" . ($task->website ?: 'Tanpa judul') . "' dari '{$oldStatus}' ke '{$request->status}'",
+          'user_create' => $user->username,
+        ]);
+      }
+
+      return response()->json([
+        'success' => true,
+        'message' => 'Task berhasil diperbarui',
+        'task' => $task
+      ]);
+    } catch (\Exception $e) {
+      Log::error('Error updating intern task: ' . $e->getMessage());
+      return response()->json([
+        'success' => false,
+        'message' => 'Error: ' . $e->getMessage()
+      ], 500);
+    }
+  }
+
+  /**
+   * Delete an intern task
+   */
+  public function deleteInternTask(Request $request, $taskId)
+  {
+    try {
+      $task = \App\Models\InternTask::with('card.list.board')->findOrFail($taskId);
+      $card = $task->card;
+      $user = auth()->user();
+      $board = $card->list->board;
+
+      // Check access
+      if (!$this->hasAccessToBoard($user, $board)) {
+        return response()->json([
+          'success' => false,
+          'message' => 'Anda tidak memiliki akses ke board ini'
+        ], 403);
+      }
+
+      $taskName = $task->website ?: 'Task';
+      $task->delete();
+
+      // Log activity
+      Activity::create([
+        'board_id' => $board->id,
+        'card_id' => $card->id,
+        'user_id' => $user->id,
+        'action' => 'menghapus task',
+        'description' => "Task: {$taskName}",
+        'user_create' => $user->username,
+      ]);
+
+      return response()->json([
+        'success' => true,
+        'message' => 'Task berhasil dihapus'
+      ]);
+    } catch (\Exception $e) {
+      Log::error('Error deleting intern task: ' . $e->getMessage());
+      return response()->json([
+        'success' => false,
+        'message' => 'Error: ' . $e->getMessage()
+      ], 500);
+    }
+  }
+
+  /**
+   * Check if user has access to board
+   */
+  private function hasAccessToBoard($user, $board)
+  {
+    if (!$user) return false;
+    
+    // Super admin has access to all boards
+    if ($this->isSuperAdmin($user)) return true;
+    
+    // Check if user is member of the board
+    return DB::table('board_user')
+      ->where('board_id', $board->id)
+      ->where('user_id', $user->id)
+      ->where('isactive', '1')
+      ->exists();
   }
 }
