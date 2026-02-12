@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('intern_tasks', function (Blueprint $table) {
             $table->id();
             $table->foreignId('board_id')->constrained('boards')->onDelete('cascade');
-            $table->foreignId('list_id')->constrained('board_lists')->onDelete('cascade');
+            $table->foreignId('list_id')->constrained('lists')->onDelete('cascade');
             $table->foreignId('card_id')->constrained('cards')->onDelete('cascade');
             $table->string('website')->nullable();
             $table->text('uraian')->nullable(); // Deskripsi tugas
