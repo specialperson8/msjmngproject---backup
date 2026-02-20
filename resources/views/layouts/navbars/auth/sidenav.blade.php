@@ -38,6 +38,29 @@
                             ->get();
                     @endphp
                     @foreach ($querydmenu as $d)
+                        {{-- MIS Intern: only show for admin or users who are members of a MIS board --}}
+                        @if ($d->url == 'misintern')
+                            @php
+                                $showMisMenu = false;
+                                $misUser = \App\Models\User::find(session('username'));
+                                if ($misUser) {
+                                    if ($misUser->idroles === 'admins') {
+                                        $showMisMenu = true;
+                                    } else {
+                                        $showMisMenu = DB::table('board_user')
+                                            ->join('boards', 'boards.id', '=', 'board_user.board_id')
+                                            ->where('board_user.user_id', $misUser->id)
+                                            ->where('board_user.isactive', '1')
+                                            ->where('boards.isactive', '1')
+                                            ->where('boards.enable_mis', true)
+                                            ->exists();
+                                    }
+                                }
+                            @endphp
+                            @if (!$showMisMenu)
+                                @continue
+                            @endif
+                        @endif
                         <li class="nav-item">
                             <a class="nav-link blank {{ $d->url == $url_menu ? 'active' : '' }}"
                                 href="{{ URL::to($d->url) }}">

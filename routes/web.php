@@ -112,6 +112,8 @@ Route::group(['middleware' => 'auth'], function () {
     Route::get('/misintern/cards/{listId}', [\App\Http\Controllers\MisinternController::class, 'getCardsByList'])->name('misintern.cards');
     Route::get('/api/misintern/cards/{cardId}', [\App\Http\Controllers\MisinternController::class, 'getCard'])->name('misintern.card.get');
     Route::get('/misintern/cards/{cardId}/tasks', [\App\Http\Controllers\MisinternController::class, 'getInternTasks'])->name('misintern.card.tasks');
+    Route::post('/misintern/board-member', [\App\Http\Controllers\MisinternController::class, 'manageBoardMember'])->name('misintern.board-member');
+    Route::get('/misintern/board-members', [\App\Http\Controllers\MisinternController::class, 'getBoardMembersWithPagination'])->name('misintern.board-members');
 
     // Intern Task Management Routes (MIS Feature - from card modal, keep for backward compatibility)
     Route::get('/cards/{cardId}/intern-tasks', [BoardsController::class, 'getInternTasks'])->name('cards.intern-tasks.get');

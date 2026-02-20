@@ -86,27 +86,38 @@ class BoardsController extends Controller
 
     $boardColumns = ['id', 'title', 'image_path', 'user_create', 'created_at', 'updated_at', 'isactive'];
 
+    // Exclude MIS Intern boards from Boards menu
+    $excludeMis = function ($query) {
+        $query->where(function ($q) {
+            $q->where('enable_mis', false)->orWhereNull('enable_mis');
+        });
+    };
+
     if ($isSuperAdmin) {
       $data['recently_viewed'] = Board::select($boardColumns)
         ->active()
+        ->where(function ($q) { $q->where('enable_mis', false)->orWhereNull('enable_mis'); })
         ->orderBy('updated_at', 'desc')
         ->limit(5)
         ->get();
     } else {
       $data['recently_viewed'] = Board::select($boardColumns)
         ->recentlyViewed($userId, 5)
+        ->where(function ($q) { $q->where('enable_mis', false)->orWhereNull('enable_mis'); })
         ->get();
     }
 
     if ($isSuperAdmin) {
       $data['my_boards'] = Board::select($boardColumns)
         ->active()
+        ->where(function ($q) { $q->where('enable_mis', false)->orWhereNull('enable_mis'); })
         ->orderBy('created_at', 'desc')
         ->get();
       $data['shared_boards'] = collect();
     } else {
       $allUserBoards = Board::select($boardColumns)
         ->active()
+        ->where(function ($q) { $q->where('enable_mis', false)->orWhereNull('enable_mis'); })
         ->whereHas('users', function ($query) use ($userId) {
           $query->where('user_id', $userId)
             ->where('board_user.isactive', '1');

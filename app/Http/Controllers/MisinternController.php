@@ -37,6 +37,47 @@ class MisinternController extends Controller
     }
 
     /**
+     * Get board admin user IDs with caching (60 second TTL)
+     */
+    private function getBoardAdminIds(int $boardId)
+    {
+        return Cache::remember("board_admins_{$boardId}", 60, function () use ($boardId) {
+            return DB::table('board_user')
+                ->where('board_id', $boardId)
+                ->where('role_in_board', 'admin')
+                ->where('isactive', '1')
+                ->pluck('user_id');
+        });
+    }
+
+    /**
+     * Get card member IDs (uses loaded relation if available)
+     */
+    private function getCardMemberIds(Card $card)
+    {
+        return $card->relationLoaded('users')
+            ? $card->users->pluck('id')
+            : $card->users()->pluck('user_id');
+    }
+
+    /**
+     * Get merged list of users to notify (card members + board admins), excluding specified IDs
+     */
+    private function getUsersToNotify(Card $card, array $exceptIds = [])
+    {
+        $boardId = $card->list->board_id ?? $card->list->board->id;
+        $members = $this->getCardMemberIds($card);
+        $admins = $this->getBoardAdminIds($boardId);
+        $merged = $members->merge($admins)->unique();
+
+        if (!empty($exceptIds)) {
+            $merged = $merged->diff($exceptIds);
+        }
+
+        return $merged->values();
+    }
+
+    /**
      * Display a listing of the resource (Board List) - Clone from BoardsController
      */
     public function index($data)
@@ -97,7 +138,22 @@ class MisinternController extends Controller
             $data['shared_boards'] = $allUserBoards->where('user_create', '!=', $currentUsername)->values();
         }
 
-        $data['available_users'] = collect([]);
+        // Load available users for member selection in board creation
+        $data['available_users'] = User::select('id', 'username', 'firstname', 'lastname', 'email', 'image')
+            ->where('isactive', '1')
+            ->where('username', '!=', $currentUsername)
+            ->orderBy('firstname', 'asc')
+            ->limit(20)
+            ->get()
+            ->map(function ($u) {
+                return [
+                    'id' => $u->id,
+                    'username' => $u->username,
+                    'name' => trim($u->firstname . ' ' . $u->lastname) ?: $u->username,
+                    'email' => $u->email,
+                    'image' => $u->image ? asset('storage/' . $u->image) : asset('assets/img/team-2.jpg'),
+                ];
+            });
         
         // Flag for MIS mode
         $data['is_mis_mode'] = true;
@@ -115,6 +171,11 @@ class MisinternController extends Controller
 
         if (!$user) {
             abort(401, 'User not authenticated');
+        }
+
+        // AJAX dispatch: reuse BoardsController::getCard() for full-featured card modal
+        if (request()->ajax() && request()->has('card_id')) {
+            return app(BoardsController::class)->getCard(request());
         }
 
         $userId = $user->id;
@@ -171,6 +232,13 @@ class MisinternController extends Controller
 
         $data['board'] = $board;
         $data['lists'] = $board->lists;
+
+        // For non-admin users, hide lists that have no cards assigned to them
+        if (!$isAdmin) {
+            $data['lists'] = $data['lists']->filter(function ($list) {
+                return $list->cards->count() > 0;
+            });
+        }
 
         $data['cards_by_list'] = [];
         foreach ($data['lists'] as $list) {
@@ -302,6 +370,28 @@ class MisinternController extends Controller
                 'created_at' => now(),
                 'updated_at' => now()
             ]);
+
+            // Add selected members
+            $memberIds = $request->input('member_ids');
+            if (!empty($memberIds)) {
+                $memberIdArray = is_array($memberIds) ? $memberIds : array_filter(explode(',', $memberIds));
+                foreach ($memberIdArray as $memberId) {
+                    $memberId = (int) $memberId;
+                    if ($memberId && $memberId !== $user->id) {
+                        $memberExists = User::where('id', $memberId)->where('isactive', '1')->exists();
+                        if ($memberExists) {
+                            DB::table('board_user')->insert([
+                                'board_id' => $board->id,
+                                'user_id' => $memberId,
+                                'role_in_board' => 'member',
+                                'isactive' => '1',
+                                'created_at' => now(),
+                                'updated_at' => now()
+                            ]);
+                        }
+                    }
+                }
+            }
 
             // Log activity
             Activity::create([
@@ -462,9 +552,19 @@ class MisinternController extends Controller
                 ], 404);
             }
 
+            // Load activities for this card
+            $activities = Activity::where('card_id', $card->id)
+                ->where('isactive', '1')
+                ->orderBy('created_at', 'desc')
+                ->limit(20)
+                ->get();
+
+            $cardData = $card->toArray();
+            $cardData['activities'] = $activities;
+
             return response()->json([
                 'success' => true,
-                'card' => $card
+                'card' => $cardData
             ]);
         } catch (\Exception $e) {
             Log::error('Error getting card: ' . $e->getMessage());
@@ -722,5 +822,1333 @@ class MisinternController extends Controller
                 'message' => 'Gagal mengambil daftar card'
             ], 500);
         }
+    }
+
+    /**
+     * Update (dispatcher for AJAX actions)
+     */
+    public function update($data)
+    {
+        if (request()->ajax() && request()->has('action') && request()->get('action') === 'move_card') {
+            return $this->moveCard(request(), $data);
+        }
+
+        if (request()->ajax() && request()->has('action') && request()->get('action') === 'move_card_to_board') {
+            return $this->moveCardToBoard(request(), $data);
+        }
+
+        if (request()->ajax() && request()->has('action') && request()->get('action') === 'move_cards_to_board') {
+            return $this->moveCardsToBoard(request(), $data);
+        }
+
+        if (request()->ajax() && request()->has('action') && request()->get('action') === 'copy_cards_to_board') {
+            return $this->copyCardsToBoard(request(), $data);
+        }
+
+        if (request()->ajax() && request()->has('action') && request()->get('action') === 'move_list') {
+            return $this->moveList(request(), $data);
+        }
+
+        if (request()->ajax() && request()->has('action') && request()->get('action') === 'update_board_title') {
+            return $this->updateBoardTitle(request(), $data);
+        }
+
+        if (request()->ajax() && request()->has('action') && request()->get('action') === 'update_list_title') {
+            return $this->updateListTitle(request(), $data);
+        }
+
+        if (request()->ajax() && request()->has('action') && request()->get('action') === 'update_card') {
+            return $this->updateCard(request(), $data);
+        }
+
+        if (request()->ajax() && request()->has('title')) {
+            return $this->updateBoard(request(), $data);
+        }
+    }
+
+    /**
+     * Update board title
+     */
+    public function updateBoardTitle(Request $request, $data)
+    {
+        try {
+            $currentUsername = session('username');
+            $user = User::find($currentUsername);
+            $userId = $user->id;
+            $isSuperAdmin = $this->isSuperAdmin($user);
+            $boardId = $request->get('board_id');
+            $newTitle = $request->get('title');
+
+            $validated = $request->validate([
+                'board_id' => 'required|numeric|exists:boards,id',
+                'title' => 'required|string|max:150',
+            ]);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Validation failed',
+                'errors' => $e->errors()
+            ], 422);
+        }
+
+        $boardQuery = Board::where('enable_mis', true);
+        if (!$isSuperAdmin) {
+            $boardQuery->whereHas('users', function ($query) use ($userId) {
+                $query->where('user_id', $userId)
+                    ->where('board_user.isactive', '1');
+            });
+        }
+        $board = $boardQuery->findOrFail($boardId);
+
+        $isAdmin = $isSuperAdmin;
+        if (!$isSuperAdmin) {
+            $userRole = DB::table('board_user')
+                ->where('board_id', $boardId)
+                ->where('user_id', $userId)
+                ->where('isactive', '1')
+                ->value('role_in_board');
+
+            $isAdmin = $userRole && strtolower($userRole) === 'admin';
+        }
+
+        if (!$isAdmin) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Only board admins can edit board title'
+            ], 403);
+        }
+
+        $oldTitle = $board->title;
+
+        $board->update([
+            'title' => $newTitle,
+            'user_update' => $currentUsername,
+        ]);
+
+        $boardMemberIds = $this->getBoardAdminIds($boardId)->reject(fn($id) => $id == $userId);
+
+        foreach ($boardMemberIds as $memberId) {
+            NotificationsController::createNotification(
+                $memberId,
+                'board_updated',
+                "memperbarui judul board dari \"{$oldTitle}\" menjadi \"{$newTitle}\"",
+                $boardId
+            );
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Board title updated successfully',
+            'board' => [
+                'id' => $board->id,
+                'title' => $board->title,
+            ],
+        ]);
+    }
+
+    /**
+     * Update board details
+     */
+    private function updateBoard(Request $request, $data)
+    {
+        try {
+            $currentUsername = session('username');
+            $user = User::find($currentUsername);
+            $userId = $user->id;
+            $isSuperAdmin = $this->isSuperAdmin($user);
+            $boardId = $request->get('board_id');
+
+            $board = Board::where('enable_mis', true)->findOrFail($boardId);
+
+            $board->update([
+                'title' => $request->get('title'),
+                'user_update' => $currentUsername,
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Board updated successfully',
+                'board' => $board
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Error updating board: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Update list title
+     */
+    public function updateListTitle(Request $request, $data)
+    {
+        try {
+            $currentUsername = session('username');
+            $user = User::find($currentUsername);
+            $userId = $user->id;
+            $isSuperAdmin = $this->isSuperAdmin($user);
+            $listId = $request->get('list_id');
+            $newTitle = $request->get('title');
+
+            $validated = $request->validate([
+                'list_id' => 'required|numeric|exists:lists,id',
+                'title' => 'required|string|max:150',
+            ]);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Validation failed',
+                'errors' => $e->errors()
+            ], 422);
+        }
+
+        $listQuery = BoardList::query();
+
+        if (!$isSuperAdmin) {
+            $listQuery->whereHas('board.users', function ($query) use ($userId) {
+                $query->where('user_id', $userId)
+                    ->where('board_user.isactive', '1');
+            });
+        }
+
+        $list = $listQuery->findOrFail($listId);
+
+        $isAdmin = $isSuperAdmin;
+
+        if (!$isSuperAdmin) {
+            $userRole = DB::table('board_user')
+                ->where('board_id', $list->board_id)
+                ->where('user_id', $userId)
+                ->where('isactive', '1')
+                ->value('role_in_board');
+
+            $isAdmin = $userRole && strtolower($userRole) === 'admin';
+        }
+
+        if (!$isAdmin) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Only board admins can edit list titles'
+            ], 403);
+        }
+
+        $oldTitle = $list->title;
+
+        $list->update([
+            'title' => $newTitle,
+            'user_update' => $currentUsername,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'List title updated successfully',
+            'list' => [
+                'id' => $list->id,
+                'title' => $list->title,
+            ],
+        ]);
+    }
+
+    /**
+     * Update card details
+     */
+    public function updateCard(Request $request, $data)
+    {
+        $currentUsername = session('username');
+        $user = User::find($currentUsername);
+        $userId = $user->id;
+        $isSuperAdmin = $this->isSuperAdmin($user);
+        $cardId = $request->get('card_id');
+        $field = $request->get('field');
+        $value = $request->get('value');
+
+        $request->validate([
+            'card_id' => 'required|integer|exists:cards,id',
+            'field' => 'required|string|in:title,description,due_date,members,attachments,custom_fields',
+            'value' => 'nullable',
+        ]);
+
+        try {
+            $cardQuery = Card::query();
+            if (!$isSuperAdmin) {
+                $cardQuery->whereHas('list.board.users', fn($query) => $query->where('user_id', $userId)
+                    ->where('board_user.isactive', '1'));
+            }
+            $card = $cardQuery->findOrFail($cardId);
+
+            $oldValue = in_array($field, ['title', 'description', 'due_date']) ? $card->{$field} : null;
+
+            switch ($field) {
+                case 'title':
+                    $request->validate(['value' => 'required|string|max:150']);
+                    $card->update(['title' => $value, 'user_update' => $currentUsername]);
+                    break;
+
+                case 'description':
+                    $card->update(['description' => $value, 'user_update' => $currentUsername]);
+                    break;
+
+                case 'due_date':
+                    $card->update(['due_date' => $value ?: null, 'user_update' => $currentUsername]);
+                    break;
+
+                case 'members':
+                    $currentMembers = $card->users()->pluck('users.id')->toArray();
+                    $card->users()->detach();
+
+                    if (!empty($value)) {
+                        $memberIdArray = array_map('intval', array_filter(explode(',', $value)));
+                        $boardId = $card->list->board_id;
+
+                        $memberQuery = User::select('id', 'firstname', 'lastname')
+                            ->whereIn('id', $memberIdArray)
+                            ->where('isactive', '1');
+
+                        if (!$isSuperAdmin) {
+                            $memberQuery->whereHas('boards', fn($query) => $query->where('board_id', $boardId)
+                                ->where('board_user.isactive', '1'));
+                        }
+
+                        $validMembers = $memberQuery->get()->keyBy('id');
+                        $attachData = [];
+
+                        foreach ($memberIdArray as $memberId) {
+                            if ($validMembers->has($memberId)) {
+                                $attachData[$memberId] = [
+                                    'isactive' => '1',
+                                    'user_create' => $currentUsername,
+                                    'user_update' => $currentUsername,
+                                ];
+                            }
+                        }
+
+                        if (!empty($attachData)) {
+                            $card->users()->attach($attachData);
+                        }
+                    }
+                    break;
+
+                case 'attachments':
+                    $existingAttachments = $card->attachments()
+                        ->where('isactive', '1')
+                        ->get()
+                        ->keyBy('id');
+
+                    $processedIds = [];
+
+                    if (is_array($value)) {
+                        foreach ($value as $att) {
+                            if (!isset($att['id']) && !isset($att['link']) && !isset($att['path'])) {
+                                continue;
+                            }
+
+                            if (isset($att['id']) && $att['id']) {
+                                $attachmentId = $att['id'];
+                                $processedIds[] = $attachmentId;
+
+                                if (isset($att['link']) || (isset($att['type']) && $att['type'] === 'link')) {
+                                    $existingAttachment = $existingAttachments->get($attachmentId);
+                                    if ($existingAttachment) {
+                                        $linkUrl = $att['link'] ?? $att['path'];
+                                        $existingAttachment->update([
+                                            'filename' => $att['displayText'] ?? $att['name'] ?? $linkUrl,
+                                            'file_path' => $linkUrl,
+                                            'user_update' => $currentUsername,
+                                        ]);
+                                    }
+                                }
+                            } elseif (isset($att['link']) || (isset($att['type']) && $att['type'] === 'link' && isset($att['path']))) {
+                                $linkUrl = $att['link'] ?? $att['path'];
+
+                                $duplicateLink = $card->attachments()
+                                    ->where('file_path', $linkUrl)
+                                    ->where('type', 'link')
+                                    ->where('isactive', '1')
+                                    ->first();
+
+                                if ($duplicateLink) {
+                                    return response()->json([
+                                        'success' => false,
+                                        'message' => 'Tautan sudah ada pada kartu ini.',
+                                        'duplicate' => true
+                                    ], 409);
+                                }
+
+                                $newAttachment = $card->attachments()->create([
+                                    'filename' => $att['displayText'] ?? $att['name'] ?? $linkUrl,
+                                    'file_path' => $linkUrl,
+                                    'type' => 'link',
+                                    'isactive' => '1',
+                                    'user_create' => $currentUsername,
+                                    'user_update' => $currentUsername,
+                                ]);
+                                $processedIds[] = $newAttachment->id;
+                            }
+                        }
+                    }
+
+                    foreach ($existingAttachments as $id => $attachment) {
+                        if (!in_array($id, $processedIds)) {
+                            if ($attachment->type !== 'link' && $attachment->file_path) {
+                                $filePath = public_path($attachment->file_path);
+                                if (file_exists($filePath)) {
+                                    unlink($filePath);
+                                }
+                            }
+                            $attachment->delete();
+                        }
+                    }
+                    break;
+
+                case 'custom_fields':
+                    if (!is_array($value)) {
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'Custom fields must be an array',
+                        ], 400);
+                    }
+
+                    $existingCustomFields = $card->customFields()
+                        ->where('isactive', '1')
+                        ->get()
+                        ->keyBy('id');
+
+                    $processedIds = [];
+
+                    foreach ($value as $fieldItem) {
+                        if (!isset($fieldItem['name']) || !isset($fieldItem['type'])) {
+                            continue;
+                        }
+
+                        if (isset($fieldItem['id']) && $fieldItem['id']) {
+                            $customFieldId = $fieldItem['id'];
+                            $processedIds[] = $customFieldId;
+
+                            $existingField = $existingCustomFields->get($customFieldId);
+                            if ($existingField) {
+                                $existingField->update([
+                                    'field_name' => $fieldItem['name'],
+                                    'field_type' => $fieldItem['type'],
+                                    'field_value' => $fieldItem['value'] ?? null,
+                                    'user_update' => $currentUsername,
+                                ]);
+                            }
+                        } else {
+                            $newCustomField = $card->customFields()->create([
+                                'field_name' => $fieldItem['name'],
+                                'field_type' => $fieldItem['type'],
+                                'field_value' => $fieldItem['value'] ?? null,
+                                'isactive' => '1',
+                                'user_create' => $currentUsername,
+                                'user_update' => $currentUsername,
+                            ]);
+                            $processedIds[] = $newCustomField->id;
+                        }
+                    }
+
+                    foreach ($existingCustomFields as $id => $customField) {
+                        if (!in_array($id, $processedIds)) {
+                            $customField->update([
+                                'isactive' => '0',
+                                'user_update' => $currentUsername,
+                            ]);
+                        }
+                    }
+                    break;
+            }
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Card updated successfully',
+                'field' => $field,
+                'value' => $value,
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Error updating card: ' . $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
+     * Move a card within or between lists
+     */
+    public function moveCard(Request $request, $data)
+    {
+        $currentUsername = session('username');
+        $user = User::find($currentUsername);
+        $userId = $user->id;
+        $isSuperAdmin = $this->isSuperAdmin($user);
+        $cardId = $request->get('card_id');
+        $newListId = $request->get('list_id');
+        $newPosition = $request->get('position');
+
+        $request->validate([
+            'card_id' => 'required|integer|exists:cards,id',
+            'list_id' => 'required|integer|exists:lists,id',
+            'position' => 'required|integer|min:0',
+        ]);
+
+        $cardQuery = Card::query();
+
+        if (!$isSuperAdmin) {
+            $cardQuery->whereHas('list.board.users', function ($query) use ($userId) {
+                $query->where('user_id', $userId)
+                    ->where('board_user.isactive', '1');
+            });
+        }
+
+        $card = $cardQuery->findOrFail($cardId);
+
+        $oldListId = $card->list_id;
+        $oldList = $card->list;
+
+        $card->list_id = $newListId;
+        $card->user_update = $currentUsername;
+        $card->position = -1;
+        $card->save();
+
+        $cards = Card::where('list_id', $newListId)
+            ->where('isactive', '1')
+            ->where('id', '!=', $card->id)
+            ->orderBy('position', 'asc')
+            ->get();
+
+        $cardsArr = $cards->all();
+        array_splice($cardsArr, $newPosition, 0, [$card]);
+
+        foreach ($cardsArr as $index => $c) {
+            $c->update(['position' => $index + 1]);
+        }
+
+        $targetList = BoardList::find($newListId);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Card moved successfully',
+            'card' => [
+                'id' => $card->id,
+                'old_list_id' => $oldListId,
+                'new_list_id' => $newListId,
+                'new_position' => $newPosition,
+            ],
+        ]);
+    }
+
+    /**
+     * Move a card to a different board
+     */
+    public function moveCardToBoard(Request $request, $data)
+    {
+        $currentUsername = session('username');
+        $user = User::find($currentUsername);
+        $userId = $user->id;
+        $isSuperAdmin = $this->isSuperAdmin($user);
+        $cardId = $request->get('card_id');
+        $targetBoardId = $request->get('target_board_id');
+        $targetListId = $request->get('target_list_id');
+
+        $request->validate([
+            'card_id' => 'required|integer|exists:cards,id',
+            'target_board_id' => 'required|integer|exists:boards,id',
+            'target_list_id' => 'required|integer|exists:lists,id',
+        ]);
+
+        $cardQuery = Card::with(['list.board']);
+
+        if (!$isSuperAdmin) {
+            $cardQuery->whereHas('list.board.users', function ($query) use ($userId) {
+                $query->where('user_id', $userId)
+                    ->where('board_user.isactive', '1');
+            });
+        }
+
+        $card = $cardQuery->findOrFail($cardId);
+        $oldList = $card->list;
+        $oldBoard = $oldList->board;
+
+        $targetBoardQuery = Board::where('enable_mis', true);
+        if (!$isSuperAdmin) {
+            $targetBoardQuery->whereHas('users', function ($query) use ($userId) {
+                $query->where('user_id', $userId)
+                    ->where('board_user.isactive', '1');
+            });
+        }
+        $targetBoard = $targetBoardQuery->findOrFail($targetBoardId);
+
+        $targetList = BoardList::where('id', $targetListId)
+            ->where('board_id', $targetBoardId)
+            ->where('isactive', '1')
+            ->firstOrFail();
+
+        if ($oldBoard->id === $targetBoard->id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Card already in this board. Use move card to list instead.'
+            ], 400);
+        }
+
+        $maxPosition = Card::where('list_id', $targetListId)
+            ->where('isactive', '1')
+            ->max('position') ?? 0;
+
+        $card->list_id = $targetListId;
+        $card->position = $maxPosition + 1;
+        $card->user_update = $currentUsername;
+        $card->save();
+
+        Activity::create([
+            'action' => 'card_moved_to_board',
+            'description' => "memindahkan card \"{$card->title}\" dari board \"{$oldBoard->title}\" ke board \"{$targetBoard->title}\" (list: {$targetList->title})",
+            'card_id' => $card->id,
+            'board_id' => $targetBoard->id,
+            'user_id' => $userId,
+            'user_create' => $currentUsername,
+            'isactive' => '1',
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Card moved to another board successfully',
+            'card' => [
+                'id' => $card->id,
+                'old_board_id' => $oldBoard->id,
+                'old_board_title' => $oldBoard->title,
+                'new_board_id' => $targetBoard->id,
+                'new_board_title' => $targetBoard->title,
+                'new_list_id' => $targetListId,
+                'new_list_title' => $targetList->title,
+            ],
+        ]);
+    }
+
+    /**
+     * Move multiple cards to another board
+     */
+    public function moveCardsToBoard(Request $request, $data)
+    {
+        $currentUsername = session('username');
+        $user = User::find($currentUsername);
+        $userId = $user->id;
+        $isSuperAdmin = $this->isSuperAdmin($user);
+        $cardIds = $request->get('card_ids', []);
+        $targetBoardId = $request->get('target_board_id');
+        $targetListId = $request->get('target_list_id');
+
+        $request->validate([
+            'card_ids' => 'required|array|min:1',
+            'card_ids.*' => 'required|integer|exists:cards,id',
+            'target_board_id' => 'required|integer|exists:boards,id',
+            'target_list_id' => 'required|integer|exists:lists,id',
+        ]);
+
+        $targetBoardQuery = Board::where('enable_mis', true);
+        if (!$isSuperAdmin) {
+            $targetBoardQuery->whereHas('users', function ($query) use ($userId) {
+                $query->where('user_id', $userId)
+                    ->where('board_user.isactive', '1');
+            });
+        }
+        $targetBoard = $targetBoardQuery->findOrFail($targetBoardId);
+
+        $targetList = BoardList::where('id', $targetListId)
+            ->where('board_id', $targetBoardId)
+            ->where('isactive', '1')
+            ->firstOrFail();
+
+        $maxPosition = Card::where('list_id', $targetListId)
+            ->where('isactive', '1')
+            ->max('position') ?? 0;
+
+        $movedCards = [];
+        $errors = [];
+
+        foreach ($cardIds as $cardId) {
+            try {
+                $cardQuery = Card::with(['list.board']);
+
+                if (!$isSuperAdmin) {
+                    $cardQuery->whereHas('list.board.users', function ($query) use ($userId) {
+                        $query->where('user_id', $userId)
+                            ->where('board_user.isactive', '1');
+                    });
+                }
+
+                $card = $cardQuery->find($cardId);
+
+                if (!$card) {
+                    $errors[] = "Card ID {$cardId} tidak ditemukan atau tidak memiliki akses";
+                    continue;
+                }
+
+                $oldBoard = $card->list->board;
+
+                if ($oldBoard->id === $targetBoard->id) {
+                    $errors[] = "Card \"{$card->title}\" sudah berada di board ini";
+                    continue;
+                }
+
+                $maxPosition++;
+                $card->list_id = $targetListId;
+                $card->position = $maxPosition;
+                $card->user_update = $currentUsername;
+                $card->save();
+
+                Activity::create([
+                    'action' => 'card_moved_to_board',
+                    'description' => "memindahkan card \"{$card->title}\" dari board \"{$oldBoard->title}\" ke board \"{$targetBoard->title}\" (list: {$targetList->title})",
+                    'card_id' => $card->id,
+                    'board_id' => $targetBoard->id,
+                    'user_id' => $userId,
+                    'user_create' => $currentUsername,
+                    'isactive' => '1',
+                ]);
+
+                $movedCards[] = [
+                    'id' => $card->id,
+                    'title' => $card->title,
+                    'old_board' => $oldBoard->title,
+                ];
+            } catch (\Exception $e) {
+                $errors[] = "Gagal memindahkan card ID {$cardId}: " . $e->getMessage();
+            }
+        }
+
+        if (count($movedCards) === 0) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tidak ada card yang berhasil dipindahkan. ' . implode('; ', $errors),
+            ], 400);
+        }
+
+        $message = count($movedCards) . ' card berhasil dipindahkan ke board "' . $targetBoard->title . '"';
+        if (count($errors) > 0) {
+            $message .= '. ' . count($errors) . ' card gagal dipindahkan.';
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => $message,
+            'moved_cards' => $movedCards,
+            'errors' => $errors,
+        ]);
+    }
+
+    /**
+     * Copy multiple cards to another board
+     */
+    public function copyCardsToBoard(Request $request, $data)
+    {
+        $currentUsername = session('username');
+        $user = User::find($currentUsername);
+        $userId = $user->id;
+        $isSuperAdmin = $this->isSuperAdmin($user);
+        $cardIds = $request->get('card_ids', []);
+        $targetBoardId = $request->get('target_board_id');
+        $targetListId = $request->get('target_list_id');
+        $withComments = $request->get('with_comments', true);
+        $withAttachments = $request->get('with_attachments', true);
+        $withChecklists = $request->get('with_checklists', true);
+        $withDeadline = $request->get('with_deadline', true);
+
+        $request->validate([
+            'card_ids' => 'required|array|min:1',
+            'card_ids.*' => 'required|integer|exists:cards,id',
+            'target_board_id' => 'required|integer|exists:boards,id',
+            'target_list_id' => 'required|integer|exists:lists,id',
+        ]);
+
+        $targetBoardQuery = Board::where('enable_mis', true);
+        if (!$isSuperAdmin) {
+            $targetBoardQuery->whereHas('users', function ($query) use ($userId) {
+                $query->where('user_id', $userId)
+                    ->where('board_user.isactive', '1');
+            });
+        }
+        $targetBoard = $targetBoardQuery->findOrFail($targetBoardId);
+
+        $targetList = BoardList::where('id', $targetListId)
+            ->where('board_id', $targetBoardId)
+            ->where('isactive', '1')
+            ->firstOrFail();
+
+        $maxPosition = Card::where('list_id', $targetListId)
+            ->where('isactive', '1')
+            ->max('position') ?? 0;
+
+        $copiedCards = [];
+        $errors = [];
+
+        foreach ($cardIds as $cardId) {
+            try {
+                $cardQuery = Card::with([
+                    'users',
+                    'comments' => fn($q) => $q->where('isactive', '1'),
+                    'attachments' => fn($q) => $q->where('isactive', '1'),
+                    'customFields' => fn($q) => $q->where('isactive', '1'),
+                    'list.board'
+                ]);
+
+                if (!$isSuperAdmin) {
+                    $cardQuery->whereHas('list.board.users', function ($query) use ($userId) {
+                        $query->where('user_id', $userId)
+                            ->where('board_user.isactive', '1');
+                    });
+                }
+
+                $sourceCard = $cardQuery->find($cardId);
+
+                if (!$sourceCard) {
+                    $errors[] = "Card ID {$cardId} tidak ditemukan atau tidak memiliki akses";
+                    continue;
+                }
+
+                $sourceBoard = $sourceCard->list->board;
+
+                $maxPosition++;
+                $newCard = Card::create([
+                    'list_id' => $targetListId,
+                    'title' => $sourceCard->title,
+                    'description' => $sourceCard->description,
+                    'position' => $maxPosition,
+                    'due_date' => $withDeadline ? $sourceCard->due_date : null,
+                    'user_create' => $currentUsername,
+                    'isactive' => '1',
+                ]);
+
+                // Copy card members
+                foreach ($sourceCard->users as $cardUser) {
+                    $isTargetBoardMember = DB::table('board_user')
+                        ->where('board_id', $targetBoardId)
+                        ->where('user_id', $cardUser->id)
+                        ->where('isactive', '1')
+                        ->exists();
+
+                    if ($isTargetBoardMember) {
+                        $newCard->users()->attach($cardUser->id, ['isactive' => '1']);
+                    }
+                }
+
+                // Copy comments
+                if ($withComments && $sourceCard->comments->count() > 0) {
+                    foreach ($sourceCard->comments as $comment) {
+                        Comment::create([
+                            'card_id' => $newCard->id,
+                            'user_id' => $comment->user_id,
+                            'content' => $comment->content,
+                            'original_message' => $comment->original_message,
+                            'user_create' => $comment->user_create,
+                            'isactive' => '1',
+                        ]);
+                    }
+                }
+
+                // Copy attachments
+                if ($withAttachments && $sourceCard->attachments->count() > 0) {
+                    foreach ($sourceCard->attachments as $attachment) {
+                        Attachment::create([
+                            'card_id' => $newCard->id,
+                            'filename' => $attachment->filename,
+                            'file_path' => $attachment->file_path,
+                            'type' => $attachment->type,
+                            'user_create' => $currentUsername,
+                            'isactive' => '1',
+                        ]);
+                    }
+                }
+
+                // Copy custom fields
+                if ($withChecklists && $sourceCard->customFields->count() > 0) {
+                    foreach ($sourceCard->customFields as $customField) {
+                        CustomField::create([
+                            'card_id' => $newCard->id,
+                            'name' => $customField->name,
+                            'type' => $customField->type,
+                            'value' => $customField->value,
+                            'user_create' => $currentUsername,
+                            'isactive' => '1',
+                        ]);
+                    }
+                }
+
+                Activity::create([
+                    'action' => 'card_copied_to_board',
+                    'description' => "menyalin card \"{$sourceCard->title}\" dari board \"{$sourceBoard->title}\" ke board \"{$targetBoard->title}\" (list: {$targetList->title})",
+                    'card_id' => $newCard->id,
+                    'board_id' => $targetBoard->id,
+                    'user_id' => $userId,
+                    'user_create' => $currentUsername,
+                    'isactive' => '1',
+                ]);
+
+                $copiedCards[] = [
+                    'id' => $newCard->id,
+                    'title' => $newCard->title,
+                    'source_board' => $sourceBoard->title,
+                    'source_card_id' => $sourceCard->id,
+                ];
+            } catch (\Exception $e) {
+                $errors[] = "Gagal menyalin card ID {$cardId}: " . $e->getMessage();
+            }
+        }
+
+        if (count($copiedCards) === 0) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tidak ada card yang berhasil disalin. ' . implode('; ', $errors),
+            ], 400);
+        }
+
+        $message = count($copiedCards) . ' card berhasil disalin ke board "' . $targetBoard->title . '"';
+        if (count($errors) > 0) {
+            $message .= '. ' . count($errors) . ' card gagal disalin.';
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => $message,
+            'copied_cards' => $copiedCards,
+            'errors' => $errors,
+        ]);
+    }
+
+    /**
+     * Move a list to a different position or board
+     */
+    public function moveList(Request $request, $data)
+    {
+        $currentUsername = session('username');
+        $user = User::find($currentUsername);
+        $userId = $user->id;
+        $isSuperAdmin = $this->isSuperAdmin($user);
+        $listId = $request->get('list_id');
+        $newBoardId = $request->get('board_id');
+        $newPosition = $request->get('position');
+
+        $request->validate([
+            'list_id' => 'required|integer|exists:lists,id',
+            'board_id' => 'required|integer|exists:boards,id',
+            'position' => 'required|integer|min:0',
+        ]);
+
+        $listQuery = BoardList::with('board');
+
+        if (!$isSuperAdmin) {
+            $listQuery->whereHas('board.users', function ($query) use ($userId) {
+                $query->where('user_id', $userId)
+                    ->where('board_user.isactive', '1');
+            });
+        }
+
+        $list = $listQuery->findOrFail($listId);
+
+        $boardQuery = Board::where('enable_mis', true);
+
+        if (!$isSuperAdmin) {
+            $boardQuery->whereHas('users', function ($query) use ($userId) {
+                $query->where('user_id', $userId)
+                    ->where('board_user.isactive', '1');
+            });
+        }
+
+        $targetBoard = $boardQuery->findOrFail($newBoardId);
+
+        $oldBoardId = (int) $list->board_id;
+        $newBoardId = (int) $newBoardId;
+
+        if (!$isSuperAdmin) {
+            $userRole = DB::table('board_user')
+                ->where('board_id', $newBoardId)
+                ->where('user_id', $userId)
+                ->where('isactive', '1')
+                ->value('role_in_board');
+
+            if (!$userRole || strtolower($userRole) !== 'admin') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Only board admins can move lists'
+                ], 403);
+            }
+        }
+
+        $list->board_id = $newBoardId;
+        $list->user_update = $currentUsername;
+        $list->position = -1;
+        $list->save();
+
+        $lists = BoardList::where('board_id', $newBoardId)
+            ->where('isactive', '1')
+            ->where('id', '!=', $list->id)
+            ->orderBy('position', 'asc')
+            ->get();
+
+        $listsArr = $lists->all();
+        array_splice($listsArr, $newPosition, 0, [$list]);
+
+        foreach ($listsArr as $index => $l) {
+            $l->update(['position' => $index + 1]);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'List moved successfully',
+            'list' => [
+                'id' => $list->id,
+                'old_board_id' => $oldBoardId,
+                'new_board_id' => $newBoardId,
+                'new_position' => $newPosition,
+            ],
+        ]);
+    }
+
+    /**
+     * Manage board members (add/remove)
+     */
+    public function manageBoardMember(Request $request)
+    {
+        try {
+            $action = $request->input('action');
+            $boardId = $request->input('board_id');
+            $userId = $request->input('user_id');
+            $role = strtolower($request->input('role', 'member'));
+
+            $validRoles = ['admin', 'member', 'viewer'];
+            if (!in_array($role, $validRoles)) {
+                $role = 'member';
+            }
+
+            if (!$action || !$boardId || !$userId) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Missing required fields: action, board_id, user_id'
+                ], 400);
+            }
+
+            $board = Board::where('enable_mis', true)->find($boardId);
+            if (!$board) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Board not found'
+                ], 404);
+            }
+
+            $user = User::select('id', 'username', 'firstname', 'lastname', 'email', 'image')
+                ->where('id', $userId)
+                ->first();
+            if (!$user) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'User not found'
+                ], 404);
+            }
+
+            $currentUser = User::find(session('username'));
+            if (!$currentUser) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized'
+                ], 401);
+            }
+
+            $isSuperAdmin = $this->isSuperAdmin($currentUser);
+
+            $canManage = $isSuperAdmin;
+            if (!$isSuperAdmin) {
+                $isOwner = $board->user_create === $currentUser->username;
+                $userRole = DB::table('board_user')
+                    ->where('board_id', $boardId)
+                    ->where('user_id', $currentUser->id)
+                    ->where('isactive', '1')
+                    ->value('role_in_board');
+
+                $canManage = $isOwner || $userRole === 'admin';
+            }
+
+            if (!$canManage) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'You do not have permission to manage board members'
+                ], 403);
+            }
+
+            $userName = trim("{$user->firstname} {$user->lastname}") ?: $user->username;
+
+            switch ($action) {
+                case 'add':
+                case 'add_board_member':
+                    $existingMember = DB::table('board_user')
+                        ->where('board_id', $boardId)
+                        ->where('user_id', $userId)
+                        ->where('isactive', '1')
+                        ->first();
+
+                    if ($existingMember) {
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'User is already a member of this board'
+                        ], 400);
+                    }
+
+                    DB::table('board_user')->insert([
+                        'board_id' => $boardId,
+                        'user_id' => $userId,
+                        'role_in_board' => $role,
+                        'isactive' => '1',
+                        'created_at' => now(),
+                        'updated_at' => now()
+                    ]);
+
+                    Cache::forget("board_admins_{$boardId}");
+
+                    return response()->json([
+                        'success' => true,
+                        'message' => 'User added to board successfully',
+                        'user' => [
+                            'id' => $user->id,
+                            'name' => $userName,
+                            'email' => $user->email,
+                            'image' => $user->image ? asset('storage/' . $user->image) : asset('assets/img/team-2.jpg'),
+                            'role' => $role
+                        ]
+                    ]);
+
+                case 'remove':
+                case 'remove_board_member':
+                    if ($board->user_create === $user->username) {
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'Cannot remove board owner'
+                        ], 400);
+                    }
+
+                    DB::table('board_user')
+                        ->where('board_id', $boardId)
+                        ->where('user_id', $userId)
+                        ->delete();
+
+                    $cardIds = DB::table('cards')
+                        ->join('lists', 'cards.list_id', '=', 'lists.id')
+                        ->where('lists.board_id', $boardId)
+                        ->where('cards.isactive', '1')
+                        ->pluck('cards.id');
+
+                    if ($cardIds->isNotEmpty()) {
+                        DB::table('card_user')
+                            ->whereIn('card_id', $cardIds)
+                            ->where('user_id', $userId)
+                            ->delete();
+                    }
+
+                    Cache::forget("board_admins_{$boardId}");
+
+                    return response()->json([
+                        'success' => true,
+                        'message' => 'User removed from board successfully'
+                    ]);
+
+                case 'set_role':
+                    DB::table('board_user')
+                        ->where('board_id', $boardId)
+                        ->where('user_id', $userId)
+                        ->update([
+                            'role_in_board' => $role,
+                            'updated_at' => now()
+                        ]);
+
+                    Cache::forget("board_admins_{$boardId}");
+
+                    return response()->json([
+                        'success' => true,
+                        'message' => 'User role updated successfully'
+                    ]);
+
+                default:
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Invalid action'
+                    ], 400);
+            }
+        } catch (\Exception $e) {
+            Log::error('Error managing board member: ' . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Error: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Get board members with pagination
+     */
+    public function getBoardMembersWithPagination(Request $request)
+    {
+        try {
+            $currentUsername = session('username');
+
+            if (!$currentUsername) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized - No active session',
+                ], 401);
+            }
+
+            $user = User::find($currentUsername);
+
+            if (!$user) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'User not found',
+                ], 404);
+            }
+
+            $userId = $user->id;
+            $isSuperAdmin = $this->isSuperAdmin($user);
+
+            $boardId = $request->get('board_id');
+
+            if (!$boardId) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Board ID is required',
+                ], 400);
+            }
+
+            $boardQuery = Board::where('enable_mis', true);
+            if (!$isSuperAdmin) {
+                $boardQuery->whereHas('users', function ($query) use ($userId) {
+                    $query->where('user_id', $userId)
+                        ->where('board_user.isactive', '1');
+                });
+            }
+            $board = $boardQuery->find($boardId);
+
+            if (!$board) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Board not found or access denied',
+                ], 403);
+            }
+
+            $perPage = $request->get('per_page', 20);
+            $page = $request->get('page', 1);
+            $search = $request->get('search', '');
+
+            $query = User::select('id', 'username', 'firstname', 'lastname', 'email', 'image')
+                ->whereHas('boards', function ($query) use ($boardId) {
+                    $query->where('board_id', $boardId)
+                        ->where('board_user.isactive', '1');
+                })
+                ->where('username', '!=', $currentUsername)
+                ->where('idroles', '!=', 'admins');
+
+            if (!empty($search)) {
+                $query->where(function ($q) use ($search) {
+                    $q->where('firstname', 'like', '%' . $search . '%')
+                        ->orWhere('lastname', 'like', '%' . $search . '%')
+                        ->orWhere('username', 'like', '%' . $search . '%')
+                        ->orWhere('email', 'like', '%' . $search . '%')
+                        ->orWhereRaw("CONCAT(firstname, ' ', lastname) LIKE ?", ['%' . $search . '%']);
+                });
+            }
+
+            $users = $query->orderBy('firstname', 'asc')
+                ->paginate($perPage, ['*'], 'page', $page);
+
+            $formattedUsers = $users->map(function ($user) {
+                return [
+                    'id' => $user->id,
+                    'username' => $user->username,
+                    'name' => $user->firstname . ' ' . $user->lastname,
+                    'email' => $user->email,
+                    'image' => $user->image ? asset('storage/' . $user->image) : asset('assets/img/team-2.jpg'),
+                ];
+            });
+
+            return response()->json([
+                'success' => true,
+                'users' => $formattedUsers,
+                'pagination' => [
+                    'current_page' => $users->currentPage(),
+                    'last_page' => $users->lastPage(),
+                    'per_page' => $users->perPage(),
+                    'total' => $users->total(),
+                    'has_more' => $users->hasMorePages(),
+                ],
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Error fetching board members: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Fetch available users for member selection with pagination and search
+     */
+    public function getUsers($data = null)
+    {
+        $currentUsername = session('username');
+
+        if (!$currentUsername) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Unauthorized - No active session',
+            ], 401);
+        }
+
+        $user = User::find($currentUsername);
+
+        if (!$user) {
+            return response()->json([
+                'success' => false,
+                'message' => 'User not found',
+            ], 404);
+        }
+
+        $perPage = request()->get('per_page', 20);
+        $page = request()->get('page', 1);
+        $search = request()->get('search', '');
+
+        $query = User::select('id', 'username', 'firstname', 'lastname', 'email', 'image')
+            ->where('isactive', '1')
+            ->where('username', '!=', $currentUsername);
+
+        if (!empty($search)) {
+            $query->where(function ($q) use ($search) {
+                $q->where('firstname', 'like', '%' . $search . '%')
+                    ->orWhere('lastname', 'like', '%' . $search . '%')
+                    ->orWhere('username', 'like', '%' . $search . '%')
+                    ->orWhere('email', 'like', '%' . $search . '%')
+                    ->orWhereRaw("CONCAT(firstname, ' ', lastname) LIKE ?", ['%' . $search . '%']);
+            });
+        }
+
+        $users = $query->orderBy('firstname', 'asc')
+            ->paginate($perPage, ['*'], 'page', $page);
+
+        $formattedUsers = $users->map(function ($user) {
+            return [
+                'id' => $user->id,
+                'username' => $user->username,
+                'name' => $user->firstname . ' ' . $user->lastname,
+                'email' => $user->email,
+                'image' => $user->image ? asset('storage/' . $user->image) : asset('assets/img/team-2.jpg'),
+            ];
+        });
+
+        return response()->json([
+            'success' => true,
+            'users' => $formattedUsers,
+            'pagination' => [
+                'current_page' => $users->currentPage(),
+                'last_page' => $users->lastPage(),
+                'per_page' => $users->perPage(),
+                'total' => $users->total(),
+                'has_more' => $users->hasMorePages(),
+            ],
+        ]);
     }
 }

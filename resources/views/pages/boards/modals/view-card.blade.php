@@ -8988,7 +8988,17 @@
                     document.getElementById('internTaskId').value = task.id;
                     document.getElementById('internTaskWebsite').value = task.website || '';
                     document.getElementById('internTaskUraian').value = task.uraian || '';
-                    document.getElementById('internTaskDeadline').value = task.deadline || '';
+                    // Format deadline to YYYY-MM-DD for date input
+                    let deadlineValue = '';
+                    if (task.deadline) {
+                        const d = new Date(task.deadline);
+                        if (!isNaN(d.getTime())) {
+                            deadlineValue = d.getFullYear() + '-' +
+                                String(d.getMonth() + 1).padStart(2, '0') + '-' +
+                                String(d.getDate()).padStart(2, '0');
+                        }
+                    }
+                    document.getElementById('internTaskDeadline').value = deadlineValue;
                     document.getElementById('internTaskStatus').value = task.status || 'Belum Mulai';
                     document.getElementById('internTaskCatatan').value = task.catatan || '';
                 }
@@ -9133,25 +9143,45 @@
 
         // Toast notification helper
         function showToast(message, type = 'info') {
+            // Use showAlert from kanban-alert component (available globally)
+            if (typeof window.showAlert === 'function') {
+                const alertType = type === 'error' ? 'danger' : type;
+                window.showAlert(alertType, message);
+                return;
+            }
+
             // Check if there's an existing toast function in the page
             if (typeof window.showToastNotification === 'function') {
                 window.showToastNotification(message, type);
                 return;
             }
 
-            // Simple alert fallback
-            if (type === 'error') {
-                console.error(message);
-            } else {
-                console.log(message);
+            // Fallback - use browser alert for important messages
+            if (type === 'success') {
+                alert('✅ ' + message);
+            } else if (type === 'error' || type === 'danger') {
+                alert('❌ ' + message);
             }
         }
 
         // Hook into card modal close event to cleanup
         const viewCardModal = document.getElementById('viewCardModal');
         if (viewCardModal) {
-            viewCardModal.addEventListener('hidden.bs.modal', function() {
-                hideInternTasksSection();
+            viewCardModal.addEventListener('hidden.bs.modal', function(e) {
+                // Only react if the viewCardModal itself was hidden, not a nested modal
+                if (e.target === viewCardModal) {
+                    hideInternTasksSection();
+                }
+            });
+        }
+
+        // Prevent internTaskModal dismiss from closing viewCardModal
+        const internTaskModalEl = document.getElementById('internTaskModal');
+        if (internTaskModalEl) {
+            internTaskModalEl.addEventListener('hidden.bs.modal', function(e) {
+                e.stopPropagation();
+                // Re-ensure viewCardModal body class stays
+                document.body.classList.add('modal-open');
             });
         }
     })();

@@ -273,6 +273,65 @@
                             </div>
                             <input type="hidden" id="misSelectedBackground" name="image_path" value="#28a745">
                         </div>
+                        {{-- Member Selection --}}
+                        <div class="mb-4">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <label class="fw-bold mb-0">Anggota Board</label>
+                                <div class="member-dropdown">
+                                    <button type="button" class="btn btn-outline-success btn-sm mt-3 dropdown-toggle"
+                                        id="misMembersDropdownBtn" data-bs-toggle="dropdown" aria-expanded="false">
+                                        <i class="fas fa-user-plus me-1"></i> Tambah
+                                    </button>
+                                    <div class="dropdown-menu py-0" aria-labelledby="misMembersDropdownBtn"
+                                        style="width: 350px;" data-bs-auto-close="outside">
+                                        <div class="dropdown-header text-center">
+                                            <h5 class="dropdown-title fw-bold mt-2">Anggota</h5>
+                                        </div>
+                                        <div class="dropdown-content p-3">
+                                            <div class="mb-3">
+                                                <input type="text" class="form-control" id="misMemberSearch"
+                                                    placeholder="Cari anggota...">
+                                            </div>
+                                            <div class="mb-3">
+                                                <h6 class="dropdown-label text-dark mb-2">Anggota yang dipilih</h6>
+                                                <div id="misBoardMembers">
+                                                    <p class="dropdown-label text-muted mb-0 text-center py-2">Tidak ada
+                                                        anggota</p>
+                                                </div>
+                                            </div>
+                                            <div>
+                                                <h6 class="dropdown-label text-dark mb-2">Pengguna yang tersedia</h6>
+                                                <div id="misAvailableUsers" style="max-height: 200px; overflow-y: auto;">
+                                                    @if (isset($available_users) && count($available_users) > 0)
+                                                        @foreach ($available_users as $user)
+                                                            <div class="user-item" data-user-id="{{ $user['id'] }}">
+                                                                <img src="{{ $user['image'] }}"
+                                                                    alt="{{ $user['name'] }}" class="user-avatar">
+                                                                <div class="user-info flex-grow-1">
+                                                                    <h6>{{ $user['name'] }}</h6>
+                                                                </div>
+                                                            </div>
+                                                        @endforeach
+                                                    @else
+                                                        <p class="dropdown-label text-muted text-center py-2">Tidak ada
+                                                            pengguna yang tersedia</p>
+                                                    @endif
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="content-container">
+                                <div id="misSelectedMembersDisplay">
+                                    <div class="text-center text-muted py-3">
+                                        <p class="mb-0">Tidak ada anggota yang dipilih</p>
+                                        <small>Klik "Tambah" untuk menambahkan anggota tim</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <input type="hidden" id="misSelectedMemberIds" name="member_ids" value="">
+                        </div>
                     </form>
                 </div>
                 <div class="modal-footer border-0">
@@ -411,6 +470,10 @@
             padding: 8px 0;
         }
 
+        .modal .dropdown-menu {
+            z-index: 1060;
+        }
+
         .dropdown-item {
             padding: 8px 16px;
             font-size: 14px;
@@ -421,6 +484,110 @@
 
         .dropdown-item:hover {
             background-color: #f8f9fa;
+        }
+
+        .dropdown-header {
+            border-bottom: 1px solid #dee2e6;
+            border-top-left-radius: 8px;
+            border-top-right-radius: 8px;
+        }
+
+        .dropdown-header .dropdown-title {
+            font-size: 16px;
+        }
+
+        .dropdown-label {
+            font-size: 14px;
+        }
+
+        #createMISBoardModal .dropdown-toggle {
+            width: 112px;
+        }
+
+        #createMISBoardModal .dropdown-toggle::after {
+            display: none !important;
+        }
+
+        #misMembersDropdownBtn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Member Selection */
+        .user-item {
+            display: flex;
+            align-items: center;
+            padding: 8px 12px;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: background-color 0.2s ease;
+        }
+
+        .user-item:hover {
+            background-color: #f8f9fa;
+        }
+
+        .user-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            object-fit: cover;
+            margin-right: 12px;
+        }
+
+        .selected-member-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            object-fit: cover;
+            margin-right: 10px;
+        }
+
+        .user-info h6 {
+            margin: 0;
+            font-size: 14px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .selected-member-item {
+            display: inline-flex;
+            align-items: center;
+            background: white;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+
+        .selected-member-dropdown-item {
+            display: flex;
+            align-items: center;
+            padding: 8px 12px;
+            border-radius: 6px;
+            transition: background-color 0.2s ease;
+            position: relative;
+        }
+
+        .selected-member-dropdown-item:hover {
+            background-color: #f8f9fa;
+        }
+
+        .remove-member-btn {
+            background: none;
+            border: none;
+            color: #dc3545;
+            cursor: pointer;
+            padding: 4px 8px;
+            font-size: 14px;
+            border-radius: 4px;
+            opacity: 0.7;
+            transition: opacity 0.2s;
+        }
+
+        .remove-member-btn:hover {
+            opacity: 1;
+            background-color: #fff5f5;
         }
     </style>
 @endpush
@@ -451,7 +618,7 @@
 
             resetMISForm();
             document.getElementById('createMISBoardModalLabel').innerHTML =
-            '<i class="fas fa-edit me-2"></i>Ubah Board MIS';
+                '<i class="fas fa-edit me-2"></i>Ubah Board MIS';
             document.getElementById('misSubmitBtnText').textContent = 'Simpan Perubahan';
             document.getElementById('misBoardId').value = boardId;
             document.getElementById('misBoardTitle').value = boardTitle;
@@ -477,10 +644,219 @@
             document.getElementById('createMISBoardForm').reset();
             document.getElementById('misBoardId').value = '';
             document.getElementById('misSelectedBackground').value = '#28a745';
+            document.getElementById('misSelectedMemberIds').value = '';
+            misSelectedMembers = [];
+            renderMisSelectedMembers();
+            renderMisAvailableUsers();
 
             document.querySelectorAll('.mis-background-option').forEach((btn, index) => {
                 btn.classList.toggle('selected', index === 0);
                 btn.querySelector('.mis-background-check').style.display = index === 0 ? 'block' : 'none';
+            });
+        }
+
+        // Member selection
+        let misAvailableUsers = @json($available_users ?? []);
+        let misSelectedMembers = [];
+        let misCurrentPage = 1;
+        let misHasMoreUsers = true;
+        let misIsLoadingUsers = false;
+        let misCurrentSearchTerm = '';
+        let misCurrentUserRequest = null;
+
+        const misMembersDropdown = document.getElementById('misMembersDropdownBtn');
+        if (misMembersDropdown) {
+            misMembersDropdown.addEventListener('shown.bs.dropdown', () => {
+                misCurrentPage = 1;
+                misHasMoreUsers = true;
+                misAvailableUsers = [];
+                loadMisAvailableUsers(true);
+            });
+
+            const dropdownMenu = document.querySelector('#misMembersDropdownBtn + .dropdown-menu');
+            if (dropdownMenu) {
+                dropdownMenu.addEventListener('click', (e) => e.stopPropagation());
+            }
+        }
+
+        function loadMisAvailableUsers(reset = false) {
+            if (misIsLoadingUsers || (!misHasMoreUsers && !reset)) return;
+
+            if (misCurrentUserRequest) {
+                misCurrentUserRequest.abort();
+            }
+
+            misIsLoadingUsers = true;
+            const container = document.getElementById('misAvailableUsers');
+            const controller = new AbortController();
+            misCurrentUserRequest = controller;
+
+            if (reset) {
+                misCurrentPage = 1;
+                misHasMoreUsers = true;
+                container.innerHTML =
+                    '<p class="dropdown-label text-center py-2"><i class="fas fa-spinner fa-spin" style="font-size: 14px;"></i> Memuat anggota...</p>';
+            }
+
+            fetch(`{{ url('/api/users') }}?page=${misCurrentPage}&per_page=20&search=${encodeURIComponent(misCurrentSearchTerm)}`, {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        'Accept': 'application/json',
+                    },
+                    credentials: 'same-origin',
+                    signal: controller.signal
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        const existingIds = new Set(misAvailableUsers.map(u => u.id));
+                        const newUsers = data.users.filter(u => !existingIds.has(u.id));
+                        misAvailableUsers = reset ? data.users : [...misAvailableUsers, ...newUsers];
+                        misHasMoreUsers = data.pagination.has_more;
+                        renderMisAvailableUsers();
+                    } else {
+                        container.innerHTML =
+                            '<p class="dropdown-label text-danger text-center py-2">Gagal memuat anggota</p>';
+                    }
+                })
+                .catch(error => {
+                    if (error.name === 'AbortError') return;
+                    container.innerHTML =
+                        '<p class="dropdown-label text-danger text-center py-2">Gagal memuat anggota</p>';
+                })
+                .finally(() => {
+                    misIsLoadingUsers = false;
+                    misCurrentUserRequest = null;
+                });
+        }
+
+        function renderMisAvailableUsers() {
+            const container = document.getElementById('misAvailableUsers');
+            const unselectedUsers = misAvailableUsers.filter(user =>
+                !misSelectedMembers.some(member => member.id === user.id)
+            );
+
+            if (unselectedUsers.length === 0 && !misHasMoreUsers) {
+                container.innerHTML =
+                    '<p class="dropdown-label text-muted text-center py-2">Tidak ada anggota yang tersedia</p>';
+                return;
+            }
+
+            container.innerHTML = unselectedUsers.map(user => `
+                <div class="user-item" data-user-id="${user.id}">
+                    <img src="${user.image}" alt="${user.name}" class="user-avatar">
+                    <div class="user-info flex-grow-1">
+                        <h6>${user.name}</h6>
+                        <small>${user.email || ''}</small>
+                    </div>
+                </div>
+            `).join('');
+
+            if (misHasMoreUsers) {
+                const loadMoreBtn = document.createElement('div');
+                loadMoreBtn.className = 'text-center py-2';
+                loadMoreBtn.innerHTML =
+                    '<button type="button" class="btn btn-sm btn-outline-success" id="misLoadMoreUsersBtn">Muat lebih banyak</button>';
+                container.appendChild(loadMoreBtn);
+                document.getElementById('misLoadMoreUsersBtn').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    misCurrentPage++;
+                    loadMisAvailableUsers(false);
+                });
+            }
+
+            container.querySelectorAll('.user-item').forEach(item => {
+                item.addEventListener('click', function() {
+                    const userId = parseInt(this.dataset.userId);
+                    const user = misAvailableUsers.find(u => u.id === userId);
+                    if (user && !misSelectedMembers.some(m => m.id === userId)) {
+                        misSelectedMembers.push(user);
+                        renderMisAvailableUsers();
+                        renderMisSelectedMembers();
+                        updateMisHiddenInput();
+                    }
+                });
+            });
+
+            // Infinite scroll
+            container.removeEventListener('scroll', handleMisUserScroll);
+            container.addEventListener('scroll', handleMisUserScroll);
+        }
+
+        function handleMisUserScroll(e) {
+            const {
+                scrollTop,
+                scrollHeight,
+                clientHeight
+            } = e.target;
+            if (scrollHeight - scrollTop - clientHeight < 50 && misHasMoreUsers && !misIsLoadingUsers) {
+                misCurrentPage++;
+                loadMisAvailableUsers(false);
+            }
+        }
+
+        function renderMisSelectedMembers() {
+            const container = document.getElementById('misSelectedMembersDisplay');
+            const dropdownContainer = document.getElementById('misBoardMembers');
+
+            if (misSelectedMembers.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center text-muted py-3">
+                        <p class="mb-0">Tidak ada anggota yang dipilih</p>
+                        <small>Klik "Tambah" untuk menambahkan anggota tim</small>
+                    </div>`;
+                dropdownContainer.innerHTML =
+                    '<p class="dropdown-label text-muted mb-0 text-center py-2">Tidak ada anggota</p>';
+                return;
+            }
+
+            container.innerHTML = misSelectedMembers.map(user => `
+                <div class="selected-member-item d-flex align-items-center p-2 mb-1 border rounded">
+                    <img src="${user.image}" alt="${user.name}" class="user-avatar" style="width:32px;height:32px;">
+                    <span class="flex-grow-1 fw-semibold" style="font-size:14px;">${user.name}</span>
+                    <button type="button" class="remove-member-btn" onclick="removeMisMember(${user.id})">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            `).join('');
+
+            dropdownContainer.innerHTML = misSelectedMembers.map(user => `
+                <div class="selected-member-dropdown-item">
+                    <img src="${user.image}" alt="${user.name}" class="user-avatar">
+                    <div class="user-info flex-grow-1"><h6>${user.name}</h6></div>
+                    <button type="button" class="remove-member-btn" onclick="removeMisMember(${user.id})">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function removeMisMember(userId) {
+            misSelectedMembers = misSelectedMembers.filter(m => m.id !== userId);
+            renderMisSelectedMembers();
+            renderMisAvailableUsers();
+            updateMisHiddenInput();
+        }
+
+        function updateMisHiddenInput() {
+            document.getElementById('misSelectedMemberIds').value = misSelectedMembers.map(m => m.id).join(',');
+        }
+
+        // Search member
+        const misMemberSearchEl = document.getElementById('misMemberSearch');
+        if (misMemberSearchEl) {
+            let misSearchTimeout;
+            misMemberSearchEl.addEventListener('input', (e) => {
+                misCurrentSearchTerm = e.target.value.toLowerCase();
+                clearTimeout(misSearchTimeout);
+                misSearchTimeout = setTimeout(() => {
+                    misCurrentPage = 1;
+                    misHasMoreUsers = true;
+                    misAvailableUsers = [];
+                    loadMisAvailableUsers(true);
+                }, 300);
             });
         }
 
@@ -510,6 +886,7 @@
                 const title = document.getElementById('misBoardTitle').value.trim();
                 const boardId = document.getElementById('misBoardId').value;
                 const imagePath = document.getElementById('misSelectedBackground').value;
+                const memberIds = document.getElementById('misSelectedMemberIds').value;
                 const isEditMode = boardId !== '';
 
                 if (!title) {
@@ -532,7 +909,8 @@
                         },
                         body: JSON.stringify({
                             title: title,
-                            image_path: imagePath
+                            image_path: imagePath,
+                            member_ids: memberIds
                         })
                     })
                     .then(response => response.json())

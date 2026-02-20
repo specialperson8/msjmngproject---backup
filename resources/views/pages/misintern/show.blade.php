@@ -609,7 +609,7 @@
     </div>
 
     @include('pages.boards.modals.add-card')
-    @include('pages.misintern.modals.view-card')
+    @include('pages.boards.modals.view-card')
 
     <!-- Sort List Modal -->
     <div class="modal fade" id="sortListModal" tabindex="-1" aria-labelledby="sortListModalLabel" aria-hidden="true">
@@ -4671,32 +4671,32 @@
                 </button>
                 <ul class="dropdown-menu role-dropdown-menu" style="width: 320px;">
                   ${isOwner ? `
-                                                                                                                                                                      <li>
-                                                                                                                                                                        <span class="dropdown-item px-3 py-2 text-muted d-flex justify-content-between align-items-center">
-                                                                                                                                                                          <span>Owner</span>
-                                                                                                                                                                          <i class="fas fa-check"></i>
-                                                                                                                                                                        </span>
-                                                                                                                                                                      </li>
-                                                                                                                                                                    ` : `
-                                                                                                                                                                      <li>
-                                                                                                                                                                        <a class="dropdown-item px-3 py-4 set-role-btn d-flex justify-content-between align-items-center ${isAdmin ? 'active disabled' : ''} ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Admin">
-                                                                                                                                                                          <span>Admin</span>
-                                                                                                                                                                          <i class="fas fa-check ${isAdmin ? '' : 'invisible'}"></i>
-                                                                                                                                                                        </a>
-                                                                                                                                                                      </li>
-                                                                                                                                                                      <li>
-                                                                                                                                                                        <a class="dropdown-item px-3 py-4 set-role-btn d-flex justify-content-between align-items-center ${isMember ? 'active disabled' : ''} ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Member">
-                                                                                                                                                                          <span>Member</span>
-                                                                                                                                                                          <i class="fas fa-check ${isMember ? '' : 'invisible'}"></i>
-                                                                                                                                                                        </a>
-                                                                                                                                                                      </li>
-                                                                                                                                                                      <li><hr class="dropdown-divider"></li>
-                                                                                                                                                                      <li>
-                                                                                                                                                                        <a class="dropdown-item px-3 py-2 text-danger remove-board-member-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}">
-                                                                                                                                                                          Hapus dari board ini
-                                                                                                                                                                        </a>
-                                                                                                                                                                      </li>
-                                                                                                                                                                    `}
+                                                                                                                                                                                  <li>
+                                                                                                                                                                                    <span class="dropdown-item px-3 py-2 text-muted d-flex justify-content-between align-items-center">
+                                                                                                                                                                                      <span>Owner</span>
+                                                                                                                                                                                      <i class="fas fa-check"></i>
+                                                                                                                                                                                    </span>
+                                                                                                                                                                                  </li>
+                                                                                                                                                                                ` : `
+                                                                                                                                                                                  <li>
+                                                                                                                                                                                    <a class="dropdown-item px-3 py-4 set-role-btn d-flex justify-content-between align-items-center ${isAdmin ? 'active disabled' : ''} ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Admin">
+                                                                                                                                                                                      <span>Admin</span>
+                                                                                                                                                                                      <i class="fas fa-check ${isAdmin ? '' : 'invisible'}"></i>
+                                                                                                                                                                                    </a>
+                                                                                                                                                                                  </li>
+                                                                                                                                                                                  <li>
+                                                                                                                                                                                    <a class="dropdown-item px-3 py-4 set-role-btn d-flex justify-content-between align-items-center ${isMember ? 'active disabled' : ''} ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Member">
+                                                                                                                                                                                      <span>Member</span>
+                                                                                                                                                                                      <i class="fas fa-check ${isMember ? '' : 'invisible'}"></i>
+                                                                                                                                                                                    </a>
+                                                                                                                                                                                  </li>
+                                                                                                                                                                                  <li><hr class="dropdown-divider"></li>
+                                                                                                                                                                                  <li>
+                                                                                                                                                                                    <a class="dropdown-item px-3 py-2 text-danger remove-board-member-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}">
+                                                                                                                                                                                      Hapus dari board ini
+                                                                                                                                                                                    </a>
+                                                                                                                                                                                  </li>
+                                                                                                                                                                                `}
                 </ul>
               </div>
             </div>
@@ -5392,217 +5392,5 @@
                 });
             }
         });
-    </script>
-
-    {{-- MIS Intern Override for Card Modal --}}
-    <script>
-        // Override openViewCardModal for MIS mode
-        (function() {
-            const originalOpenViewCardModal = window.openViewCardModal;
-            window.openViewCardModal = function(taskId = null) {
-                // Open MIS Card Modal instead of regular viewCardModal
-                openMISCardModal(taskId);
-            };
-        })();
-
-        // MIS Card Modal Functions
-        function openMISCardModal(cardId) {
-            const modal = new bootstrap.Modal(document.getElementById('misCardModal'));
-            document.getElementById('misCardLoading').classList.remove('d-none');
-            document.getElementById('misCardContent').classList.add('d-none');
-            modal.show();
-
-            fetch(`{{ url('/api/misintern/cards') }}/${cardId}`, {
-                    method: 'GET',
-                    headers: {
-                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                        'X-Requested-With': 'XMLHttpRequest',
-                        'Accept': 'application/json'
-                    }
-                })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        populateMISCardModal(data.card);
-                    } else {
-                        showAlert('danger', data.message || 'Gagal mengambil data card');
-                        modal.hide();
-                    }
-                })
-                .catch(error => {
-                    console.error('Error:', error);
-                    showAlert('danger', 'Terjadi kesalahan saat mengambil data card');
-                    modal.hide();
-                });
-        }
-
-        function populateMISCardModal(card) {
-            document.getElementById('misCardLoading').classList.add('d-none');
-            document.getElementById('misCardContent').classList.remove('d-none');
-
-            document.getElementById('misCardTitle').textContent = card.title || '-';
-            document.getElementById('misCardUser').textContent = card.user_create || '-';
-            document.getElementById('misCardList').textContent = card.list?.title || '-';
-            document.getElementById('misCardBoard').textContent = card.list?.board?.title || '-';
-
-            window.currentMISCard = card;
-            loadInternTasks(card.id);
-        }
-
-        function loadInternTasks(cardId) {
-            const container = document.getElementById('internTasksContainer');
-            container.innerHTML =
-                '<div class="text-center py-3"><i class="fas fa-spinner fa-spin"></i> Memuat tugas...</div>';
-
-            fetch(`{{ url('/misintern/cards') }}/${cardId}/tasks`, {
-                    method: 'GET',
-                    headers: {
-                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                        'X-Requested-With': 'XMLHttpRequest',
-                        'Accept': 'application/json'
-                    }
-                })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        renderInternTasks(data.tasks, cardId);
-                    } else {
-                        container.innerHTML = '<div class="alert alert-danger">Gagal memuat tugas</div>';
-                    }
-                })
-                .catch(error => {
-                    console.error('Error:', error);
-                    container.innerHTML = '<div class="alert alert-danger">Terjadi kesalahan</div>';
-                });
-        }
-
-        function renderInternTasks(tasks, cardId) {
-            const container = document.getElementById('internTasksContainer');
-
-            if (!tasks || tasks.length === 0) {
-                container.innerHTML = `
-                    <div class="text-center text-muted py-4">
-                        <i class="fas fa-clipboard-list fa-2x mb-2"></i>
-                        <p class="mb-0">Belum ada tugas untuk intern ini</p>
-                    </div>`;
-                return;
-            }
-
-            let html = `<div class="table-responsive"><table class="table table-hover table-sm">
-                <thead class="table-light">
-                    <tr>
-                        <th>#</th><th>Website</th><th>Uraian</th><th>Deadline</th><th>Status</th><th>Catatan</th><th>Aksi</th>
-                    </tr>
-                </thead><tbody>`;
-
-            tasks.forEach((task, index) => {
-                const statusClass = getStatusClass(task.status);
-                const deadlineFormatted = task.deadline ? new Date(task.deadline).toLocaleDateString('id-ID') : '-';
-                html += `<tr>
-                    <td>${index + 1}</td>
-                    <td>${task.website || '-'}</td>
-                    <td>${task.uraian || '-'}</td>
-                    <td>${deadlineFormatted}</td>
-                    <td><span class="badge ${statusClass}">${task.status}</span></td>
-                    <td>${task.catatan || '-'}</td>
-                    <td>
-                        <button class="btn btn-sm btn-outline-primary me-1" onclick="editInternTask(${task.id})" title="Edit">
-                            <i class="fas fa-edit"></i>
-                        </button>
-                        <button class="btn btn-sm btn-outline-danger" onclick="deleteInternTask(${task.id})" title="Hapus">
-                            <i class="fas fa-trash"></i>
-                        </button>
-                    </td>
-                </tr>`;
-            });
-
-            html += '</tbody></table></div>';
-            container.innerHTML = html;
-        }
-
-        function getStatusClass(status) {
-            switch (status) {
-                case 'Selesai':
-                    return 'bg-success';
-                case 'Sedang Dikerjakan':
-                    return 'bg-primary';
-                case 'Tertunda':
-                    return 'bg-warning text-dark';
-                default:
-                    return 'bg-secondary';
-            }
-        }
-
-        function addInternTask() {
-            const card = window.currentMISCard;
-            if (!card) return;
-
-            const form = document.getElementById('addInternTaskForm');
-            const formData = new FormData(form);
-
-            const data = {
-                board_id: card.list?.board?.id || card.list?.board_id,
-                list_id: card.list?.id || card.list_id,
-                card_id: card.id,
-                website: formData.get('website'),
-                uraian: formData.get('uraian'),
-                deadline: formData.get('deadline'),
-                status: formData.get('status'),
-                catatan: formData.get('catatan')
-            };
-
-            fetch('{{ url('/misintern/tasks') }}', {
-                    method: 'POST',
-                    headers: {
-                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                        'X-Requested-With': 'XMLHttpRequest',
-                        'Content-Type': 'application/json',
-                        'Accept': 'application/json'
-                    },
-                    body: JSON.stringify(data)
-                })
-                .then(response => response.json())
-                .then(result => {
-                    if (result.success) {
-                        showAlert('success', result.message);
-                        form.reset();
-                        bootstrap.Modal.getInstance(document.getElementById('addTaskModal')).hide();
-                        loadInternTasks(card.id);
-                    } else {
-                        showAlert('danger', result.message || 'Gagal menambahkan tugas');
-                    }
-                })
-                .catch(error => {
-                    console.error('Error:', error);
-                    showAlert('danger', 'Terjadi kesalahan');
-                });
-        }
-
-        function editInternTask(taskId) {
-            // TODO: Implement edit task modal
-            alert('Fitur edit sedang dalam pengembangan');
-        }
-
-        function deleteInternTask(taskId) {
-            if (!confirm('Hapus tugas ini?')) return;
-
-            fetch(`{{ url('/misintern/tasks') }}/${taskId}`, {
-                    method: 'DELETE',
-                    headers: {
-                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                        'X-Requested-With': 'XMLHttpRequest',
-                        'Accept': 'application/json'
-                    }
-                })
-                .then(response => response.json())
-                .then(result => {
-                    if (result.success) {
-                        showAlert('success', result.message);
-                        loadInternTasks(window.currentMISCard.id);
-                    } else {
-                        showAlert('danger', result.message || 'Gagal menghapus tugas');
-                    }
-                });
-        }
     </script>
 @endpush
