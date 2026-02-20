@@ -8837,7 +8837,7 @@
 
         // Load tasks from server
         function loadInternTasks(cardId) {
-            fetch(`/cards/${cardId}/intern-tasks`, {
+            fetch(`{{ url('/cards') }}/${cardId}/intern-tasks`, {
                     method: 'GET',
                     headers: {
                         'Accept': 'application/json',
@@ -9018,7 +9018,7 @@
         window.deleteInternTask = function(taskId) {
             if (!confirm('Apakah Anda yakin ingin menghapus tugas ini?')) return;
 
-            fetch(`/intern-tasks/${taskId}`, {
+            fetch(`{{ url('/intern-tasks') }}/${taskId}`, {
                     method: 'DELETE',
                     headers: {
                         'Accept': 'application/json',
@@ -9044,7 +9044,7 @@
 
         // Update task status directly from table
         window.updateTaskStatus = function(taskId, newStatus) {
-            fetch(`/intern-tasks/${taskId}`, {
+            fetch(`{{ url('/intern-tasks') }}/${taskId}`, {
                     method: 'PUT',
                     headers: {
                         'Accept': 'application/json',
@@ -9106,7 +9106,7 @@
             btnLoading.classList.remove('d-none');
             btn.disabled = true;
 
-            const url = taskId ? `/intern-tasks/${taskId}` : '/intern-tasks';
+            const url = taskId ? `{{ url('/intern-tasks') }}/${taskId}` : '{{ url('/intern-tasks') }}';
             const method = taskId ? 'PUT' : 'POST';
 
             fetch(url, {
