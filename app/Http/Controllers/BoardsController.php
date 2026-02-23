@@ -1769,7 +1769,7 @@ class BoardsController extends Controller
             return [
               'id' => $att->id,
               'filename' => $att->filename,
-              'file_path' => $att->file_path,
+              'file_path' => $att->type === 'link' ? $att->file_path : asset('storage/' . $att->file_path),
               'type' => $att->type,
               'created_at' => $att->created_at?->toISOString(),
             ];

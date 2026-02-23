@@ -3898,7 +3898,8 @@
                                     path: att.file_path || att.path,
                                     type: att.type,
                                     displayText: att.filename || att.name,
-                                    link: att.type === 'link' ? (att.file_path || att.path) : null,
+                                    link: att.type === 'link' ? (att.file_path || att.path) :
+                                        null,
                                     createdAt: att.created_at
                                 }));
                             } else {
