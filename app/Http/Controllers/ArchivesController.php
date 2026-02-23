@@ -9,6 +9,14 @@ use Illuminate\Http\Request;
 class ArchivesController extends Controller
 {
     /**
+     * Check if user is super admin.
+     */
+    private function isSuperAdmin($user)
+    {
+        return $user && $user->idroles === 'admins';
+    }
+
+    /**
      * Display a listing of archived boards.
      */
     public function index($data)
@@ -17,15 +25,20 @@ class ArchivesController extends Controller
         $currentUsername = session('username');
         $user = User::find($currentUsername);
         $userId = $user->id;
+        $isSuperAdmin = $this->isSuperAdmin($user);
 
         // Get archived boards (boards where isactive = '0')
-        $data['archived_boards'] = Board::where('isactive', '0')
-            ->whereHas('users', function ($query) use ($userId) {
-                $query->where('user_id', $userId)
+        $query = Board::where('isactive', '0');
+
+        // Non-admin: only show boards where user is a member
+        if (!$isSuperAdmin) {
+            $query->whereHas('users', function ($q) use ($userId) {
+                $q->where('user_id', $userId)
                     ->where('board_user.isactive', '1');
-            })
-            ->orderBy('updated_at', 'desc')
-            ->get();
+            });
+        }
+
+        $data['archived_boards'] = $query->orderBy('updated_at', 'desc')->get();
 
                 $data["current_user_id"]=$userId;
         return view($data['url'], $data);
@@ -56,12 +69,13 @@ class ArchivesController extends Controller
         $currentUsername = session('username');
         $user = User::find($currentUsername);
         $userId = $user->id;
+        $isSuperAdmin = $this->isSuperAdmin($user);
 
         // Get the board ID from the data array
         $id = $data['idencrypt'];
 
         // Find the archived board and ensure user has access
-        $data['board'] = Board::where('isactive', '0')
+        $boardQuery = Board::where('isactive', '0')
             ->with([
                 'lists' => function ($query) {
                     $query->where('isactive', '1')->orderBy('position', 'asc');
@@ -69,12 +83,16 @@ class ArchivesController extends Controller
                 'lists.cards' => function ($query) {
                     $query->where('isactive', '1')->orderBy('position', 'asc');
                 },
-            ])
-            ->whereHas('users', function ($query) use ($userId) {
+            ]);
+
+        if (!$isSuperAdmin) {
+            $boardQuery->whereHas('users', function ($query) use ($userId) {
                 $query->where('user_id', $userId)
                     ->where('board_user.isactive', '1');
-            })
-            ->findOrFail($id);
+            });
+        }
+
+        $data['board'] = $boardQuery->findOrFail($id);
 
         // Get lists separately if needed for additional processing
         $data['lists'] = $data['board']->lists;
@@ -133,6 +151,7 @@ class ArchivesController extends Controller
         $currentUsername = session('username');
         $user = User::find($currentUsername);
         $userId = $user->id;
+        $isSuperAdmin = $this->isSuperAdmin($user);
         $boardId = $request->get('board_id');
 
         // Validate input
@@ -141,12 +160,16 @@ class ArchivesController extends Controller
         ]);
 
         // Find the archived board and ensure user has access
-        $board = Board::where('isactive', '0')
-            ->whereHas('users', function ($query) use ($userId) {
+        $boardQuery = Board::where('isactive', '0');
+
+        if (!$isSuperAdmin) {
+            $boardQuery->whereHas('users', function ($query) use ($userId) {
                 $query->where('user_id', $userId)
                     ->where('board_user.isactive', '1');
-            })
-            ->findOrFail($boardId);
+            });
+        }
+
+        $board = $boardQuery->findOrFail($boardId);
 
         // Restore the board
         $board->update([
@@ -188,10 +211,11 @@ class ArchivesController extends Controller
         $currentUsername = session('username');
         $user = User::find($currentUsername);
         $userId = $user->id;
+        $isSuperAdmin = $this->isSuperAdmin($user);
         $cardId = $request->get('card_id');
 
         // Find the card and ensure user has access through archived board membership
-        $card = \App\Models\Card::with([
+        $cardQuery = \App\Models\Card::with([
             'list.board',
             'users' => function ($query) {
                 $query->wherePivot('isactive', '1');
@@ -214,15 +238,23 @@ class ArchivesController extends Controller
                     ->where('isactive', '1')
                     ->orderBy('created_at', 'desc');
             },
-        ])
-            ->whereHas('list.board', function ($query) use ($userId) {
-                $query->where('isactive', '0') // Only archived boards
+        ]);
+
+        if (!$isSuperAdmin) {
+            $cardQuery->whereHas('list.board', function ($query) use ($userId) {
+                $query->where('isactive', '0')
                     ->whereHas('users', function ($q) use ($userId) {
                         $q->where('user_id', $userId)
                             ->where('board_user.isactive', '1');
                     });
-            })
-            ->findOrFail($cardId);
+            });
+        } else {
+            $cardQuery->whereHas('list.board', function ($query) {
+                $query->where('isactive', '0');
+            });
+        }
+
+        $card = $cardQuery->findOrFail($cardId);
 
         // Determine priority based on due date
         $priority = 'normal';
@@ -364,6 +396,7 @@ class ArchivesController extends Controller
         $currentUsername = session('username');
         $user = User::find($currentUsername);
         $userId = $user->id;
+        $isSuperAdmin = $this->isSuperAdmin($user);
         $boardId = $request->get('board_id');
 
         // Validate input
@@ -372,15 +405,19 @@ class ArchivesController extends Controller
         ]);
 
         // Find the archived board and ensure user has access
-        $board = Board::where('isactive', '0')
-            ->whereHas('users', function ($query) use ($userId) {
+        $boardQuery = Board::where('isactive', '0');
+
+        if (!$isSuperAdmin) {
+            $boardQuery->whereHas('users', function ($query) use ($userId) {
                 $query->where('user_id', $userId)
                     ->where('board_user.isactive', '1');
-            })
-            ->findOrFail($boardId);
+            });
+        }
 
-        // Check if user is admin of the board
-        $isAdmin = $board->users()
+        $board = $boardQuery->findOrFail($boardId);
+
+        // Check if user is admin of the board (super admin always allowed)
+        $isAdmin = $isSuperAdmin || $board->users()
             ->wherePivot('user_id', $userId)
             ->wherePivot('role_in_board', 'admin')
             ->wherePivot('isactive', '1')

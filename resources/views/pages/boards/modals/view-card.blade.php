@@ -3890,7 +3890,20 @@
                         this.disabled = false;
 
                         if (data.success) {
-                            viewCardAttachments.splice(idx, 1);
+                            // Rebuild from server response for guaranteed sync
+                            if (data.attachments && Array.isArray(data.attachments)) {
+                                viewCardAttachments = data.attachments.map(att => ({
+                                    id: att.id,
+                                    name: att.filename || att.name,
+                                    path: att.file_path || att.path,
+                                    type: att.type,
+                                    displayText: att.filename || att.name,
+                                    link: att.type === 'link' ? (att.file_path || att.path) : null,
+                                    createdAt: att.created_at
+                                }));
+                            } else {
+                                viewCardAttachments.splice(idx, 1);
+                            }
                             renderViewCardAttachments();
                             confirmDropdown.style.display = 'none';
 

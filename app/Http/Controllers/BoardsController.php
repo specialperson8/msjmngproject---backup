@@ -1752,12 +1752,31 @@ class BoardsController extends Controller
         }
       }
 
-      return response()->json([
+      $response = [
         'success' => true,
         'message' => 'Card updated successfully',
         'field' => $field,
         'value' => $value,
-      ]);
+      ];
+
+      // Return fresh attachments from DB after attachment update
+      if ($field === 'attachments') {
+        $response['attachments'] = $card->attachments()
+          ->where('isactive', '1')
+          ->orderBy('created_at', 'asc')
+          ->get()
+          ->map(function ($att) {
+            return [
+              'id' => $att->id,
+              'filename' => $att->filename,
+              'file_path' => $att->file_path,
+              'type' => $att->type,
+              'created_at' => $att->created_at?->toISOString(),
+            ];
+          });
+      }
+
+      return response()->json($response);
     } catch (\Exception $e) {
       return response()->json([
         'success' => false,
