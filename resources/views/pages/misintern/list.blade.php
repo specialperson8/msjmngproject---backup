@@ -9,7 +9,8 @@
         {{-- MIS Intern Header --}}
         <div class="row mb-4">
             <div class="col-12">
-                <div class="alert alert-info d-flex align-items-center" role="alert">
+                <div class="alert alert-info d-flex align-items-center text-white" role="alert"
+                    style="background-color: #11cdef;">
                     <i class="fas fa-info-circle me-2"></i>
                     <div>
                         <strong>MIS Intern</strong> - Management Information System untuk pengelolaan tugas anak magang.

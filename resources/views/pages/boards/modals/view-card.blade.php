@@ -37,21 +37,21 @@
                         </div>
                         <div class="mb-4">
                             <div class="row">
-                                <div class="col-md-4">
+                                <div class="col-md-4" id="dibuatPadaColumn">
                                     <label class="fw-bold mb-2">Dibuat pada</label>
                                     <div class="input-group">
                                         <input type="date" class="form-control view-card-form-input"
                                             id="cardCreatedAt" disabled>
                                     </div>
                                 </div>
-                                <div class="col-md-4">
-                                    <label class="fw-bold mb-2">Deadline</label>
+                                <div class="col-md-4" id="deadlineColumn">
+                                    <label class="fw-bold mb-2" id="deadlineLabel">Deadline</label>
                                     <div class="input-group">
                                         <input type="date" class="form-control view-card-form-input"
                                             id="cardDueDate">
                                     </div>
                                 </div>
-                                <div class="col-md-4">
+                                <div class="col-md-4" id="reminderColumn">
                                     <label class="fw-bold mb-2">Atur reminder</label>
                                     <div class="reminder-dropdown">
                                         <button
@@ -174,12 +174,29 @@
 
                             {{-- Intern Tasks Section (MIS Feature) --}}
                             <div class="mb-4" id="internTasksSection" style="display: none;">
-                                <div class="d-flex justify-content-between align-items-center">
+                                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
                                     <label class="fw-bold mb-0">Tugas Intern (MIS)</label>
-                                    <button type="button" class="btn btn-outline-primary btn-sm mt-3"
-                                        id="addInternTaskBtn">
-                                        <i class="fas fa-plus me-1"></i> Tambah Tugas
-                                    </button>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="input-group input-group-sm" style="width: 200px;">
+                                            <span class="input-group-text bg-white"><i
+                                                    class="fas fa-search text-muted"></i></span>
+                                            <input type="text" class="form-control" id="internTaskSearch"
+                                                placeholder="Cari tugas...">
+                                        </div>
+                                        {{-- Filter Status --}}
+                                        <select class="form-select form-select-sm" id="internTaskFilterStatus"
+                                            style="width: 150px;">
+                                            <option value="">Semua Status</option>
+                                            <option value="Belum Mulai">Belum Mulai</option>
+                                            <option value="Sedang Dikerjakan">Dikerjakan</option>
+                                            <option value="Selesai">Selesai</option>
+                                            <option value="Tertunda">Tertunda</option>
+                                        </select>
+                                        <button type="button" class="btn btn-outline-primary btn-sm"
+                                            id="addInternTaskBtn">
+                                            <i class="fas fa-plus me-1"></i> Tambah Tugas
+                                        </button>
+                                    </div>
                                 </div>
                                 <div class="table-responsive mt-3" id="internTasksTableContainer"
                                     style="display: none;">
@@ -188,7 +205,7 @@
                                             <tr>
                                                 <th style="width: 20%;">Website</th>
                                                 <th style="width: 30%;">Uraian</th>
-                                                <th style="width: 15%;">Deadline</th>
+                                                <th style="width: 15%;" id="internTaskDeadlineHeader">Deadline</th>
                                                 <th style="width: 18%;">Status</th>
                                                 <th style="width: 12%;">Catatan</th>
                                                 <th style="width: 5%;">Aksi</th>
@@ -198,6 +215,18 @@
                                             <!-- Tasks will be rendered here dynamically -->
                                         </tbody>
                                     </table>
+                                    {{-- Pagination Controls --}}
+                                    <div id="internTasksPagination"
+                                        class="d-flex justify-content-between align-items-center mt-2 px-2"
+                                        style="display: none;">
+                                        <small class="text-muted" id="internTasksInfo">Menampilkan 0 dari 0
+                                            tugas</small>
+                                        <nav aria-label="Pagination tugas intern">
+                                            <ul class="pagination pagination-sm mb-0" id="internTasksPaginationNav">
+                                                <!-- Pagination buttons rendered by JS -->
+                                            </ul>
+                                        </nav>
+                                    </div>
                                 </div>
                                 <div id="noInternTasksMessage" class="text-muted text-center py-3"
                                     style="display: none;">
@@ -229,8 +258,8 @@
                                                     <textarea class="form-control" id="internTaskUraian" rows="3" placeholder="Deskripsi tugas"></textarea>
                                                 </div>
                                                 <div class="mb-3">
-                                                    <label for="internTaskDeadline"
-                                                        class="form-label">Deadline</label>
+                                                    <label for="internTaskDeadline" class="form-label"
+                                                        id="internTaskDeadlineFormLabel">Deadline</label>
                                                     <input type="date" class="form-control"
                                                         id="internTaskDeadline">
                                                 </div>
@@ -727,6 +756,17 @@
 
     #internTasksSection .btn-group-sm .btn {
         padding: 0.2rem 0.4rem;
+    }
+
+    #internTaskFilterStatus {
+        font-size: 0.8rem;
+        padding: 0.25rem 0.5rem;
+        border-color: #dee2e6;
+    }
+
+    #internTaskFilterStatus:focus {
+        border-color: #86b7fe;
+        box-shadow: 0 0 0 0.15rem rgba(13, 110, 253, .25);
     }
 
     /* Intern Task Modal z-index higher than view card modal */
@@ -8798,16 +8838,69 @@
         // Intern Tasks Management
         let currentCardId = null;
         let currentBoardId = null;
+        let isMisBoard = false;
         let internTasks = [];
+        let filteredTasks = []; // Filtered tasks for search & status filter
         let internTaskModal = null;
 
-        // Initialize intern task modal
+        // Pagination variables
+        let currentPage = 1;
+        const itemsPerPage = 5; // Tampilkan 5 tugas per halaman
+        let searchTerm = ''; // Search term
+        let statusFilter = ''; // Status filter value
+
+        // Initialize intern task modal and search input
         document.addEventListener('DOMContentLoaded', function() {
             const modalElement = document.getElementById('internTaskModal');
             if (modalElement) {
                 internTaskModal = new bootstrap.Modal(modalElement);
             }
+
+            // Search input event listener
+            const searchInput = document.getElementById('internTaskSearch');
+            if (searchInput) {
+                searchInput.addEventListener('input', function(e) {
+                    searchTerm = e.target.value.toLowerCase().trim();
+                    currentPage = 1; // Reset to page 1 when searching
+                    filterAndRenderTasks();
+                });
+            }
+
+            // Status filter event listener
+            const statusFilterSelect = document.getElementById('internTaskFilterStatus');
+            if (statusFilterSelect) {
+                statusFilterSelect.addEventListener('change', function(e) {
+                    statusFilter = e.target.value;
+                    currentPage = 1; // Reset to page 1 when filtering
+                    filterAndRenderTasks();
+                });
+            }
         });
+
+        // Filter tasks based on search term and status filter
+        function filterAndRenderTasks() {
+            filteredTasks = [...internTasks];
+
+            // Apply status filter
+            if (statusFilter !== '') {
+                filteredTasks = filteredTasks.filter(task => task.status === statusFilter);
+            }
+
+            // Apply search filter
+            if (searchTerm !== '') {
+                filteredTasks = filteredTasks.filter(task => {
+                    const website = (task.website || '').toLowerCase();
+                    const uraian = (task.uraian || '').toLowerCase();
+                    const status = (task.status || '').toLowerCase();
+                    const catatan = (task.catatan || '').toLowerCase();
+                    return website.includes(searchTerm) ||
+                        uraian.includes(searchTerm) ||
+                        status.includes(searchTerm) ||
+                        catatan.includes(searchTerm);
+                });
+            }
+            renderInternTasksTable();
+        }
 
         // Show Intern Tasks section when card is loaded (only if MIS enabled)
         window.showInternTasksSection = function(cardId, boardId, enableMis, isAdmin) {
@@ -8819,6 +8912,7 @@
 
             // Convert to boolean (handle 0, 1, "0", "1", true, false)
             const isMisEnabled = enableMis === true || enableMis === 1 || enableMis === "1";
+            isMisBoard = isMisEnabled;
 
             console.log('MIS Debug:', {
                 cardId,
@@ -8827,7 +8921,24 @@
                 isMisEnabled
             });
 
-            // Only show if MIS is enabled for this board
+            // Change deadline labels for MIS boards
+            const deadlineLabel = document.getElementById('deadlineLabel');
+            const deadlineHeader = document.getElementById('internTaskDeadlineHeader');
+            const deadlineFormLabel = document.getElementById('internTaskDeadlineFormLabel');
+
+            if (isMisEnabled) {
+                // MIS board: Change deadline labels to "Selesai Magang"
+                if (deadlineLabel) deadlineLabel.textContent = 'Selesai Magang';
+                if (deadlineHeader) deadlineHeader.textContent = 'Selesai Magang';
+                if (deadlineFormLabel) deadlineFormLabel.textContent = 'Selesai Magang';
+            } else {
+                // Normal board: Reset to "Deadline"
+                if (deadlineLabel) deadlineLabel.textContent = 'Deadline';
+                if (deadlineHeader) deadlineHeader.textContent = 'Deadline';
+                if (deadlineFormLabel) deadlineFormLabel.textContent = 'Deadline';
+            }
+
+            // Only show intern tasks section if MIS is enabled for this board
             if (!isMisEnabled) {
                 section.style.display = 'none';
                 return;
@@ -8836,6 +8947,12 @@
             currentCardId = cardId;
             currentBoardId = boardId;
             section.style.display = 'block';
+
+            // Reset filters
+            statusFilter = '';
+            const statusFilterSelect = document.getElementById('internTaskFilterStatus');
+            if (statusFilterSelect) statusFilterSelect.value = '';
+
             loadInternTasks(cardId);
         };
 
@@ -8846,11 +8963,17 @@
                 section.style.display = 'none';
             }
             currentCardId = null;
+            isMisBoard = false;
             internTasks = [];
         };
 
         // Load tasks from server
         function loadInternTasks(cardId) {
+            currentPage = 1; // Reset pagination
+            searchTerm = ''; // Reset search
+            const searchInput = document.getElementById('internTaskSearch');
+            if (searchInput) searchInput.value = '';
+
             fetch(`{{ url('/cards') }}/${cardId}/intern-tasks`, {
                     method: 'GET',
                     headers: {
@@ -8863,7 +8986,7 @@
                 .then(data => {
                     if (data.success) {
                         internTasks = data.tasks || [];
-                        renderInternTasksTable();
+                        filterAndRenderTasks(); // Use filter function
                     } else {
                         console.error('Error loading tasks:', data.message);
                     }
@@ -8873,24 +8996,45 @@
                 });
         }
 
-        // Render tasks table
+        // Render tasks table with pagination
         function renderInternTasksTable() {
             const tableContainer = document.getElementById('internTasksTableContainer');
             const noTasksMessage = document.getElementById('noInternTasksMessage');
             const tableBody = document.getElementById('internTasksTableBody');
+            const pagination = document.getElementById('internTasksPagination');
+            const paginationNav = document.getElementById('internTasksPaginationNav');
+            const taskInfo = document.getElementById('internTasksInfo');
 
             if (!tableContainer || !noTasksMessage || !tableBody) return;
 
-            if (internTasks.length === 0) {
+            // Use filteredTasks for display (supports search & status filter)
+            if (filteredTasks.length === 0) {
                 tableContainer.style.display = 'none';
                 noTasksMessage.style.display = 'block';
+                if (searchTerm || statusFilter) {
+                    noTasksMessage.textContent = 'Tidak ada tugas yang cocok dengan filter/pencarian.';
+                } else {
+                    noTasksMessage.textContent = 'Belum ada tugas. Klik "Tambah Tugas" untuk menambahkan.';
+                }
+                if (pagination) pagination.style.display = 'none';
                 return;
             }
 
             tableContainer.style.display = 'block';
             noTasksMessage.style.display = 'none';
 
-            tableBody.innerHTML = internTasks.map(task => {
+            // Calculate pagination using filteredTasks
+            const totalTasks = filteredTasks.length;
+            const totalPages = Math.ceil(totalTasks / itemsPerPage);
+
+            // Reset to page 1 if current page exceeds total
+            if (currentPage > totalPages) currentPage = 1;
+
+            const startIndex = (currentPage - 1) * itemsPerPage;
+            const endIndex = Math.min(startIndex + itemsPerPage, totalTasks);
+            const tasksToShow = filteredTasks.slice(startIndex, endIndex);
+
+            tableBody.innerHTML = tasksToShow.map(task => {
                 const statusClass = getStatusBadgeClass(task.status);
                 const deadlineFormatted = task.deadline ? formatDate(task.deadline) : '-';
                 const deadlineClass = isOverdue(task.deadline, task.status) ? 'text-danger fw-bold' : '';
@@ -8930,7 +9074,60 @@
                     </tr>
                 `;
             }).join('');
+
+            // Show pagination only if more than 1 page
+            if (pagination) {
+                if (totalPages > 1) {
+                    pagination.style.display = 'flex';
+
+                    // Update info text
+                    if (taskInfo) {
+                        taskInfo.textContent = `Menampilkan ${startIndex + 1}-${endIndex} dari ${totalTasks} tugas`;
+                    }
+
+                    // Render pagination buttons
+                    if (paginationNav) {
+                        let paginationHtml = '';
+
+                        // Previous button
+                        paginationHtml += `<li class="page-item ${currentPage === 1 ? 'disabled' : ''}">
+                            <a class="page-link" href="#" onclick="goToTaskPage(${currentPage - 1}); return false;">&laquo;</a>
+                        </li>`;
+
+                        // Page numbers (show max 5 pages)
+                        let startPage = Math.max(1, currentPage - 2);
+                        let endPage = Math.min(totalPages, startPage + 4);
+                        if (endPage - startPage < 4) {
+                            startPage = Math.max(1, endPage - 4);
+                        }
+
+                        for (let i = startPage; i <= endPage; i++) {
+                            paginationHtml += `<li class="page-item ${i === currentPage ? 'active' : ''}">
+                                <a class="page-link" href="#" onclick="goToTaskPage(${i}); return false;">${i}</a>
+                            </li>`;
+                        }
+
+                        // Next button
+                        paginationHtml += `<li class="page-item ${currentPage === totalPages ? 'disabled' : ''}">
+                            <a class="page-link" href="#" onclick="goToTaskPage(${currentPage + 1}); return false;">&raquo;</a>
+                        </li>`;
+
+                        paginationNav.innerHTML = paginationHtml;
+                    }
+                } else {
+                    pagination.style.display = 'none';
+                }
+            }
         }
+
+        // Pagination navigation function
+        window.goToTaskPage = function(page) {
+            const totalPages = Math.ceil(filteredTasks.length / itemsPerPage);
+            if (page >= 1 && page <= totalPages) {
+                currentPage = page;
+                renderInternTasksTable();
+            }
+        };
 
         // Status badge class
         function getStatusBadgeClass(status) {
@@ -9044,7 +9241,7 @@
                 .then(data => {
                     if (data.success) {
                         internTasks = internTasks.filter(t => t.id !== taskId);
-                        renderInternTasksTable();
+                        filterAndRenderTasks(); // Re-filter and render
                         showToast('Tugas berhasil dihapus', 'success');
                     } else {
                         showToast('Gagal menghapus tugas: ' + data.message, 'error');
@@ -9076,7 +9273,7 @@
                         // Update local data
                         const task = internTasks.find(t => t.id === taskId);
                         if (task) task.status = newStatus;
-                        renderInternTasksTable();
+                        filterAndRenderTasks(); // Re-filter and render
                         showToast('Status berhasil diperbarui', 'success');
                     } else {
                         showToast('Gagal memperbarui status: ' + data.message, 'error');
