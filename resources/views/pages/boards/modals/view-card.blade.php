@@ -18,6 +18,14 @@
                 <h5 class="modal-title fw-bold text-white" id="viewCardModalLabel">
                     View Card
                 </h5>
+                <div class="position-absolute d-flex align-items-center gap-2" style="right: 3.5rem;">
+                    <button type="button" class="btn btn-sm btn-outline-light" id="toggleRightColumnBtn"
+                        title="Sembunyikan/Tampilkan Komentar & Aktivitas"
+                        style="font-size: 0.75rem; padding: 0.2rem 0.5rem; border-radius: 4px;">
+                        <i class="fas fa-comments me-1" id="toggleRightColumnIcon"></i>
+                        <span id="toggleRightColumnText">Sembunyikan</span>
+                    </button>
+                </div>
                 <button type="button" class="btn-close text-white position-absolute" style="right: 1rem;"
                     data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
@@ -31,9 +39,14 @@
                             <h6 class="text-center view-card-priority" id="cardPriority"
                                 style="background: #1890FF; color: #ffffff;">NORMAL</h6>
                         </div>
-                        <div class="mb-4">
-                            <h5 class="w-bold ms-1 mb-2 text-uppercase" id="cardUser">User</h5>
-                            <textarea class="view-card-title-input mb-2" rows="2" id="cardTitle">Card title</textarea>
+                        <div class="mb-3">
+                            <div class="d-flex align-items-center gap-3">
+                                <h5 class="fw-bold mb-0 text-uppercase text-nowrap view-card-user-label" id="cardUser">User</h5>
+                                <span class="text-muted" style="font-size: 20px; font-weight: 300;">|</span>
+                                <textarea class="view-card-title-input mb-0 flex-grow-1" rows="1"
+                                    id="cardTitle">Card title</textarea>
+                            </div>
+                            <hr class="mt-2 mb-0" style="border-color: #dee2e6; opacity: 0.6;">
                         </div>
                         <div class="mb-4">
                             <div class="row">
@@ -121,6 +134,72 @@
                             <label class="fw-bold mb-2">Deskripsi</label>
                             <textarea id="cardDescriptionEditor" class="form-control view-card-form-input" style="min-height:120px;"></textarea>
                         </div>
+                        {{-- Intern Tasks Section (MIS Feature) --}}
+                        <div class="mb-4" id="internTasksSection" style="display: none;">
+                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                <label class="fw-bold mb-0">Tugas Intern (MIS)</label>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="input-group input-group-sm" style="width: 200px;">
+                                        <span class="input-group-text bg-white"><i
+                                                class="fas fa-search text-muted"></i></span>
+                                        <input type="text" class="form-control" id="internTaskSearch"
+                                            placeholder="Cari tugas...">
+                                    </div>
+                                    {{-- Filter Status --}}
+                                    <select class="form-select form-select-sm" id="internTaskFilterStatus"
+                                        style="width: 150px;">
+                                        <option value="">Semua Status</option>
+                                        <option value="Belum Mulai">Belum Mulai</option>
+                                        <option value="Sedang Dikerjakan">Dikerjakan</option>
+                                        <option value="Selesai">Selesai</option>
+                                        <option value="Tertunda">Tertunda</option>
+                                    </select>
+                                    <button type="button" class="btn btn-outline-primary btn-sm"
+                                        id="addInternTaskBtn">
+                                        <i class="fas fa-plus me-1"></i> Tambah Tugas
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="table-responsive mt-3" id="internTasksTableContainer" style="display: none;">
+                                <table class="table table-bordered table-hover table-sm">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th style="width: 20%;">Website</th>
+                                            <th style="width: 30%;">Uraian</th>
+                                            <th style="width: 15%;">Deadline</th>
+                                            <th style="width: 18%;">Status</th>
+                                            <th style="width: 12%;">Catatan</th>
+                                            <th style="width: 5%;">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="internTasksTableBody">
+                                        <!-- Tasks will be rendered here dynamically -->
+                                    </tbody>
+                                </table>
+                                {{-- Pagination Controls --}}
+                                <div id="internTasksPagination"
+                                    class="d-flex justify-content-between align-items-center mt-2 px-2"
+                                    style="display: none;">
+                                    <small class="text-muted" id="internTasksInfo">Menampilkan 0 dari 0
+                                        tugas</small>
+                                    <nav aria-label="Pagination tugas intern">
+                                        <ul class="pagination pagination-sm mb-0" id="internTasksPaginationNav">
+                                            <!-- Pagination buttons rendered by JS -->
+                                        </ul>
+                                    </nav>
+                                </div>
+                            </div>
+                            <div id="noInternTasksMessage" class="text-muted text-center py-3"
+                                style="display: none;">
+                                Belum ada tugas. Klik "Tambah Tugas" untuk menambahkan.
+                            </div>
+                            {{-- Intern Tasks Status Chart --}}
+                            <div id="internTasksChartContainer" class="mt-3" style="display: none;">
+                                <label class="fw-bold mb-2">Grafik Status Tugas</label>
+                                <div id="internTasksChart" style="width: 100%; height: 260px;"></div>
+                            </div>
+                        </div>
+
                         <div class="mb-4">
                             <div class="d-flex justify-content-between align-items-center">
                                 <label class="fw-bold mb-0">Field kustom</label>
@@ -172,68 +251,6 @@
                             </div>
                             <div id="viewCustomFieldsContainer"></div>
 
-                            {{-- Intern Tasks Section (MIS Feature) --}}
-                            <div class="mb-4" id="internTasksSection" style="display: none;">
-                                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-                                    <label class="fw-bold mb-0">Tugas Intern (MIS)</label>
-                                    <div class="d-flex align-items-center gap-2">
-                                        <div class="input-group input-group-sm" style="width: 200px;">
-                                            <span class="input-group-text bg-white"><i
-                                                    class="fas fa-search text-muted"></i></span>
-                                            <input type="text" class="form-control" id="internTaskSearch"
-                                                placeholder="Cari tugas...">
-                                        </div>
-                                        {{-- Filter Status --}}
-                                        <select class="form-select form-select-sm" id="internTaskFilterStatus"
-                                            style="width: 150px;">
-                                            <option value="">Semua Status</option>
-                                            <option value="Belum Mulai">Belum Mulai</option>
-                                            <option value="Sedang Dikerjakan">Dikerjakan</option>
-                                            <option value="Selesai">Selesai</option>
-                                            <option value="Tertunda">Tertunda</option>
-                                        </select>
-                                        <button type="button" class="btn btn-outline-primary btn-sm"
-                                            id="addInternTaskBtn">
-                                            <i class="fas fa-plus me-1"></i> Tambah Tugas
-                                        </button>
-                                    </div>
-                                </div>
-                                <div class="table-responsive mt-3" id="internTasksTableContainer"
-                                    style="display: none;">
-                                    <table class="table table-bordered table-hover table-sm">
-                                        <thead class="table-light">
-                                            <tr>
-                                                <th style="width: 20%;">Website</th>
-                                                <th style="width: 30%;">Uraian</th>
-                                                <th style="width: 15%;" id="internTaskDeadlineHeader">Deadline</th>
-                                                <th style="width: 18%;">Status</th>
-                                                <th style="width: 12%;">Catatan</th>
-                                                <th style="width: 5%;">Aksi</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody id="internTasksTableBody">
-                                            <!-- Tasks will be rendered here dynamically -->
-                                        </tbody>
-                                    </table>
-                                    {{-- Pagination Controls --}}
-                                    <div id="internTasksPagination"
-                                        class="d-flex justify-content-between align-items-center mt-2 px-2"
-                                        style="display: none;">
-                                        <small class="text-muted" id="internTasksInfo">Menampilkan 0 dari 0
-                                            tugas</small>
-                                        <nav aria-label="Pagination tugas intern">
-                                            <ul class="pagination pagination-sm mb-0" id="internTasksPaginationNav">
-                                                <!-- Pagination buttons rendered by JS -->
-                                            </ul>
-                                        </nav>
-                                    </div>
-                                </div>
-                                <div id="noInternTasksMessage" class="text-muted text-center py-3"
-                                    style="display: none;">
-                                    Belum ada tugas. Klik "Tambah Tugas" untuk menambahkan.
-                                </div>
-                            </div>
-
                             {{-- Add/Edit Intern Task Modal --}}
                             <div class="modal fade" id="internTaskModal" tabindex="-1" aria-hidden="true">
                                 <div class="modal-dialog">
@@ -258,8 +275,8 @@
                                                     <textarea class="form-control" id="internTaskUraian" rows="3" placeholder="Deskripsi tugas"></textarea>
                                                 </div>
                                                 <div class="mb-3">
-                                                    <label for="internTaskDeadline" class="form-label"
-                                                        id="internTaskDeadlineFormLabel">Deadline</label>
+                                                    <label for="internTaskDeadline"
+                                                        class="form-label">Deadline</label>
                                                     <input type="date" class="form-control"
                                                         id="internTaskDeadline">
                                                 </div>
@@ -805,11 +822,29 @@
         .view-card-left-column {
             overflow-y: auto !important;
             max-height: calc(90vh - 60px) !important;
+            transition: flex 0.35s ease, max-width 0.35s ease;
         }
 
         .view-card-right-column {
             overflow-y: auto !important;
             max-height: calc(90vh - 60px) !important;
+            transition: flex 0.35s ease, max-width 0.35s ease, opacity 0.25s ease, padding 0.35s ease;
+        }
+
+        /* Right column hidden state */
+        .view-card-right-column.right-column-hidden {
+            flex: 0 0 0% !important;
+            max-width: 0% !important;
+            opacity: 0;
+            padding: 0 !important;
+            overflow: hidden !important;
+            pointer-events: none;
+        }
+
+        /* Left column expanded state when right column is hidden */
+        .view-card-left-column.left-column-expanded {
+            flex: 0 0 100% !important;
+            max-width: 100% !important;
         }
     }
 
@@ -862,22 +897,29 @@
         font-weight: bold;
     }
 
+    .view-card-user-label {
+        font-size: 18px;
+        color: #3a6f7a;
+        line-height: 1.4;
+        letter-spacing: 0.5px;
+    }
+
     .view-card-title-input {
         border: 1px solid transparent;
         background: transparent;
-        font-size: 24px;
+        font-size: 20px;
         font-weight: bold !important;
         outline: none;
         width: 100%;
         border-radius: 6px !important;
         box-sizing: border-box;
         resize: none;
-        min-height: 40px;
+        min-height: 34px;
         max-height: none;
         overflow-y: hidden !important;
         overflow-x: hidden !important;
-        padding: 6px 2px;
-        line-height: 1.3;
+        padding: 2px 6px;
+        line-height: 1.4;
         word-wrap: break-word;
         word-break: break-word;
         overflow-wrap: break-word;
@@ -5457,6 +5499,66 @@
         }, 100);
     });
 
+    // ========== Toggle Right Column (Komentar & Aktivitas) ==========
+    (function() {
+        const toggleBtn = document.getElementById('toggleRightColumnBtn');
+        const toggleIcon = document.getElementById('toggleRightColumnIcon');
+        const toggleText = document.getElementById('toggleRightColumnText');
+        let rightColumnVisible = true;
+
+        if (toggleBtn) {
+            toggleBtn.addEventListener('click', function() {
+                const leftColumn = document.querySelector('.view-card-left-column');
+                const rightColumn = document.querySelector('.view-card-right-column');
+                if (!leftColumn || !rightColumn) return;
+
+                rightColumnVisible = !rightColumnVisible;
+
+                if (rightColumnVisible) {
+                    // Show right column
+                    rightColumn.classList.remove('right-column-hidden');
+                    leftColumn.classList.remove('left-column-expanded');
+                    if (toggleIcon) toggleIcon.className = 'fas fa-comments me-1';
+                    if (toggleText) toggleText.textContent = 'Sembunyikan';
+                    toggleBtn.title = 'Sembunyikan Komentar & Aktivitas';
+                    // Restore scroll behavior
+                    rightColumn.style.overflowY = 'auto';
+                } else {
+                    // Hide right column
+                    rightColumn.classList.add('right-column-hidden');
+                    leftColumn.classList.add('left-column-expanded');
+                    if (toggleIcon) toggleIcon.className = 'fas fa-comments me-1';
+                    if (toggleText) toggleText.textContent = 'Tampilkan';
+                    toggleBtn.title = 'Tampilkan Komentar & Aktivitas';
+                }
+
+                // Resize ECharts after CSS transition completes (350ms)
+                setTimeout(function() {
+                    const chartDom = document.getElementById('internTasksChart');
+                    if (chartDom && typeof echarts !== 'undefined') {
+                        const chartInstance = echarts.getInstanceByDom(chartDom);
+                        if (chartInstance) chartInstance.resize();
+                    }
+                }, 400);
+            });
+        }
+
+        // Reset toggle state when modal opens
+        const viewCardModalEl = document.getElementById('viewCardModal');
+        if (viewCardModalEl) {
+            viewCardModalEl.addEventListener('show.bs.modal', function() {
+                rightColumnVisible = true;
+                const leftColumn = document.querySelector('.view-card-left-column');
+                const rightColumn = document.querySelector('.view-card-right-column');
+                if (leftColumn) leftColumn.classList.remove('left-column-expanded');
+                if (rightColumn) rightColumn.classList.remove('right-column-hidden');
+                if (toggleIcon) toggleIcon.className = 'fas fa-comments me-1';
+                if (toggleText) toggleText.textContent = 'Sembunyikan';
+                if (toggleBtn) toggleBtn.title = 'Sembunyikan Komentar & Aktivitas';
+            });
+        }
+    })();
+
     // Reset reply state when modal is shown
     document.getElementById('viewCardModal').addEventListener('show.bs.modal', function() {
         // Reset reply state when opening modal
@@ -8832,6 +8934,8 @@
         window.previewModalDownload = downloadImage;
     })();
 </script>
+{{-- ECharts Library for Intern Task Status Chart --}}
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
 {{-- Intern Tasks Management Script (MIS Feature) --}}
 <script>
     (function() {
@@ -8842,6 +8946,7 @@
         let internTasks = [];
         let filteredTasks = []; // Filtered tasks for search & status filter
         let internTaskModal = null;
+        let internTasksChart = null; // ECharts instance
 
         // Pagination variables
         let currentPage = 1;
@@ -8900,6 +9005,115 @@
                 });
             }
             renderInternTasksTable();
+            renderInternTasksChart();
+        }
+
+        // Render Intern Tasks Status Chart (ECharts pie chart)
+        function renderInternTasksChart() {
+            const chartContainer = document.getElementById('internTasksChartContainer');
+            const chartDom = document.getElementById('internTasksChart');
+            if (!chartContainer || !chartDom) return;
+
+            // Always use ALL tasks (not filtered) for the chart
+            if (internTasks.length === 0) {
+                chartContainer.style.display = 'none';
+                if (internTasksChart) {
+                    internTasksChart.dispose();
+                    internTasksChart = null;
+                }
+                return;
+            }
+
+            chartContainer.style.display = 'block';
+
+            // Count tasks per status
+            const statusCounts = {
+                'Belum Mulai': 0,
+                'Sedang Dikerjakan': 0,
+                'Selesai': 0,
+                'Tertunda': 0
+            };
+            internTasks.forEach(task => {
+                if (statusCounts.hasOwnProperty(task.status)) {
+                    statusCounts[task.status]++;
+                }
+            });
+
+            const statusColors = {
+                'Belum Mulai': '#6c757d',
+                'Sedang Dikerjakan': '#0d6efd',
+                'Selesai': '#198754',
+                'Tertunda': '#ffc107'
+            };
+
+            const chartData = Object.entries(statusCounts)
+                .filter(([, count]) => count > 0)
+                .map(([name, value]) => ({
+                    name: name,
+                    value: value,
+                    itemStyle: {
+                        color: statusColors[name] || '#999'
+                    }
+                }));
+
+            // Initialize or reuse chart instance
+            if (typeof echarts === 'undefined') {
+                chartContainer.style.display = 'none';
+                return;
+            }
+
+            if (!internTasksChart || internTasksChart.isDisposed()) {
+                internTasksChart = echarts.init(chartDom);
+            }
+
+            const option = {
+                tooltip: {
+                    trigger: 'item',
+                    formatter: '{b}: {c} tugas ({d}%)'
+                },
+                legend: {
+                    orient: 'horizontal',
+                    bottom: 0,
+                    left: 'center',
+                    textStyle: {
+                        fontSize: 11
+                    }
+                },
+                series: [{
+                    type: 'pie',
+                    radius: ['40%', '70%'],
+                    center: ['50%', '45%'],
+                    avoidLabelOverlap: true,
+                    itemStyle: {
+                        borderRadius: 6,
+                        borderColor: '#fff',
+                        borderWidth: 2
+                    },
+                    label: {
+                        show: true,
+                        formatter: '{c}',
+                        fontSize: 12,
+                        fontWeight: 'bold'
+                    },
+                    emphasis: {
+                        label: {
+                            show: true,
+                            fontSize: 14,
+                            fontWeight: 'bold'
+                        }
+                    },
+                    data: chartData
+                }]
+            };
+
+            internTasksChart.setOption(option, true);
+
+            // Resize chart on window resize
+            window.addEventListener('resize', function() {
+                if (internTasksChart && !internTasksChart.isDisposed()) {
+                    internTasksChart.resize();
+                }
+            });
         }
 
         // Show Intern Tasks section when card is loaded (only if MIS enabled)
@@ -8923,19 +9137,13 @@
 
             // Change deadline labels for MIS boards
             const deadlineLabel = document.getElementById('deadlineLabel');
-            const deadlineHeader = document.getElementById('internTaskDeadlineHeader');
-            const deadlineFormLabel = document.getElementById('internTaskDeadlineFormLabel');
 
             if (isMisEnabled) {
-                // MIS board: Change deadline labels to "Selesai Magang"
+                // MIS board: Change deadline label to "Selesai Magang"
                 if (deadlineLabel) deadlineLabel.textContent = 'Selesai Magang';
-                if (deadlineHeader) deadlineHeader.textContent = 'Selesai Magang';
-                if (deadlineFormLabel) deadlineFormLabel.textContent = 'Selesai Magang';
             } else {
                 // Normal board: Reset to "Deadline"
                 if (deadlineLabel) deadlineLabel.textContent = 'Deadline';
-                if (deadlineHeader) deadlineHeader.textContent = 'Deadline';
-                if (deadlineFormLabel) deadlineFormLabel.textContent = 'Deadline';
             }
 
             // Only show intern tasks section if MIS is enabled for this board
@@ -8965,6 +9173,13 @@
             currentCardId = null;
             isMisBoard = false;
             internTasks = [];
+            // Dispose ECharts instance
+            if (internTasksChart && !internTasksChart.isDisposed()) {
+                internTasksChart.dispose();
+                internTasksChart = null;
+            }
+            const chartContainer = document.getElementById('internTasksChartContainer');
+            if (chartContainer) chartContainer.style.display = 'none';
         };
 
         // Load tasks from server

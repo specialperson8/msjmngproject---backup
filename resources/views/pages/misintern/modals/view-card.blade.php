@@ -99,8 +99,8 @@
                                         <select class="form-select form-select-sm" id="misTaskSortBy"
                                             style="width: 130px; font-size: 0.78rem;">
                                             <option value="">Urutan Default</option>
-                                            <option value="deadline_asc">Selesai Magang ↑</option>
-                                            <option value="deadline_desc">Selesai Magang ↓</option>
+                                            <option value="deadline_asc">Deadline ↑</option>
+                                            <option value="deadline_desc">Deadline ↓</option>
                                             <option value="status">Status</option>
                                         </select>
                                         <button class="btn-mis btn-sm btn-success py-1 px-2 text-nowrap"
@@ -195,7 +195,7 @@
                                 placeholder="Contoh: Web Payroll, HRD System...">
                         </div>
                         <div class="col-md-6 mb-3">
-                            <label class="form-label fw-bold">Selesai Magang</label>
+                            <label class="form-label fw-bold">Deadline</label>
                             <input type="date" class="form-control" name="deadline">
                         </div>
                     </div>
@@ -374,7 +374,7 @@
                                 placeholder="Contoh: Web Payroll, HRD System...">
                         </div>
                         <div class="col-md-6 mb-3">
-                            <label class="form-label fw-bold">Selesai Magang</label>
+                            <label class="form-label fw-bold">Deadline</label>
                             <input type="date" class="form-control" id="editTaskDeadline">
                         </div>
                     </div>
