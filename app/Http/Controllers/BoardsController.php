@@ -284,8 +284,7 @@ class BoardsController extends Controller
       ->where('id', '!=', $id)
       ->whereHas('users', function ($q) use ($userId) {
         $q->where('user_id', $userId)
-          ->where('board_user.isactive', '1')
-          ->where('board_user.role_in_board', 'admin');
+          ->where('board_user.isactive', '1');
       })
       ->orderBy('title', 'asc')
       ->get(['id', 'title']);
@@ -679,6 +678,146 @@ class BoardsController extends Controller
         'position' => $list->position,
       ],
     ]);
+  }
+
+  /**
+   * Copy (duplicate) a list with optional cards
+   */
+  public function copyList(Request $request)
+  {
+    $currentUsername = session('username');
+    $user = User::find($currentUsername);
+    $userId = $user->id;
+
+    try {
+      $request->validate([
+        'list_id' => 'required|integer|exists:lists,id',
+        'title' => 'required|string|max:255',
+        'with_cards' => 'nullable|boolean',
+      ]);
+
+      $sourceList = BoardList::where('id', $request->list_id)
+        ->where('isactive', '1')
+        ->firstOrFail();
+
+      $boardId = $sourceList->board_id;
+      $isSuperAdmin = $this->isSuperAdmin($user);
+
+      if (!$isSuperAdmin) {
+        $userRole = DB::table('board_user')
+          ->where('board_id', $boardId)
+          ->where('user_id', $userId)
+          ->where('isactive', '1')
+          ->value('role_in_board');
+
+        if (!$userRole || strtolower($userRole) !== 'admin') {
+          return response()->json([
+            'success' => false,
+            'message' => 'Hanya admin board yang dapat menyalin list'
+          ], 403);
+        }
+      }
+
+      // Create the new list at the end
+      $nextPosition = BoardList::where('board_id', $boardId)
+        ->where('isactive', '1')
+        ->max('position') + 1;
+
+      $newList = BoardList::create([
+        'board_id' => $boardId,
+        'title' => $request->title,
+        'position' => $nextPosition,
+        'isactive' => '1',
+        'user_create' => $currentUsername,
+        'user_update' => $currentUsername,
+      ]);
+
+      $copiedCardCount = 0;
+
+      // Copy cards if requested
+      if ($request->input('with_cards', true)) {
+        $sourceCards = Card::where('list_id', $sourceList->id)
+          ->where('isactive', '1')
+          ->orderBy('position', 'asc')
+          ->get();
+
+        foreach ($sourceCards as $card) {
+          $newCard = Card::create([
+            'list_id' => $newList->id,
+            'title' => $card->title,
+            'description' => $card->description,
+            'due_date' => $card->due_date,
+            'position' => $card->position,
+            'user_id' => $card->user_id,
+            'isactive' => '1',
+            'user_create' => $currentUsername,
+            'user_update' => $currentUsername,
+            'user_create_id' => $userId,
+          ]);
+
+          // Copy card members
+          $cardMembers = DB::table('card_user')
+            ->where('card_id', $card->id)
+            ->get();
+
+          foreach ($cardMembers as $member) {
+            DB::table('card_user')->insert([
+              'card_id' => $newCard->id,
+              'user_id' => $member->user_id,
+              'created_at' => now(),
+              'updated_at' => now(),
+            ]);
+          }
+
+          // Copy custom fields
+          $customFields = CustomField::where('card_id', $card->id)
+            ->where('isactive', '1')
+            ->get();
+
+          foreach ($customFields as $field) {
+            CustomField::create([
+              'card_id' => $newCard->id,
+              'field_name' => $field->field_name,
+              'field_value' => $field->field_value,
+              'isactive' => '1',
+              'user_create' => $currentUsername,
+              'user_update' => $currentUsername,
+            ]);
+          }
+
+          $copiedCardCount++;
+        }
+      }
+
+      // Log activity
+      Activity::create([
+        'user_id' => $userId,
+        'user_create' => $currentUsername,
+        'board_id' => $boardId,
+        'action' => 'list_created',
+        'field_name' => 'List',
+        'new_value' => $newList->title,
+        'description' => $user->firstname . ' ' . $user->lastname . ' menyalin list "' . $sourceList->title . '" menjadi "' . $newList->title . '"',
+        'isactive' => '1'
+      ]);
+
+      return response()->json([
+        'success' => true,
+        'message' => 'List "' . $sourceList->title . '" berhasil disalin' . ($copiedCardCount > 0 ? ' dengan ' . $copiedCardCount . ' card' : ''),
+        'list' => [
+          'id' => $newList->id,
+          'title' => $newList->title,
+          'position' => $newList->position,
+          'cards_copied' => $copiedCardCount,
+        ],
+      ]);
+    } catch (\Exception $e) {
+      Log::error('Error copying list: ' . $e->getMessage());
+      return response()->json([
+        'success' => false,
+        'message' => 'Gagal menyalin list: ' . $e->getMessage()
+      ], 500);
+    }
   }
 
   /**
@@ -2349,20 +2488,17 @@ class BoardsController extends Controller
       ], 400);
     }
 
-    // Check permission - only admin or card creator can move card to another board
-    $isAdmin = DB::table('board_user')
+    // Check permission - member of source board can move card to another board
+    $isMemberOfSource = DB::table('board_user')
       ->where('board_id', $oldBoard->id)
       ->where('user_id', $userId)
       ->where('isactive', '1')
-      ->where('role_in_board', 'admin')
       ->exists();
 
-    $isCardCreator = $card->user_create_id == $userId;
-
-    if (!$isSuperAdmin && !$isAdmin && !$isCardCreator) {
+    if (!$isSuperAdmin && !$isMemberOfSource) {
       return response()->json([
         'success' => false,
-        'message' => 'Only board admins or card creator can move cards to another board'
+        'message' => 'Hanya member board yang dapat memindahkan card ke board lain'
       ], 403);
     }
 
@@ -2501,17 +2637,14 @@ class BoardsController extends Controller
           continue;
         }
 
-        // Check permission - only admin or card creator can move card to another board
-        $isAdmin = DB::table('board_user')
+        // Check permission - member of source board can move card to another board
+        $isMemberOfSource = DB::table('board_user')
           ->where('board_id', $oldBoard->id)
           ->where('user_id', $userId)
           ->where('isactive', '1')
-          ->where('role_in_board', 'admin')
           ->exists();
 
-        $isCardCreator = $card->user_create_id == $userId;
-
-        if (!$isSuperAdmin && !$isAdmin && !$isCardCreator) {
+        if (!$isSuperAdmin && !$isMemberOfSource) {
           $errors[] = "Tidak memiliki izin untuk memindahkan card \"{$card->title}\"";
           continue;
         }
@@ -2668,17 +2801,14 @@ class BoardsController extends Controller
 
         $sourceBoard = $sourceCard->list->board;
 
-        // Check permission - only admin or card creator can copy card
-        $isAdmin = DB::table('board_user')
+        // Check permission - member of source board can copy card
+        $isMemberOfSource = DB::table('board_user')
           ->where('board_id', $sourceBoard->id)
           ->where('user_id', $userId)
           ->where('isactive', '1')
-          ->where('role_in_board', 'admin')
           ->exists();
 
-        $isCardCreator = $sourceCard->user_create_id == $userId;
-
-        if (!$isSuperAdmin && !$isAdmin && !$isCardCreator) {
+        if (!$isSuperAdmin && !$isMemberOfSource) {
           $errors[] = "Tidak memiliki izin untuk menyalin card \"{$sourceCard->title}\"";
           continue;
         }
@@ -2981,16 +3111,16 @@ class BoardsController extends Controller
     $newBoardId = (int)$newBoardId;
 
     if (!$isSuperAdmin) {
-      $userRole = DB::table('board_user')
+      $isMemberOfTarget = DB::table('board_user')
         ->where('board_id', $newBoardId)
         ->where('user_id', $userId)
         ->where('isactive', '1')
-        ->value('role_in_board');
+        ->exists();
 
-      if (!$userRole || strtolower($userRole) !== 'admin') {
+      if (!$isMemberOfTarget) {
         return response()->json([
           'success' => false,
-          'message' => 'Only board admins can move lists'
+          'message' => 'Hanya member board tujuan yang dapat memindahkan list'
         ], 403);
       }
     }
@@ -4631,6 +4761,41 @@ class BoardsController extends Controller
   /**
    * Export board data to Excel or PDF
    */
+  /**
+   * Clean HTML content from rich text editor for plain text export
+   * Converts block elements and <br> to newlines, &nbsp; to spaces, then strips remaining tags
+   */
+  private function cleanHtmlForExport($html)
+  {
+    if (empty($html)) return '';
+
+    $text = $html;
+
+    // Convert <br> variants to newline
+    $text = preg_replace('/<br\s*\/?>/i', "\n", $text);
+
+    // Convert closing block tags to newline (</p>, </div>, </li>, </h1>-</h6>)
+    $text = preg_replace('/<\/(p|div|li|h[1-6]|tr|blockquote)>/i', "\n", $text);
+
+    // Convert <li> opening to "- " for list items
+    $text = preg_replace('/<li[^>]*>/i', '- ', $text);
+
+    // Decode HTML entities (&nbsp; → space, &amp; → &, etc.)
+    $text = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+    // Strip all remaining HTML tags
+    $text = strip_tags($text);
+
+    // Collapse multiple consecutive newlines into max 2
+    $text = preg_replace('/\n{3,}/', "\n\n", $text);
+
+    // Trim whitespace from each line and overall
+    $lines = array_map('trim', explode("\n", $text));
+    $text = implode("\n", $lines);
+
+    return trim($text);
+  }
+
   public function export(Request $request)
   {
     try {
@@ -4734,7 +4899,7 @@ class BoardsController extends Controller
           $rowData = [
             'List' => $list->title,
             'Card Title' => $card->title,
-            'Description' => strip_tags($card->description ?? ''),
+            'Description' => $this->cleanHtmlForExport($card->description ?? ''),
             'Created By' => $card->user_create,
             'Created Date' => $card->created_at ? $card->created_at : null,
             'Due Date' => $card->due_date ? \Carbon\Carbon::parse($card->due_date) : null,
@@ -4850,6 +5015,13 @@ class BoardsController extends Controller
                 ->setBuiltInFormatCode(14);
             } else {
               $sheet->setCellValue($cellRef, $value);
+              // Enable wrap text for Description column so newlines render properly
+              if ($key === 'Description' && !empty($value) && str_contains($value, "\n")) {
+                $sheet->getStyle($cellRef)->getAlignment()->setWrapText(true);
+                $sheet->getStyle($cellRef)->getAlignment()->setVertical(
+                  \PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_TOP
+                );
+              }
             }
             $colIndex++;
           }
@@ -4920,8 +5092,11 @@ class BoardsController extends Controller
         $html .= '<tbody>';
         foreach ($data as $row) {
           $html .= '<tr>';
-          foreach ($row as $cell) {
-            $html .= '<td>' . htmlspecialchars($cell) . '</td>';
+          foreach ($row as $key => $cell) {
+            $cellContent = htmlspecialchars($cell ?? '');
+            // Convert newlines to <br> for PDF rendering (especially for Description)
+            $cellContent = nl2br($cellContent);
+            $html .= '<td style="vertical-align: top;">' . $cellContent . '</td>';
           }
           $html .= '</tr>';
         }

@@ -406,6 +406,12 @@
                                                                 ke board lain
                                                             </a>
                                                         </li>
+                                                        <li class="mt-2">
+                                                            <a class="dropdown-item text-dark" href="#"
+                                                                onclick="event.preventDefault(); event.stopPropagation(); openCopyListModal({{ $list->id }}, '{{ addslashes($list->title) }}')">
+                                                                <i class="fas fa-copy me-2"></i>Salin list
+                                                            </a>
+                                                        </li>
                                                     @endif
                                                     <li class="mt-2">
                                                         <a class="dropdown-item text-dark" href="#"
@@ -659,6 +665,40 @@
                         data-bs-dismiss="modal">Batal</button>
                     <button type="button" class="btn btn-sm btn-primary"
                         onclick="applySortFromModal()">Terapkan</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Copy List Modal -->
+    <div class="modal fade" id="copyListModal" tabindex="-1" aria-labelledby="copyListModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-sm modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header py-2">
+                    <h6 class="modal-title" id="copyListModalLabel"><i class="fas fa-copy me-2"></i>Salin List</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body pt-2">
+                    <input type="hidden" id="copyListSourceId" value="">
+                    <div class="mb-3">
+                        <label class="form-label mb-1 fw-semibold">Nama list baru</label>
+                        <input type="text" class="form-control form-control-sm" id="copyListTitle"
+                            placeholder="Nama list...">
+                    </div>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" id="copyListWithCards" checked>
+                        <label class="form-check-label" for="copyListWithCards">
+                            Sertakan semua card
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer py-2">
+                    <button type="button" class="btn btn-sm btn-outline-secondary"
+                        data-bs-dismiss="modal">Batal</button>
+                    <button type="button" class="btn btn-sm btn-primary" id="confirmCopyListBtn"
+                        onclick="executeCopyList()">
+                        <i class="fas fa-copy me-1"></i> Salin
+                    </button>
                 </div>
             </div>
         </div>
@@ -2021,6 +2061,62 @@
         const isAdmin = currentUserRole === 'admin';
         let CURRENT_SORT_LIST_ID = null;
 
+        // ===== Copy List Functions =====
+        function openCopyListModal(listId, listTitle) {
+            document.getElementById('copyListSourceId').value = listId;
+            document.getElementById('copyListTitle').value = listTitle + ' (Salinan)';
+            document.getElementById('copyListWithCards').checked = true;
+            const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('copyListModal'));
+            modal.show();
+        }
+
+        function executeCopyList() {
+            const sourceListId = document.getElementById('copyListSourceId').value;
+            const newTitle = document.getElementById('copyListTitle').value.trim();
+            const withCards = document.getElementById('copyListWithCards').checked;
+            const btn = document.getElementById('confirmCopyListBtn');
+
+            if (!newTitle) {
+                showAlert('danger', 'Nama list tidak boleh kosong');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Menyalin...';
+
+            fetch('{{ url('/boards/copy-list') }}', {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        list_id: sourceListId,
+                        title: newTitle,
+                        with_cards: withCards
+                    })
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        bootstrap.Modal.getInstance(document.getElementById('copyListModal')).hide();
+                        showAlert('success', data.message || 'List berhasil disalin!');
+                        setTimeout(() => window.location.reload(), 800);
+                    } else {
+                        showAlert('danger', data.message || 'Gagal menyalin list');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    showAlert('danger', 'Terjadi kesalahan saat menyalin list');
+                })
+                .finally(() => {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fas fa-copy me-1"></i> Salin';
+                });
+        }
+
         function openSortListModal(listId) {
             CURRENT_SORT_LIST_ID = listId;
             const modalEl = document.getElementById('sortListModal');
@@ -3069,6 +3165,11 @@
                   <li class="mt-2">
                     <a class="dropdown-item text-dark" href="#" onclick="openMoveListModal(${list.id}); event.preventDefault();">
                       <i class="fas fa-arrows-alt me-2"></i>Pindahkan list ini ke board lain
+                    </a>
+                  </li>
+                  <li class="mt-2">
+                    <a class="dropdown-item text-dark" href="#" onclick="event.preventDefault(); event.stopPropagation(); openCopyListModal(${list.id}, '${list.title.replace(/'/g, "\\'")}')"> 
+                      <i class="fas fa-copy me-2"></i>Salin list
                     </a>
                   </li>
                   <li class="mt-2">
@@ -4671,32 +4772,32 @@
                 </button>
                 <ul class="dropdown-menu role-dropdown-menu" style="width: 320px;">
                   ${isOwner ? `
-                                                                                                                                                                                  <li>
-                                                                                                                                                                                    <span class="dropdown-item px-3 py-2 text-muted d-flex justify-content-between align-items-center">
-                                                                                                                                                                                      <span>Owner</span>
-                                                                                                                                                                                      <i class="fas fa-check"></i>
-                                                                                                                                                                                    </span>
-                                                                                                                                                                                  </li>
-                                                                                                                                                                                ` : `
-                                                                                                                                                                                  <li>
-                                                                                                                                                                                    <a class="dropdown-item px-3 py-4 set-role-btn d-flex justify-content-between align-items-center ${isAdmin ? 'active disabled' : ''} ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Admin">
-                                                                                                                                                                                      <span>Admin</span>
-                                                                                                                                                                                      <i class="fas fa-check ${isAdmin ? '' : 'invisible'}"></i>
-                                                                                                                                                                                    </a>
-                                                                                                                                                                                  </li>
-                                                                                                                                                                                  <li>
-                                                                                                                                                                                    <a class="dropdown-item px-3 py-4 set-role-btn d-flex justify-content-between align-items-center ${isMember ? 'active disabled' : ''} ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Member">
-                                                                                                                                                                                      <span>Member</span>
-                                                                                                                                                                                      <i class="fas fa-check ${isMember ? '' : 'invisible'}"></i>
-                                                                                                                                                                                    </a>
-                                                                                                                                                                                  </li>
-                                                                                                                                                                                  <li><hr class="dropdown-divider"></li>
-                                                                                                                                                                                  <li>
-                                                                                                                                                                                    <a class="dropdown-item px-3 py-2 text-danger remove-board-member-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}">
-                                                                                                                                                                                      Hapus dari board ini
-                                                                                                                                                                                    </a>
-                                                                                                                                                                                  </li>
-                                                                                                                                                                                `}
+                                                                                                                                                                                      <li>
+                                                                                                                                                                                        <span class="dropdown-item px-3 py-2 text-muted d-flex justify-content-between align-items-center">
+                                                                                                                                                                                          <span>Owner</span>
+                                                                                                                                                                                          <i class="fas fa-check"></i>
+                                                                                                                                                                                        </span>
+                                                                                                                                                                                      </li>
+                                                                                                                                                                                    ` : `
+                                                                                                                                                                                      <li>
+                                                                                                                                                                                        <a class="dropdown-item px-3 py-4 set-role-btn d-flex justify-content-between align-items-center ${isAdmin ? 'active disabled' : ''} ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Admin">
+                                                                                                                                                                                          <span>Admin</span>
+                                                                                                                                                                                          <i class="fas fa-check ${isAdmin ? '' : 'invisible'}"></i>
+                                                                                                                                                                                        </a>
+                                                                                                                                                                                      </li>
+                                                                                                                                                                                      <li>
+                                                                                                                                                                                        <a class="dropdown-item px-3 py-4 set-role-btn d-flex justify-content-between align-items-center ${isMember ? 'active disabled' : ''} ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Member">
+                                                                                                                                                                                          <span>Member</span>
+                                                                                                                                                                                          <i class="fas fa-check ${isMember ? '' : 'invisible'}"></i>
+                                                                                                                                                                                        </a>
+                                                                                                                                                                                      </li>
+                                                                                                                                                                                      <li><hr class="dropdown-divider"></li>
+                                                                                                                                                                                      <li>
+                                                                                                                                                                                        <a class="dropdown-item px-3 py-2 text-danger remove-board-member-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}">
+                                                                                                                                                                                          Hapus dari board ini
+                                                                                                                                                                                        </a>
+                                                                                                                                                                                      </li>
+                                                                                                                                                                                    `}
                 </ul>
               </div>
             </div>

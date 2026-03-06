@@ -353,7 +353,7 @@
                                             </div>
                                             <div class="mb-3">
                                                 <h6 class="dropdown-label text-dark mb-2">Anggota yang dipilih</h6>
-                                                <div id="boardMembers">
+                                                <div id="boardMembers" style="max-height: 150px; overflow-y: auto;">
                                                     <p class="dropdown-label text-muted mb-0 text-center py-2">Tidak ada
                                                         anggota
                                                     </p>
@@ -1760,7 +1760,7 @@
                                 } else {
                                     addNewBoardToPage(data.board);
                                     showAlert('success',
-                                    `Board "${data.board.title}" berhasil dibuat!`);
+                                        `Board "${data.board.title}" berhasil dibuat!`);
                                 }
                             } else {
                                 // Reopen modal if there are errors

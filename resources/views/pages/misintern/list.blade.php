@@ -57,7 +57,7 @@
                                                 <div class="board-pattern"></div>
                                                 <div class="position-absolute" style="top: 10px; right: 10px;">
                                                     <span class="badge bg-success"><i
-                                                            class="fas fa-user-graduate me-1"></i>MIS Intern</span>
+                                                            class="fas fa-user-graduate me-1"></i>MIS</span>
                                                 </div>
                                             </div>
                                             <div class="card-body d-flex flex-column">
@@ -131,6 +131,15 @@
                                                             <a class="dropdown-item"
                                                                 onclick="event.stopPropagation(); editMISBoard({{ $board->id }}, '{{ addslashes($board->title) }}', '{{ $board->image_path }}')">
                                                                 <i class="fas fa-edit me-2"></i>Ubah board ini
+                                                            </a>
+                                                        </li>
+                                                        <li>
+                                                            <hr class="dropdown-divider my-1">
+                                                        </li>
+                                                        <li>
+                                                            <a class="dropdown-item text-danger"
+                                                                onclick="event.stopPropagation(); archiveMISBoard({{ $board->id }}, '{{ addslashes($board->title) }}')">
+                                                                <i class="fas fa-archive me-2"></i>Arsipkan board
                                                             </a>
                                                         </li>
                                                     </ul>
@@ -248,31 +257,72 @@
                             <small class="text-muted">Board ini akan digunakan untuk mengelola tugas anak magang</small>
                         </div>
                         <div class="mb-4">
-                            <label class="fw-bold mb-2">Warna Background</label>
-                            <div class="row g-2" id="misBackgroundSelector">
-                                @php
-                                    $misColors = [
-                                        ['color' => '#28a745', 'name' => 'Green'],
-                                        ['color' => '#1e8c94', 'name' => 'Teal'],
-                                        ['color' => '#17a2b8', 'name' => 'Cyan'],
-                                        ['color' => '#6f42c1', 'name' => 'Purple'],
-                                        ['color' => '#fd7e14', 'name' => 'Orange'],
-                                        ['color' => '#e83e8c', 'name' => 'Pink'],
-                                    ];
-                                @endphp
-                                @foreach ($misColors as $bgColor)
-                                    <div class="col-4">
-                                        <button type="button"
-                                            class="btn shadow-none border-0 p-2 mis-background-option w-100 {{ $loop->first ? 'selected' : '' }}"
-                                            style="height: 56px; position: relative; border-radius: 8px; background-color: {{ $bgColor['color'] }};"
-                                            data-bg="{{ $bgColor['color'] }}" title="{{ $bgColor['name'] }}">
-                                            <i class="fas fa-check mis-background-check text-white"
-                                                style="display: {{ $loop->first ? 'block' : 'none' }}; font-size: 18px;"></i>
-                                        </button>
-                                    </div>
-                                @endforeach
+                            <label class="fw-bold mb-2">Deskripsi</label>
+                            <textarea class="form-control" id="misBoardDescription" name="description" rows="3"
+                                placeholder="Deskripsi singkat tentang board ini..." style="resize: vertical;"></textarea>
+                        </div>
+                        <div class="mb-4">
+                            <label class="fw-bold mb-2">Latar Belakang</label>
+
+                            {{-- Pick a Color Section --}}
+                            <div class="mb-3">
+                                <h6 class="text-sm fw-semibold text-muted ms-1 mb-2">Pilih warna</h6>
+                                <div class="row g-2" id="misBackgroundSelector">
+                                    @php
+                                        $misColors = [
+                                            ['color' => '#28a745', 'name' => 'Green'],
+                                            ['color' => '#1e8c94', 'name' => 'Teal'],
+                                            ['color' => '#17a2b8', 'name' => 'Cyan'],
+                                            ['color' => '#6f42c1', 'name' => 'Purple'],
+                                            ['color' => '#fd7e14', 'name' => 'Orange'],
+                                            ['color' => '#e83e8c', 'name' => 'Pink'],
+                                        ];
+                                    @endphp
+                                    @foreach ($misColors as $bgColor)
+                                        <div class="col-4">
+                                            <button type="button"
+                                                class="btn shadow-none border-0 p-2 mis-background-option w-100 {{ $loop->first ? 'selected' : '' }}"
+                                                style="height: 56px; position: relative; border-radius: 8px; background-color: {{ $bgColor['color'] }};"
+                                                data-bg="{{ $bgColor['color'] }}" title="{{ $bgColor['name'] }}">
+                                                <i class="fas fa-check mis-background-check text-white"
+                                                    style="display: {{ $loop->first ? 'block' : 'none' }}; font-size: 18px;"></i>
+                                            </button>
+                                        </div>
+                                    @endforeach
+                                </div>
+                                <input type="hidden" id="misSelectedBackground" name="image_path" value="#28a745">
                             </div>
-                            <input type="hidden" id="misSelectedBackground" name="image_path" value="#28a745">
+
+                            {{-- Upload Image Section --}}
+                            <div>
+                                <h6 class="text-sm fw-semibold text-muted ms-1 mb-2">Atau gunakan gambar Anda sendiri</h6>
+                                <div class="mis-image-upload-container">
+                                    <input type="file" id="misCustomImageInput" name="custom_image" accept="image/*"
+                                        class="d-none">
+                                    <button type="button" class="btn btn-outline-secondary w-100 mis-image-upload-btn"
+                                        id="misCustomImageUploadBtn"
+                                        onclick="document.getElementById('misCustomImageInput').click()">
+                                        <div class="upload-content">
+                                            <i class="fas fa-cloud-upload-alt mb-2" style="font-size: 24px;"></i>
+                                            <div class="fw-semibold">Unggah Gambar</div>
+                                            <small class="text-muted">Klik untuk memilih gambar</small>
+                                        </div>
+                                    </button>
+                                    <div id="misImagePreviewContainer" class="mt-2" style="display: none;">
+                                        <div class="position-relative d-inline-block">
+                                            <img id="misImagePreview" src="" alt="Preview"
+                                                class="img-thumbnail" style="max-height: 100px; border-radius: 8px;">
+                                            <button type="button" class="btn btn-sm btn-danger position-absolute"
+                                                id="misRemoveImageBtn"
+                                                style="top: -8px; right: -8px; width: 24px; height: 24px; padding: 0; border-radius: 50%;"
+                                                title="Hapus gambar">
+                                                <i class="fas fa-times" style="font-size: 12px;"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <input type="hidden" id="misBackgroundType" name="background_type" value="color">
                         </div>
                         {{-- Member Selection --}}
                         <div class="mb-4">
@@ -295,7 +345,7 @@
                                             </div>
                                             <div class="mb-3">
                                                 <h6 class="dropdown-label text-dark mb-2">Anggota yang dipilih</h6>
-                                                <div id="misBoardMembers">
+                                                <div id="misBoardMembers" style="max-height: 150px; overflow-y: auto;">
                                                     <p class="dropdown-label text-muted mb-0 text-center py-2">Tidak ada
                                                         anggota</p>
                                                 </div>
@@ -339,6 +389,33 @@
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
                     <button type="button" class="btn bg-success text-white fw-bold" id="createMISBoardSubmit">
                         <i class="fas fa-check me-1"></i> <span id="misSubmitBtnText">Buat Board</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- Archive Board Confirmation Modal --}}
+    <div class="modal fade" id="archiveMISBoardModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header bg-warning text-dark">
+                    <h5 class="modal-title"><i class="fas fa-archive me-2"></i>Arsipkan Board</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+                <div class="modal-body py-4">
+                    <p class="mb-1">Apakah Anda yakin ingin mengarsipkan board:</p>
+                    <p class="fw-bold fs-5" id="archiveBoardName"></p>
+                    <div class="alert alert-warning mb-0">
+                        <i class="fas fa-exclamation-triangle me-1"></i>
+                        Board yang diarsipkan tidak akan tampil di daftar board aktif.
+                    </div>
+                </div>
+                <div class="modal-footer border-0">
+                    <input type="hidden" id="archiveBoardId" value="">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                    <button type="button" class="btn btn-warning fw-bold" id="confirmArchiveMISBoard">
+                        <i class="fas fa-archive me-1"></i> Ya, Arsipkan
                     </button>
                 </div>
             </div>
@@ -590,6 +667,31 @@
             opacity: 1;
             background-color: #fff5f5;
         }
+
+        /* Image Upload */
+        .mis-image-upload-btn {
+            border: 2px dashed #ced4da;
+            border-radius: 10px;
+            padding: 20px;
+            transition: all 0.2s ease;
+            background: #fafbfc;
+        }
+
+        .mis-image-upload-btn:hover {
+            border-color: #28a745;
+            background: #f0fff4;
+        }
+
+        .mis-image-upload-btn .upload-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: #6c757d;
+        }
+
+        .mis-image-upload-btn:hover .upload-content {
+            color: #28a745;
+        }
     </style>
 @endpush
 
@@ -624,9 +726,10 @@
             document.getElementById('misBoardId').value = boardId;
             document.getElementById('misBoardTitle').value = boardTitle;
 
-            // Set background color
+            // Set background color or image
             if (imagePath && imagePath.startsWith('#')) {
                 document.getElementById('misSelectedBackground').value = imagePath;
+                document.getElementById('misBackgroundType').value = 'color';
                 document.querySelectorAll('.mis-background-option').forEach(btn => {
                     btn.classList.remove('selected');
                     btn.querySelector('.mis-background-check').style.display = 'none';
@@ -634,6 +737,15 @@
                         btn.classList.add('selected');
                         btn.querySelector('.mis-background-check').style.display = 'block';
                     }
+                });
+            } else if (imagePath) {
+                // It's an uploaded image
+                document.getElementById('misBackgroundType').value = 'image';
+                document.getElementById('misImagePreviewContainer').style.display = 'block';
+                document.getElementById('misImagePreview').src = '{{ asset('storage') }}/' + imagePath;
+                document.querySelectorAll('.mis-background-option').forEach(btn => {
+                    btn.classList.remove('selected');
+                    btn.querySelector('.mis-background-check').style.display = 'none';
                 });
             }
 
@@ -646,6 +758,12 @@
             document.getElementById('misBoardId').value = '';
             document.getElementById('misSelectedBackground').value = '#28a745';
             document.getElementById('misSelectedMemberIds').value = '';
+            document.getElementById('misBackgroundType').value = 'color';
+            document.getElementById('misBoardDescription').value = '';
+            // Reset image upload
+            document.getElementById('misCustomImageInput').value = '';
+            document.getElementById('misImagePreviewContainer').style.display = 'none';
+            document.getElementById('misImagePreview').src = '';
             misSelectedMembers = [];
             renderMisSelectedMembers();
             renderMisAvailableUsers();
@@ -876,18 +994,110 @@
                     this.classList.add('selected');
                     this.querySelector('.mis-background-check').style.display = 'block';
                     document.getElementById('misSelectedBackground').value = this.dataset.bg;
+                    document.getElementById('misBackgroundType').value = 'color';
+                    // Deselect image when a color is chosen
+                    document.getElementById('misCustomImageInput').value = '';
+                    document.getElementById('misImagePreviewContainer').style.display = 'none';
                 });
             });
 
-            // Form submission
+            // Image upload handler
+            document.getElementById('misCustomImageInput').addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    if (!file.type.startsWith('image/')) {
+                        showAlert('danger', 'File harus berupa gambar');
+                        this.value = '';
+                        return;
+                    }
+                    if (file.size > 5 * 1024 * 1024) {
+                        showAlert('danger', 'Ukuran gambar maksimal 5MB');
+                        this.value = '';
+                        return;
+                    }
+                    const reader = new FileReader();
+                    reader.onload = function(ev) {
+                        document.getElementById('misImagePreview').src = ev.target.result;
+                        document.getElementById('misImagePreviewContainer').style.display = 'block';
+                        document.getElementById('misBackgroundType').value = 'image';
+                        // Deselect color options when image is chosen
+                        document.querySelectorAll('.mis-background-option').forEach(b => {
+                            b.classList.remove('selected');
+                            b.querySelector('.mis-background-check').style.display = 'none';
+                        });
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+
+            // Remove image button
+            document.getElementById('misRemoveImageBtn').addEventListener('click', function() {
+                document.getElementById('misCustomImageInput').value = '';
+                document.getElementById('misImagePreviewContainer').style.display = 'none';
+                document.getElementById('misImagePreview').src = '';
+                document.getElementById('misBackgroundType').value = 'color';
+                // Re-select first color option
+                const firstColor = document.querySelector('.mis-background-option');
+                if (firstColor) {
+                    firstColor.classList.add('selected');
+                    firstColor.querySelector('.mis-background-check').style.display = 'block';
+                    document.getElementById('misSelectedBackground').value = firstColor.dataset.bg;
+                }
+            });
+
+            // Archive board handler
+            document.getElementById('confirmArchiveMISBoard').addEventListener('click', function() {
+                const boardId = document.getElementById('archiveBoardId').value;
+                const btn = this;
+                const originalText = btn.innerHTML;
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Mengarsipkan...';
+                btn.disabled = true;
+
+                fetch(`{{ url('misintern/archive') }}/${boardId}`, {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            board_id: boardId
+                        })
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            bootstrap.Modal.getInstance(document.getElementById('archiveMISBoardModal'))
+                                .hide();
+                            showAlert('success', data.message || 'Board berhasil diarsipkan!');
+                            setTimeout(() => window.location.reload(), 1000);
+                        } else {
+                            showAlert('danger', data.message || 'Gagal mengarsipkan board');
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error:', error);
+                        showAlert('danger', 'Terjadi kesalahan saat mengarsipkan board');
+                    })
+                    .finally(() => {
+                        btn.innerHTML = originalText;
+                        btn.disabled = false;
+                    });
+            });
+
+            // Form submission (using FormData for image upload)
             document.getElementById('createMISBoardSubmit').addEventListener('click', function(e) {
                 e.preventDefault();
 
                 const form = document.getElementById('createMISBoardForm');
                 const title = document.getElementById('misBoardTitle').value.trim();
                 const boardId = document.getElementById('misBoardId').value;
+                const description = document.getElementById('misBoardDescription').value.trim();
+                const backgroundType = document.getElementById('misBackgroundType').value;
                 const imagePath = document.getElementById('misSelectedBackground').value;
                 const memberIds = document.getElementById('misSelectedMemberIds').value;
+                const customImageFile = document.getElementById('misCustomImageInput').files[0];
                 const isEditMode = boardId !== '';
 
                 if (!title) {
@@ -900,19 +1110,29 @@
                 submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Menyimpan...';
                 submitBtn.disabled = true;
 
+                const formData = new FormData();
+                formData.append('title', title);
+                formData.append('description', description);
+                formData.append('member_ids', memberIds);
+
+                if (backgroundType === 'image' && customImageFile) {
+                    formData.append('custom_image', customImageFile);
+                } else {
+                    formData.append('image_path', imagePath);
+                }
+
+                if (isEditMode) {
+                    formData.append('board_id', boardId);
+                }
+
                 fetch('{{ url('misintern') }}', {
                         method: 'POST',
                         headers: {
                             'X-CSRF-TOKEN': '{{ csrf_token() }}',
                             'X-Requested-With': 'XMLHttpRequest',
-                            'Content-Type': 'application/json',
                             'Accept': 'application/json'
                         },
-                        body: JSON.stringify({
-                            title: title,
-                            image_path: imagePath,
-                            member_ids: memberIds
-                        })
+                        body: formData
                     })
                     .then(response => response.json())
                     .then(data => {
@@ -939,5 +1159,16 @@
                     });
             });
         });
+
+        // Archive board function (open confirmation modal)
+        function archiveMISBoard(boardId, boardTitle) {
+            const dropdownBtn = document.getElementById(`boardOptions${boardId}`);
+            if (dropdownBtn) {
+                bootstrap.Dropdown.getOrCreateInstance(dropdownBtn).hide();
+            }
+            document.getElementById('archiveBoardId').value = boardId;
+            document.getElementById('archiveBoardName').textContent = boardTitle;
+            new bootstrap.Modal(document.getElementById('archiveMISBoardModal')).show();
+        }
     </script>
 @endpush

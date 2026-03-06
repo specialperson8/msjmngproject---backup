@@ -41,10 +41,10 @@
                         </div>
                         <div class="mb-3">
                             <div class="d-flex align-items-center gap-3">
-                                <h5 class="fw-bold mb-0 text-uppercase text-nowrap view-card-user-label" id="cardUser">User</h5>
+                                <h5 class="fw-bold mb-0 text-uppercase text-nowrap view-card-user-label" id="cardUser">
+                                    User</h5>
                                 <span class="text-muted" style="font-size: 20px; font-weight: 300;">|</span>
-                                <textarea class="view-card-title-input mb-0 flex-grow-1" rows="1"
-                                    id="cardTitle">Card title</textarea>
+                                <textarea class="view-card-title-input mb-0 flex-grow-1" rows="1" id="cardTitle">Card title</textarea>
                             </div>
                             <hr class="mt-2 mb-0" style="border-color: #dee2e6; opacity: 0.6;">
                         </div>
@@ -512,7 +512,8 @@
                                             </div>
                                             <div class="mb-3">
                                                 <h6 class="dropdown-label text-dark mb-2">Anggota yang dipilih</h6>
-                                                <div id="viewCardBoardMembers">
+                                                <div id="viewCardBoardMembers"
+                                                    style="max-height: 150px; overflow-y: auto;">
                                                     <p class="dropdown-label text-muted mb-0 text-center py-2">Tidak
                                                         ada anggota</p>
                                                 </div>

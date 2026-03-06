@@ -95,6 +95,9 @@ Route::group(['middleware' => 'auth'], function () {
     // Route for checking card members before copy
     Route::post('/boards/{boardId}/copy-check', [BoardsController::class, 'checkCopyCardMembers'])->name('boards.copy.check');
 
+    // Route for copying a list
+    Route::post('/boards/copy-list', [BoardsController::class, 'copyList'])->name('boards.copy-list');
+
     // Custom Fields Routes
     Route::post('/cards/custom-fields', [BoardsController::class, 'storeCustomField'])->name('cards.custom-fields.store');
     Route::put('/cards/custom-fields/{fieldId}', [BoardsController::class, 'updateCustomField'])->name('cards.custom-fields.update');
@@ -114,6 +117,7 @@ Route::group(['middleware' => 'auth'], function () {
     Route::get('/misintern/cards/{cardId}/tasks', [\App\Http\Controllers\MisinternController::class, 'getInternTasks'])->name('misintern.card.tasks');
     Route::post('/misintern/board-member', [\App\Http\Controllers\MisinternController::class, 'manageBoardMember'])->name('misintern.board-member');
     Route::get('/misintern/board-members', [\App\Http\Controllers\MisinternController::class, 'getBoardMembersWithPagination'])->name('misintern.board-members');
+    Route::post('/misintern/archive/{boardId}', [\App\Http\Controllers\MisinternController::class, 'archiveBoard'])->name('misintern.archive');
 
     // Intern Task Management Routes (MIS Feature - from card modal, keep for backward compatibility)
     Route::get('/cards/{cardId}/intern-tasks', [BoardsController::class, 'getInternTasks'])->name('cards.intern-tasks.get');

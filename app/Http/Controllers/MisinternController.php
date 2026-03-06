@@ -309,8 +309,7 @@ class MisinternController extends Controller
             ->where('id', '!=', $id)
             ->whereHas('users', function ($q) use ($userId) {
                 $q->where('user_id', $userId)
-                    ->where('board_user.isactive', '1')
-                    ->where('board_user.role_in_board', 'admin');
+                    ->where('board_user.isactive', '1');
             })
             ->orderBy('title', 'asc')
             ->get(['id', 'title']);
@@ -347,15 +346,23 @@ class MisinternController extends Controller
         try {
             $request->validate([
                 'title' => 'required|string|max:255',
-                'image_path' => 'nullable|string'
+                'image_path' => 'nullable|string',
+                'custom_image' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:5120',
+                'description' => 'nullable|string|max:1000'
             ]);
 
             $currentUsername = session('username');
             $user = User::find($currentUsername);
 
+            // Handle image upload or color
+            $imagePath = $request->image_path ?? '#1e8c94';
+            if ($request->hasFile('custom_image')) {
+                $imagePath = $request->file('custom_image')->store('board_images', 'public');
+            }
+
             $board = Board::create([
                 'title' => $request->title,
-                'image_path' => $request->image_path ?? '#1e8c94',
+                'image_path' => $imagePath,
                 'enable_mis' => true, // Always enable MIS for boards created from MIS menu
                 'isactive' => '1',
                 'user_create' => $currentUsername
@@ -414,6 +421,48 @@ class MisinternController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Gagal membuat board'
+            ], 500);
+        }
+    }
+
+    /**
+     * Archive a MIS Board
+     */
+    public function archiveBoard($boardId)
+    {
+        try {
+            $board = Board::where('id', $boardId)
+                ->where('enable_mis', true)
+                ->where('isactive', '1')
+                ->firstOrFail();
+
+            $currentUsername = session('username');
+
+            $board->update([
+                'isactive' => '0',
+                'user_update' => $currentUsername
+            ]);
+
+            // Log activity
+            Activity::create([
+                'user_id' => User::find($currentUsername)->id ?? null,
+                'user_create' => $currentUsername,
+                'board_id' => $board->id,
+                'action' => 'board_archived',
+                'field_name' => 'Board MIS',
+                'new_value' => $board->title,
+                'isactive' => '1'
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Board "' . $board->title . '" berhasil diarsipkan'
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Error archiving MIS board: ' . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal mengarsipkan board'
             ], 500);
         }
     }

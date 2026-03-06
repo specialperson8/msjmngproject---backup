@@ -16,7 +16,14 @@
                         placeholder="Masukkan judul card di sini...">
                 </div>
                 <div class="mb-4">
-                    <label class="fw-bold mb-2">Deadline <span class="text-danger">*</span></label>
+                    <label class="fw-bold mb-2">
+                        @if (isset($board) && $board->enable_mis)
+                            Selesai Magang
+                        @else
+                            Deadline
+                        @endif
+                        <span class="text-danger">*</span>
+                    </label>
                     <input type="date" class="form-control" id="cardDueDateInput">
                 </div>
                 <div class="mb-4">
@@ -184,7 +191,7 @@
                                     </div>
                                     <div class="mb-3">
                                         <h6 class="dropdown-label text-dark mb-2">Anggota yang dipilih</h6>
-                                        <div id="cardBoardMembers">
+                                        <div id="cardBoardMembers" style="max-height: 150px; overflow-y: auto;">
                                             <p class="dropdown-label text-muted mb-0 text-center py-2">Tidak ada
                                                 anggota</p>
                                         </div>

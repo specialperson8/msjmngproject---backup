@@ -340,6 +340,7 @@ class DatabaseSeeder extends Seeder
       ]
     );
 
+
     //insert tabel sys_auth        
     DB::table('sys_auth')->insert([
       'idroles' => 'admins',
@@ -572,6 +573,9 @@ class DatabaseSeeder extends Seeder
         'user_update' => "",
       ]
     );
+
+    // MIS Intern menu - dipindahkan ke seeder terpisah
+    $this->call(tabel_mis_intern_menu::class);
 
     //sys_enum
     DB::table('sys_enum')->insert([
