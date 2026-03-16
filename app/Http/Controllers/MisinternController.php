@@ -312,7 +312,16 @@ class MisinternController extends Controller
                     ->where('board_user.isactive', '1');
             })
             ->orderBy('title', 'asc')
-            ->get(['id', 'title']);
+            ->get(['id', 'title', 'user_create'])
+            ->map(function ($b) use ($userId, $currentUsername) {
+                $role = \DB::table('board_user')
+                    ->where('board_id', $b->id)
+                    ->where('user_id', $userId)
+                    ->where('isactive', '1')
+                    ->value('role_in_board');
+                $b->user_role = $b->user_create === $currentUsername ? 'owner' : strtolower($role ?? 'member');
+                return $b;
+            });
 
         // MIS mode flag
         $data['is_mis_mode'] = true;

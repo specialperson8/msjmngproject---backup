@@ -257,11 +257,6 @@
                             <small class="text-muted">Board ini akan digunakan untuk mengelola tugas anak magang</small>
                         </div>
                         <div class="mb-4">
-                            <label class="fw-bold mb-2">Deskripsi</label>
-                            <textarea class="form-control" id="misBoardDescription" name="description" rows="3"
-                                placeholder="Deskripsi singkat tentang board ini..." style="resize: vertical;"></textarea>
-                        </div>
-                        <div class="mb-4">
                             <label class="fw-bold mb-2">Latar Belakang</label>
 
                             {{-- Pick a Color Section --}}
@@ -651,6 +646,22 @@
             background-color: #f8f9fa;
         }
 
+        .content-container {
+            max-height: 240px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            padding: 8px;
+            background: #ffffff;
+        }
+
+        #misSelectedMembersDisplay {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
         .remove-member-btn {
             background: none;
             border: none;
@@ -749,7 +760,46 @@
                 });
             }
 
+            loadMISBoardMembers(boardId);
+
             new bootstrap.Modal(document.getElementById('createMISBoardModal')).show();
+        }
+
+        function loadMISBoardMembers(boardId) {
+            const boardMembersContainer = document.getElementById('misBoardMembers');
+            if (boardMembersContainer) {
+                boardMembersContainer.innerHTML =
+                    '<p class="dropdown-label text-center py-2"><i class="fas fa-spinner fa-spin" style="font-size: 14px;"></i> Memuat anggota board...</p>';
+            }
+
+            fetch(`{{ url('misintern/board-members') }}?board_id=${boardId}&page=1&per_page=200`, {
+                    method: 'GET',
+                    headers: {
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Accept': 'application/json'
+                    }
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}`);
+                    }
+
+                    return response.json();
+                })
+                .then(data => {
+                    misSelectedMembers = (data.success && Array.isArray(data.users)) ? data.users : [];
+                    renderMisSelectedMembers();
+                    renderMisAvailableUsers();
+                    updateMisHiddenInput();
+                })
+                .catch(error => {
+                    console.error('Error loading MIS board members:', error);
+                    misSelectedMembers = [];
+                    renderMisSelectedMembers();
+                    renderMisAvailableUsers();
+                    updateMisHiddenInput();
+                });
         }
 
         // Reset form
@@ -759,7 +809,6 @@
             document.getElementById('misSelectedBackground').value = '#28a745';
             document.getElementById('misSelectedMemberIds').value = '';
             document.getElementById('misBackgroundType').value = 'color';
-            document.getElementById('misBoardDescription').value = '';
             // Reset image upload
             document.getElementById('misCustomImageInput').value = '';
             document.getElementById('misImagePreviewContainer').style.display = 'none';
@@ -1090,10 +1139,8 @@
             document.getElementById('createMISBoardSubmit').addEventListener('click', function(e) {
                 e.preventDefault();
 
-                const form = document.getElementById('createMISBoardForm');
                 const title = document.getElementById('misBoardTitle').value.trim();
                 const boardId = document.getElementById('misBoardId').value;
-                const description = document.getElementById('misBoardDescription').value.trim();
                 const backgroundType = document.getElementById('misBackgroundType').value;
                 const imagePath = document.getElementById('misSelectedBackground').value;
                 const memberIds = document.getElementById('misSelectedMemberIds').value;
@@ -1112,7 +1159,6 @@
 
                 const formData = new FormData();
                 formData.append('title', title);
-                formData.append('description', description);
                 formData.append('member_ids', memberIds);
 
                 if (backgroundType === 'image' && customImageFile) {

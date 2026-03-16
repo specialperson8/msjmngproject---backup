@@ -290,12 +290,25 @@ class BoardsController extends Controller
 
     $data['movable_boards'] = Board::active()
       ->where('id', '!=', $id)
+      ->where(function ($q) {
+        $q->where('enable_mis', false)
+          ->orWhereNull('enable_mis');
+      })
       ->whereHas('users', function ($q) use ($userId) {
         $q->where('user_id', $userId)
           ->where('board_user.isactive', '1');
       })
       ->orderBy('title', 'asc')
-      ->get(['id', 'title']);
+      ->get(['id', 'title', 'user_create'])
+      ->map(function ($b) use ($userId, $currentUsername) {
+        $role = DB::table('board_user')
+          ->where('board_id', $b->id)
+          ->where('user_id', $userId)
+          ->where('isactive', '1')
+          ->value('role_in_board');
+        $b->user_role = $b->user_create === $currentUsername ? 'owner' : strtolower($role ?? 'member');
+        return $b;
+      });
 
     return view($data['url'], $data);
   }
@@ -702,37 +715,56 @@ class BoardsController extends Controller
         'list_id' => 'required|integer|exists:lists,id',
         'title' => 'required|string|max:255',
         'with_cards' => 'nullable|boolean',
+        'target_board_id' => 'nullable|integer|exists:boards,id',
       ]);
 
       $sourceList = BoardList::where('id', $request->list_id)
         ->where('isactive', '1')
         ->firstOrFail();
 
-      $boardId = $sourceList->board_id;
+      $sourceBoardId = $sourceList->board_id;
+      $targetBoardId = $request->input('target_board_id', $sourceBoardId);
       $isSuperAdmin = $this->isSuperAdmin($user);
 
+      // Check access to source board
       if (!$isSuperAdmin) {
-        $userRole = DB::table('board_user')
-          ->where('board_id', $boardId)
+        $sourceRole = DB::table('board_user')
+          ->where('board_id', $sourceBoardId)
           ->where('user_id', $userId)
           ->where('isactive', '1')
           ->value('role_in_board');
 
-        if (!$userRole || strtolower($userRole) !== 'admin') {
+        if (!$sourceRole) {
           return response()->json([
             'success' => false,
-            'message' => 'Hanya admin board yang dapat menyalin list'
+            'message' => 'Anda tidak memiliki akses ke board sumber'
           ], 403);
         }
       }
 
-      // Create the new list at the end
-      $nextPosition = BoardList::where('board_id', $boardId)
+      // Check access to target board if different
+      if ($targetBoardId != $sourceBoardId && !$isSuperAdmin) {
+        $targetRole = DB::table('board_user')
+          ->where('board_id', $targetBoardId)
+          ->where('user_id', $userId)
+          ->where('isactive', '1')
+          ->value('role_in_board');
+
+        if (!$targetRole) {
+          return response()->json([
+            'success' => false,
+            'message' => 'Anda tidak memiliki akses ke board tujuan'
+          ], 403);
+        }
+      }
+
+      // Create the new list at the end of target board
+      $nextPosition = BoardList::where('board_id', $targetBoardId)
         ->where('isactive', '1')
         ->max('position') + 1;
 
       $newList = BoardList::create([
-        'board_id' => $boardId,
+        'board_id' => $targetBoardId,
         'title' => $request->title,
         'position' => $nextPosition,
         'isactive' => '1',
@@ -760,7 +792,6 @@ class BoardsController extends Controller
             'isactive' => '1',
             'user_create' => $currentUsername,
             'user_update' => $currentUsername,
-            'user_create_id' => $userId,
           ]);
 
           // Copy card members
@@ -785,8 +816,9 @@ class BoardsController extends Controller
           foreach ($customFields as $field) {
             CustomField::create([
               'card_id' => $newCard->id,
-              'field_name' => $field->field_name,
-              'field_value' => $field->field_value,
+              'name' => $field->name,
+              'type' => $field->type,
+              'value' => $field->value,
               'isactive' => '1',
               'user_create' => $currentUsername,
               'user_update' => $currentUsername,
@@ -797,21 +829,31 @@ class BoardsController extends Controller
         }
       }
 
+      $targetBoard = Board::findOrFail($targetBoardId);
+
       // Log activity
       Activity::create([
         'user_id' => $userId,
         'user_create' => $currentUsername,
-        'board_id' => $boardId,
+        'board_id' => $targetBoardId,
         'action' => 'list_created',
         'field_name' => 'List',
         'new_value' => $newList->title,
-        'description' => $user->firstname . ' ' . $user->lastname . ' menyalin list "' . $sourceList->title . '" menjadi "' . $newList->title . '"',
+        'description' => $user->firstname . ' ' . $user->lastname . ' menyalin list "' . $sourceList->title . '" menjadi "' . $newList->title . '"' . ($targetBoardId != $sourceBoardId ? ' ke board "' . $targetBoard->title . '"' : ''),
         'isactive' => '1'
       ]);
 
+      $message = 'List "' . $sourceList->title . '" berhasil disalin';
+      if ($copiedCardCount > 0) {
+        $message .= ' dengan ' . $copiedCardCount . ' card';
+      }
+      if ($targetBoardId != $sourceBoardId) {
+        $message .= ' ke board "' . $targetBoard->title . '"';
+      }
+
       return response()->json([
         'success' => true,
-        'message' => 'List "' . $sourceList->title . '" berhasil disalin' . ($copiedCardCount > 0 ? ' dengan ' . $copiedCardCount . ' card' : ''),
+        'message' => $message,
         'list' => [
           'id' => $newList->id,
           'title' => $newList->title,
@@ -1024,6 +1066,12 @@ class BoardsController extends Controller
 
         $membersToAdd = array_diff($newMemberIdArray, $currentMembers);
         $membersToRemove = array_diff($currentMembers, $newMemberIdArray);
+
+        // Protect board owner from being removed
+        $ownerUser = User::where('username', $board->user_create)->first();
+        if ($ownerUser) {
+          $membersToRemove = array_diff($membersToRemove, [$ownerUser->id]);
+        }
 
         if (!empty($membersToAdd)) {
           $validMembers = User::select('id')
@@ -3598,7 +3646,9 @@ class BoardsController extends Controller
         ->orderBy('users.firstname', 'asc')
         ->get();
 
-      $formattedMembers = $members->map(function ($member) {
+      $ownerUsername = $board->user_create;
+
+      $formattedMembers = $members->map(function ($member) use ($ownerUsername) {
         return [
           'id' => $member->id,
           'username' => $member->username,
@@ -3606,6 +3656,7 @@ class BoardsController extends Controller
           'email' => $member->email,
           'image' => $member->image ? asset('storage/' . $member->image) : asset('assets/img/team-2.jpg'),
           'role' => $member->role,
+          'is_owner' => $member->username === $ownerUsername,
         ];
       });
 
@@ -4885,7 +4936,6 @@ $text = preg_replace('/<\ /(p|div|li|h[1-6]|tr|blockquote)>/i', "\n", $text);
                 foreach ($list->cards as $card) {
                 $customFieldsMap = [];
                 foreach ($card->customFields as $field) {
-                // Store date as Carbon object for Excel date formatting
                 if ($field->type === 'date' && !empty($field->value)) {
                 try {
                 $customFieldsMap[$field->name] = \Carbon\Carbon::parse($field->value);
@@ -4980,7 +5030,7 @@ $text = preg_replace('/<\ /(p|div|li|h[1-6]|tr|blockquote)>/i', "\n", $text);
                 ],
                 'alignment' => [
                 'horizontal' => \PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER,
-                'vertical' => \PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER,
+                'vertical' => \PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_TOP,
                 ],
                 ];
                 $lastColIndex = count($headers);
@@ -4991,7 +5041,6 @@ $text = preg_replace('/<\ /(p|div|li|h[1-6]|tr|blockquote)>/i', "\n", $text);
                 $dateColumns = [];
                 $colIndex = 1;
                 foreach ($headers as $header) {
-                // Check if this column contains date data
                 if (
                 in_array($header, ['Created Date', 'Due Date']) ||
                 (isset($customFieldsInfo) && isset($customFieldsInfo[$header]) && $customFieldsInfo[$header] === 'date')
@@ -5008,17 +5057,13 @@ $text = preg_replace('/<\ /(p|div|li|h[1-6]|tr|blockquote)>/i', "\n", $text);
                 $colLetter = $getColumnLetter($colIndex);
                 $cellRef = $colLetter . $row;
 
-                // Handle date values - convert to Excel date serial number
                 if ($value instanceof \Carbon\Carbon) {
-                // Convert Carbon to Excel date serial number
                 $excelDate = \PhpOffice\PhpSpreadsheet\Shared\Date::PHPToExcel($value);
                 $sheet->setCellValue($cellRef, $excelDate);
-                // Apply Excel built-in date format ID 14 (m/d/yyyy) - recognized as Date type
                 $sheet->getStyle($cellRef)->getNumberFormat()
                 ->setBuiltInFormatCode(14);
                 } else {
                 $sheet->setCellValue($cellRef, $value);
-                // Enable wrap text for Description column so newlines render properly
                 if ($key === 'Description' && !empty($value) && str_contains($value, "\n")) {
                 $sheet->getStyle($cellRef)->getAlignment()->setWrapText(true);
                 $sheet->getStyle($cellRef)->getAlignment()->setVertical(
@@ -5045,6 +5090,11 @@ $text = preg_replace('/<\ /(p|div|li|h[1-6]|tr|blockquote)>/i', "\n", $text);
                     ];
                     $sheet->getStyle('A1:' . $lastCol . ($row - 1))->applyFromArray($styleArray);
 
+                    // Apply vertical top to all data rows
+                    $sheet->getStyle('A2:' . $lastCol . ($row - 1))->getAlignment()->setVertical(
+                    \PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_TOP
+                    );
+
                     $sheet->freezePane('A2');
                     }
 
@@ -5067,7 +5117,6 @@ $text = preg_replace('/<\ /(p|div|li|h[1-6]|tr|blockquote)>/i', "\n", $text);
                     */
                     private function exportToPDF($data, $board)
                     {
-
                     $filename = 'board_' . $board->id . '_export_' . date('Y-m-d_His') . '.pdf';
 
                     try {
@@ -5090,8 +5139,8 @@ $text = preg_replace('/<\ /(p|div|li|h[1-6]|tr|blockquote)>/i', "\n", $text);
                         $html .= '<thead>
                             <tr style="background-color: #f0f0f0;">';
                                 foreach (array_keys($data[0]) as $header) {
-                                $html .= '<th style="text-align: left; font-weight: bold;">' . htmlspecialchars($header)
-                                    . '</th>';
+                                $html .= '<th style="text-align: left; vertical-align: top; font-weight: bold;">' .
+                                    htmlspecialchars($header) . '</th>';
                                 }
                                 $html .= '</tr>
                         </thead>';
@@ -5101,7 +5150,6 @@ $text = preg_replace('/<\ /(p|div|li|h[1-6]|tr|blockquote)>/i', "\n", $text);
                             $html .= '<tr>';
                                 foreach ($row as $key => $cell) {
                                 $cellContent = htmlspecialchars($cell ?? '');
-                                // Convert newlines to <br> for PDF rendering (especially for Description)
                                 $cellContent = nl2br($cellContent);
                                 $html .= '<td style="vertical-align: top;">' . $cellContent . '</td>';
                                 }
@@ -5130,7 +5178,6 @@ $text = preg_replace('/<\ /(p|div|li|h[1-6]|tr|blockquote)>/i', "\n", $text);
 
                     /**
                     * Get members for mention system
-                    * Returns users that are members of the specified board or all users if no board specified
                     */
                     public function getMembersForMention(Request $request)
                     {
@@ -5202,7 +5249,6 @@ $text = preg_replace('/<\ /(p|div|li|h[1-6]|tr|blockquote)>/i', "\n", $text);
                     $board = Board::findOrFail($request->board_id);
                     $user = auth()->user();
 
-                    // Check if user is admin of this board
                     $isAdmin = $this->isSuperAdmin($user) ||
                     DB::table('board_user')
                     ->where('board_id', $board->id)
@@ -5221,7 +5267,6 @@ $text = preg_replace('/<\ /(p|div|li|h[1-6]|tr|blockquote)>/i', "\n", $text);
                     $board->enable_mis = $request->enable_mis;
                     $board->save();
 
-                    // Log activity
                     Activity::create([
                     'board_id' => $board->id,
                     'user_id' => $user->id,
@@ -5250,8 +5295,6 @@ $text = preg_replace('/<\ /(p|div|li|h[1-6]|tr|blockquote)>/i', "\n", $text);
                     {
                     try {
                     $card = Card::with('list.board')->findOrFail($cardId);
-
-                    // Check access
                     $user = auth()->user();
                     $board = $card->list->board;
 
@@ -5300,7 +5343,6 @@ $text = preg_replace('/<\ /(p|div|li|h[1-6]|tr|blockquote)>/i', "\n", $text);
                     $user = auth()->user();
                     $board = $card->list->board;
 
-                    // Check access
                     if (!$this->hasAccessToBoard($user, $board)) {
                     return response()->json([
                     'success' => false,
@@ -5308,7 +5350,6 @@ $text = preg_replace('/<\ /(p|div|li|h[1-6]|tr|blockquote)>/i', "\n", $text);
                     ], 403);
                     }
 
-                    // Check if MIS is enabled for this board
                     if (!$board->enable_mis) {
                     return response()->json([
                     'success' => false,
@@ -5327,7 +5368,6 @@ $text = preg_replace('/<\ /(p|div|li|h[1-6]|tr|blockquote)>/i', "\n", $text);
                     'catatan' => $request->catatan,
                     ]);
 
-                    // Log activity
                     Activity::create([
                     'board_id' => $board->id,
                     'card_id' => $card->id,
@@ -5370,7 +5410,6 @@ $text = preg_replace('/<\ /(p|div|li|h[1-6]|tr|blockquote)>/i', "\n", $text);
                     $user = auth()->user();
                     $board = $card->list->board;
 
-                    // Check access
                     if (!$this->hasAccessToBoard($user, $board)) {
                     return response()->json([
                     'success' => false,
@@ -5388,7 +5427,6 @@ $text = preg_replace('/<\ /(p|div|li|h[1-6]|tr|blockquote)>/i', "\n", $text);
                     'catatan' => $request->has('catatan') ? $request->catatan : $task->catatan,
                     ]);
 
-                    // Log activity if status changed
                     if ($request->has('status') && $oldStatus !== $request->status) {
                     Activity::create([
                     'board_id' => $board->id,
@@ -5426,7 +5464,6 @@ $text = preg_replace('/<\ /(p|div|li|h[1-6]|tr|blockquote)>/i', "\n", $text);
                     $user = auth()->user();
                     $board = $card->list->board;
 
-                    // Check access
                     if (!$this->hasAccessToBoard($user, $board)) {
                     return response()->json([
                     'success' => false,
@@ -5437,7 +5474,6 @@ $text = preg_replace('/<\ /(p|div|li|h[1-6]|tr|blockquote)>/i', "\n", $text);
                     $taskName = $task->website ?: 'Task';
                     $task->delete();
 
-                    // Log activity
                     Activity::create([
                     'board_id' => $board->id,
                     'card_id' => $card->id,
@@ -5467,10 +5503,8 @@ $text = preg_replace('/<\ /(p|div|li|h[1-6]|tr|blockquote)>/i', "\n", $text);
                     {
                     if (!$user) return false;
 
-                    // Super admin has access to all boards
                     if ($this->isSuperAdmin($user)) return true;
 
-                    // Check if user is member of the board
                     return DB::table('board_user')
                     ->where('board_id', $board->id)
                     ->where('user_id', $user->id)

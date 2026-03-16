@@ -842,8 +842,10 @@
             const memberIdsInput = getElement('selectedMemberIds');
             if (memberIdsInput) {
                 // Send "0" when no members to explicitly signal removal, otherwise comma-separated IDs
-                const memberIds = selectedMembers.length > 0 ?
-                    selectedMembers.map(member => member.id).join(',') :
+                // Filter out admins so their IDs are not sent and thus not downgraded to ordinary members or duplicated
+                const idsToSend = selectedMembers.filter(m => m.role !== 'admin' && !m.is_owner);
+                const memberIds = idsToSend.length > 0 ?
+                    idsToSend.map(member => member.id).join(',') :
                     '0';
                 memberIdsInput.value = memberIds;
             }
@@ -878,9 +880,9 @@
         <div class="selected-member-dropdown-item" data-user-id="${member.id}">
           <img src="${member.image}" alt="${member.name}" class="user-avatar">
           <div class="user-info flex-grow-1">
-            <h6>${member.name}</h6>
+            <h6>${member.name}${member.is_owner ? ' <span class="badge bg-primary" style="font-size: 10px;">Owner</span>' : (member.role === 'admin' ? ' <span class="badge bg-info" style="font-size: 10px;">Admin</span>' : '')}</h6>
           </div>
-          <button type="button" class="remove-member-btn" data-user-id="${member.id}">×</button>
+          ${(member.is_owner || member.role === 'admin') ? '' : `<button type="button" class="remove-member-btn" data-user-id="${member.id}">&times;</button>`}
         </div>
       `).join('');
 
@@ -1070,15 +1072,13 @@
                 })
                 .then(data => {
                     if (data.success && data.members) {
-                        const nonAdminMembers = data.members.filter(member => member.role !== 'admin');
-
                         // Cache the result
                         memberCache.set(cacheKey, {
-                            members: nonAdminMembers,
+                            members: data.members,
                             timestamp: Date.now()
                         });
 
-                        selectedMembers = nonAdminMembers;
+                        selectedMembers = data.members;
                     } else {
                         selectedMembers = [];
                     }

@@ -23,7 +23,6 @@ class Card extends Model
     'isactive',
     'user_create',
     'user_update',
-    'user_create_id'
   ];
 
   protected $casts = [

@@ -677,6 +677,20 @@
                         <input type="text" class="form-control form-control-sm" id="copyListTitle"
                             placeholder="Nama list...">
                     </div>
+                    <div class="mb-3">
+                        <label class="form-label mb-1 fw-semibold">Board tujuan</label>
+                        <select class="form-select form-select-sm" id="copyListBoardSelect">
+                            <option value="{{ $board->id }}">{{ $board->title }} (Board ini) —
+                                {{ $board->user_create === session('username') ? 'Owner' : ucfirst($current_user_role ?? 'member') }}
+                            </option>
+                            @foreach ($movable_boards ?? [] as $mb)
+                                @if ($mb->id != $board->id)
+                                    <option value="{{ $mb->id }}">{{ $mb->title }} —
+                                        {{ ucfirst($mb->user_role ?? 'member') }}</option>
+                                @endif
+                            @endforeach
+                        </select>
+                    </div>
                     <div class="form-check mb-2">
                         <input class="form-check-input" type="checkbox" id="copyListWithCards" checked>
                         <label class="form-check-label" for="copyListWithCards">
@@ -2059,6 +2073,7 @@
             const sourceListId = document.getElementById('copyListSourceId').value;
             const newTitle = document.getElementById('copyListTitle').value.trim();
             const withCards = document.getElementById('copyListWithCards').checked;
+            const targetBoardId = document.getElementById('copyListBoardSelect').value;
             const btn = document.getElementById('confirmCopyListBtn');
 
             if (!newTitle) {
@@ -2079,7 +2094,8 @@
                     body: JSON.stringify({
                         list_id: sourceListId,
                         title: newTitle,
-                        with_cards: withCards
+                        with_cards: withCards,
+                        target_board_id: parseInt(targetBoardId)
                     })
                 })
                 .then(res => res.json())
@@ -4757,32 +4773,32 @@
                 </button>
                 <ul class="dropdown-menu role-dropdown-menu" style="width: 320px;">
                   ${isOwner ? `
-                                                                                                                                                                          <li>
-                                                                                                                                                                            <span class="dropdown-item px-3 py-2 text-muted d-flex justify-content-between align-items-center">
-                                                                                                                                                                              <span>Owner</span>
-                                                                                                                                                                              <i class="fas fa-check"></i>
-                                                                                                                                                                            </span>
-                                                                                                                                                                          </li>
-                                                                                                                                                                        ` : `
-                                                                                                                                                                          <li>
-                                                                                                                                                                            <a class="dropdown-item px-3 py-4 set-role-btn d-flex justify-content-between align-items-center ${isAdmin ? 'active disabled' : ''} ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Admin">
-                                                                                                                                                                              <span>Admin</span>
-                                                                                                                                                                              <i class="fas fa-check ${isAdmin ? '' : 'invisible'}"></i>
-                                                                                                                                                                            </a>
-                                                                                                                                                                          </li>
-                                                                                                                                                                          <li>
-                                                                                                                                                                            <a class="dropdown-item px-3 py-4 set-role-btn d-flex justify-content-between align-items-center ${isMember ? 'active disabled' : ''} ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Member">
-                                                                                                                                                                              <span>Member</span>
-                                                                                                                                                                              <i class="fas fa-check ${isMember ? '' : 'invisible'}"></i>
-                                                                                                                                                                            </a>
-                                                                                                                                                                          </li>
-                                                                                                                                                                          <li><hr class="dropdown-divider"></li>
-                                                                                                                                                                          <li>
-                                                                                                                                                                            <a class="dropdown-item px-3 py-2 text-danger remove-board-member-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}">
-                                                                                                                                                                              Hapus dari board ini
-                                                                                                                                                                            </a>
-                                                                                                                                                                          </li>
-                                                                                                                                                                        `}
+                                                                                                                                                                              <li>
+                                                                                                                                                                                <span class="dropdown-item px-3 py-2 text-muted d-flex justify-content-between align-items-center">
+                                                                                                                                                                                  <span>Owner</span>
+                                                                                                                                                                                  <i class="fas fa-check"></i>
+                                                                                                                                                                                </span>
+                                                                                                                                                                              </li>
+                                                                                                                                                                            ` : `
+                                                                                                                                                                              <li>
+                                                                                                                                                                                <a class="dropdown-item px-3 py-4 set-role-btn d-flex justify-content-between align-items-center ${isAdmin ? 'active disabled' : ''} ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Admin">
+                                                                                                                                                                                  <span>Admin</span>
+                                                                                                                                                                                  <i class="fas fa-check ${isAdmin ? '' : 'invisible'}"></i>
+                                                                                                                                                                                </a>
+                                                                                                                                                                              </li>
+                                                                                                                                                                              <li>
+                                                                                                                                                                                <a class="dropdown-item px-3 py-4 set-role-btn d-flex justify-content-between align-items-center ${isMember ? 'active disabled' : ''} ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Member">
+                                                                                                                                                                                  <span>Member</span>
+                                                                                                                                                                                  <i class="fas fa-check ${isMember ? '' : 'invisible'}"></i>
+                                                                                                                                                                                </a>
+                                                                                                                                                                              </li>
+                                                                                                                                                                              <li><hr class="dropdown-divider"></li>
+                                                                                                                                                                              <li>
+                                                                                                                                                                                <a class="dropdown-item px-3 py-2 text-danger remove-board-member-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}">
+                                                                                                                                                                                  Hapus dari board ini
+                                                                                                                                                                                </a>
+                                                                                                                                                                              </li>
+                                                                                                                                                                            `}
                 </ul>
               </div>
             </div>
