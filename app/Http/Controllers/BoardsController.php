@@ -4966,7 +4966,7 @@ $text = preg_replace('/<\ /(p|div|li|h[1-6]|tr|blockquote)>/i', "\n", $text);
                 }
 
                 if ($format === 'excel') {
-                return $this->exportToExcel($exportData, $board);
+                return $this->exportToExcel($exportData, $board, $customFieldsInfo);
                 } else {
                 return $this->exportToPDF($exportData, $board);
                 }
@@ -4988,7 +4988,7 @@ $text = preg_replace('/<\ /(p|div|li|h[1-6]|tr|blockquote)>/i', "\n", $text);
                 /**
                 * Export data to Excel format (.xlsx)
                 */
-                private function exportToExcel($data, $board)
+                private function exportToExcel($data, $board, $customFieldsInfo = [])
                 {
                 $filename = 'board_' . $board->id . '_export_' . date('Y-m-d_His') . '.xlsx';
 
@@ -5149,7 +5149,15 @@ $text = preg_replace('/<\ /(p|div|li|h[1-6]|tr|blockquote)>/i', "\n", $text);
                             foreach ($data as $row) {
                             $html .= '<tr>';
                                 foreach ($row as $key => $cell) {
-                                $cellContent = htmlspecialchars($cell ?? '');
+                                if ($cell instanceof \Carbon\CarbonInterface || $cell instanceof \DateTimeInterface) {
+                                $cell = $cell->format('Y-m-d');
+                                }
+
+                                if (is_array($cell) || is_object($cell)) {
+                                $cell = json_encode($cell, JSON_UNESCAPED_UNICODE);
+                                }
+
+                                $cellContent = htmlspecialchars((string) ($cell ?? ''));
                                 $cellContent = nl2br($cellContent);
                                 $html .= '<td style="vertical-align: top;">' . $cellContent . '</td>';
                                 }
