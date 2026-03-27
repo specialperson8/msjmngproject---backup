@@ -4830,693 +4830,693 @@ class BoardsController extends Controller
     $text = preg_replace('/<br\s*\/?>/i', "\n", $text);
 
 // Convert closing block tags to newline (</p>, </div>, </li>, </h1>-</h6>)
-$text = preg_replace('/<\ /(p|div|li|h[1-6]|tr|blockquote)>/i', "\n", $text);
 
-    // Convert <li> opening to "- " for list items
-        $text = preg_replace('/<li[^>]*>/i', '- ', $text);
+$text = preg_replace('#</(p|div|li|h[1-6]|tr|blockquote)>#i', "\n", $text);
+// Convert <li> opening to "- " for list items
+    $text = preg_replace('/<li[^>]*>/i', '- ', $text);
 
-            // Decode HTML entities (&nbsp; → space, &amp; → &, etc.)
-            $text = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        // Decode HTML entities (&nbsp; → space, &amp; → &, etc.)
+        $text = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
-            // Strip all remaining HTML tags
-            $text = strip_tags($text);
+        // Strip all remaining HTML tags
+        $text = strip_tags($text);
 
-            // Collapse multiple consecutive newlines into max 2
-            $text = preg_replace('/\n{3,}/', "\n\n", $text);
+        // Collapse multiple consecutive newlines into max 2
+        $text = preg_replace('/\n{3,}/', "\n\n", $text);
 
-            // Trim whitespace from each line and overall
-            $lines = array_map('trim', explode("\n", $text));
-            $text = implode("\n", $lines);
+        // Trim whitespace from each line and overall
+        $lines = array_map('trim', explode("\n", $text));
+        $text = implode("\n", $lines);
 
-            return trim($text);
+        return trim($text);
+        }
+
+        public function export(Request $request)
+        {
+        try {
+        $currentUsername = session('username');
+        $user = User::find($currentUsername);
+        $userId = $user->id;
+        $isSuperAdmin = $this->isSuperAdmin($user);
+
+        $request->validate([
+        'format' => 'required|in:excel,pdf',
+        'board_id' => 'required|integer|exists:boards,id',
+        'date_from' => 'nullable|date',
+        'date_to' => 'nullable|date|after_or_equal:date_from',
+        ]);
+
+        $boardId = $request->input('board_id');
+        $format = $request->input('format');
+        $dateFrom = $request->input('date_from');
+        $dateTo = $request->input('date_to');
+
+        $isAdmin = $isSuperAdmin;
+
+        if (!$isSuperAdmin) {
+        $userRole = DB::table('board_user')
+        ->where('board_id', $boardId)
+        ->where('user_id', $userId)
+        ->where('isactive', '1')
+        ->value('role_in_board');
+
+        if (!$userRole) {
+        return response()->json([
+        'success' => false,
+        'message' => 'You do not have access to this board'
+        ], 403);
+        }
+
+        $isAdmin = strtolower($userRole) === 'admin';
+        }
+
+        $boardQuery = Board::query();
+
+        if (!$isSuperAdmin) {
+        $boardQuery->whereHas('users', function ($query) use ($userId) {
+        $query->where('users.id', $userId);
+        });
+        }
+
+        $board = $boardQuery->with([
+        'lists.cards' => function ($query) use ($dateFrom, $dateTo, $isAdmin, $userId) {
+        $query->where('cards.isactive', '1');
+
+        if (!$isAdmin) {
+        $query->whereHas('users', function ($q) use ($userId) {
+        $q->where('user_id', $userId)
+        ->where('card_user.isactive', '1');
+        });
+        }
+
+        if ($dateFrom) {
+        $query->whereDate('cards.created_at', '>=', $dateFrom);
+        }
+        if ($dateTo) {
+        $query->whereDate('cards.created_at', '<=', $dateTo); } $query->orderBy('position');
+            },
+            'lists.cards.customFields' => function ($query) {
+            $query->where('isactive', '1');
+            }
+            ])->findOrFail($boardId);
+
+            // Derive unique custom field names and their types from eager-loaded relations
+            $customFieldsInfo = $board->lists
+            ->flatMap(fn($list) => $list->cards)
+            ->flatMap(fn($card) => $card->customFields)
+            ->unique('name')
+            ->mapWithKeys(fn($field) => [$field->name => $field->type])
+            ->toArray();
+
+            $allCustomFieldNames = collect($customFieldsInfo)->keys()->sort()->values()->toArray();
+
+            $exportData = [];
+
+            foreach ($board->lists as $list) {
+            foreach ($list->cards as $card) {
+            $customFieldsMap = [];
+            foreach ($card->customFields as $field) {
+            if ($field->type === 'date' && !empty($field->value)) {
+            try {
+            $customFieldsMap[$field->name] = \Carbon\Carbon::parse($field->value);
+            } catch (\Exception $e) {
+            $customFieldsMap[$field->name] = $field->value;
+            }
+            } else {
+            $customFieldsMap[$field->name] = $field->value;
+            }
             }
 
-            public function export(Request $request)
-            {
-            try {
-            $currentUsername = session('username');
-            $user = User::find($currentUsername);
-            $userId = $user->id;
-            $isSuperAdmin = $this->isSuperAdmin($user);
+            $rowData = [
+            'List' => $list->title,
+            'Card Title' => $card->title,
+            'Description' => $this->cleanHtmlForExport($card->description ?? ''),
+            'Created By' => $card->user_create,
+            'Created Date' => $card->created_at ? $card->created_at : null,
+            'Due Date' => $card->due_date ? \Carbon\Carbon::parse($card->due_date) : null,
+            'Status' => $card->isactive == '1' ? 'Active' : 'Archived',
+            ];
 
-            $request->validate([
-            'format' => 'required|in:excel,pdf',
-            'board_id' => 'required|integer|exists:boards,id',
-            'date_from' => 'nullable|date',
-            'date_to' => 'nullable|date|after_or_equal:date_from',
-            ]);
+            foreach ($allCustomFieldNames as $fieldName) {
+            $rowData[$fieldName] = $customFieldsMap[$fieldName] ?? '';
+            }
 
-            $boardId = $request->input('board_id');
-            $format = $request->input('format');
-            $dateFrom = $request->input('date_from');
-            $dateTo = $request->input('date_to');
+            $exportData[] = $rowData;
+            }
+            }
 
-            $isAdmin = $isSuperAdmin;
-
-            if (!$isSuperAdmin) {
-            $userRole = DB::table('board_user')
-            ->where('board_id', $boardId)
-            ->where('user_id', $userId)
-            ->where('isactive', '1')
-            ->value('role_in_board');
-
-            if (!$userRole) {
+            if ($format === 'excel') {
+            return $this->exportToExcel($exportData, $board, $customFieldsInfo);
+            } else {
+            return $this->exportToPDF($exportData, $board);
+            }
+            } catch (\Illuminate\Validation\ValidationException $e) {
             return response()->json([
             'success' => false,
-            'message' => 'You do not have access to this board'
-            ], 403);
+            'message' => 'Validation error',
+            'errors' => $e->errors()
+            ], 422);
+            } catch (\Exception $e) {
+            Log::error("Error exporting board: " . $e->getMessage());
+            return response()->json([
+            'success' => false,
+            'message' => 'Error exporting board: ' . $e->getMessage()
+            ], 500);
+            }
             }
 
-            $isAdmin = strtolower($userRole) === 'admin';
+            /**
+            * Export data to Excel format (.xlsx)
+            */
+            private function exportToExcel($data, $board, $customFieldsInfo = [])
+            {
+            $filename = 'board_' . $board->id . '_export_' . date('Y-m-d_His') . '.xlsx';
+
+            try {
+            $spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
+            $sheet = $spreadsheet->getActiveSheet();
+
+            $sheet->setTitle('Board Export');
+
+            if (!empty($data)) {
+            $headers = array_keys($data[0]);
+
+            $getColumnLetter = function ($index) {
+            $letter = '';
+            while ($index > 0) {
+            $index--;
+            $letter = chr(65 + ($index % 26)) . $letter;
+            $index = intdiv($index, 26);
+            }
+            return $letter;
+            };
+
+            $colIndex = 1;
+            foreach ($headers as $header) {
+            $colLetter = $getColumnLetter($colIndex);
+            $sheet->setCellValue($colLetter . '1', $header);
+            $colIndex++;
             }
 
-            $boardQuery = Board::query();
+            $headerStyle = [
+            'font' => [
+            'bold' => true,
+            'size' => 12,
+            'color' => ['rgb' => 'FFFFFF']
+            ],
+            'fill' => [
+            'fillType' => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID,
+            'startColor' => ['rgb' => '4472C4']
+            ],
+            'alignment' => [
+            'horizontal' => \PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER,
+            'vertical' => \PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_TOP,
+            ],
+            ];
+            $lastColIndex = count($headers);
+            $lastCol = $getColumnLetter($lastColIndex);
+            $sheet->getStyle('A1:' . $lastCol . '1')->applyFromArray($headerStyle);
 
-            if (!$isSuperAdmin) {
-            $boardQuery->whereHas('users', function ($query) use ($userId) {
-            $query->where('users.id', $userId);
-            });
+            // Track date columns for formatting
+            $dateColumns = [];
+            $colIndex = 1;
+            foreach ($headers as $header) {
+            if (
+            in_array($header, ['Created Date', 'Due Date']) ||
+            (isset($customFieldsInfo) && isset($customFieldsInfo[$header]) && $customFieldsInfo[$header] === 'date')
+            ) {
+            $dateColumns[] = $getColumnLetter($colIndex);
+            }
+            $colIndex++;
             }
 
-            $board = $boardQuery->with([
-            'lists.cards' => function ($query) use ($dateFrom, $dateTo, $isAdmin, $userId) {
-            $query->where('cards.isactive', '1');
+            $row = 2;
+            foreach ($data as $rowData) {
+            $colIndex = 1;
+            foreach ($rowData as $key => $value) {
+            $colLetter = $getColumnLetter($colIndex);
+            $cellRef = $colLetter . $row;
 
-            if (!$isAdmin) {
-            $query->whereHas('users', function ($q) use ($userId) {
-            $q->where('user_id', $userId)
-            ->where('card_user.isactive', '1');
-            });
+            if ($value instanceof \Carbon\Carbon) {
+            $excelDate = \PhpOffice\PhpSpreadsheet\Shared\Date::PHPToExcel($value);
+            $sheet->setCellValue($cellRef, $excelDate);
+            $sheet->getStyle($cellRef)->getNumberFormat()
+            ->setBuiltInFormatCode(14);
+            } else {
+            $sheet->setCellValue($cellRef, $value);
+            if ($key === 'Description' && !empty($value) && str_contains($value, "\n")) {
+            $sheet->getStyle($cellRef)->getAlignment()->setWrapText(true);
+            $sheet->getStyle($cellRef)->getAlignment()->setVertical(
+            \PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_TOP
+            );
+            }
+            }
+            $colIndex++;
+            }
+            $row++;
             }
 
-            if ($dateFrom) {
-            $query->whereDate('cards.created_at', '>=', $dateFrom);
-            }
-            if ($dateTo) {
-            $query->whereDate('cards.created_at', '<=', $dateTo); } $query->orderBy('position');
-                },
-                'lists.cards.customFields' => function ($query) {
-                $query->where('isactive', '1');
+            for ($colIndex = 1; $colIndex <= $lastColIndex; $colIndex++) { $colLetter=$getColumnLetter($colIndex);
+                $sheet->getColumnDimension($colLetter)->setAutoSize(true);
                 }
-                ])->findOrFail($boardId);
 
-                // Derive unique custom field names and their types from eager-loaded relations
-                $customFieldsInfo = $board->lists
-                ->flatMap(fn($list) => $list->cards)
-                ->flatMap(fn($card) => $card->customFields)
-                ->unique('name')
-                ->mapWithKeys(fn($field) => [$field->name => $field->type])
-                ->toArray();
-
-                $allCustomFieldNames = collect($customFieldsInfo)->keys()->sort()->values()->toArray();
-
-                $exportData = [];
-
-                foreach ($board->lists as $list) {
-                foreach ($list->cards as $card) {
-                $customFieldsMap = [];
-                foreach ($card->customFields as $field) {
-                if ($field->type === 'date' && !empty($field->value)) {
-                try {
-                $customFieldsMap[$field->name] = \Carbon\Carbon::parse($field->value);
-                } catch (\Exception $e) {
-                $customFieldsMap[$field->name] = $field->value;
-                }
-                } else {
-                $customFieldsMap[$field->name] = $field->value;
-                }
-                }
-
-                $rowData = [
-                'List' => $list->title,
-                'Card Title' => $card->title,
-                'Description' => $this->cleanHtmlForExport($card->description ?? ''),
-                'Created By' => $card->user_create,
-                'Created Date' => $card->created_at ? $card->created_at : null,
-                'Due Date' => $card->due_date ? \Carbon\Carbon::parse($card->due_date) : null,
-                'Status' => $card->isactive == '1' ? 'Active' : 'Archived',
+                $styleArray = [
+                'borders' => [
+                'allBorders' => [
+                'borderStyle' => \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN,
+                'color' => ['rgb' => '000000'],
+                ],
+                ],
                 ];
+                $sheet->getStyle('A1:' . $lastCol . ($row - 1))->applyFromArray($styleArray);
 
-                foreach ($allCustomFieldNames as $fieldName) {
-                $rowData[$fieldName] = $customFieldsMap[$fieldName] ?? '';
+                // Apply vertical top to all data rows
+                $sheet->getStyle('A2:' . $lastCol . ($row - 1))->getAlignment()->setVertical(
+                \PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_TOP
+                );
+
+                $sheet->freezePane('A2');
                 }
 
-                $exportData[] = $rowData;
-                }
-                }
+                $writer = new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet);
 
-                if ($format === 'excel') {
-                return $this->exportToExcel($exportData, $board, $customFieldsInfo);
-                } else {
-                return $this->exportToPDF($exportData, $board);
-                }
-                } catch (\Illuminate\Validation\ValidationException $e) {
-                return response()->json([
-                'success' => false,
-                'message' => 'Validation error',
-                'errors' => $e->errors()
-                ], 422);
+                header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+                header('Content-Disposition: attachment; filename="' . $filename . '"');
+                header('Cache-Control: max-age=0');
+
+                $writer->save('php://output');
+                exit;
                 } catch (\Exception $e) {
-                Log::error("Error exporting board: " . $e->getMessage());
+                Log::error("Error generating Excel file: " . $e->getMessage());
+                throw $e;
+                }
+                }
+
+                /**
+                * Export data to PDF format
+                */
+                private function exportToPDF($data, $board)
+                {
+                $filename = 'board_' . $board->id . '_export_' . date('Y-m-d_His') . '.pdf';
+
+                try {
+                $mpdf = new \Mpdf\Mpdf([
+                'mode' => 'utf-8',
+                'format' => 'A4-L',
+                'margin_left' => 10,
+                'margin_right' => 10,
+                'margin_top' => 10,
+                'margin_bottom' => 10,
+                ]);
+
+                $html = '<h1 style="text-align: center;">Board Export: ' . htmlspecialchars($board->title) . '</h1>
+                ';
+                $html .= '<p style="text-align: center; color: #666;">Generated: ' . date('Y-m-d H:i:s') . '</p>';
+                $html .= '<table border="1" cellpadding="5" cellspacing="0"
+                    style="width: 100%; border-collapse: collapse; font-size: 10px;">';
+
+                    if (!empty($data)) {
+                    $html .= '<thead>
+                        <tr style="background-color: #f0f0f0;">';
+                            foreach (array_keys($data[0]) as $header) {
+                            $html .= '<th style="text-align: left; vertical-align: top; font-weight: bold;">' .
+                                htmlspecialchars($header) . '</th>';
+                            }
+                            $html .= '</tr>
+                    </thead>';
+
+                    $html .= '<tbody>';
+                        foreach ($data as $row) {
+                        $html .= '<tr>';
+                            foreach ($row as $key => $cell) {
+                            if ($cell instanceof \Carbon\CarbonInterface || $cell instanceof \DateTimeInterface) {
+                            $cell = $cell->format('Y-m-d');
+                            }
+
+                            if (is_array($cell) || is_object($cell)) {
+                            $cell = json_encode($cell, JSON_UNESCAPED_UNICODE);
+                            }
+
+                            $cellContent = htmlspecialchars((string) ($cell ?? ''));
+                            $cellContent = nl2br($cellContent);
+                            $html .= '<td style="vertical-align: top;">' . $cellContent . '</td>';
+                            }
+                            $html .= '</tr>';
+                        }
+                        $html .= '</tbody>';
+                    } else {
+                    $html .= '<tr>
+                        <td colspan="100%" style="text-align: center; padding: 20px;">No data to export</td>
+                    </tr>';
+                    }
+
+                    $html .= '</table>';
+
+                $mpdf->WriteHTML($html);
+
+                return response($mpdf->Output($filename, 'S'), 200, [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+                ]);
+                } catch (\Exception $e) {
+                Log::error("Error generating PDF: " . $e->getMessage());
+                throw $e;
+                }
+                }
+
+                /**
+                * Get members for mention system
+                */
+                public function getMembersForMention(Request $request)
+                {
+                try {
+                $query = $request->input('query', '');
+                $boardId = $request->input('board_id');
+
+                $usersQuery = User::query()
+                ->select('id', 'firstname', 'lastname', 'username', 'email', 'image')
+                ->where('isactive', '1')
+                ->where('idroles', '!=', 'admins');
+
+                if ($boardId) {
+                $usersQuery->whereHas('boards', function ($q) use ($boardId) {
+                $q->where('boards.id', $boardId)
+                ->where('board_user.isactive', '1');
+                });
+                }
+
+                if (!empty($query)) {
+                $usersQuery->where(function ($q) use ($query) {
+                $q->where('username', 'LIKE', "%{$query}%")
+                ->orWhere('firstname', 'LIKE', "%{$query}%")
+                ->orWhere('lastname', 'LIKE', "%{$query}%")
+                ->orWhere('email', 'LIKE', "%{$query}%");
+                });
+                }
+
+                $users = $usersQuery->limit(10)->get();
+
+                $formattedUsers = $users->map(function ($user) {
+                $fullName = trim(($user->firstname ?? '') . ' ' . ($user->lastname ?? ''));
+                return [
+                'id' => $user->id,
+                'name' => $fullName ?: $user->username,
+                'username' => $user->username ?? explode('@', $user->email ?? '')[0],
+                'email' => $user->email,
+                'image' => $user->image ? asset('storage/' . $user->image) : null,
+                'avatar' => $user->image ? asset('storage/' . $user->image) : asset('img/default-avatar.png'),
+                ];
+                });
+
+                return response()->json([
+                'success' => true,
+                'users' => $formattedUsers
+                ]);
+                } catch (\Exception $e) {
+                Log::error('Error fetching members for mention: ' . $e->getMessage());
+                Log::error($e->getTraceAsString());
+
                 return response()->json([
                 'success' => false,
-                'message' => 'Error exporting board: ' . $e->getMessage()
+                'message' => 'Error fetching members: ' . $e->getMessage()
                 ], 500);
                 }
                 }
 
                 /**
-                * Export data to Excel format (.xlsx)
+                * Update MIS setting for a board (Admin only)
                 */
-                private function exportToExcel($data, $board, $customFieldsInfo = [])
+                public function updateMisSetting(Request $request)
                 {
-                $filename = 'board_' . $board->id . '_export_' . date('Y-m-d_His') . '.xlsx';
-
                 try {
-                $spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
-                $sheet = $spreadsheet->getActiveSheet();
+                $request->validate([
+                'board_id' => 'required|exists:boards,id',
+                'enable_mis' => 'required|boolean',
+                ]);
 
-                $sheet->setTitle('Board Export');
+                $board = Board::findOrFail($request->board_id);
+                $user = auth()->user();
 
-                if (!empty($data)) {
-                $headers = array_keys($data[0]);
+                $isAdmin = $this->isSuperAdmin($user) ||
+                DB::table('board_user')
+                ->where('board_id', $board->id)
+                ->where('user_id', $user->id)
+                ->where('role_in_board', 'admin')
+                ->where('isactive', '1')
+                ->exists();
 
-                $getColumnLetter = function ($index) {
-                $letter = '';
-                while ($index > 0) {
-                $index--;
-                $letter = chr(65 + ($index % 26)) . $letter;
-                $index = intdiv($index, 26);
-                }
-                return $letter;
-                };
-
-                $colIndex = 1;
-                foreach ($headers as $header) {
-                $colLetter = $getColumnLetter($colIndex);
-                $sheet->setCellValue($colLetter . '1', $header);
-                $colIndex++;
+                if (!$isAdmin) {
+                return response()->json([
+                'success' => false,
+                'message' => 'Hanya admin board yang dapat mengubah pengaturan ini'
+                ], 403);
                 }
 
-                $headerStyle = [
-                'font' => [
-                'bold' => true,
-                'size' => 12,
-                'color' => ['rgb' => 'FFFFFF']
-                ],
-                'fill' => [
-                'fillType' => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID,
-                'startColor' => ['rgb' => '4472C4']
-                ],
-                'alignment' => [
-                'horizontal' => \PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER,
-                'vertical' => \PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_TOP,
-                ],
-                ];
-                $lastColIndex = count($headers);
-                $lastCol = $getColumnLetter($lastColIndex);
-                $sheet->getStyle('A1:' . $lastCol . '1')->applyFromArray($headerStyle);
+                $board->enable_mis = $request->enable_mis;
+                $board->save();
 
-                // Track date columns for formatting
-                $dateColumns = [];
-                $colIndex = 1;
-                foreach ($headers as $header) {
-                if (
-                in_array($header, ['Created Date', 'Due Date']) ||
-                (isset($customFieldsInfo) && isset($customFieldsInfo[$header]) && $customFieldsInfo[$header] === 'date')
-                ) {
-                $dateColumns[] = $getColumnLetter($colIndex);
-                }
-                $colIndex++;
-                }
+                Activity::create([
+                'board_id' => $board->id,
+                'user_id' => $user->id,
+                'action' => $request->enable_mis ? 'mengaktifkan fitur MIS' : 'menonaktifkan fitur MIS',
+                'description' => 'Pengaturan fitur MIS diubah oleh ' . $user->username,
+                ]);
 
-                $row = 2;
-                foreach ($data as $rowData) {
-                $colIndex = 1;
-                foreach ($rowData as $key => $value) {
-                $colLetter = $getColumnLetter($colIndex);
-                $cellRef = $colLetter . $row;
-
-                if ($value instanceof \Carbon\Carbon) {
-                $excelDate = \PhpOffice\PhpSpreadsheet\Shared\Date::PHPToExcel($value);
-                $sheet->setCellValue($cellRef, $excelDate);
-                $sheet->getStyle($cellRef)->getNumberFormat()
-                ->setBuiltInFormatCode(14);
-                } else {
-                $sheet->setCellValue($cellRef, $value);
-                if ($key === 'Description' && !empty($value) && str_contains($value, "\n")) {
-                $sheet->getStyle($cellRef)->getAlignment()->setWrapText(true);
-                $sheet->getStyle($cellRef)->getAlignment()->setVertical(
-                \PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_TOP
-                );
+                return response()->json([
+                'success' => true,
+                'message' => $request->enable_mis ? 'Fitur MIS berhasil diaktifkan' : 'Fitur MIS berhasil
+                dinonaktifkan'
+                ]);
+                } catch (\Exception $e) {
+                Log::error('Error updating MIS setting: ' . $e->getMessage());
+                return response()->json([
+                'success' => false,
+                'message' => 'Error: ' . $e->getMessage()
+                ], 500);
                 }
                 }
-                $colIndex++;
+
+                /**
+                * Get all tasks for a specific card (intern)
+                */
+                public function getInternTasks(Request $request, $cardId)
+                {
+                try {
+                $card = Card::with('list.board')->findOrFail($cardId);
+                $user = auth()->user();
+                $board = $card->list->board;
+
+                if (!$this->hasAccessToBoard($user, $board)) {
+                return response()->json([
+                'success' => false,
+                'message' => 'Anda tidak memiliki akses ke board ini'
+                ], 403);
                 }
-                $row++;
+
+                $tasks = \App\Models\InternTask::where('card_id', $cardId)
+                ->orderBy('deadline', 'asc')
+                ->orderBy('created_at', 'desc')
+                ->get();
+
+                return response()->json([
+                'success' => true,
+                'tasks' => $tasks
+                ]);
+                } catch (\Exception $e) {
+                Log::error('Error fetching intern tasks: ' . $e->getMessage());
+                return response()->json([
+                'success' => false,
+                'message' => 'Error: ' . $e->getMessage()
+                ], 500);
+                }
                 }
 
-                for ($colIndex = 1; $colIndex <= $lastColIndex; $colIndex++) { $colLetter=$getColumnLetter($colIndex);
-                    $sheet->getColumnDimension($colLetter)->setAutoSize(true);
-                    }
+                /**
+                * Create a new task for intern
+                */
+                public function storeInternTask(Request $request)
+                {
+                try {
+                $request->validate([
+                'card_id' => 'required|exists:cards,id',
+                'board_id' => 'nullable|exists:boards,id',
+                'website' => 'nullable|string|max:255',
+                'uraian' => 'nullable|string',
+                'deadline' => 'nullable|date',
+                'status' => 'nullable|in:Belum Mulai,Sedang Dikerjakan,Selesai,Tertunda',
+                'catatan' => 'nullable|string',
+                ]);
 
-                    $styleArray = [
-                    'borders' => [
-                    'allBorders' => [
-                    'borderStyle' => \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN,
-                    'color' => ['rgb' => '000000'],
-                    ],
-                    ],
-                    ];
-                    $sheet->getStyle('A1:' . $lastCol . ($row - 1))->applyFromArray($styleArray);
+                $card = Card::with('list.board')->findOrFail($request->card_id);
+                $user = auth()->user();
+                $board = $card->list->board;
 
-                    // Apply vertical top to all data rows
-                    $sheet->getStyle('A2:' . $lastCol . ($row - 1))->getAlignment()->setVertical(
-                    \PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_TOP
-                    );
+                if (!$this->hasAccessToBoard($user, $board)) {
+                return response()->json([
+                'success' => false,
+                'message' => 'Anda tidak memiliki akses ke board ini'
+                ], 403);
+                }
 
-                    $sheet->freezePane('A2');
-                    }
+                if (!$board->enable_mis) {
+                return response()->json([
+                'success' => false,
+                'message' => 'Fitur MIS tidak diaktifkan untuk board ini'
+                ], 403);
+                }
 
-                    $writer = new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet);
+                $task = \App\Models\InternTask::create([
+                'board_id' => $board->id,
+                'list_id' => $card->list_id,
+                'card_id' => $card->id,
+                'website' => $request->website,
+                'uraian' => $request->uraian,
+                'deadline' => $request->deadline,
+                'status' => $request->status ?? 'Belum Mulai',
+                'catatan' => $request->catatan,
+                ]);
 
-                    header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-                    header('Content-Disposition: attachment; filename="' . $filename . '"');
-                    header('Cache-Control: max-age=0');
+                Activity::create([
+                'board_id' => $board->id,
+                'card_id' => $card->id,
+                'user_id' => $user->id,
+                'action' => 'menambahkan task baru',
+                'description' => 'Task: ' . ($request->website ?: 'Tanpa judul'),
+                'user_create' => $user->username,
+                ]);
 
-                    $writer->save('php://output');
-                    exit;
-                    } catch (\Exception $e) {
-                    Log::error("Error generating Excel file: " . $e->getMessage());
-                    throw $e;
-                    }
-                    }
+                return response()->json([
+                'success' => true,
+                'message' => 'Task berhasil ditambahkan',
+                'task' => $task
+                ]);
+                } catch (\Exception $e) {
+                Log::error('Error creating intern task: ' . $e->getMessage());
+                return response()->json([
+                'success' => false,
+                'message' => 'Error: ' . $e->getMessage()
+                ], 500);
+                }
+                }
 
-                    /**
-                    * Export data to PDF format
-                    */
-                    private function exportToPDF($data, $board)
-                    {
-                    $filename = 'board_' . $board->id . '_export_' . date('Y-m-d_His') . '.pdf';
+                /**
+                * Update an existing intern task
+                */
+                public function updateInternTask(Request $request, $taskId)
+                {
+                try {
+                $request->validate([
+                'website' => 'nullable|string|max:255',
+                'uraian' => 'nullable|string',
+                'deadline' => 'nullable|date',
+                'status' => 'nullable|in:Belum Mulai,Sedang Dikerjakan,Selesai,Tertunda',
+                'catatan' => 'nullable|string',
+                ]);
 
-                    try {
-                    $mpdf = new \Mpdf\Mpdf([
-                    'mode' => 'utf-8',
-                    'format' => 'A4-L',
-                    'margin_left' => 10,
-                    'margin_right' => 10,
-                    'margin_top' => 10,
-                    'margin_bottom' => 10,
-                    ]);
+                $task = \App\Models\InternTask::with('card.list.board')->findOrFail($taskId);
+                $card = $task->card;
+                $user = auth()->user();
+                $board = $card->list->board;
 
-                    $html = '<h1 style="text-align: center;">Board Export: ' . htmlspecialchars($board->title) . '</h1>
-                    ';
-                    $html .= '<p style="text-align: center; color: #666;">Generated: ' . date('Y-m-d H:i:s') . '</p>';
-                    $html .= '<table border="1" cellpadding="5" cellspacing="0"
-                        style="width: 100%; border-collapse: collapse; font-size: 10px;">';
+                if (!$this->hasAccessToBoard($user, $board)) {
+                return response()->json([
+                'success' => false,
+                'message' => 'Anda tidak memiliki akses ke board ini'
+                ], 403);
+                }
 
-                        if (!empty($data)) {
-                        $html .= '<thead>
-                            <tr style="background-color: #f0f0f0;">';
-                                foreach (array_keys($data[0]) as $header) {
-                                $html .= '<th style="text-align: left; vertical-align: top; font-weight: bold;">' .
-                                    htmlspecialchars($header) . '</th>';
-                                }
-                                $html .= '</tr>
-                        </thead>';
+                $oldStatus = $task->status;
 
-                        $html .= '<tbody>';
-                            foreach ($data as $row) {
-                            $html .= '<tr>';
-                                foreach ($row as $key => $cell) {
-                                if ($cell instanceof \Carbon\CarbonInterface || $cell instanceof \DateTimeInterface) {
-                                $cell = $cell->format('Y-m-d');
-                                }
+                $task->update([
+                'website' => $request->has('website') ? $request->website : $task->website,
+                'uraian' => $request->has('uraian') ? $request->uraian : $task->uraian,
+                'deadline' => $request->has('deadline') ? $request->deadline : $task->deadline,
+                'status' => $request->has('status') ? $request->status : $task->status,
+                'catatan' => $request->has('catatan') ? $request->catatan : $task->catatan,
+                ]);
 
-                                if (is_array($cell) || is_object($cell)) {
-                                $cell = json_encode($cell, JSON_UNESCAPED_UNICODE);
-                                }
+                if ($request->has('status') && $oldStatus !== $request->status) {
+                Activity::create([
+                'board_id' => $board->id,
+                'card_id' => $card->id,
+                'user_id' => $user->id,
+                'action' => 'mengubah status task',
+                'description' => "Task '" . ($task->website ?: 'Tanpa judul') . "' dari '{$oldStatus}' ke
+                '{$request->status}'",
+                'user_create' => $user->username,
+                ]);
+                }
 
-                                $cellContent = htmlspecialchars((string) ($cell ?? ''));
-                                $cellContent = nl2br($cellContent);
-                                $html .= '<td style="vertical-align: top;">' . $cellContent . '</td>';
-                                }
-                                $html .= '</tr>';
-                            }
-                            $html .= '</tbody>';
-                        } else {
-                        $html .= '<tr>
-                            <td colspan="100%" style="text-align: center; padding: 20px;">No data to export</td>
-                        </tr>';
-                        }
+                return response()->json([
+                'success' => true,
+                'message' => 'Task berhasil diperbarui',
+                'task' => $task
+                ]);
+                } catch (\Exception $e) {
+                Log::error('Error updating intern task: ' . $e->getMessage());
+                return response()->json([
+                'success' => false,
+                'message' => 'Error: ' . $e->getMessage()
+                ], 500);
+                }
+                }
 
-                        $html .= '</table>';
+                /**
+                * Delete an intern task
+                */
+                public function deleteInternTask(Request $request, $taskId)
+                {
+                try {
+                $task = \App\Models\InternTask::with('card.list.board')->findOrFail($taskId);
+                $card = $task->card;
+                $user = auth()->user();
+                $board = $card->list->board;
 
-                    $mpdf->WriteHTML($html);
+                if (!$this->hasAccessToBoard($user, $board)) {
+                return response()->json([
+                'success' => false,
+                'message' => 'Anda tidak memiliki akses ke board ini'
+                ], 403);
+                }
 
-                    return response($mpdf->Output($filename, 'S'), 200, [
-                    'Content-Type' => 'application/pdf',
-                    'Content-Disposition' => 'attachment; filename="' . $filename . '"',
-                    ]);
-                    } catch (\Exception $e) {
-                    Log::error("Error generating PDF: " . $e->getMessage());
-                    throw $e;
-                    }
-                    }
+                $taskName = $task->website ?: 'Task';
+                $task->delete();
 
-                    /**
-                    * Get members for mention system
-                    */
-                    public function getMembersForMention(Request $request)
-                    {
-                    try {
-                    $query = $request->input('query', '');
-                    $boardId = $request->input('board_id');
+                Activity::create([
+                'board_id' => $board->id,
+                'card_id' => $card->id,
+                'user_id' => $user->id,
+                'action' => 'menghapus task',
+                'description' => "Task: {$taskName}",
+                'user_create' => $user->username,
+                ]);
 
-                    $usersQuery = User::query()
-                    ->select('id', 'firstname', 'lastname', 'username', 'email', 'image')
-                    ->where('isactive', '1')
-                    ->where('idroles', '!=', 'admins');
+                return response()->json([
+                'success' => true,
+                'message' => 'Task berhasil dihapus'
+                ]);
+                } catch (\Exception $e) {
+                Log::error('Error deleting intern task: ' . $e->getMessage());
+                return response()->json([
+                'success' => false,
+                'message' => 'Error: ' . $e->getMessage()
+                ], 500);
+                }
+                }
 
-                    if ($boardId) {
-                    $usersQuery->whereHas('boards', function ($q) use ($boardId) {
-                    $q->where('boards.id', $boardId)
-                    ->where('board_user.isactive', '1');
-                    });
-                    }
+                /**
+                * Check if user has access to board
+                */
+                private function hasAccessToBoard($user, $board)
+                {
+                if (!$user) return false;
 
-                    if (!empty($query)) {
-                    $usersQuery->where(function ($q) use ($query) {
-                    $q->where('username', 'LIKE', "%{$query}%")
-                    ->orWhere('firstname', 'LIKE', "%{$query}%")
-                    ->orWhere('lastname', 'LIKE', "%{$query}%")
-                    ->orWhere('email', 'LIKE', "%{$query}%");
-                    });
-                    }
+                if ($this->isSuperAdmin($user)) return true;
 
-                    $users = $usersQuery->limit(10)->get();
-
-                    $formattedUsers = $users->map(function ($user) {
-                    $fullName = trim(($user->firstname ?? '') . ' ' . ($user->lastname ?? ''));
-                    return [
-                    'id' => $user->id,
-                    'name' => $fullName ?: $user->username,
-                    'username' => $user->username ?? explode('@', $user->email ?? '')[0],
-                    'email' => $user->email,
-                    'image' => $user->image ? asset('storage/' . $user->image) : null,
-                    'avatar' => $user->image ? asset('storage/' . $user->image) : asset('img/default-avatar.png'),
-                    ];
-                    });
-
-                    return response()->json([
-                    'success' => true,
-                    'users' => $formattedUsers
-                    ]);
-                    } catch (\Exception $e) {
-                    Log::error('Error fetching members for mention: ' . $e->getMessage());
-                    Log::error($e->getTraceAsString());
-
-                    return response()->json([
-                    'success' => false,
-                    'message' => 'Error fetching members: ' . $e->getMessage()
-                    ], 500);
-                    }
-                    }
-
-                    /**
-                    * Update MIS setting for a board (Admin only)
-                    */
-                    public function updateMisSetting(Request $request)
-                    {
-                    try {
-                    $request->validate([
-                    'board_id' => 'required|exists:boards,id',
-                    'enable_mis' => 'required|boolean',
-                    ]);
-
-                    $board = Board::findOrFail($request->board_id);
-                    $user = auth()->user();
-
-                    $isAdmin = $this->isSuperAdmin($user) ||
-                    DB::table('board_user')
-                    ->where('board_id', $board->id)
-                    ->where('user_id', $user->id)
-                    ->where('role_in_board', 'admin')
-                    ->where('isactive', '1')
-                    ->exists();
-
-                    if (!$isAdmin) {
-                    return response()->json([
-                    'success' => false,
-                    'message' => 'Hanya admin board yang dapat mengubah pengaturan ini'
-                    ], 403);
-                    }
-
-                    $board->enable_mis = $request->enable_mis;
-                    $board->save();
-
-                    Activity::create([
-                    'board_id' => $board->id,
-                    'user_id' => $user->id,
-                    'action' => $request->enable_mis ? 'mengaktifkan fitur MIS' : 'menonaktifkan fitur MIS',
-                    'description' => 'Pengaturan fitur MIS diubah oleh ' . $user->username,
-                    ]);
-
-                    return response()->json([
-                    'success' => true,
-                    'message' => $request->enable_mis ? 'Fitur MIS berhasil diaktifkan' : 'Fitur MIS berhasil
-                    dinonaktifkan'
-                    ]);
-                    } catch (\Exception $e) {
-                    Log::error('Error updating MIS setting: ' . $e->getMessage());
-                    return response()->json([
-                    'success' => false,
-                    'message' => 'Error: ' . $e->getMessage()
-                    ], 500);
-                    }
-                    }
-
-                    /**
-                    * Get all tasks for a specific card (intern)
-                    */
-                    public function getInternTasks(Request $request, $cardId)
-                    {
-                    try {
-                    $card = Card::with('list.board')->findOrFail($cardId);
-                    $user = auth()->user();
-                    $board = $card->list->board;
-
-                    if (!$this->hasAccessToBoard($user, $board)) {
-                    return response()->json([
-                    'success' => false,
-                    'message' => 'Anda tidak memiliki akses ke board ini'
-                    ], 403);
-                    }
-
-                    $tasks = \App\Models\InternTask::where('card_id', $cardId)
-                    ->orderBy('deadline', 'asc')
-                    ->orderBy('created_at', 'desc')
-                    ->get();
-
-                    return response()->json([
-                    'success' => true,
-                    'tasks' => $tasks
-                    ]);
-                    } catch (\Exception $e) {
-                    Log::error('Error fetching intern tasks: ' . $e->getMessage());
-                    return response()->json([
-                    'success' => false,
-                    'message' => 'Error: ' . $e->getMessage()
-                    ], 500);
-                    }
-                    }
-
-                    /**
-                    * Create a new task for intern
-                    */
-                    public function storeInternTask(Request $request)
-                    {
-                    try {
-                    $request->validate([
-                    'card_id' => 'required|exists:cards,id',
-                    'board_id' => 'nullable|exists:boards,id',
-                    'website' => 'nullable|string|max:255',
-                    'uraian' => 'nullable|string',
-                    'deadline' => 'nullable|date',
-                    'status' => 'nullable|in:Belum Mulai,Sedang Dikerjakan,Selesai,Tertunda',
-                    'catatan' => 'nullable|string',
-                    ]);
-
-                    $card = Card::with('list.board')->findOrFail($request->card_id);
-                    $user = auth()->user();
-                    $board = $card->list->board;
-
-                    if (!$this->hasAccessToBoard($user, $board)) {
-                    return response()->json([
-                    'success' => false,
-                    'message' => 'Anda tidak memiliki akses ke board ini'
-                    ], 403);
-                    }
-
-                    if (!$board->enable_mis) {
-                    return response()->json([
-                    'success' => false,
-                    'message' => 'Fitur MIS tidak diaktifkan untuk board ini'
-                    ], 403);
-                    }
-
-                    $task = \App\Models\InternTask::create([
-                    'board_id' => $board->id,
-                    'list_id' => $card->list_id,
-                    'card_id' => $card->id,
-                    'website' => $request->website,
-                    'uraian' => $request->uraian,
-                    'deadline' => $request->deadline,
-                    'status' => $request->status ?? 'Belum Mulai',
-                    'catatan' => $request->catatan,
-                    ]);
-
-                    Activity::create([
-                    'board_id' => $board->id,
-                    'card_id' => $card->id,
-                    'user_id' => $user->id,
-                    'action' => 'menambahkan task baru',
-                    'description' => 'Task: ' . ($request->website ?: 'Tanpa judul'),
-                    'user_create' => $user->username,
-                    ]);
-
-                    return response()->json([
-                    'success' => true,
-                    'message' => 'Task berhasil ditambahkan',
-                    'task' => $task
-                    ]);
-                    } catch (\Exception $e) {
-                    Log::error('Error creating intern task: ' . $e->getMessage());
-                    return response()->json([
-                    'success' => false,
-                    'message' => 'Error: ' . $e->getMessage()
-                    ], 500);
-                    }
-                    }
-
-                    /**
-                    * Update an existing intern task
-                    */
-                    public function updateInternTask(Request $request, $taskId)
-                    {
-                    try {
-                    $request->validate([
-                    'website' => 'nullable|string|max:255',
-                    'uraian' => 'nullable|string',
-                    'deadline' => 'nullable|date',
-                    'status' => 'nullable|in:Belum Mulai,Sedang Dikerjakan,Selesai,Tertunda',
-                    'catatan' => 'nullable|string',
-                    ]);
-
-                    $task = \App\Models\InternTask::with('card.list.board')->findOrFail($taskId);
-                    $card = $task->card;
-                    $user = auth()->user();
-                    $board = $card->list->board;
-
-                    if (!$this->hasAccessToBoard($user, $board)) {
-                    return response()->json([
-                    'success' => false,
-                    'message' => 'Anda tidak memiliki akses ke board ini'
-                    ], 403);
-                    }
-
-                    $oldStatus = $task->status;
-
-                    $task->update([
-                    'website' => $request->has('website') ? $request->website : $task->website,
-                    'uraian' => $request->has('uraian') ? $request->uraian : $task->uraian,
-                    'deadline' => $request->has('deadline') ? $request->deadline : $task->deadline,
-                    'status' => $request->has('status') ? $request->status : $task->status,
-                    'catatan' => $request->has('catatan') ? $request->catatan : $task->catatan,
-                    ]);
-
-                    if ($request->has('status') && $oldStatus !== $request->status) {
-                    Activity::create([
-                    'board_id' => $board->id,
-                    'card_id' => $card->id,
-                    'user_id' => $user->id,
-                    'action' => 'mengubah status task',
-                    'description' => "Task '" . ($task->website ?: 'Tanpa judul') . "' dari '{$oldStatus}' ke
-                    '{$request->status}'",
-                    'user_create' => $user->username,
-                    ]);
-                    }
-
-                    return response()->json([
-                    'success' => true,
-                    'message' => 'Task berhasil diperbarui',
-                    'task' => $task
-                    ]);
-                    } catch (\Exception $e) {
-                    Log::error('Error updating intern task: ' . $e->getMessage());
-                    return response()->json([
-                    'success' => false,
-                    'message' => 'Error: ' . $e->getMessage()
-                    ], 500);
-                    }
-                    }
-
-                    /**
-                    * Delete an intern task
-                    */
-                    public function deleteInternTask(Request $request, $taskId)
-                    {
-                    try {
-                    $task = \App\Models\InternTask::with('card.list.board')->findOrFail($taskId);
-                    $card = $task->card;
-                    $user = auth()->user();
-                    $board = $card->list->board;
-
-                    if (!$this->hasAccessToBoard($user, $board)) {
-                    return response()->json([
-                    'success' => false,
-                    'message' => 'Anda tidak memiliki akses ke board ini'
-                    ], 403);
-                    }
-
-                    $taskName = $task->website ?: 'Task';
-                    $task->delete();
-
-                    Activity::create([
-                    'board_id' => $board->id,
-                    'card_id' => $card->id,
-                    'user_id' => $user->id,
-                    'action' => 'menghapus task',
-                    'description' => "Task: {$taskName}",
-                    'user_create' => $user->username,
-                    ]);
-
-                    return response()->json([
-                    'success' => true,
-                    'message' => 'Task berhasil dihapus'
-                    ]);
-                    } catch (\Exception $e) {
-                    Log::error('Error deleting intern task: ' . $e->getMessage());
-                    return response()->json([
-                    'success' => false,
-                    'message' => 'Error: ' . $e->getMessage()
-                    ], 500);
-                    }
-                    }
-
-                    /**
-                    * Check if user has access to board
-                    */
-                    private function hasAccessToBoard($user, $board)
-                    {
-                    if (!$user) return false;
-
-                    if ($this->isSuperAdmin($user)) return true;
-
-                    return DB::table('board_user')
-                    ->where('board_id', $board->id)
-                    ->where('user_id', $user->id)
-                    ->where('isactive', '1')
-                    ->exists();
-                    }
-                    }
+                return DB::table('board_user')
+                ->where('board_id', $board->id)
+                ->where('user_id', $user->id)
+                ->where('isactive', '1')
+                ->exists();
+                }
+                }
