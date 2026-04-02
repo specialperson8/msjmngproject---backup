@@ -186,13 +186,16 @@ class BoardsController extends Controller
     $id = $data['idencrypt'];
     $data['current_user_id'] = $userId;
 
+    $boardOwnerUsername = Board::where('id', $id)->value('user_create');
+    $isBoardOwner = !empty($boardOwnerUsername) && strcasecmp((string) $boardOwnerUsername, (string) $currentUsername) === 0;
+
     $currentUserBoardRole = $isSuperAdmin ? 'admin' : DB::table('board_user')
       ->where('board_id', $id)
       ->where('user_id', $userId)
       ->where('isactive', '1')
       ->value('role_in_board');
 
-    $isAdmin = $isSuperAdmin || ($currentUserBoardRole && strtolower($currentUserBoardRole) === 'admin');
+    $isAdmin = $isSuperAdmin || $isBoardOwner || ($currentUserBoardRole && strtolower($currentUserBoardRole) === 'admin');
 
     $boardQuery = Board::active()
       ->with([
@@ -276,7 +279,7 @@ class BoardsController extends Controller
       ->values();
 
     $data['board_owner'] = $data['board']->user_create;
-    $data['current_user_role'] = $isSuperAdmin ? 'admin' : ($currentUserBoardRole ? strtolower($currentUserBoardRole) : null);
+    $data['current_user_role'] = ($isSuperAdmin || $isBoardOwner) ? 'admin' : ($currentUserBoardRole ? strtolower($currentUserBoardRole) : null);
 
     $archivedCardsQuery = $data['board']->cards()->where('cards.isactive', '0');
     if (!$isAdmin) {
