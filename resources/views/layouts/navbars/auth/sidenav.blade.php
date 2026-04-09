@@ -43,8 +43,12 @@
                             @php
                                 $showMisMenu = false;
                                 $misUser = \App\Models\User::find(session('username'));
+
                                 if ($misUser) {
-                                    if ($misUser->idroles === 'admins') {
+                                    if (
+                                        isset($misUser->idroles) &&
+                                        in_array((string) $misUser->idroles, ['admins', 'depmis'], true)
+                                    ) {
                                         $showMisMenu = true;
                                     } else {
                                         $showMisMenu = DB::table('board_user')
@@ -57,6 +61,7 @@
                                     }
                                 }
                             @endphp
+
                             @if (!$showMisMenu)
                                 @continue
                             @endif
