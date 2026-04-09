@@ -1730,8 +1730,8 @@
                                 'X-Requested-With': 'XMLHttpRequest'
                             },
                             signal: AbortSignal.timeout(20000), // 20 second timeout for file uploads
-                            keepalive: true, // Keep connection alive for better performance
-                            priority: 'high' // Prioritize this critical request
+                            {{-- keepalive: true, 
+                            priority: 'high'  --}}
                         })
                         .then(response => {
                             // Check response status early
