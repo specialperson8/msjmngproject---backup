@@ -1239,14 +1239,20 @@
         .column-title-display {
             border: 1px solid transparent;
             background: transparent;
-            font-size: 14px;
-            font-weight: 600;
+            font-size: 18px;
+            font-weight: 700;
             color: var(--gray-900);
             letter-spacing: 0.025em;
             outline: none;
             width: 100%;
             border-radius: 6px;
             margin: 1px 7px;
+            text-align: center;
+            text-transform: uppercase;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            box-sizing: border-box;
         }
 
         .column-title-input {
@@ -4773,32 +4779,32 @@
                 </button>
                 <ul class="dropdown-menu role-dropdown-menu" style="width: 320px;">
                   ${isOwner ? `
-                                                                                                                                                                              <li>
-                                                                                                                                                                                <span class="dropdown-item px-3 py-2 text-muted d-flex justify-content-between align-items-center">
-                                                                                                                                                                                  <span>Owner</span>
-                                                                                                                                                                                  <i class="fas fa-check"></i>
-                                                                                                                                                                                </span>
-                                                                                                                                                                              </li>
-                                                                                                                                                                            ` : `
-                                                                                                                                                                              <li>
-                                                                                                                                                                                <a class="dropdown-item px-3 py-4 set-role-btn d-flex justify-content-between align-items-center ${isAdmin ? 'active disabled' : ''} ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Admin">
-                                                                                                                                                                                  <span>Admin</span>
-                                                                                                                                                                                  <i class="fas fa-check ${isAdmin ? '' : 'invisible'}"></i>
-                                                                                                                                                                                </a>
-                                                                                                                                                                              </li>
-                                                                                                                                                                              <li>
-                                                                                                                                                                                <a class="dropdown-item px-3 py-4 set-role-btn d-flex justify-content-between align-items-center ${isMember ? 'active disabled' : ''} ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Member">
-                                                                                                                                                                                  <span>Member</span>
-                                                                                                                                                                                  <i class="fas fa-check ${isMember ? '' : 'invisible'}"></i>
-                                                                                                                                                                                </a>
-                                                                                                                                                                              </li>
-                                                                                                                                                                              <li><hr class="dropdown-divider"></li>
-                                                                                                                                                                              <li>
-                                                                                                                                                                                <a class="dropdown-item px-3 py-2 text-danger remove-board-member-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}">
-                                                                                                                                                                                  Hapus dari board ini
-                                                                                                                                                                                </a>
-                                                                                                                                                                              </li>
-                                                                                                                                                                            `}
+                                                                                                                                                                                          <li>
+                                                                                                                                                                                            <span class="dropdown-item px-3 py-2 text-muted d-flex justify-content-between align-items-center">
+                                                                                                                                                                                              <span>Owner</span>
+                                                                                                                                                                                              <i class="fas fa-check"></i>
+                                                                                                                                                                                            </span>
+                                                                                                                                                                                          </li>
+                                                                                                                                                                                        ` : `
+                                                                                                                                                                                          <li>
+                                                                                                                                                                                            <a class="dropdown-item px-3 py-4 set-role-btn d-flex justify-content-between align-items-center ${isAdmin ? 'active disabled' : ''} ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Admin">
+                                                                                                                                                                                              <span>Admin</span>
+                                                                                                                                                                                              <i class="fas fa-check ${isAdmin ? '' : 'invisible'}"></i>
+                                                                                                                                                                                            </a>
+                                                                                                                                                                                          </li>
+                                                                                                                                                                                          <li>
+                                                                                                                                                                                            <a class="dropdown-item px-3 py-4 set-role-btn d-flex justify-content-between align-items-center ${isMember ? 'active disabled' : ''} ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}" data-role="Member">
+                                                                                                                                                                                              <span>Member</span>
+                                                                                                                                                                                              <i class="fas fa-check ${isMember ? '' : 'invisible'}"></i>
+                                                                                                                                                                                            </a>
+                                                                                                                                                                                          </li>
+                                                                                                                                                                                          <li><hr class="dropdown-divider"></li>
+                                                                                                                                                                                          <li>
+                                                                                                                                                                                            <a class="dropdown-item px-3 py-2 text-danger remove-board-member-btn ${dropdownDisabled ? 'disabled' : ''}" href="#" data-user-id="${member.id}">
+                                                                                                                                                                                              Hapus dari board ini
+                                                                                                                                                                                            </a>
+                                                                                                                                                                                          </li>
+                                                                                                                                                                                        `}
                 </ul>
               </div>
             </div>
