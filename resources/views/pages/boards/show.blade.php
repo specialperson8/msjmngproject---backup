@@ -1239,7 +1239,7 @@
         .column-title-display {
             border: 1px solid transparent;
             background: transparent;
-            font-size: 18px;
+            font-size: 17px;
             font-weight: 700;
             color: var(--gray-900);
             letter-spacing: 0.025em;

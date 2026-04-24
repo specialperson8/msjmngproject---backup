@@ -1254,14 +1254,20 @@
         .column-title-display {
             border: 1px solid transparent;
             background: transparent;
-            font-size: 14px;
-            font-weight: 600;
+            font-size: 17px;
+            font-weight: 700;
             color: var(--gray-900);
             letter-spacing: 0.025em;
             outline: none;
             width: 100%;
             border-radius: 6px;
             margin: 1px 7px;
+            text-align: center;
+            text-transform: uppercase;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            box-sizing: border-box;
         }
 
         .column-title-input {
