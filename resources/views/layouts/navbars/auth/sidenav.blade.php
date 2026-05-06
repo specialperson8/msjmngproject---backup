@@ -39,7 +39,7 @@
                     @endphp
                     @foreach ($querydmenu as $d)
                         {{-- MIS Intern: only show for admin or users who are members of a MIS board --}}
-                        @if ($d->url == 'misintern')
+                        {{-- @if ($d->url == 'misintern')
                             @php
                                 $showMisMenu = false;
                                 $misUser = \App\Models\User::find(session('username'));
@@ -65,7 +65,7 @@
                             @if (!$showMisMenu)
                                 @continue
                             @endif
-                        @endif
+                        @endif --}}
                         <li class="nav-item">
                             <a class="nav-link blank {{ $d->url == $url_menu ? 'active' : '' }}"
                                 href="{{ URL::to($d->url) }}">
