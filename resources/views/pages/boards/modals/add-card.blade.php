@@ -1690,14 +1690,28 @@
         });
     }
 
+    function getPastelCardClass(cardId) {
+        const palettes = [
+            'task-card-pastel-1',
+            'task-card-pastel-2',
+            'task-card-pastel-3',
+            'task-card-pastel-4',
+            'task-card-pastel-5',
+            'task-card-pastel-6'
+        ];
+        const numericId = Number(cardId) || 0;
+        return palettes[Math.abs(numericId) % palettes.length];
+    }
+
     function addCardToList(card) {
         // Find the list container by list_id
         const listContainer = document.querySelector(`[data-list-id="${card.list_id}"] .cards-container`);
         if (!listContainer) return;
+        const pastelClass = getPastelCardClass(card.id);
 
         // Build the card HTML
         const cardHtml = `
-      <div class="task-card" data-task-id="${card.id}" data-list-id="${card.list_id}" 
+      <div class="task-card ${pastelClass}" data-task-id="${card.id}" data-list-id="${card.list_id}" 
            data-title="${(card.title || '').toLowerCase()}"
            data-created-at="${card.created_at_timestamp || ''}"
            data-due-date="${card.due_date_timestamp || ''}"

@@ -447,9 +447,10 @@
                                                                     ? 1
                                                                     : 0));
                                                     $isAdmin = $current_user_role === 'admin';
+                                                    $pastelClass = 'task-card-pastel-' . (($card->id % 6) + 1);
                                                 @endphp
 
-                                                <div class="task-card {{ !$isAdmin ? 'no-drag' : '' }}"
+                                                <div class="task-card {{ $pastelClass }} {{ !$isAdmin ? 'no-drag' : '' }}"
                                                     data-task-id="{{ $card->id }}"
                                                     data-list-id="{{ $list->id }}"
                                                     data-title="{{ Str::lower($card->title) }}"
@@ -1397,12 +1398,36 @@
 
         /* Task Card Design */
         .task-card {
-            background: #ffffff;
+            background: var(--task-card-bg, #ffffff);
             border-radius: 10px;
             cursor: pointer;
             position: relative;
             border: 2px solid transparent;
             touch-action: manipulation;
+        }
+
+        .task-card-pastel-1 {
+            --task-card-bg: #fff4e6;
+        }
+
+        .task-card-pastel-2 {
+            --task-card-bg: #fef7cd;
+        }
+
+        .task-card-pastel-3 {
+            --task-card-bg: #e6f4ea;
+        }
+
+        .task-card-pastel-4 {
+            --task-card-bg: #e8f1ff;
+        }
+
+        .task-card-pastel-5 {
+            --task-card-bg: #f4ecff;
+        }
+
+        .task-card-pastel-6 {
+            --task-card-bg: #ffecee;
         }
 
         .task-card:hover {
