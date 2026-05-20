@@ -69,7 +69,7 @@
                       <div>
                         <h6 class="mb-1">Board: {{ $notification->board->title }}</h6>
                         <p class="text-sm text-muted mb-0">{{ $notification->board->description ?? 'No description' }}</p>
-                        <a href="{{ url('boards/show/' . $notification->board->id) }}" class="btn btn-sm btn-info mt-2">
+                        <a href="{{ url(($notification->board && $notification->board->enable_mis ? 'misintern/show/' : 'boards/show/') . $notification->board->id) }}" class="btn btn-sm btn-info mt-2">
                           <i class="fas fa-external-link-alt me-1"></i> Lihat Board
                         </a>
                       </div>
@@ -88,7 +88,7 @@
                         <h6 class="mb-1">Card: {{ $notification->card->title }}</h6>
                         <p class="text-sm text-muted mb-0">{{ $notification->card->description ?? 'No description' }}</p>
                         @if($notification->board)
-                          <a href="{{ url('boards/show/' . $notification->board->id) }}" class="btn btn-sm btn-warning mt-2">
+                          <a href="{{ url(($notification->board && $notification->board->enable_mis ? 'misintern/show/' : 'boards/show/') . $notification->board->id) }}" class="btn btn-sm btn-warning mt-2">
                             <i class="fas fa-external-link-alt me-1"></i> Lihat Card
                           </a>
                         @endif

@@ -48,6 +48,7 @@ Route::group(['middleware' => 'auth'], function () {
 
     // Special route for notification mark as read
     Route::post('/api/notifications/{id}/read', [\App\Http\Controllers\NotificationsController::class, 'markAsReadAPI'])->name('notifications.markAsRead');
+    Route::get('/api/notifications/recent', [\App\Http\Controllers\NotificationsController::class, 'getRecentNotifications'])->name('notifications.recent');
     Route::post('/notifications/mark-all-read', [App\Http\Controllers\NotificationsController::class, 'markAllAsRead'])
         ->name('notifications.markAllRead');
 

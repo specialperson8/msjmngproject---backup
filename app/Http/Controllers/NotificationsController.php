@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\NotificationHelper;
 use App\Models\Activity;
 use App\Models\Card;
 use App\Models\User;
@@ -487,6 +488,7 @@ class NotificationsController extends Controller
 
             // Count unread notifications
             $count = Activity::where('user_id', $userId)
+                ->where('user_create', '!=', $currentUsername)
                 ->where('is_read', false)
                 ->where('isactive', '1')
                 ->count();
@@ -502,6 +504,97 @@ class NotificationsController extends Controller
                 'message' => 'Error getting unread count: '.$e->getMessage(),
                 'count' => 0,
             ]);
+        }
+    }
+
+    /**
+     * Get recent notifications for topbar dropdown.
+     */
+    public function getRecentNotifications(Request $request)
+    {
+        try {
+            $currentUsername = session('username');
+            if (! $currentUsername) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'User not authenticated',
+                    'items' => [],
+                    'unread_count' => 0,
+                ], 401);
+            }
+
+            $user = User::find($currentUsername);
+            if (! $user) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'User not found',
+                    'items' => [],
+                    'unread_count' => 0,
+                ], 404);
+            }
+
+            $userId = $user->id;
+            $limit = max(1, min((int) $request->query('limit', 8), 20));
+            $unreadOnly = $request->boolean('unread_only', true);
+
+            $notificationsQuery = Activity::with(['actor', 'board:id,title,enable_mis', 'card:id,title'])
+                ->where('user_id', $userId)
+                ->where('user_create', '!=', $currentUsername)
+                ->where('isactive', '1');
+
+            if ($unreadOnly) {
+                $notificationsQuery->where('is_read', false);
+            }
+
+            $notifications = $notificationsQuery
+                ->orderByDesc('created_at')
+                ->limit($limit)
+                ->get();
+
+            $items = $notifications->map(function ($notification) {
+                $actorName = NotificationHelper::getDisplayName($notification->actor);
+                $description = $notification->description
+                    ?: NotificationHelper::getActionText($notification->action).' '.($notification->card?->title ?? $notification->board?->title ?? '');
+                $boardShowBase = ($notification->board && (int) $notification->board->enable_mis === 1)
+                    ? url('misintern/show')
+                    : url('boards/show');
+                $targetUrl = $notification->board_id
+                    ? $boardShowBase.'/'.$notification->board_id.($notification->card_id ? '?auto_open_card='.$notification->card_id : '')
+                    : url('notifications');
+
+                return [
+                    'id' => $notification->id,
+                    'is_read' => (bool) $notification->is_read,
+                    'actor_name' => $actorName ?: 'Sistem',
+                    'actor_initial' => strtoupper(substr(($actorName ?: 'S'), 0, 1)),
+                    'actor_image' => $notification->actor && $notification->actor->image ? asset('/storage/'.$notification->actor->image) : null,
+                    'action' => $notification->action,
+                    'description' => strip_tags(NotificationHelper::formatDescription($description, $notification->actor)),
+                    'target' => $notification->card?->title ?? $notification->board?->title ?? 'Aktivitas',
+                    'board_name' => $notification->board?->title ?? null,
+                    'created_at_human' => $notification->created_at ? $notification->created_at->diffForHumans() : '',
+                    'target_url' => $targetUrl,
+                ];
+            })->values();
+
+            $unreadCount = Activity::where('user_id', $userId)
+                ->where('user_create', '!=', $currentUsername)
+                ->where('is_read', false)
+                ->where('isactive', '1')
+                ->count();
+
+            return response()->json([
+                'success' => true,
+                'items' => $items,
+                'unread_count' => $unreadCount,
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Error getting recent notifications: '.$e->getMessage(),
+                'items' => [],
+                'unread_count' => 0,
+            ], 500);
         }
     }
 

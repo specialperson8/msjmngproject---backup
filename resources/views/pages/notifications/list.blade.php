@@ -52,6 +52,7 @@
                        data-target="{{ $notification->card ? $notification->card->title : ($notification->board ? $notification->board->title : 'N/A') }}"
                        data-board="{{ $notification->board ? $notification->board->title : 'N/A' }}"
                        data-board-id="{{ $notification->board ? $notification->board->id : '' }}"
+                       data-enable-mis="{{ $notification->board && $notification->board->enable_mis ? '1' : '0' }}"
                        data-card-id="{{ $notification->card ? $notification->card->id : '' }}">
                     <div class="d-flex align-items-start px-4 py-3 position-relative">
                       {{-- User Avatar --}}
@@ -624,6 +625,7 @@
           const boardCard = e.target.closest('.board-card-clickable');
           const boardId = boardCard.dataset.boardId;
           const cardId = boardCard.dataset.cardId;
+          const enableMis = boardCard.dataset.enableMis === '1';
           
           console.log('Board card clicked, IDs:', { boardId, cardId });
 
@@ -639,13 +641,14 @@
             // Navigate after modal closes
             setTimeout(() => {
               let targetUrl;
+              const boardBaseUrl = enableMis ? `{{ url('misintern/show') }}` : `{{ url('boards/show') }}`;
               // If card ID exists, redirect to board with auto_open_card parameter
               if (cardId && cardId !== '' && cardId !== 'undefined') {
-                targetUrl = `{{ url('boards/show') }}/${boardId}?auto_open_card=${cardId}`;
+                targetUrl = `${boardBaseUrl}/${boardId}?auto_open_card=${cardId}`;
                 console.log('Navigating to card in board:', targetUrl);
               } else {
                 // Otherwise, just go to the board
-                targetUrl = `{{ url('boards/show') }}/${boardId}`;
+                targetUrl = `${boardBaseUrl}/${boardId}`;
                 console.log('Navigating to board:', targetUrl);
               }
               window.location.href = targetUrl;
@@ -757,7 +760,8 @@
           target: notificationItem.dataset.target,
           boardName: notificationItem.dataset.board,
           boardId: notificationItem.dataset.boardId,
-          cardId: notificationItem.dataset.cardId
+          cardId: notificationItem.dataset.cardId,
+          enableMis: notificationItem.dataset.enableMis === '1'
         };
 
         console.log('Notification data for modal:', data);
@@ -833,6 +837,7 @@
           if (boardCard) {
             boardCard.dataset.boardId = data.boardId;
             boardCard.dataset.cardId = data.cardId || '';
+            boardCard.dataset.enableMis = data.enableMis ? '1' : '0';
             console.log('Updated board card with IDs:', { boardId: data.boardId, cardId: data.cardId });
           }
 

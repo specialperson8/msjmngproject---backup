@@ -370,6 +370,7 @@
                     if (data.success) {
                         const badge = document.getElementById('notification-badge');
                         const badgeSub = document.getElementById('notification-badge-sub');
+                        const topBadge = document.getElementById('top-notification-badge');
 
                         if (data.count > 0) {
                             // Show badges with count
@@ -381,10 +382,19 @@
                                 badgeSub.textContent = data.count;
                                 badgeSub.style.display = 'flex';
                             }
+                            if (topBadge) {
+                                topBadge.textContent = data.count > 99 ? '99+' : data.count;
+                                topBadge.style.display = 'flex';
+                            }
                         } else {
                             // Hide badges when no unread notifications
                             if (badge) badge.style.display = 'none';
                             if (badgeSub) badgeSub.style.display = 'none';
+                            if (topBadge) topBadge.style.display = 'none';
+                        }
+
+                        if (typeof window.refreshTopNotificationsDropdown === 'function') {
+                            window.refreshTopNotificationsDropdown();
                         }
                     }
                 })
@@ -534,10 +544,10 @@
                     .then(response => response.json())
                     .then(data => {
                         if (data.success) {
-                            const badges = document.querySelectorAll('#notification-badge, #notification-badge-sub');
+                            const badges = document.querySelectorAll('#notification-badge, #notification-badge-sub, #top-notification-badge');
                             badges.forEach(badge => {
                                 if (data.count > 0) {
-                                    badge.textContent = data.count;
+                                    badge.textContent = data.count > 99 ? '99+' : data.count;
                                     badge.style.display = 'flex';
                                 } else {
                                     badge.style.display = 'none';
@@ -561,7 +571,7 @@
                 link.addEventListener('click', function() {
                     // Hide badges immediately when clicking
                     const badges = document.querySelectorAll(
-                        '#notification-badge, #notification-badge-sub');
+                        '#notification-badge, #notification-badge-sub, #top-notification-badge');
                     badges.forEach(badge => {
                         badge.style.display = 'none';
                     });
