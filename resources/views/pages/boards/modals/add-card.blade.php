@@ -35,18 +35,18 @@
                     <div class="card-color-picker" id="createCardColorPicker">
                         <button type="button" class="card-color-swatch task-card-white" data-color="task-card-white"
                             title="Putih"></button>
-                        <button type="button" class="card-color-swatch task-card-pastel-1" data-color="task-card-pastel-1"
-                            title="Pastel 1"></button>
-                        <button type="button" class="card-color-swatch task-card-pastel-2" data-color="task-card-pastel-2"
-                            title="Pastel 2"></button>
-                        <button type="button" class="card-color-swatch task-card-pastel-3" data-color="task-card-pastel-3"
-                            title="Pastel 3"></button>
-                        <button type="button" class="card-color-swatch task-card-pastel-4" data-color="task-card-pastel-4"
-                            title="Pastel 4"></button>
-                        <button type="button" class="card-color-swatch task-card-pastel-5" data-color="task-card-pastel-5"
-                            title="Pastel 5"></button>
-                        <button type="button" class="card-color-swatch task-card-pastel-6" data-color="task-card-pastel-6"
-                            title="Pastel 6"></button>
+                        <button type="button" class="card-color-swatch task-card-pastel-1"
+                            data-color="task-card-pastel-1" title="Pastel 1"></button>
+                        <button type="button" class="card-color-swatch task-card-pastel-2"
+                            data-color="task-card-pastel-2" title="Pastel 2"></button>
+                        <button type="button" class="card-color-swatch task-card-pastel-3"
+                            data-color="task-card-pastel-3" title="Pastel 3"></button>
+                        <button type="button" class="card-color-swatch task-card-pastel-4"
+                            data-color="task-card-pastel-4" title="Pastel 4"></button>
+                        <button type="button" class="card-color-swatch task-card-pastel-5"
+                            data-color="task-card-pastel-5" title="Pastel 5"></button>
+                        <button type="button" class="card-color-swatch task-card-pastel-6"
+                            data-color="task-card-pastel-6" title="Pastel 6"></button>
                     </div>
                     <input type="hidden" id="cardColorInput" value="task-card-white">
                 </div>
