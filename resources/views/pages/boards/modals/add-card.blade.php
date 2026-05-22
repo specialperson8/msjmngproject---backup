@@ -33,6 +33,8 @@
                 <div class="mb-4">
                     <label class="fw-bold mb-2">Warna card</label>
                     <div class="card-color-picker" id="createCardColorPicker">
+                        <button type="button" class="card-color-swatch task-card-white" data-color="task-card-white"
+                            title="Putih"></button>
                         <button type="button" class="card-color-swatch task-card-pastel-1" data-color="task-card-pastel-1"
                             title="Pastel 1"></button>
                         <button type="button" class="card-color-swatch task-card-pastel-2" data-color="task-card-pastel-2"
@@ -46,7 +48,7 @@
                         <button type="button" class="card-color-swatch task-card-pastel-6" data-color="task-card-pastel-6"
                             title="Pastel 6"></button>
                     </div>
-                    <input type="hidden" id="cardColorInput" value="task-card-pastel-1">
+                    <input type="hidden" id="cardColorInput" value="task-card-white">
                 </div>
                 <div class="mb-4">
                     <div class="d-flex justify-content-between align-items-center">
@@ -312,6 +314,10 @@
     .card-color-swatch.selected {
         border-color: #1e8c94;
         box-shadow: 0 0 0 2px rgba(30, 140, 148, 0.2);
+    }
+
+    .card-color-swatch.task-card-white {
+        background: #ffffff;
     }
 
     .card-color-swatch.task-card-pastel-1 {
@@ -793,6 +799,7 @@
 
 <script>
     const CARD_PASTEL_CLASSES = [
+        'task-card-white',
         'task-card-pastel-1',
         'task-card-pastel-2',
         'task-card-pastel-3',
@@ -805,8 +812,8 @@
         return CARD_PASTEL_CLASSES.includes(value);
     }
 
-    function setCreateCardColor(colorClass = 'task-card-pastel-1') {
-        const normalizedColor = isValidPastelClass(colorClass) ? colorClass : 'task-card-pastel-1';
+    function setCreateCardColor(colorClass = 'task-card-white') {
+        const normalizedColor = isValidPastelClass(colorClass) ? colorClass : 'task-card-white';
         const colorInput = document.getElementById('cardColorInput');
         if (colorInput) {
             colorInput.value = normalizedColor;
@@ -828,7 +835,7 @@
         // Kosongkan Summernote, bukan hanya textarea
         $('#cardDescriptionInput').summernote('reset'); // <-- ini mengosongkan editor
         document.getElementById('cardDescriptionInput').value = '';
-        setCreateCardColor('task-card-pastel-1');
+        setCreateCardColor('task-card-white');
 
         // Reset members and attachments containers
         document.getElementById('cardMembersContainer').innerHTML = '';
@@ -843,7 +850,7 @@
                 setCreateCardColor(this.getAttribute('data-color'));
             });
         });
-        setCreateCardColor(document.getElementById('cardColorInput')?.value || 'task-card-pastel-1');
+        setCreateCardColor(document.getElementById('cardColorInput')?.value || 'task-card-white');
 
         // Detect if mobile device
         const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator
@@ -1790,8 +1797,7 @@
     }
 
     function getPastelCardClass(cardId) {
-        const numericId = Number(cardId) || 0;
-        return CARD_PASTEL_CLASSES[Math.abs(numericId) % CARD_PASTEL_CLASSES.length];
+        return 'task-card-white';
     }
 
     function resolveCardPastelClass(cardColor, cardId) {

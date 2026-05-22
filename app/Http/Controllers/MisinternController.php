@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\Cache;
 class MisinternController extends Controller
 {
     private const CARD_COLOR_OPTIONS = [
+        'task-card-white',
         'task-card-pastel-1',
         'task-card-pastel-2',
         'task-card-pastel-3',
@@ -48,10 +49,10 @@ class MisinternController extends Controller
     private function normalizeCardColor(?string $cardColor): ?string
     {
         if (!$cardColor) {
-            return null;
+            return 'task-card-white';
         }
 
-        return in_array($cardColor, self::CARD_COLOR_OPTIONS, true) ? $cardColor : null;
+        return in_array($cardColor, self::CARD_COLOR_OPTIONS, true) ? $cardColor : 'task-card-white';
     }
 
     /**

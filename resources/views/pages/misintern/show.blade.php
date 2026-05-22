@@ -461,6 +461,7 @@
                                                         in_array(
                                                             $cardColor,
                                                             [
+                                                                'task-card-white',
                                                                 'task-card-pastel-1',
                                                                 'task-card-pastel-2',
                                                                 'task-card-pastel-3',
@@ -471,7 +472,7 @@
                                                             true,
                                                         )
                                                             ? $cardColor
-                                                            : 'task-card-pastel-' . (($card->id % 6) + 1);
+                                                            : 'task-card-white';
                                                 @endphp
 
                                                 <div class="task-card {{ $pastelClass }} {{ !$isAdmin ? 'no-drag' : '' }}"
@@ -573,6 +574,10 @@
                                                                     <li class="px-3 pb-2">
                                                                         <div class="card-color-quick-picker"
                                                                             onclick="event.stopPropagation();">
+                                                                            <button type="button"
+                                                                                class="card-color-quick-swatch task-card-white {{ $pastelClass === 'task-card-white' ? 'selected' : '' }}"
+                                                                                onclick="setCardColorFromMenu({{ $card->id }}, 'task-card-white', event)"
+                                                                                title="Putih"></button>
                                                                             <button type="button"
                                                                                 class="card-color-quick-swatch task-card-pastel-1 {{ $pastelClass === 'task-card-pastel-1' ? 'selected' : '' }}"
                                                                                 onclick="setCardColorFromMenu({{ $card->id }}, 'task-card-pastel-1', event)"
@@ -1498,6 +1503,10 @@
             touch-action: manipulation;
         }
 
+        .task-card-white {
+            --task-card-bg: #ffffff;
+        }
+
         .task-card-pastel-1 {
             --task-card-bg: #fff4e6;
         }
@@ -2335,6 +2344,7 @@
         const UPDATE_URL = "{{ url($url_menu) . '/update' }}";
         const CSRF_TOKEN = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
         const QUICK_CARD_PASTEL_CLASSES = [
+            'task-card-white',
             'task-card-pastel-1',
             'task-card-pastel-2',
             'task-card-pastel-3',
@@ -2379,7 +2389,7 @@
             if (!taskCard) return;
             if (cardColorUpdateState[cardId]) return;
 
-            const oldColor = getCurrentCardPastelClass(taskCard) || 'task-card-pastel-1';
+            const oldColor = getCurrentCardPastelClass(taskCard) || 'task-card-white';
             if (oldColor === colorClass) return;
 
             applyCardPastelClass(taskCard, colorClass);

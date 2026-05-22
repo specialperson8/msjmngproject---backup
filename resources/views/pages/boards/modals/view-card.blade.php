@@ -133,6 +133,8 @@
                         <div class="mb-4" id="viewCardColorSection">
                             <label class="fw-bold mb-2">Warna card</label>
                             <div class="view-card-color-picker" id="viewCardColorPicker">
+                                <button type="button" class="view-card-color-swatch task-card-white"
+                                    data-color="task-card-white" title="Putih"></button>
                                 <button type="button" class="view-card-color-swatch task-card-pastel-1"
                                     data-color="task-card-pastel-1" title="Pastel 1"></button>
                                 <button type="button" class="view-card-color-swatch task-card-pastel-2"
@@ -146,7 +148,7 @@
                                 <button type="button" class="view-card-color-swatch task-card-pastel-6"
                                     data-color="task-card-pastel-6" title="Pastel 6"></button>
                             </div>
-                            <input type="hidden" id="viewCardColorInput" value="task-card-pastel-1">
+                            <input type="hidden" id="viewCardColorInput" value="task-card-white">
                         </div>
                         <div class="mb-4">
                             <label class="fw-bold mb-2">Deskripsi</label>
@@ -864,6 +866,10 @@
         cursor: not-allowed;
         opacity: 0.65;
         transform: none;
+    }
+
+    .view-card-color-swatch.task-card-white {
+        background: #ffffff;
     }
 
     .view-card-color-swatch.task-card-pastel-1 {
@@ -2930,6 +2936,7 @@
     let currentCardId = null;
     let currentCardData = null;
     const VIEW_CARD_PASTEL_CLASSES = [
+        'task-card-white',
         'task-card-pastel-1',
         'task-card-pastel-2',
         'task-card-pastel-3',
@@ -2943,8 +2950,7 @@
     }
 
     function getViewCardFallbackPastelClass(cardId) {
-        const numericId = Number(cardId) || 0;
-        return VIEW_CARD_PASTEL_CLASSES[Math.abs(numericId) % VIEW_CARD_PASTEL_CLASSES.length];
+        return 'task-card-white';
     }
 
     function resolveViewCardPastelClass(cardId, cardColor) {

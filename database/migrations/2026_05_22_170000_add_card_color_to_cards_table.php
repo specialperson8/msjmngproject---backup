@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('cards', function (Blueprint $table) {
-            $table->string('card_color', 32)->nullable()->after('description');
+            $table->string('card_color', 32)->default('task-card-white')->after('description');
         });
     }
 
