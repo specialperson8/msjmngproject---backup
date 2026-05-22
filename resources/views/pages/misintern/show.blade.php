@@ -672,8 +672,8 @@
         </div>
     </div>
 
-    @include('pages.boards.modals.add-card')
-    @include('pages.boards.modals.view-card')
+    @include('pages.misintern.modals.add-card')
+    @include('pages.misintern.modals.view-card')
 
     <!-- Sort List Modal -->
     <div class="modal fade" id="sortListModal" tabindex="-1" aria-labelledby="sortListModalLabel" aria-hidden="true">

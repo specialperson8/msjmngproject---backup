@@ -251,7 +251,7 @@
                             </div>
                             <div id="viewCustomFieldsContainer"></div>
 
-                            @include('pages.misintern.modals.intern-task-modal')
+                            @include('pages.boards.modals.intern-task-modal')
 
                             {{-- Edit Custom Field Dropdown --}}
                             <div id="viewEditCustomFieldDropdown" class="dropdown-menu py-0"
