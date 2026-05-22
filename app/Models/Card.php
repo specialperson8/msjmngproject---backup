@@ -17,6 +17,7 @@ class Card extends Model
     'list_id',
     'title',
     'description',
+    'card_color',
     'due_date',
     'position',
     'user_id',

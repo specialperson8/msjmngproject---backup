@@ -20,6 +20,15 @@ use Illuminate\Support\Facades\Cache;
 
 class MisinternController extends Controller
 {
+    private const CARD_COLOR_OPTIONS = [
+        'task-card-pastel-1',
+        'task-card-pastel-2',
+        'task-card-pastel-3',
+        'task-card-pastel-4',
+        'task-card-pastel-5',
+        'task-card-pastel-6',
+    ];
+
     // Status mapping from frontend to database enum
     private $statusMap = [
         'belum' => 'Belum Mulai',
@@ -34,6 +43,15 @@ class MisinternController extends Controller
     private function isSuperAdmin($user)
     {
         return $user && $user->idroles === 'admins';
+    }
+
+    private function normalizeCardColor(?string $cardColor): ?string
+    {
+        if (!$cardColor) {
+            return null;
+        }
+
+        return in_array($cardColor, self::CARD_COLOR_OPTIONS, true) ? $cardColor : null;
     }
 
     /**
@@ -199,7 +217,7 @@ class MisinternController extends Controller
                     $query->where('isactive', '1')->orderBy('position', 'asc');
                 },
                 'lists.cards' => function ($query) use ($userId, $isAdmin) {
-                    $query->select(['id', 'list_id', 'title', 'due_date', 'position', 'user_create', 'created_at', 'isactive'])
+                    $query->select(['id', 'list_id', 'title', 'card_color', 'due_date', 'position', 'user_create', 'created_at', 'isactive'])
                         ->where('isactive', '1')
                         ->orderBy('position', 'asc');
 
@@ -537,7 +555,8 @@ class MisinternController extends Controller
         try {
             $request->validate([
                 'card_title' => 'required|string|max:255',
-                'list_id' => 'required|exists:lists,id'
+                'list_id' => 'required|exists:lists,id',
+                'card_color' => 'nullable|string|in:' . implode(',', self::CARD_COLOR_OPTIONS),
             ]);
 
             $currentUsername = session('username');
@@ -553,6 +572,7 @@ class MisinternController extends Controller
             $card = Card::create([
                 'list_id' => $request->list_id,
                 'title' => $request->card_title,
+                'card_color' => $this->normalizeCardColor($request->get('card_color')),
                 'position' => $maxPosition + 1,
                 'isactive' => '1',
                 'user_create' => $currentUsername
@@ -1123,7 +1143,7 @@ class MisinternController extends Controller
 
         $request->validate([
             'card_id' => 'required|integer|exists:cards,id',
-            'field' => 'required|string|in:title,description,due_date,members,attachments,custom_fields',
+            'field' => 'required|string|in:title,description,due_date,card_color,members,attachments,custom_fields',
             'value' => 'nullable',
         ]);
 
@@ -1135,7 +1155,7 @@ class MisinternController extends Controller
             }
             $card = $cardQuery->findOrFail($cardId);
 
-            $oldValue = in_array($field, ['title', 'description', 'due_date']) ? $card->{$field} : null;
+            $oldValue = in_array($field, ['title', 'description', 'due_date', 'card_color']) ? $card->{$field} : null;
 
             switch ($field) {
                 case 'title':
@@ -1149,6 +1169,14 @@ class MisinternController extends Controller
 
                 case 'due_date':
                     $card->update(['due_date' => $value ?: null, 'user_update' => $currentUsername]);
+                    break;
+
+                case 'card_color':
+                    $request->validate(['value' => 'nullable|string|in:' . implode(',', self::CARD_COLOR_OPTIONS)]);
+                    $card->update([
+                        'card_color' => $this->normalizeCardColor(is_string($value) ? trim($value) : null),
+                        'user_update' => $currentUsername,
+                    ]);
                     break;
 
                 case 'members':

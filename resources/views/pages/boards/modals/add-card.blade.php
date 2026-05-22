@@ -31,6 +31,24 @@
                     <textarea class="form-control" rows="3" id="cardDescriptionInput"></textarea>
                 </div>
                 <div class="mb-4">
+                    <label class="fw-bold mb-2">Warna card</label>
+                    <div class="card-color-picker" id="createCardColorPicker">
+                        <button type="button" class="card-color-swatch task-card-pastel-1" data-color="task-card-pastel-1"
+                            title="Pastel 1"></button>
+                        <button type="button" class="card-color-swatch task-card-pastel-2" data-color="task-card-pastel-2"
+                            title="Pastel 2"></button>
+                        <button type="button" class="card-color-swatch task-card-pastel-3" data-color="task-card-pastel-3"
+                            title="Pastel 3"></button>
+                        <button type="button" class="card-color-swatch task-card-pastel-4" data-color="task-card-pastel-4"
+                            title="Pastel 4"></button>
+                        <button type="button" class="card-color-swatch task-card-pastel-5" data-color="task-card-pastel-5"
+                            title="Pastel 5"></button>
+                        <button type="button" class="card-color-swatch task-card-pastel-6" data-color="task-card-pastel-6"
+                            title="Pastel 6"></button>
+                    </div>
+                    <input type="hidden" id="cardColorInput" value="task-card-pastel-1">
+                </div>
+                <div class="mb-4">
                     <div class="d-flex justify-content-between align-items-center">
                         <label class="fw-bold mb-0">Field kustom</label>
                         <div class="custom-field-dropdown">
@@ -270,6 +288,54 @@
 
     #createCardModal .btn {
         border-radius: 6px;
+    }
+
+    .card-color-picker {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .card-color-swatch {
+        width: 100%;
+        height: 38px;
+        border: 2px solid #d4d9e1;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .card-color-swatch:hover {
+        transform: translateY(-1px);
+    }
+
+    .card-color-swatch.selected {
+        border-color: #1e8c94;
+        box-shadow: 0 0 0 2px rgba(30, 140, 148, 0.2);
+    }
+
+    .card-color-swatch.task-card-pastel-1 {
+        background: #fff4e6;
+    }
+
+    .card-color-swatch.task-card-pastel-2 {
+        background: #fef7cd;
+    }
+
+    .card-color-swatch.task-card-pastel-3 {
+        background: #e6f4ea;
+    }
+
+    .card-color-swatch.task-card-pastel-4 {
+        background: #e8f1ff;
+    }
+
+    .card-color-swatch.task-card-pastel-5 {
+        background: #f4ecff;
+    }
+
+    .card-color-swatch.task-card-pastel-6 {
+        background: #ffecee;
     }
 
     /* Dropdown Styles */
@@ -726,6 +792,31 @@
 </style>
 
 <script>
+    const CARD_PASTEL_CLASSES = [
+        'task-card-pastel-1',
+        'task-card-pastel-2',
+        'task-card-pastel-3',
+        'task-card-pastel-4',
+        'task-card-pastel-5',
+        'task-card-pastel-6'
+    ];
+
+    function isValidPastelClass(value) {
+        return CARD_PASTEL_CLASSES.includes(value);
+    }
+
+    function setCreateCardColor(colorClass = 'task-card-pastel-1') {
+        const normalizedColor = isValidPastelClass(colorClass) ? colorClass : 'task-card-pastel-1';
+        const colorInput = document.getElementById('cardColorInput');
+        if (colorInput) {
+            colorInput.value = normalizedColor;
+        }
+
+        document.querySelectorAll('#createCardColorPicker .card-color-swatch').forEach((swatch) => {
+            swatch.classList.toggle('selected', swatch.getAttribute('data-color') === normalizedColor);
+        });
+    }
+
     // Opens the Create Card modal and resets its state
     function openCreateCardModal(listId) {
         const modal = new bootstrap.Modal(document.getElementById('createCardModal'));
@@ -737,6 +828,7 @@
         // Kosongkan Summernote, bukan hanya textarea
         $('#cardDescriptionInput').summernote('reset'); // <-- ini mengosongkan editor
         document.getElementById('cardDescriptionInput').value = '';
+        setCreateCardColor('task-card-pastel-1');
 
         // Reset members and attachments containers
         document.getElementById('cardMembersContainer').innerHTML = '';
@@ -746,6 +838,13 @@
     }
 
     $(document).ready(function() {
+        document.querySelectorAll('#createCardColorPicker .card-color-swatch').forEach((swatch) => {
+            swatch.addEventListener('click', function() {
+                setCreateCardColor(this.getAttribute('data-color'));
+            });
+        });
+        setCreateCardColor(document.getElementById('cardColorInput')?.value || 'task-card-pastel-1');
+
         // Detect if mobile device
         const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator
                 .userAgent) ||
@@ -1691,23 +1790,23 @@
     }
 
     function getPastelCardClass(cardId) {
-        const palettes = [
-            'task-card-pastel-1',
-            'task-card-pastel-2',
-            'task-card-pastel-3',
-            'task-card-pastel-4',
-            'task-card-pastel-5',
-            'task-card-pastel-6'
-        ];
         const numericId = Number(cardId) || 0;
-        return palettes[Math.abs(numericId) % palettes.length];
+        return CARD_PASTEL_CLASSES[Math.abs(numericId) % CARD_PASTEL_CLASSES.length];
+    }
+
+    function resolveCardPastelClass(cardColor, cardId) {
+        if (isValidPastelClass(cardColor)) {
+            return cardColor;
+        }
+
+        return getPastelCardClass(cardId);
     }
 
     function addCardToList(card) {
         // Find the list container by list_id
         const listContainer = document.querySelector(`[data-list-id="${card.list_id}"] .cards-container`);
         if (!listContainer) return;
-        const pastelClass = getPastelCardClass(card.id);
+        const pastelClass = resolveCardPastelClass(card.card_color, card.id);
 
         // Build the card HTML
         const cardHtml = `
@@ -1760,12 +1859,27 @@
               </button>
               <ul class="dropdown-menu"
                   aria-labelledby="cardActionDropdownBtn-${card.id}"
-                  style="min-width: 160px;">
+                  style="min-width: 220px;">
                 <div class="dropdown-header text-center">
                   <h5 class="dropdown-title fw-bold">
                     Aksi Card
                   </h5>
                 </div>
+                <li><hr class="dropdown-divider my-1"></li>
+                <li class="px-3 pt-2 pb-1">
+                  <small class="text-muted fw-semibold">Warna card</small>
+                </li>
+                <li class="px-3 pb-2">
+                  <div class="card-color-quick-picker" onclick="event.stopPropagation();">
+                    ${CARD_PASTEL_CLASSES.map((colorClass) => `
+                      <button type="button"
+                              class="card-color-quick-swatch ${colorClass} ${pastelClass === colorClass ? 'selected' : ''}"
+                              onclick="setCardColorFromMenu(${card.id}, '${colorClass}', event)"
+                              title="${colorClass}">
+                      </button>
+                    `).join('')}
+                  </div>
+                </li>
                 <li class="mt-2">
                   <a class="dropdown-item text-dark"
                       href="#"
@@ -1805,6 +1919,7 @@
         const dueDate = document.getElementById('cardDueDateInput').value;
         const description = $('#cardDescriptionInput').summernote('code');
         const memberIds = document.getElementById('cardSelectedMemberIds').value;
+        const cardColor = document.getElementById('cardColorInput').value;
 
         clearValidationErrors();
 
@@ -1820,6 +1935,7 @@
         formData.append('due_date', dueDate || '');
         formData.append('description', description || '');
         formData.append('member_ids', memberIds || '');
+        formData.append('card_color', cardColor || '');
 
         if (cardCustomFields?.length > 0) {
             formData.append('custom_fields', JSON.stringify(cardCustomFields));

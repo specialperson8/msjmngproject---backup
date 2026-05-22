@@ -455,7 +455,23 @@
                                                                     ? 1
                                                                     : 0));
                                                     $isAdmin = $current_user_role === 'admin';
-                                                    $pastelClass = 'task-card-pastel-' . (($card->id % 6) + 1);
+                                                    $cardColor = $card->card_color ?? null;
+                                                    $pastelClass =
+                                                        $cardColor &&
+                                                        in_array(
+                                                            $cardColor,
+                                                            [
+                                                                'task-card-pastel-1',
+                                                                'task-card-pastel-2',
+                                                                'task-card-pastel-3',
+                                                                'task-card-pastel-4',
+                                                                'task-card-pastel-5',
+                                                                'task-card-pastel-6',
+                                                            ],
+                                                            true,
+                                                        )
+                                                            ? $cardColor
+                                                            : 'task-card-pastel-' . (($card->id % 6) + 1);
                                                 @endphp
 
                                                 <div class="task-card {{ $pastelClass }} {{ !$isAdmin ? 'no-drag' : '' }}"
@@ -546,6 +562,42 @@
                                                                             <i class="fas fa-copy me-2"></i>Salin ke Board
                                                                             Lain
                                                                         </a>
+                                                                    </li>
+                                                                    <li>
+                                                                        <hr class="dropdown-divider my-1">
+                                                                    </li>
+                                                                    <li class="px-3 pt-2 pb-1">
+                                                                        <small class="text-muted fw-semibold">Warna
+                                                                            card</small>
+                                                                    </li>
+                                                                    <li class="px-3 pb-2">
+                                                                        <div class="card-color-quick-picker"
+                                                                            onclick="event.stopPropagation();">
+                                                                            <button type="button"
+                                                                                class="card-color-quick-swatch task-card-pastel-1 {{ $pastelClass === 'task-card-pastel-1' ? 'selected' : '' }}"
+                                                                                onclick="setCardColorFromMenu({{ $card->id }}, 'task-card-pastel-1', event)"
+                                                                                title="Pastel 1"></button>
+                                                                            <button type="button"
+                                                                                class="card-color-quick-swatch task-card-pastel-2 {{ $pastelClass === 'task-card-pastel-2' ? 'selected' : '' }}"
+                                                                                onclick="setCardColorFromMenu({{ $card->id }}, 'task-card-pastel-2', event)"
+                                                                                title="Pastel 2"></button>
+                                                                            <button type="button"
+                                                                                class="card-color-quick-swatch task-card-pastel-3 {{ $pastelClass === 'task-card-pastel-3' ? 'selected' : '' }}"
+                                                                                onclick="setCardColorFromMenu({{ $card->id }}, 'task-card-pastel-3', event)"
+                                                                                title="Pastel 3"></button>
+                                                                            <button type="button"
+                                                                                class="card-color-quick-swatch task-card-pastel-4 {{ $pastelClass === 'task-card-pastel-4' ? 'selected' : '' }}"
+                                                                                onclick="setCardColorFromMenu({{ $card->id }}, 'task-card-pastel-4', event)"
+                                                                                title="Pastel 4"></button>
+                                                                            <button type="button"
+                                                                                class="card-color-quick-swatch task-card-pastel-5 {{ $pastelClass === 'task-card-pastel-5' ? 'selected' : '' }}"
+                                                                                onclick="setCardColorFromMenu({{ $card->id }}, 'task-card-pastel-5', event)"
+                                                                                title="Pastel 5"></button>
+                                                                            <button type="button"
+                                                                                class="card-color-quick-swatch task-card-pastel-6 {{ $pastelClass === 'task-card-pastel-6' ? 'selected' : '' }}"
+                                                                                onclick="setCardColorFromMenu({{ $card->id }}, 'task-card-pastel-6', event)"
+                                                                                title="Pastel 6"></button>
+                                                                        </div>
                                                                     </li>
                                                                     <li>
                                                                         <hr class="dropdown-divider my-1">
@@ -1192,6 +1244,31 @@
             bottom: 100% !important;
             transform: none !important;
             margin-bottom: 5px !important;
+        }
+
+        .card-color-quick-picker {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 8px;
+        }
+
+        .card-color-quick-swatch {
+            width: 100%;
+            height: 24px;
+            border: 2px solid #cbd3df;
+            border-radius: 6px;
+            cursor: pointer;
+            background: var(--task-card-bg, #ffffff);
+            transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+        }
+
+        .card-color-quick-swatch:hover {
+            transform: translateY(-1px);
+        }
+
+        .card-color-quick-swatch.selected {
+            border-color: #1e8c94;
+            box-shadow: 0 0 0 2px rgba(30, 140, 148, 0.2);
         }
 
         .dropdown-header {
@@ -2257,6 +2334,90 @@
 
         const UPDATE_URL = "{{ url($url_menu) . '/update' }}";
         const CSRF_TOKEN = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+        const QUICK_CARD_PASTEL_CLASSES = [
+            'task-card-pastel-1',
+            'task-card-pastel-2',
+            'task-card-pastel-3',
+            'task-card-pastel-4',
+            'task-card-pastel-5',
+            'task-card-pastel-6'
+        ];
+        const cardColorUpdateState = {};
+
+        function isValidCardPastelClass(colorClass) {
+            return QUICK_CARD_PASTEL_CLASSES.includes(colorClass);
+        }
+
+        function getCurrentCardPastelClass(taskCard) {
+            return QUICK_CARD_PASTEL_CLASSES.find((colorClass) => taskCard.classList.contains(colorClass)) || null;
+        }
+
+        function applyCardPastelClass(taskCard, colorClass) {
+            QUICK_CARD_PASTEL_CLASSES.forEach((cls) => taskCard.classList.remove(cls));
+            taskCard.classList.add(colorClass);
+        }
+
+        function setCardColorSwatchState(cardId, colorClass) {
+            const taskCard = document.querySelector(`.task-card[data-task-id="${cardId}"]`);
+            if (!taskCard) return;
+
+            const swatches = taskCard.querySelectorAll('.card-color-quick-swatch');
+            swatches.forEach((swatch) => {
+                swatch.classList.toggle('selected', swatch.classList.contains(colorClass));
+            });
+        }
+
+        function setCardColorFromMenu(cardId, colorClass, event = null) {
+            if (event) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+
+            if (!isValidCardPastelClass(colorClass)) return;
+
+            const taskCard = document.querySelector(`.task-card[data-task-id="${cardId}"]`);
+            if (!taskCard) return;
+            if (cardColorUpdateState[cardId]) return;
+
+            const oldColor = getCurrentCardPastelClass(taskCard) || 'task-card-pastel-1';
+            if (oldColor === colorClass) return;
+
+            applyCardPastelClass(taskCard, colorClass);
+            setCardColorSwatchState(cardId, colorClass);
+            cardColorUpdateState[cardId] = true;
+
+            fetch(UPDATE_URL, {
+                    method: 'PUT',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': CSRF_TOKEN
+                    },
+                    body: JSON.stringify({
+                        action: 'update_card',
+                        card_id: cardId,
+                        field: 'card_color',
+                        value: colorClass
+                    })
+                })
+                .then((res) => res.json())
+                .then((data) => {
+                    if (!data.success) {
+                        throw new Error(data.message || 'Gagal menyimpan warna card.');
+                    }
+                })
+                .catch((error) => {
+                    console.error('Error updating card color:', error);
+                    applyCardPastelClass(taskCard, oldColor);
+                    setCardColorSwatchState(cardId, oldColor);
+                    showAlert('danger', 'Gagal menyimpan warna card.');
+                })
+                .finally(() => {
+                    cardColorUpdateState[cardId] = false;
+                });
+        }
+
+        window.setCardColorFromMenu = setCardColorFromMenu;
 
         async function persistListOrder(listId) {
             const container = document.querySelector(`#list-${listId}-cards`);

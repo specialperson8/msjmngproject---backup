@@ -20,12 +20,30 @@ use Illuminate\Support\Facades\Cache;
 
 class BoardsController extends Controller
 {
+  private const CARD_COLOR_OPTIONS = [
+    'task-card-pastel-1',
+    'task-card-pastel-2',
+    'task-card-pastel-3',
+    'task-card-pastel-4',
+    'task-card-pastel-5',
+    'task-card-pastel-6',
+  ];
+
   /**
    * Check if current user is super admin
    */
   private function isSuperAdmin($user)
   {
     return $user && $user->idroles === 'admins';
+  }
+
+  private function normalizeCardColor(?string $cardColor): ?string
+  {
+    if (!$cardColor) {
+      return null;
+    }
+
+    return in_array($cardColor, self::CARD_COLOR_OPTIONS, true) ? $cardColor : null;
   }
 
   /**
@@ -203,7 +221,7 @@ class BoardsController extends Controller
           $query->where('isactive', '1')->orderBy('position', 'asc');
         },
         'lists.cards' => function ($query) use ($userId, $isAdmin) {
-          $query->select(['id', 'list_id', 'title', 'due_date', 'position', 'user_create', 'created_at', 'isactive'])
+          $query->select(['id', 'list_id', 'title', 'card_color', 'due_date', 'position', 'user_create', 'created_at', 'isactive'])
             ->where('isactive', '1')
             ->orderBy('position', 'asc');
 
@@ -523,6 +541,7 @@ class BoardsController extends Controller
         'is_admin' => $isAdmin,
         'is_creator' => $isCardCreator,
         'due_date' => $card->due_date?->format('Y-m-d'),
+        'card_color' => $card->card_color,
         'reminder_days_before' => $card->reminder_days_before,
         'created_at' => $card->created_at->format('Y-m-d'),
         'comments' => $card->comments->map(function ($comment) use ($defaultImage, $currentUserId) {
@@ -1169,6 +1188,7 @@ class BoardsController extends Controller
         ],
         'due_date' => 'required|date',
         'member_ids' => 'nullable|string',
+        'card_color' => 'nullable|string|in:' . implode(',', self::CARD_COLOR_OPTIONS),
         'attachments.*' => 'file|max:10240',
         'attachment_links.*' => 'nullable|max:500',
         'custom_fields' => 'nullable|json',
@@ -1180,6 +1200,7 @@ class BoardsController extends Controller
         'description.required' => 'Deskripsi wajib diisi.',
         'due_date.required' => 'Tanggal jatuh tempo wajib diisi.',
         'due_date.date' => 'Format tanggal tidak valid.',
+        'card_color.in' => 'Pilihan warna card tidak valid.',
         'attachments.*.file' => 'Lampiran harus berupa file yang valid.',
         'attachments.*.max' => 'Ukuran file tidak boleh lebih dari 10MB.',
         'attachment_links.*.max' => 'Lampiran link tidak boleh lebih dari 500 karakter.',
@@ -1211,6 +1232,7 @@ class BoardsController extends Controller
         'list_id' => $listId,
         'title' => $request->get('title'),
         'description' => $request->get('description'),
+        'card_color' => $this->normalizeCardColor($request->get('card_color')),
         'due_date' => $request->get('due_date'),
         'position' => $nextPosition,
         'user_id' => $userId,
@@ -1374,6 +1396,7 @@ class BoardsController extends Controller
           'created_at' => $card->created_at->format('Y-m-d'),
           'user_create' => $currentUsername,
           'border_color' => $borderColor,
+          'card_color' => $card->card_color,
           'due_date' => $card->due_date,
           'due_date_formatted' => $card->due_date?->format('d M y'),
           'comments_count' => 0,
@@ -1573,7 +1596,7 @@ class BoardsController extends Controller
 
     $request->validate([
       'card_id' => 'required|integer|exists:cards,id',
-      'field' => 'required|string|in:title,description,due_date,members,attachments,custom_fields',
+      'field' => 'required|string|in:title,description,due_date,card_color,members,attachments,custom_fields',
       'value' => 'nullable',
     ]);
 
@@ -1585,7 +1608,7 @@ class BoardsController extends Controller
       }
       $card = $cardQuery->findOrFail($cardId);
 
-      $oldValue = in_array($field, ['title', 'description', 'due_date']) ? $card->{$field} : null;
+      $oldValue = in_array($field, ['title', 'description', 'due_date', 'card_color']) ? $card->{$field} : null;
 
       switch ($field) {
         case 'title':
@@ -1599,6 +1622,14 @@ class BoardsController extends Controller
 
         case 'due_date':
           $card->update(['due_date' => $value ?: null, 'user_update' => $currentUsername]);
+          break;
+
+        case 'card_color':
+          $request->validate(['value' => 'nullable|string|in:' . implode(',', self::CARD_COLOR_OPTIONS)]);
+          $card->update([
+            'card_color' => $this->normalizeCardColor(is_string($value) ? trim($value) : null),
+            'user_update' => $currentUsername
+          ]);
           break;
 
         case 'members':

@@ -130,6 +130,24 @@
                                 </div>
                             </div>
                         </div>
+                        <div class="mb-4" id="viewCardColorSection">
+                            <label class="fw-bold mb-2">Warna card</label>
+                            <div class="view-card-color-picker" id="viewCardColorPicker">
+                                <button type="button" class="view-card-color-swatch task-card-pastel-1"
+                                    data-color="task-card-pastel-1" title="Pastel 1"></button>
+                                <button type="button" class="view-card-color-swatch task-card-pastel-2"
+                                    data-color="task-card-pastel-2" title="Pastel 2"></button>
+                                <button type="button" class="view-card-color-swatch task-card-pastel-3"
+                                    data-color="task-card-pastel-3" title="Pastel 3"></button>
+                                <button type="button" class="view-card-color-swatch task-card-pastel-4"
+                                    data-color="task-card-pastel-4" title="Pastel 4"></button>
+                                <button type="button" class="view-card-color-swatch task-card-pastel-5"
+                                    data-color="task-card-pastel-5" title="Pastel 5"></button>
+                                <button type="button" class="view-card-color-swatch task-card-pastel-6"
+                                    data-color="task-card-pastel-6" title="Pastel 6"></button>
+                            </div>
+                            <input type="hidden" id="viewCardColorInput" value="task-card-pastel-1">
+                        </div>
                         <div class="mb-4">
                             <label class="fw-bold mb-2">Deskripsi</label>
                             <textarea id="cardDescriptionEditor" class="form-control view-card-form-input" style="min-height:120px;"></textarea>
@@ -251,63 +269,7 @@
                             </div>
                             <div id="viewCustomFieldsContainer"></div>
 
-                            {{-- Add/Edit Intern Task Modal --}}
-                            <div class="modal fade" id="internTaskModal" tabindex="-1" aria-hidden="true">
-                                <div class="modal-dialog">
-                                    <div class="modal-content">
-                                        <div class="modal-header bg-primary">
-                                            <h5 class="modal-title text-white" id="internTaskModalTitle">Tambah Tugas
-                                                Intern</h5>
-                                            <button type="button" class="btn-close text-white"
-                                                data-bs-dismiss="modal"></button>
-                                        </div>
-                                        <div class="modal-body">
-                                            <form id="internTaskForm">
-                                                <input type="hidden" id="internTaskId">
-                                                <input type="hidden" id="internTaskCardId">
-                                                <div class="mb-3">
-                                                    <label for="internTaskWebsite" class="form-label">Website</label>
-                                                    <input type="text" class="form-control" id="internTaskWebsite"
-                                                        placeholder="Masukkan nama website">
-                                                </div>
-                                                <div class="mb-3">
-                                                    <label for="internTaskUraian" class="form-label">Uraian</label>
-                                                    <textarea class="form-control" id="internTaskUraian" rows="3" placeholder="Deskripsi tugas"></textarea>
-                                                </div>
-                                                <div class="mb-3">
-                                                    <label for="internTaskDeadline"
-                                                        class="form-label">Deadline</label>
-                                                    <input type="date" class="form-control"
-                                                        id="internTaskDeadline">
-                                                </div>
-                                                <div class="mb-3">
-                                                    <label for="internTaskStatus" class="form-label">Status</label>
-                                                    <select class="form-select" id="internTaskStatus">
-                                                        <option value="Belum Mulai">Belum Mulai</option>
-                                                        <option value="Sedang Dikerjakan">Sedang Dikerjakan</option>
-                                                        <option value="Selesai">Selesai</option>
-                                                        <option value="Tertunda">Tertunda</option>
-                                                    </select>
-                                                </div>
-                                                <div class="mb-3">
-                                                    <label for="internTaskCatatan" class="form-label">Catatan</label>
-                                                    <textarea class="form-control" id="internTaskCatatan" rows="2" placeholder="Catatan tambahan"></textarea>
-                                                </div>
-                                            </form>
-                                        </div>
-                                        <div class="modal-footer">
-                                            <button type="button" class="btn btn-secondary"
-                                                data-bs-dismiss="modal">Batal</button>
-                                            <button type="button" class="btn btn-primary" id="saveInternTaskBtn">
-                                                <span class="btn-text">Simpan</span>
-                                                <span class="btn-loading d-none">
-                                                    <i class="fas fa-spinner fa-spin me-1"></i>Menyimpan..
-                                                </span>
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
+                            @include('pages.misintern.modals.intern-task-modal')
 
                             {{-- Edit Custom Field Dropdown --}}
                             <div id="viewEditCustomFieldDropdown" class="dropdown-menu py-0"
@@ -872,6 +834,60 @@
 
     .view-card-action-btn {
         border-radius: 6px !important;
+    }
+
+    .view-card-color-picker {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .view-card-color-swatch {
+        width: 100%;
+        height: 34px;
+        border: 2px solid #d4d9e1;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .view-card-color-swatch:hover {
+        transform: translateY(-1px);
+    }
+
+    .view-card-color-swatch.selected {
+        border-color: #1e8c94;
+        box-shadow: 0 0 0 2px rgba(30, 140, 148, 0.2);
+    }
+
+    .view-card-color-picker.disabled .view-card-color-swatch {
+        cursor: not-allowed;
+        opacity: 0.65;
+        transform: none;
+    }
+
+    .view-card-color-swatch.task-card-pastel-1 {
+        background: #fff4e6;
+    }
+
+    .view-card-color-swatch.task-card-pastel-2 {
+        background: #fef7cd;
+    }
+
+    .view-card-color-swatch.task-card-pastel-3 {
+        background: #e6f4ea;
+    }
+
+    .view-card-color-swatch.task-card-pastel-4 {
+        background: #e8f1ff;
+    }
+
+    .view-card-color-swatch.task-card-pastel-5 {
+        background: #f4ecff;
+    }
+
+    .view-card-color-swatch.task-card-pastel-6 {
+        background: #ffecee;
     }
 
     .view-card-content-container {
@@ -2913,6 +2929,95 @@
 
     let currentCardId = null;
     let currentCardData = null;
+    const VIEW_CARD_PASTEL_CLASSES = [
+        'task-card-pastel-1',
+        'task-card-pastel-2',
+        'task-card-pastel-3',
+        'task-card-pastel-4',
+        'task-card-pastel-5',
+        'task-card-pastel-6'
+    ];
+
+    function isValidViewCardPastelClass(colorClass) {
+        return VIEW_CARD_PASTEL_CLASSES.includes(colorClass);
+    }
+
+    function getViewCardFallbackPastelClass(cardId) {
+        const numericId = Number(cardId) || 0;
+        return VIEW_CARD_PASTEL_CLASSES[Math.abs(numericId) % VIEW_CARD_PASTEL_CLASSES.length];
+    }
+
+    function resolveViewCardPastelClass(cardId, cardColor) {
+        if (isValidViewCardPastelClass(cardColor)) {
+            return cardColor;
+        }
+
+        return getViewCardFallbackPastelClass(cardId);
+    }
+
+    function setViewCardColorSelection(colorClass) {
+        const normalizedColor = resolveViewCardPastelClass(currentCardId, colorClass);
+        const colorInput = document.getElementById('viewCardColorInput');
+        if (colorInput) {
+            colorInput.value = normalizedColor;
+        }
+
+        document.querySelectorAll('#viewCardColorPicker .view-card-color-swatch').forEach((swatch) => {
+            swatch.classList.toggle('selected', swatch.getAttribute('data-color') === normalizedColor);
+        });
+    }
+
+    function setViewCardColorPickerEditable(canEdit) {
+        const picker = document.getElementById('viewCardColorPicker');
+        if (!picker) return;
+
+        picker.classList.toggle('disabled', !canEdit);
+        picker.querySelectorAll('.view-card-color-swatch').forEach((swatch) => {
+            swatch.disabled = !canEdit;
+        });
+    }
+
+    function applyCardColorToBoard(cardId, cardColor) {
+        const taskCard = document.querySelector(`[data-task-id="${cardId}"]`);
+        if (!taskCard) return;
+
+        VIEW_CARD_PASTEL_CLASSES.forEach((colorClass) => taskCard.classList.remove(colorClass));
+        taskCard.classList.add(resolveViewCardPastelClass(cardId, cardColor));
+    }
+
+    function initializeViewCardColorPicker() {
+        document.querySelectorAll('#viewCardColorPicker .view-card-color-swatch').forEach((swatch) => {
+            swatch.addEventListener('click', function() {
+                const modalElement = document.getElementById('viewCardModal');
+                const canEdit = window.currentCardCanEdit === true;
+                if (!canEdit || !modalElement) return;
+
+                const cardId = modalElement.getAttribute('data-card-id');
+                if (!cardId) return;
+
+                const selectedColor = this.getAttribute('data-color');
+                const normalizedColor = resolveViewCardPastelClass(cardId, selectedColor);
+                const previousColor = document.getElementById('viewCardColorInput')?.value || null;
+
+                setViewCardColorSelection(normalizedColor);
+                applyCardColorToBoard(cardId, normalizedColor);
+
+                autoSaveCardChanges(cardId, 'card_color', normalizedColor, (success) => {
+                    if (!success) {
+                        setViewCardColorSelection(previousColor);
+                        applyCardColorToBoard(cardId, previousColor);
+                        showAlert('danger', 'Gagal menyimpan warna card.');
+                        return;
+                    }
+
+                    if (window.currentCardData) {
+                        window.currentCardData.card_color = normalizedColor;
+                    }
+                });
+            });
+        });
+    }
+    initializeViewCardColorPicker();
 
     // Debounce timers for optimized saving
     let saveTimers = {
@@ -2976,6 +3081,8 @@
             document.getElementById('cardTitle').value = '';
             document.getElementById('cardCreatedAt').value = '';
             document.getElementById('cardDueDate').value = '';
+            setViewCardColorSelection(getViewCardFallbackPastelClass(taskId));
+            setViewCardColorPickerEditable(false);
 
             const url = new URL(window.location.href);
             url.searchParams.set('card_id', taskId);
@@ -3066,6 +3173,8 @@
 
                         document.getElementById('cardCreatedAt').value = card.created_at;
                         document.getElementById('cardDueDate').value = card.due_date || '';
+                        setViewCardColorSelection(resolveViewCardPastelClass(taskId, card.card_color));
+                        setViewCardColorPickerEditable(card.can_edit);
 
                         // Update priority badge
                         const priorityElement = document.getElementById('cardPriority');
@@ -5905,6 +6014,10 @@
 
                         borderElement.classList.add(`task-card-border-${borderColor}`);
                     }
+                    break;
+
+                case 'card_color':
+                    applyCardColorToBoard(cardId, value);
                     break;
 
                 case 'attachments_count':
