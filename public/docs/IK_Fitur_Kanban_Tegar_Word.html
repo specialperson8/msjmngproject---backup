@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Instruksi Kerja - Fitur Kanban Board</title>
+</head>
+<body style="font-family: Calibri, Arial, sans-serif; font-size: 11pt; line-height: 1.6; max-width: 210mm; margin: 0 auto; padding: 20px; color: #333;">
+
+    <!-- COVER PAGE -->
+    <div style="page-break-after: always; text-align: center; padding-top: 150px;">
+        <h1 style="font-size: 24pt; color: #333; text-decoration: underline; margin-bottom: 10px; font-weight: normal;">Instruksi Kerja ( IK )</h1>
+        <h2 style="font-size: 18pt; color: #333; margin-bottom: 80px; font-weight: normal;">Modul Kanban Board</h2>
+        
+        <div style="margin: 60px 0;">
+            <img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTIwIiBoZWlnaHQ9IjgwIiB2aWV3Qm94PSIwIDAgMTIwIDgwIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjxwYXRoIGQ9Ik02MCA1IEw5NSA3NSBMNjAgNTUgTDI1IDc1IFoiIGZpbGw9IiMwMDk2ODgiIHN0cm9rZT0iIzAwNzk2YiIgc3Ryb2tlLXdpZHRoPSIyIi8+PHBhdGggZD0iTTYwIDIwIEw4MCA2NSBMNjAgNTAgTDQwIDY1IFoiIGZpbGw9IiM0ZGI2YWMiLz48L3N2Zz4=" alt="Logo" style="width: 120px; height: 80px;">
+        </div>
+        
+        <p style="font-size: 14pt; color: #009688; font-weight: bold; margin-top: 20px;">PT MULTI SPUNINDO JAYA</p>
+        <p style="font-size: 10pt; color: #666; letter-spacing: 2px;">NONWOVENS MANUFACTURER</p>
+        
+        <div style="margin-top: 120px; font-size: 11pt;">
+            <p><span style="text-decoration: underline;">Dibuat Oleh :</span></p>
+            <p><strong>Tegar Alam Qushoyyi</strong></p>
+            <p>MIS</p>
+        </div>
+    </div>
+
+    <!-- TUJUAN -->
+    <h4 style="font-size: 14pt; color: #009688; text-align: center; text-decoration: underline; font-weight: bold; margin: 25px 0 15px 0;">TUJUAN</h4>
+    <p>Dokumen ini berisi instruksi kerja untuk fitur-fitur baru dan revisi pada <strong>Modul Kanban Board</strong> dalam aplikasi MSJMNG Project Management System.</p>
+
+    <!-- DAFTAR ISI -->
+    <div style="background: #e0f2f1; padding: 20px; border-radius: 8px; margin: 20px 0; border: 1px solid #4db6ac;">
+        <h4 style="margin-top: 0; color: #009688; font-size: 14pt;">📋 DAFTAR ISI</h4>
+        <ol style="margin: 0; padding-left: 25px;">
+            <li style="margin: 8px 0;"><a href="#fitur1" style="color: #00796b; text-decoration: none;">Enhanced Image Preview dengan Zoom/Pan/Drag</a></li>
+            <li style="margin: 8px 0;"><a href="#fitur2" style="color: #00796b; text-decoration: none;">Fitur Mention (Tag) pada Edit Komentar</a></li>
+            <li style="margin: 8px 0;"><a href="#fitur3" style="color: #00796b; text-decoration: none;">Fitur Reaksi Emotikon pada Komentar</a></li>
+            <li style="margin: 8px 0;"><a href="#fitur4" style="color: #00796b; text-decoration: none;">Autocomplete pada Field Kustom</a></li>
+            <li style="margin: 8px 0;"><a href="#fitur5" style="color: #00796b; text-decoration: none;">Label Overdue dengan Warna Hitam</a></li>
+            <li style="margin: 8px 0;"><a href="#fitur6" style="color: #00796b; text-decoration: none;">Fitur Pindah Card ke Board Lain</a></li>
+            <li style="margin: 8px 0;"><a href="#fitur7" style="color: #00796b; text-decoration: none;">Fitur Salin Card ke Board Lain</a></li>
+            <li style="margin: 8px 0;"><a href="#fitur8" style="color: #00796b; text-decoration: none;">Perbaikan Bug Dropdown Aksi Card</a></li>
+            <li style="margin: 8px 0;"><a href="#fitur9" style="color: #00796b; text-decoration: none;">Filter Custom Field Berdasarkan User</a></li>
+            <li style="margin: 8px 0;"><a href="#fitur10" style="color: #00796b; text-decoration: none;">Tambah Deadline pada Checklist Item</a></li>
+            <li style="margin: 8px 0;"><a href="#fitur11" style="color: #00796b; text-decoration: none;">Sorting List Berdasarkan Kriteria</a></li>
+            <li style="margin: 8px 0;"><a href="#fitur12" style="color: #00796b; text-decoration: none;">Perbaikan Bug View Desktop & Mobile</a></li>
+            <li style="margin: 8px 0;"><a href="#fitur13" style="color: #00796b; text-decoration: none;">Perbaikan Bug Add Card</a></li>
+        </ol>
+    </div>
+
+    <div style="page-break-after: always;"></div>
+
+    <!-- ========== FITUR 1 ========== -->
+    <div id="fitur1" style="margin-bottom: 30px; padding: 15px; border: 1px solid #e0e0e0; border-radius: 8px; background: #fff;">
+        <div style="background: #009688; color: white; padding: 12px 15px; margin: -15px -15px 15px -15px; border-radius: 8px 8px 0 0;">
+            <h4 style="margin: 0; border: none; color: white; font-size: 13pt;">1. Enhanced Image Preview dengan Zoom/Pan/Drag</h4>
+        </div>
+        
+        <div style="background: #e0f2f1; padding: 12px; border-left: 4px solid #009688; margin: 15px 0; border-radius: 0 8px 8px 0;">
+            <strong>Deskripsi:</strong> Fitur preview gambar yang ditingkatkan dengan kemampuan zoom in/out, pan (geser), dan drag untuk melihat gambar dengan lebih detail (mirip seperti Trello).
+        </div>
+
+        <div style="background: #fff8e1; padding: 10px; border-radius: 5px; margin: 10px 0; font-family: Consolas, monospace; font-size: 9pt; border-left: 4px solid #ffc107;">
+            <strong>📁 Lokasi File:</strong><br>
+            • resources/views/pages/boards/modals/view-card.blade.php
+        </div>
+
+        <h5 style="font-size: 12pt; color: #00796b; margin-top: 20px; margin-bottom: 10px;">A. Cara Penggunaan</h5>
+        <ol style="background: #e0f2f1; padding: 15px 15px 15px 35px; border-radius: 5px; border: 1px solid #4db6ac;">
+            <li style="margin: 8px 0;">Buka <strong>detail card</strong> yang memiliki lampiran gambar</li>
+            <li style="margin: 8px 0;">Pada bagian <strong>Lampiran</strong>, klik gambar yang ingin dilihat</li>
+            <li style="margin: 8px 0;">Modal preview akan muncul dalam mode fullscreen</li>
+            <li style="margin: 8px 0;">Klik gambar untuk <strong>zoom in/out</strong></li>
+            <li style="margin: 8px 0;">Saat zoom, <strong>drag</strong> gambar untuk menggeser</li>
+        </ol>
+
+        <h5 style="font-size: 12pt; color: #00796b; margin-top: 20px; margin-bottom: 10px;">B. Code Penting - HTML Modal Preview</h5>
+        <div style="background: #009688; color: white; padding: 8px 15px; border-radius: 8px 8px 0 0; font-size: 10pt; font-weight: bold;">📄 view-card.blade.php - Modal Preview</div>
+        <pre style="background: #1e1e1e; color: #d4d4d4; padding: 15px; border-radius: 0 0 8px 8px; margin-top: 0; font-family: Consolas, Courier New, monospace; font-size: 9pt; overflow-x: auto; line-height: 1.4; border-left: 4px solid #009688; white-space: pre-wrap; word-wrap: break-word;"><span style="color: #6a9955;">&lt;!-- Preview Bottom Bar --&gt;</span>
+&lt;<span style="color: #569cd6;">div</span> <span style="color: #9cdcfe;">id</span>=<span style="color: #ce9178;">"previewBottomBar"</span>
+    <span style="color: #9cdcfe;">style</span>=<span style="color: #ce9178;">"position: fixed; bottom: 0; left: 0; right: 0; 
+           background: rgba(0,0,0,0.95); z-index: 999999;"</span>&gt;
+    &lt;<span style="color: #569cd6;">div</span>&gt;
+        &lt;<span style="color: #569cd6;">div</span> <span style="color: #9cdcfe;">id</span>=<span style="color: #ce9178;">"previewFilename"</span>&gt;filename.jpg&lt;/<span style="color: #569cd6;">div</span>&gt;
+        &lt;<span style="color: #569cd6;">div</span> <span style="color: #9cdcfe;">id</span>=<span style="color: #ce9178;">"previewMeta"</span>&gt;Added Dec 18, 2025&lt;/<span style="color: #569cd6;">div</span>&gt;
+    &lt;/<span style="color: #569cd6;">div</span>&gt;
+    &lt;<span style="color: #569cd6;">div</span>&gt;
+        &lt;<span style="color: #569cd6;">a</span> <span style="color: #9cdcfe;">id</span>=<span style="color: #ce9178;">"openNewTabBtn"</span> <span style="color: #9cdcfe;">target</span>=<span style="color: #ce9178;">"_blank"</span>&gt;
+            &lt;<span style="color: #569cd6;">i</span> <span style="color: #9cdcfe;">class</span>=<span style="color: #ce9178;">"fas fa-external-link-alt"</span>&gt;&lt;/<span style="color: #569cd6;">i</span>&gt; Open in new tab
+        &lt;/<span style="color: #569cd6;">a</span>&gt;
+        &lt;<span style="color: #569cd6;">button</span> <span style="color: #9cdcfe;">id</span>=<span style="color: #ce9178;">"downloadBtn"</span>&gt;
+            &lt;<span style="color: #569cd6;">i</span> <span style="color: #9cdcfe;">class</span>=<span style="color: #ce9178;">"fas fa-download"</span>&gt;&lt;/<span style="color: #569cd6;">i</span>&gt; Download
+        &lt;/<span style="color: #569cd6;">button</span>&gt;
+    &lt;/<span style="color: #569cd6;">div</span>&gt;
+&lt;/<span style="color: #569cd6;">div</span>&gt;
+
+<span style="color: #6a9955;">&lt;!-- Preview Modal --&gt;</span>
+&lt;<span style="color: #569cd6;">div</span> <span style="color: #9cdcfe;">class</span>=<span style="color: #ce9178;">"modal fade"</span> <span style="color: #9cdcfe;">id</span>=<span style="color: #ce9178;">"previewModal"</span>&gt;
+    &lt;<span style="color: #569cd6;">img</span> <span style="color: #9cdcfe;">id</span>=<span style="color: #ce9178;">"previewModalImg"</span> <span style="color: #9cdcfe;">src</span>=<span style="color: #ce9178;">""</span> 
+         <span style="color: #9cdcfe;">style</span>=<span style="color: #ce9178;">"cursor: zoom-in; transition: transform 0.3s ease;"</span>/&gt;
+&lt;/<span style="color: #569cd6;">div</span>&gt;</pre>
+
+        <h5 style="font-size: 12pt; color: #00796b; margin-top: 20px; margin-bottom: 10px;">C. Code Penting - JavaScript Zoom Function</h5>
+        <div style="background: #009688; color: white; padding: 8px 15px; border-radius: 8px 8px 0 0; font-size: 10pt; font-weight: bold;">📄 view-card.blade.php - JavaScript</div>
+        <pre style="background: #1e1e1e; color: #d4d4d4; padding: 15px; border-radius: 0 0 8px 8px; margin-top: 0; font-family: Consolas, Courier New, monospace; font-size: 9pt; overflow-x: auto; line-height: 1.4; border-left: 4px solid #009688; white-space: pre-wrap; word-wrap: break-word;"><span style="color: #6a9955;">// Toggle zoom on image click</span>
+<span style="color: #569cd6;">const</span> <span style="color: #9cdcfe;">previewImg</span> = document.<span style="color: #dcdcaa;">getElementById</span>(<span style="color: #ce9178;">'previewModalImg'</span>);
+
+<span style="color: #9cdcfe;">previewImg</span>.<span style="color: #dcdcaa;">addEventListener</span>(<span style="color: #ce9178;">'click'</span>, <span style="color: #569cd6;">function</span>(<span style="color: #9cdcfe;">e</span>) {
+    <span style="color: #9cdcfe;">e</span>.<span style="color: #dcdcaa;">stopPropagation</span>();
+    
+    <span style="color: #569cd6;">if</span> (<span style="color: #569cd6;">this</span>.classList.<span style="color: #dcdcaa;">contains</span>(<span style="color: #ce9178;">'zoomed'</span>)) {
+        <span style="color: #6a9955;">// Zoom out</span>
+        <span style="color: #569cd6;">this</span>.classList.<span style="color: #dcdcaa;">remove</span>(<span style="color: #ce9178;">'zoomed'</span>);
+        <span style="color: #569cd6;">this</span>.style.transform = <span style="color: #ce9178;">'scale(1)'</span>;
+        <span style="color: #569cd6;">this</span>.style.cursor = <span style="color: #ce9178;">'zoom-in'</span>;
+    } <span style="color: #569cd6;">else</span> {
+        <span style="color: #6a9955;">// Zoom in</span>
+        <span style="color: #569cd6;">this</span>.classList.<span style="color: #dcdcaa;">add</span>(<span style="color: #ce9178;">'zoomed'</span>);
+        <span style="color: #569cd6;">this</span>.style.transform = <span style="color: #ce9178;">'scale(2)'</span>;
+        <span style="color: #569cd6;">this</span>.style.cursor = <span style="color: #ce9178;">'grab'</span>;
+    }
+});
+
+<span style="color: #6a9955;">// Drag functionality when zoomed</span>
+<span style="color: #569cd6;">let</span> <span style="color: #9cdcfe;">isDragging</span> = <span style="color: #569cd6;">false</span>, <span style="color: #9cdcfe;">startX</span>, <span style="color: #9cdcfe;">startY</span>, <span style="color: #9cdcfe;">translateX</span> = 0, <span style="color: #9cdcfe;">translateY</span> = 0;
+
+<span style="color: #9cdcfe;">previewImg</span>.<span style="color: #dcdcaa;">addEventListener</span>(<span style="color: #ce9178;">'mousedown'</span>, <span style="color: #569cd6;">function</span>(<span style="color: #9cdcfe;">e</span>) {
+    <span style="color: #569cd6;">if</span> (<span style="color: #569cd6;">this</span>.classList.<span style="color: #dcdcaa;">contains</span>(<span style="color: #ce9178;">'zoomed'</span>)) {
+        <span style="color: #9cdcfe;">isDragging</span> = <span style="color: #569cd6;">true</span>;
+        <span style="color: #9cdcfe;">startX</span> = <span style="color: #9cdcfe;">e</span>.clientX - <span style="color: #9cdcfe;">translateX</span>;
+        <span style="color: #9cdcfe;">startY</span> = <span style="color: #9cdcfe;">e</span>.clientY - <span style="color: #9cdcfe;">translateY</span>;
+    }
+});</pre>
+
+        <h5 style="font-size: 12pt; color: #00796b; margin-top: 20px; margin-bottom: 10px;">📸 Screenshot</h5>
+        <div style="border: 2px dashed #4db6ac; background: #e0f2f1; padding: 40px; text-align: center; margin: 15px 0; border-radius: 8px; color: #666;">
+            <p style="margin: 10px 0 0 0; font-style: italic; color: #00796b;">[ Screenshot 1.1 - Preview gambar dalam mode fullscreen ]</p>
+        </div>
+    </div>
+
+    <!-- ========== FITUR 2 ========== -->
+    <div id="fitur2" style="margin-bottom: 30px; padding: 15px; border: 1px solid #e0e0e0; border-radius: 8px; background: #fff;">
+        <div style="background: #009688; color: white; padding: 12px 15px; margin: -15px -15px 15px -15px; border-radius: 8px 8px 0 0;">
+            <h4 style="margin: 0; border: none; color: white; font-size: 13pt;">2. Fitur Mention (Tag) pada Edit Komentar</h4>
+        </div>
+        
+        <div style="background: #e0f2f1; padding: 12px; border-left: 4px solid #009688; margin: 15px 0; border-radius: 0 8px 8px 0;">
+            <strong>Deskripsi:</strong> Fitur untuk menandai (mention) anggota board saat mengedit komentar. User yang di-mention akan mendapat notifikasi.
+        </div>
+
+        <div style="background: #fff8e1; padding: 10px; border-radius: 5px; margin: 10px 0; font-family: Consolas, monospace; font-size: 9pt; border-left: 4px solid #ffc107;">
+            <strong>📁 Lokasi File:</strong><br>
+            • resources/views/pages/boards/modals/view-card.blade.php<br>
+            • app/Http/Controllers/BoardsController.php
+        </div>
+
+        <h5 style="font-size: 12pt; color: #00796b; margin-top: 20px; margin-bottom: 10px;">A. Cara Penggunaan</h5>
+        <ol style="background: #e0f2f1; padding: 15px 15px 15px 35px; border-radius: 5px; border: 1px solid #4db6ac;">
+            <li style="margin: 8px 0;">Klik ikon <strong>Edit</strong> (pensil) di komentar</li>
+            <li style="margin: 8px 0;">Ketik karakter <code style="background: #f4f4f4; padding: 2px 6px; border-radius: 3px; font-family: Consolas, monospace; font-size: 9pt; color: #00796b;">@</code> untuk memunculkan dropdown</li>
+            <li style="margin: 8px 0;">Pilih nama anggota atau ketik untuk filter</li>
+            <li style="margin: 8px 0;">Klik <strong>Simpan</strong></li>
+        </ol>
+
+        <h5 style="font-size: 12pt; color: #00796b; margin-top: 20px; margin-bottom: 10px;">B. Code Penting - HTML Mention Dropdown</h5>
+        <div style="background: #009688; color: white; padding: 8px 15px; border-radius: 8px 8px 0 0; font-size: 10pt; font-weight: bold;">📄 view-card.blade.php - Mention Dropdown</div>
+        <pre style="background: #1e1e1e; color: #d4d4d4; padding: 15px; border-radius: 0 0 8px 8px; margin-top: 0; font-family: Consolas, Courier New, monospace; font-size: 9pt; overflow-x: auto; line-height: 1.4; border-left: 4px solid #009688; white-space: pre-wrap; word-wrap: break-word;"><span style="color: #6a9955;">&lt;!-- Mention Dropdown --&gt;</span>
+&lt;<span style="color: #569cd6;">div</span> <span style="color: #9cdcfe;">id</span>=<span style="color: #ce9178;">"mention-dropdown"</span> <span style="color: #9cdcfe;">class</span>=<span style="color: #ce9178;">"mention-dropdown d-none"</span>&gt;
+    &lt;<span style="color: #569cd6;">div</span> <span style="color: #9cdcfe;">class</span>=<span style="color: #ce9178;">"mention-header"</span>&gt;
+        &lt;<span style="color: #569cd6;">small</span> <span style="color: #9cdcfe;">class</span>=<span style="color: #ce9178;">"text-muted"</span>&gt;Mention anggota&lt;/<span style="color: #569cd6;">small</span>&gt;
+    &lt;/<span style="color: #569cd6;">div</span>&gt;
+    &lt;<span style="color: #569cd6;">div</span> <span style="color: #9cdcfe;">id</span>=<span style="color: #ce9178;">"mention-list"</span> <span style="color: #9cdcfe;">class</span>=<span style="color: #ce9178;">"mention-list"</span>&gt;
+        <span style="color: #6a9955;">&lt;!-- Dynamic mention suggestions --&gt;</span>
+    &lt;/<span style="color: #569cd6;">div</span>&gt;
+&lt;/<span style="color: #569cd6;">div</span>&gt;</pre>
+
+        <h5 style="font-size: 12pt; color: #00796b; margin-top: 20px; margin-bottom: 10px;">C. Code Penting - JavaScript Mention Handler</h5>
+        <div style="background: #009688; color: white; padding: 8px 15px; border-radius: 8px 8px 0 0; font-size: 10pt; font-weight: bold;">📄 view-card.blade.php - JavaScript</div>
+        <pre style="background: #1e1e1e; color: #d4d4d4; padding: 15px; border-radius: 0 0 8px 8px; margin-top: 0; font-family: Consolas, Courier New, monospace; font-size: 9pt; overflow-x: auto; line-height: 1.4; border-left: 4px solid #009688; white-space: pre-wrap; word-wrap: break-word;"><span style="color: #6a9955;">// Listen for @ character in edit textarea</span>
+<span style="color: #9cdcfe;">editTextarea</span>.<span style="color: #dcdcaa;">addEventListener</span>(<span style="color: #ce9178;">'input'</span>, <span style="color: #569cd6;">function</span>(<span style="color: #9cdcfe;">e</span>) {
+    <span style="color: #569cd6;">const</span> <span style="color: #9cdcfe;">cursorPos</span> = <span style="color: #569cd6;">this</span>.selectionStart;
+    <span style="color: #569cd6;">const</span> <span style="color: #9cdcfe;">textBefore</span> = <span style="color: #569cd6;">this</span>.value.<span style="color: #dcdcaa;">substring</span>(0, <span style="color: #9cdcfe;">cursorPos</span>);
+    <span style="color: #569cd6;">const</span> <span style="color: #9cdcfe;">mentionMatch</span> = <span style="color: #9cdcfe;">textBefore</span>.<span style="color: #dcdcaa;">match</span>(<span style="color: #ce9178;">/@(\w*)$/</span>);
+    
+    <span style="color: #569cd6;">if</span> (<span style="color: #9cdcfe;">mentionMatch</span>) {
+        <span style="color: #569cd6;">const</span> <span style="color: #9cdcfe;">searchTerm</span> = <span style="color: #9cdcfe;">mentionMatch</span>[1].<span style="color: #dcdcaa;">toLowerCase</span>();
+        <span style="color: #dcdcaa;">showMentionDropdown</span>(<span style="color: #9cdcfe;">searchTerm</span>, <span style="color: #569cd6;">this</span>);
+    } <span style="color: #569cd6;">else</span> {
+        <span style="color: #dcdcaa;">hideMentionDropdown</span>();
+    }
+});
+
+<span style="color: #569cd6;">function</span> <span style="color: #dcdcaa;">showMentionDropdown</span>(<span style="color: #9cdcfe;">searchTerm</span>, <span style="color: #9cdcfe;">textarea</span>) {
+    <span style="color: #569cd6;">const</span> <span style="color: #9cdcfe;">members</span> = <span style="color: #9cdcfe;">boardMembers</span>.<span style="color: #dcdcaa;">filter</span>(<span style="color: #9cdcfe;">m</span> =&gt; 
+        <span style="color: #9cdcfe;">m</span>.name.<span style="color: #dcdcaa;">toLowerCase</span>().<span style="color: #dcdcaa;">includes</span>(<span style="color: #9cdcfe;">searchTerm</span>)
+    );
+    
+    <span style="color: #6a9955;">// Render dropdown with filtered members</span>
+    <span style="color: #9cdcfe;">mentionList</span>.innerHTML = <span style="color: #9cdcfe;">members</span>.<span style="color: #dcdcaa;">map</span>(<span style="color: #9cdcfe;">m</span> =&gt; <span style="color: #ce9178;">`
+        &lt;div class="mention-item" data-user-id="${m.id}"&gt;
+            &lt;img src="${m.avatar}" class="mention-avatar"&gt;
+            &lt;span&gt;${m.name}&lt;/span&gt;
+        &lt;/div&gt;
+    `</span>).<span style="color: #dcdcaa;">join</span>(<span style="color: #ce9178;">''</span>);
+}</pre>
+
+        <h5 style="font-size: 12pt; color: #00796b; margin-top: 20px; margin-bottom: 10px;">📸 Screenshot</h5>
+        <div style="border: 2px dashed #4db6ac; background: #e0f2f1; padding: 40px; text-align: center; margin: 15px 0; border-radius: 8px; color: #666;">
+            <p style="margin: 10px 0 0 0; font-style: italic; color: #00796b;">[ Screenshot 2.1 - Dropdown mention saat mengetik @ ]</p>
+        </div>
+    </div>
+
+    <div style="page-break-after: always;"></div>
+
+    <!-- ========== FITUR 3 ========== -->
+    <div id="fitur3" style="margin-bottom: 30px; padding: 15px; border: 1px solid #e0e0e0; border-radius: 8px; background: #fff;">
+        <div style="background: #009688; color: white; padding: 12px 15px; margin: -15px -15px 15px -15px; border-radius: 8px 8px 0 0;">
+            <h4 style="margin: 0; border: none; color: white; font-size: 13pt;">3. Fitur Reaksi Emotikon pada Komentar</h4>
+        </div>
+        
+        <div style="background: #e0f2f1; padding: 12px; border-left: 4px solid #009688; margin: 15px 0; border-radius: 0 8px 8px 0;">
+            <strong>Deskripsi:</strong> Fitur untuk memberikan reaksi emotikon pada komentar, mirip seperti Slack atau Teams.
+        </div>
+
+        <div style="background: #fff8e1; padding: 10px; border-radius: 5px; margin: 10px 0; font-family: Consolas, monospace; font-size: 9pt; border-left: 4px solid #ffc107;">
+            <strong>📁 Lokasi File:</strong><br>
+            • resources/views/pages/boards/modals/view-card.blade.php<br>
+            • app/Http/Controllers/BoardsController.php<br>
+            • database/migrations/xxxx_create_comment_reactions_table.php
+        </div>
+
+        <h5 style="font-size: 12pt; color: #00796b; margin-top: 20px; margin-bottom: 10px;">A. Daftar Emoji Tersedia</h5>
+        <table style="width: 100%; border-collapse: collapse; margin: 15px 0; font-size: 10pt;">
+            <tr>
+                <th style="border: 1px solid #ddd; padding: 10px; text-align: left; background: #009688; color: white; font-weight: bold;">Emoji</th>
+                <th style="border: 1px solid #ddd; padding: 10px; text-align: left; background: #009688; color: white; font-weight: bold;">Makna</th>
+                <th style="border: 1px solid #ddd; padding: 10px; text-align: left; background: #009688; color: white; font-weight: bold;">Emoji</th>
+                <th style="border: 1px solid #ddd; padding: 10px; text-align: left; background: #009688; color: white; font-weight: bold;">Makna</th>
+            </tr>
+            <tr>
+                <td style="border: 1px solid #ddd; padding: 10px; font-size: 14pt;">👍</td>
+                <td style="border: 1px solid #ddd; padding: 10px;">Like</td>
+                <td style="border: 1px solid #ddd; padding: 10px; font-size: 14pt;">😮</td>
+                <td style="border: 1px solid #ddd; padding: 10px;">Terkejut</td>
+            </tr>
+            <tr style="background: #e0f2f1;">
+                <td style="border: 1px solid #ddd; padding: 10px; font-size: 14pt;">❤️</td>
+                <td style="border: 1px solid #ddd; padding: 10px;">Love</td>
+                <td style="border: 1px solid #ddd; padding: 10px; font-size: 14pt;">😢</td>
+                <td style="border: 1px solid #ddd; padding: 10px;">Sedih</td>
+            </tr>
+            <tr>
+                <td style="border: 1px solid #ddd; padding: 10px; font-size: 14pt;">😊</td>
+                <td style="border: 1px solid #ddd; padding: 10px;">Senang</td>
+                <td style="border: 1px solid #ddd; padding: 10px; font-size: 14pt;">👏</td>
+                <td style="border: 1px solid #ddd; padding: 10px;">Apresiasi</td>
+            </tr>
+            <tr style="background: #e0f2f1;">
+                <td style="border: 1px solid #ddd; padding: 10px; font-size: 14pt;">😂</td>
+                <td style="border: 1px solid #ddd; padding: 10px;">Lucu</td>
+                <td style="border: 1px solid #ddd; padding: 10px; font-size: 14pt;">🎉</td>
+                <td style="border: 1px solid #ddd; padding: 10px;">Celebration</td>
+            </tr>
+        </table>
+
+        <h5 style="font-size: 12pt; color: #00796b; margin-top: 20px; margin-bottom: 10px;">B. Code Penting - Migration Database</h5>
+        <div style="background: #009688; color: white; padding: 8px 15px; border-radius: 8px 8px 0 0; font-size: 10pt; font-weight: bold;">📄 create_comment_reactions_table.php</div>
+        <pre style="background: #1e1e1e; color: #d4d4d4; padding: 15px; border-radius: 0 0 8px 8px; margin-top: 0; font-family: Consolas, Courier New, monospace; font-size: 9pt; overflow-x: auto; line-height: 1.4; border-left: 4px solid #009688; white-space: pre-wrap; word-wrap: break-word;">Schema::<span style="color: #dcdcaa;">create</span>(<span style="color: #ce9178;">'comment_reactions'</span>, <span style="color: #569cd6;">function</span> (Blueprint <span style="color: #9cdcfe;">$table</span>) {
+    <span style="color: #9cdcfe;">$table</span>-&gt;<span style="color: #dcdcaa;">id</span>();
+    <span style="color: #9cdcfe;">$table</span>-&gt;<span style="color: #dcdcaa;">unsignedBigInteger</span>(<span style="color: #ce9178;">'comment_id'</span>);
+    <span style="color: #9cdcfe;">$table</span>-&gt;<span style="color: #dcdcaa;">unsignedBigInteger</span>(<span style="color: #ce9178;">'user_id'</span>);
+    <span style="color: #9cdcfe;">$table</span>-&gt;<span style="color: #dcdcaa;">string</span>(<span style="color: #ce9178;">'emoji'</span>, 10)
+          -&gt;<span style="color: #dcdcaa;">collation</span>(<span style="color: #ce9178;">'utf8mb4_bin'</span>); <span style="color: #6a9955;">// Important for emoji!</span>
+    <span style="color: #9cdcfe;">$table</span>-&gt;<span style="color: #dcdcaa;">timestamps</span>();
+    
+    <span style="color: #9cdcfe;">$table</span>-&gt;<span style="color: #dcdcaa;">unique</span>([<span style="color: #ce9178;">'comment_id'</span>, <span style="color: #ce9178;">'user_id'</span>, <span style="color: #ce9178;">'emoji'</span>]);
+    <span style="color: #9cdcfe;">$table</span>-&gt;<span style="color: #dcdcaa;">foreign</span>(<span style="color: #ce9178;">'comment_id'</span>)-&gt;<span style="color: #dcdcaa;">references</span>(<span style="color: #ce9178;">'id'</span>)
+          -&gt;<span style="color: #dcdcaa;">on</span>(<span style="color: #ce9178;">'comments'</span>)-&gt;<span style="color: #dcdcaa;">onDelete</span>(<span style="color: #ce9178;">'cascade'</span>);
+});</pre>
+
+        <h5 style="font-size: 12pt; color: #00796b; margin-top: 20px; margin-bottom: 10px;">C. Code Penting - Controller Add Reaction</h5>
+        <div style="background: #009688; color: white; padding: 8px 15px; border-radius: 8px 8px 0 0; font-size: 10pt; font-weight: bold;">📄 BoardsController.php - addReaction()</div>
+        <pre style="background: #1e1e1e; color: #d4d4d4; padding: 15px; border-radius: 0 0 8px 8px; margin-top: 0; font-family: Consolas, Courier New, monospace; font-size: 9pt; overflow-x: auto; line-height: 1.4; border-left: 4px solid #009688; white-space: pre-wrap; word-wrap: break-word;"><span style="color: #569cd6;">public function</span> <span style="color: #dcdcaa;">addReaction</span>(Request <span style="color: #9cdcfe;">$request</span>)
+{
+    <span style="color: #9cdcfe;">$validated</span> = <span style="color: #9cdcfe;">$request</span>-&gt;<span style="color: #dcdcaa;">validate</span>([
+        <span style="color: #ce9178;">'comment_id'</span> =&gt; <span style="color: #ce9178;">'required|exists:comments,id'</span>,
+        <span style="color: #ce9178;">'emoji'</span> =&gt; <span style="color: #ce9178;">'required|string|max:10'</span>
+    ]);
+    
+    <span style="color: #6a9955;">// Toggle reaction (add if not exists, remove if exists)</span>
+    <span style="color: #9cdcfe;">$existing</span> = CommentReaction::<span style="color: #dcdcaa;">where</span>([
+        <span style="color: #ce9178;">'comment_id'</span> =&gt; <span style="color: #9cdcfe;">$validated</span>[<span style="color: #ce9178;">'comment_id'</span>],
+        <span style="color: #ce9178;">'user_id'</span> =&gt; auth()-&gt;<span style="color: #dcdcaa;">id</span>(),
+        <span style="color: #ce9178;">'emoji'</span> =&gt; <span style="color: #9cdcfe;">$validated</span>[<span style="color: #ce9178;">'emoji'</span>]
+    ])-&gt;<span style="color: #dcdcaa;">first</span>();
+    
+    <span style="color: #569cd6;">if</span> (<span style="color: #9cdcfe;">$existing</span>) {
+        <span style="color: #9cdcfe;">$existing</span>-&gt;<span style="color: #dcdcaa;">delete</span>();
+        <span style="color: #569cd6;">return</span> <span style="color: #dcdcaa;">response</span>()-&gt;<span style="color: #dcdcaa;">json</span>([<span style="color: #ce9178;">'action'</span> =&gt; <span style="color: #ce9178;">'removed'</span>]);
+    }
+    
+    CommentReaction::<span style="color: #dcdcaa;">create</span>(<span style="color: #9cdcfe;">$validated</span> + [<span style="color: #ce9178;">'user_id'</span> =&gt; auth()-&gt;<span style="color: #dcdcaa;">id</span>()]);
+    <span style="color: #569cd6;">return</span> <span style="color: #dcdcaa;">response</span>()-&gt;<span style="color: #dcdcaa;">json</span>([<span style="color: #ce9178;">'action'</span> =&gt; <span style="color: #ce9178;">'added'</span>]);
+}</pre>
+
+        <h5 style="font-size: 12pt; color: #00796b; margin-top: 20px; margin-bottom: 10px;">📸 Screenshot</h5>
+        <div style="border: 2px dashed #4db6ac; background: #e0f2f1; padding: 40px; text-align: center; margin: 15px 0; border-radius: 8px; color: #666;">
+            <p style="margin: 10px 0 0 0; font-style: italic; color: #00796b;">[ Screenshot 3.1 - Emoji picker dan badge reaksi ]</p>
+        </div>
+    </div>
+
+    <!-- ========== FITUR 4 ========== -->
+    <div id="fitur4" style="margin-bottom: 30px; padding: 15px; border: 1px solid #e0e0e0; border-radius: 8px; background: #fff;">
+        <div style="background: #009688; color: white; padding: 12px 15px; margin: -15px -15px 15px -15px; border-radius: 8px 8px 0 0;">
+            <h4 style="margin: 0; border: none; color: white; font-size: 13pt;">4. Autocomplete pada Field Kustom</h4>
+        </div>
+        
+        <div style="background: #e0f2f1; padding: 12px; border-left: 4px solid #009688; margin: 15px 0; border-radius: 0 8px 8px 0;">
+            <strong>Deskripsi:</strong> Fitur autocomplete pada input nama field kustom berdasarkan field yang sudah pernah dibuat sebelumnya.
+        </div>
+
+        <div style="background: #fff8e1; padding: 10px; border-radius: 5px; margin: 10px 0; font-family: Consolas, monospace; font-size: 9pt; border-left: 4px solid #ffc107;">
+            <strong>📁 Lokasi File:</strong><br>
+            • resources/views/pages/boards/modals/view-card.blade.php<br>
+            • app/Http/Controllers/BoardsController.php
+        </div>
+
+        <h5 style="font-size: 12pt; color: #00796b; margin-top: 20px; margin-bottom: 10px;">A. Code Penting - Controller Suggestions</h5>
+        <div style="background: #009688; color: white; padding: 8px 15px; border-radius: 8px 8px 0 0; font-size: 10pt; font-weight: bold;">📄 BoardsController.php - getCustomFieldSuggestions()</div>
+        <pre style="background: #1e1e1e; color: #d4d4d4; padding: 15px; border-radius: 0 0 8px 8px; margin-top: 0; font-family: Consolas, Courier New, monospace; font-size: 9pt; overflow-x: auto; line-height: 1.4; border-left: 4px solid #009688; white-space: pre-wrap; word-wrap: break-word;"><span style="color: #569cd6;">public function</span> <span style="color: #dcdcaa;">getCustomFieldSuggestions</span>(Request <span style="color: #9cdcfe;">$request</span>)
+{
+    <span style="color: #9cdcfe;">$boardId</span> = <span style="color: #9cdcfe;">$request</span>-&gt;<span style="color: #dcdcaa;">input</span>(<span style="color: #ce9178;">'board_id'</span>);
+    <span style="color: #9cdcfe;">$query</span> = <span style="color: #9cdcfe;">$request</span>-&gt;<span style="color: #dcdcaa;">input</span>(<span style="color: #ce9178;">'q'</span>, <span style="color: #ce9178;">''</span>);
+    
+    <span style="color: #9cdcfe;">$suggestions</span> = CustomField::<span style="color: #dcdcaa;">whereHas</span>(<span style="color: #ce9178;">'card.list.board'</span>, <span style="color: #569cd6;">function</span>(<span style="color: #9cdcfe;">$q</span>) <span style="color: #569cd6;">use</span> (<span style="color: #9cdcfe;">$boardId</span>) {
+        <span style="color: #9cdcfe;">$q</span>-&gt;<span style="color: #dcdcaa;">where</span>(<span style="color: #ce9178;">'id'</span>, <span style="color: #9cdcfe;">$boardId</span>);
+    })
+    -&gt;<span style="color: #dcdcaa;">where</span>(<span style="color: #ce9178;">'name'</span>, <span style="color: #ce9178;">'like'</span>, <span style="color: #ce9178;">"%{$query}%"</span>)
+    -&gt;<span style="color: #dcdcaa;">select</span>(<span style="color: #ce9178;">'name'</span>)
+    -&gt;<span style="color: #dcdcaa;">selectRaw</span>(<span style="color: #ce9178;">'COUNT(*) as count'</span>)
+    -&gt;<span style="color: #dcdcaa;">groupBy</span>(<span style="color: #ce9178;">'name'</span>)
+    -&gt;<span style="color: #dcdcaa;">orderByDesc</span>(<span style="color: #ce9178;">'count'</span>)
+    -&gt;<span style="color: #dcdcaa;">limit</span>(10)
+    -&gt;<span style="color: #dcdcaa;">get</span>();
+    
+    <span style="color: #569cd6;">return</span> <span style="color: #dcdcaa;">response</span>()-&gt;<span style="color: #dcdcaa;">json</span>([<span style="color: #ce9178;">'suggestions'</span> =&gt; <span style="color: #9cdcfe;">$suggestions</span>]);
+}</pre>
+
+        <h5 style="font-size: 12pt; color: #00796b; margin-top: 20px; margin-bottom: 10px;">📸 Screenshot</h5>
+        <div style="border: 2px dashed #4db6ac; background: #e0f2f1; padding: 40px; text-align: center; margin: 15px 0; border-radius: 8px; color: #666;">
+            <p style="margin: 10px 0 0 0; font-style: italic; color: #00796b;">[ Screenshot 4.1 - Dropdown suggestion field kustom ]</p>
+        </div>
+    </div>
+
+    <div style="page-break-after: always;"></div>
+
+    <!-- ========== FITUR 5 ========== -->
+    <div id="fitur5" style="margin-bottom: 30px; padding: 15px; border: 1px solid #e0e0e0; border-radius: 8px; background: #fff;">
+        <div style="background: #009688; color: white; padding: 12px 15px; margin: -15px -15px 15px -15px; border-radius: 8px 8px 0 0;">
+            <h4 style="margin: 0; border: none; color: white; font-size: 13pt;">5. Label Overdue dengan Warna Hitam</h4>
+        </div>
+        
+        <div style="background: #e0f2f1; padding: 12px; border-left: 4px solid #009688; margin: 15px 0; border-radius: 0 8px 8px 0;">
+            <strong>Deskripsi:</strong> Penambahan indikator visual untuk card yang sudah melewati deadline (overdue) dengan border warna hitam.
+        </div>
+
+        <div style="background: #fff8e1; padding: 10px; border-radius: 5px; margin: 10px 0; font-family: Consolas, monospace; font-size: 9pt; border-left: 4px solid #ffc107;">
+            <strong>📁 Lokasi File:</strong><br>
+            • resources/views/pages/boards/show.blade.php<br>
+            • app/Http/Controllers/BoardsController.php
+        </div>
+
+        <h5 style="font-size: 12pt; color: #00796b; margin-top: 20px; margin-bottom: 10px;">A. Aturan Warna Label</h5>
+        <table style="width: 100%; border-collapse: collapse; margin: 15px 0; font-size: 10pt;">
+            <tr>
+                <th style="border: 1px solid #ddd; padding: 10px; text-align: left; background: #009688; color: white;">Kondisi</th>
+                <th style="border: 1px solid #ddd; padding: 10px; text-align: left; background: #009688; color: white;">Warna</th>
+                <th style="border: 1px solid #ddd; padding: 10px; text-align: left; background: #009688; color: white;">Keterangan</th>
+            </tr>
+            <tr>
+                <td style="border: 1px solid #ddd; padding: 10px;"><strong>Overdue</strong></td>
+                <td style="border: 1px solid #ddd; padding: 10px; background: #000; color: #fff; text-align: center;">⬛ Hitam</td>
+                <td style="border: 1px solid #ddd; padding: 10px;">Deadline sudah lewat</td>
+            </tr>
+            <tr style="background: #e0f2f1;">
+                <td style="border: 1px solid #ddd; padding: 10px;"><strong>Urgent</strong></td>
+                <td style="border: 1px solid #ddd; padding: 10px; background: #dc3545; color: #fff; text-align: center;">🟥 Merah</td>
+                <td style="border: 1px solid #ddd; padding: 10px;">Deadline ≤ 7 hari</td>
+            </tr>
+            <tr>
+                <td style="border: 1px solid #ddd; padding: 10px;"><strong>Normal</strong></td>
+                <td style="border: 1px solid #ddd; padding: 10px; background: #007bff; color: #fff; text-align: center;">🟦 Biru</td>
+                <td style="border: 1px solid #ddd; padding: 10px;">Deadline > 7 hari</td>
+            </tr>
+        </table>
+
+        <h5 style="font-size: 12pt; color: #00796b; margin-top: 20px; margin-bottom: 10px;">B. Code Penting - Blade Template Logic</h5>
+        <div style="background: #009688; color: white; padding: 8px 15px; border-radius: 8px 8px 0 0; font-size: 10pt; font-weight: bold;">📄 show.blade.php - PHP Logic</div>
+        <pre style="background: #1e1e1e; color: #d4d4d4; padding: 15px; border-radius: 0 0 8px 8px; margin-top: 0; font-family: Consolas, Courier New, monospace; font-size: 9pt; overflow-x: auto; line-height: 1.4; border-left: 4px solid #009688; white-space: pre-wrap; word-wrap: break-word;">@<span style="color: #569cd6;">php</span>
+    <span style="color: #9cdcfe;">$borderColor</span> = <span style="color: #ce9178;">'blue'</span>;
+    <span style="color: #569cd6;">if</span> (<span style="color: #9cdcfe;">$card</span>-&gt;due_date) {
+        <span style="color: #9cdcfe;">$dueDate</span> = \Carbon\Carbon::<span style="color: #dcdcaa;">parse</span>(<span style="color: #9cdcfe;">$card</span>-&gt;due_date);
+        <span style="color: #9cdcfe;">$now</span> = \Carbon\Carbon::<span style="color: #dcdcaa;">now</span>();
+        <span style="color: #9cdcfe;">$daysUntilDue</span> = <span style="color: #9cdcfe;">$now</span>-&gt;<span style="color: #dcdcaa;">diffInDays</span>(<span style="color: #9cdcfe;">$dueDate</span>, <span style="color: #569cd6;">false</span>);
+        
+        <span style="color: #6a9955;">// If due date has passed (overdue), make it black</span>
+        <span style="color: #569cd6;">if</span> (<span style="color: #9cdcfe;">$daysUntilDue</span> &lt; 0) {
+            <span style="color: #9cdcfe;">$borderColor</span> = <span style="color: #ce9178;">'black'</span>;
+        }
+        <span style="color: #6a9955;">// If due date is within 7 days, make it red (urgent)</span>
+        <span style="color: #569cd6;">elseif</span> (<span style="color: #9cdcfe;">$daysUntilDue</span> &lt;= 7) {
+            <span style="color: #9cdcfe;">$borderColor</span> = <span style="color: #ce9178;">'red'</span>;
+        }
+    }
+@<span style="color: #569cd6;">endphp</span>
+
+&lt;<span style="color: #569cd6;">div</span> <span style="color: #9cdcfe;">class</span>=<span style="color: #ce9178;">"task-card-border task-card-border-{{ $borderColor }}"</span>&gt;&lt;/<span style="color: #569cd6;">div</span>&gt;</pre>
+
+        <h5 style="font-size: 12pt; color: #00796b; margin-top: 20px; margin-bottom: 10px;">📸 Screenshot</h5>
+        <div style="border: 2px dashed #4db6ac; background: #e0f2f1; padding: 40px; text-align: center; margin: 15px 0; border-radius: 8px; color: #666;">
+            <p style="margin: 10px 0 0 0; font-style: italic; color: #00796b;">[ Screenshot 5.1 - Board dengan card warna hitam (overdue) ]</p>
+        </div>
+    </div>
+
+    <!-- ========== FITUR 6 ========== -->
+    <div id="fitur6" style="margin-bottom: 30px; padding: 15px; border: 1px solid #e0e0e0; border-radius: 8px; background: #fff;">
+        <div style="background: #009688; color: white; padding: 12px 15px; margin: -15px -15px 15px -15px; border-radius: 8px 8px 0 0;">
+            <h4 style="margin: 0; border: none; color: white; font-size: 13pt;">6. Fitur Pindah Card ke Board Lain</h4>
+        </div>
+        
+        <div style="background: #e0f2f1; padding: 12px; border-left: 4px solid #009688; margin: 15px 0; border-radius: 0 8px 8px 0;">
+            <strong>Deskripsi:</strong> Fitur untuk memindahkan card dari board saat ini ke board lain.
+        </div>
+
+        <div style="background: #fff8e1; padding: 10px; border-radius: 5px; margin: 10px 0; font-family: Consolas, monospace; font-size: 9pt; border-left: 4px solid #ffc107;">
+            <strong>📁 Lokasi File:</strong><br>
+            • resources/views/pages/boards/show.blade.php<br>
+            • app/Http/Controllers/BoardsController.php
+        </div>
+
+        <h5 style="font-size: 12pt; color: #00796b; margin-top: 20px; margin-bottom: 10px;">A. Code Penting - Controller moveCardToBoard</h5>
+        <div style="background: #009688; color: white; padding: 8px 15px; border-radius: 8px 8px 0 0; font-size: 10pt; font-weight: bold;">📄 BoardsController.php - moveCardToBoard()</div>
+        <pre style="background: #1e1e1e; color: #d4d4d4; padding: 15px; border-radius: 0 0 8px 8px; margin-top: 0; font-family: Consolas, Courier New, monospace; font-size: 9pt; overflow-x: auto; line-height: 1.4; border-left: 4px solid #009688; white-space: pre-wrap; word-wrap: break-word;"><span style="color: #569cd6;">public function</span> <span style="color: #dcdcaa;">moveCardToBoard</span>(Request <span style="color: #9cdcfe;">$request</span>, <span style="color: #9cdcfe;">$data</span>)
+{
+    <span style="color: #9cdcfe;">$cardId</span> = <span style="color: #9cdcfe;">$data</span>[<span style="color: #ce9178;">'card_id'</span>];
+    <span style="color: #9cdcfe;">$targetListId</span> = <span style="color: #9cdcfe;">$data</span>[<span style="color: #ce9178;">'target_list_id'</span>];
+    
+    <span style="color: #9cdcfe;">$card</span> = Card::<span style="color: #dcdcaa;">findOrFail</span>(<span style="color: #9cdcfe;">$cardId</span>);
+    <span style="color: #9cdcfe;">$targetList</span> = BoardList::<span style="color: #dcdcaa;">findOrFail</span>(<span style="color: #9cdcfe;">$targetListId</span>);
+    
+    <span style="color: #6a9955;">// Get target board members</span>
+    <span style="color: #9cdcfe;">$targetBoardMembers</span> = <span style="color: #9cdcfe;">$targetList</span>-&gt;board-&gt;members-&gt;<span style="color: #dcdcaa;">pluck</span>(<span style="color: #ce9178;">'id'</span>);
+    
+    <span style="color: #6a9955;">// Remove card members not in target board</span>
+    <span style="color: #9cdcfe;">$card</span>-&gt;members()-&gt;<span style="color: #dcdcaa;">whereNotIn</span>(<span style="color: #ce9178;">'user_id'</span>, <span style="color: #9cdcfe;">$targetBoardMembers</span>)-&gt;<span style="color: #dcdcaa;">detach</span>();
+    
+    <span style="color: #6a9955;">// Move card to target list</span>
+    <span style="color: #9cdcfe;">$card</span>-&gt;<span style="color: #dcdcaa;">update</span>([
+        <span style="color: #ce9178;">'list_id'</span> =&gt; <span style="color: #9cdcfe;">$targetListId</span>,
+        <span style="color: #ce9178;">'position'</span> =&gt; Card::<span style="color: #dcdcaa;">where</span>(<span style="color: #ce9178;">'list_id'</span>, <span style="color: #9cdcfe;">$targetListId</span>)-&gt;<span style="color: #dcdcaa;">max</span>(<span style="color: #ce9178;">'position'</span>) + 1
+    ]);
+    
+    <span style="color: #569cd6;">return</span> <span style="color: #dcdcaa;">response</span>()-&gt;<span style="color: #dcdcaa;">json</span>([<span style="color: #ce9178;">'success'</span> =&gt; <span style="color: #569cd6;">true</span>]);
+}</pre>
+
+        <h5 style="font-size: 12pt; color: #00796b; margin-top: 20px; margin-bottom: 10px;">📸 Screenshot</h5>
+        <div style="border: 2px dashed #4db6ac; background: #e0f2f1; padding: 40px; text-align: center; margin: 15px 0; border-radius: 8px; color: #666;">
+            <p style="margin: 10px 0 0 0; font-style: italic; color: #00796b;">[ Screenshot 6.1 - Modal pindah card ke board lain ]</p>
+        </div>
+    </div>
+
+    <div style="page-break-after: always;"></div>
+
+    <!-- ========== FITUR 7 ========== -->
+    <div id="fitur7" style="margin-bottom: 30px; padding: 15px; border: 1px solid #e0e0e0; border-radius: 8px; background: #fff;">
+        <div style="background: #009688; color: white; padding: 12px 15px; margin: -15px -15px 15px -15px; border-radius: 8px 8px 0 0;">
+            <h4 style="margin: 0; border: none; color: white; font-size: 13pt;">7. Fitur Salin Card ke Board Lain</h4>
+        </div>
+        
+        <div style="background: #e0f2f1; padding: 12px; border-left: 4px solid #009688; margin: 15px 0; border-radius: 0 8px 8px 0;">
+            <strong>Deskripsi:</strong> Fitur untuk menyalin (duplikasi) card ke board lain dengan opsi komponen yang disertakan.
+        </div>
+
+        <div style="background: #fff8e1; padding: 10px; border-radius: 5px; margin: 10px 0; font-family: Consolas, monospace; font-size: 9pt; border-left: 4px solid #ffc107;">
+            <strong>📁 Lokasi File:</strong><br>
+            • resources/views/pages/boards/show.blade.php<br>
+            • app/Http/Controllers/BoardsController.php
+        </div>
+
+        <h5 style="font-size: 12pt; color: #00796b; margin-top: 20px; margin-bottom: 10px;">A. Code Penting - Check Members Before Copy</h5>
+        <div style="background: #009688; color: white; padding: 8px 15px; border-radius: 8px 8px 0 0; font-size: 10pt; font-weight: bold;">📄 show.blade.php - JavaScript</div>
+        <pre style="background: #1e1e1e; color: #d4d4d4; padding: 15px; border-radius: 0 0 8px 8px; margin-top: 0; font-family: Consolas, Courier New, monospace; font-size: 9pt; overflow-x: auto; line-height: 1.4; border-left: 4px solid #009688; white-space: pre-wrap; word-wrap: break-word;"><span style="color: #569cd6;">async function</span> <span style="color: #dcdcaa;">checkMembersBeforeCopy</span>() {
+    <span style="color: #569cd6;">const</span> <span style="color: #9cdcfe;">selectedCards</span> = <span style="color: #dcdcaa;">getSelectedCopyCards</span>();
+    <span style="color: #569cd6;">const</span> <span style="color: #9cdcfe;">targetBoardId</span> = document.<span style="color: #dcdcaa;">getElementById</span>(<span style="color: #ce9178;">'copyCardBoardSelect'</span>).value;
+    
+    <span style="color: #6a9955;">// Get members that won't be copied</span>
+    <span style="color: #569cd6;">const</span> <span style="color: #9cdcfe;">response</span> = <span style="color: #569cd6;">await</span> <span style="color: #dcdcaa;">fetch</span>(<span style="color: #ce9178;">`/boards/check-copy-members`</span>, {
+        <span style="color: #9cdcfe;">method</span>: <span style="color: #ce9178;">'POST'</span>,
+        <span style="color: #9cdcfe;">body</span>: JSON.<span style="color: #dcdcaa;">stringify</span>({
+            <span style="color: #9cdcfe;">card_ids</span>: <span style="color: #9cdcfe;">selectedCards</span>,
+            <span style="color: #9cdcfe;">target_board_id</span>: <span style="color: #9cdcfe;">targetBoardId</span>
+        })
+    });
+    
+    <span style="color: #569cd6;">const</span> <span style="color: #9cdcfe;">data</span> = <span style="color: #569cd6;">await</span> <span style="color: #9cdcfe;">response</span>.<span style="color: #dcdcaa;">json</span>();
+    
+    <span style="color: #569cd6;">if</span> (<span style="color: #9cdcfe;">data</span>.missing_members.length &gt; 0) {
+        <span style="color: #6a9955;">// Show warning modal</span>
+        <span style="color: #dcdcaa;">showCopyWarningModal</span>(<span style="color: #9cdcfe;">data</span>.missing_members);
+    } <span style="color: #569cd6;">else</span> {
+        <span style="color: #dcdcaa;">executeCopyCardToBoard</span>();
+    }
+}</pre>
+
+        <h5 style="font-size: 12pt; color: #00796b; margin-top: 20px; margin-bottom: 10px;">📸 Screenshot</h5>
+        <div style="border: 2px dashed #4db6ac; background: #e0f2f1; padding: 40px; text-align: center; margin: 15px 0; border-radius: 8px; color: #666;">
+            <p style="margin: 10px 0 0 0; font-style: italic; color: #00796b;">[ Screenshot 7.1 - Modal salin card dengan warning member ]</p>
+        </div>
+    </div>
+
+    <!-- ========== FITUR 8 ========== -->
+    <div id="fitur8" style="margin-bottom: 30px; padding: 15px; border: 1px solid #e0e0e0; border-radius: 8px; background: #fff;">
+        <div style="background: #009688; color: white; padding: 12px 15px; margin: -15px -15px 15px -15px; border-radius: 8px 8px 0 0;">
+            <h4 style="margin: 0; border: none; color: white; font-size: 13pt;">8. Perbaikan Bug Dropdown Aksi Card</h4>
+        </div>
+        
+        <div style="background: #e0f2f1; padding: 12px; border-left: 4px solid #009688; margin: 15px 0; border-radius: 0 8px 8px 0;">
+            <strong>Deskripsi:</strong> Perbaikan penempatan dropdown aksi card dari modal ke card langsung dengan ikon titik tiga (⋯).
+        </div>
+
+        <div style="background: #fff8e1; padding: 10px; border-radius: 5px; margin: 10px 0; font-family: Consolas, monospace; font-size: 9pt; border-left: 4px solid #ffc107;">
+            <strong>📁 Lokasi File:</strong><br>
+            • resources/views/pages/boards/show.blade.php
+        </div>
+
+        <h5 style="font-size: 12pt; color: #00796b; margin-top: 20px; margin-bottom: 10px;">A. Code Penting - Dropdown di Card</h5>
+        <div style="background: #009688; color: white; padding: 8px 15px; border-radius: 8px 8px 0 0; font-size: 10pt; font-weight: bold;">📄 show.blade.php - Card Action Dropdown</div>
+        <pre style="background: #1e1e1e; color: #d4d4d4; padding: 15px; border-radius: 0 0 8px 8px; margin-top: 0; font-family: Consolas, Courier New, monospace; font-size: 9pt; overflow-x: auto; line-height: 1.4; border-left: 4px solid #009688; white-space: pre-wrap; word-wrap: break-word;">&lt;<span style="color: #569cd6;">div</span> <span style="color: #9cdcfe;">class</span>=<span style="color: #ce9178;">"card-action-dropdown dropdown"</span> 
+     <span style="color: #9cdcfe;">style</span>=<span style="color: #ce9178;">"position: absolute; top: 8px; right: 8px;"</span>&gt;
+    
+    &lt;<span style="color: #569cd6;">button</span> <span style="color: #9cdcfe;">class</span>=<span style="color: #ce9178;">"card-action-btn"</span> 
+            <span style="color: #9cdcfe;">data-bs-toggle</span>=<span style="color: #ce9178;">"dropdown"</span>
+            <span style="color: #9cdcfe;">onclick</span>=<span style="color: #ce9178;">"event.stopPropagation();"</span>&gt;
+        &lt;<span style="color: #569cd6;">i</span> <span style="color: #9cdcfe;">class</span>=<span style="color: #ce9178;">"fas fa-ellipsis-h"</span>&gt;&lt;/<span style="color: #569cd6;">i</span>&gt;
+    &lt;/<span style="color: #569cd6;">button</span>&gt;
+    
+    &lt;<span style="color: #569cd6;">ul</span> <span style="color: #9cdcfe;">class</span>=<span style="color: #ce9178;">"dropdown-menu dropdown-menu-end"</span>&gt;
+        &lt;<span style="color: #569cd6;">li</span> <span style="color: #9cdcfe;">class</span>=<span style="color: #ce9178;">"dropdown-header"</span>&gt;Aksi Card&lt;/<span style="color: #569cd6;">li</span>&gt;
+        &lt;<span style="color: #569cd6;">li</span>&gt;
+            &lt;<span style="color: #569cd6;">a</span> <span style="color: #9cdcfe;">class</span>=<span style="color: #ce9178;">"dropdown-item"</span> 
+               <span style="color: #9cdcfe;">onclick</span>=<span style="color: #ce9178;">"openMoveCardToBoardModal({{ $card-&gt;id }})"</span>&gt;
+                &lt;<span style="color: #569cd6;">i</span> <span style="color: #9cdcfe;">class</span>=<span style="color: #ce9178;">"fas fa-external-link-alt me-2"</span>&gt;&lt;/<span style="color: #569cd6;">i</span>&gt;
+                Pindahkan ke Board Lain
+            &lt;/<span style="color: #569cd6;">a</span>&gt;
+        &lt;/<span style="color: #569cd6;">li</span>&gt;
+        &lt;<span style="color: #569cd6;">li</span>&gt;
+            &lt;<span style="color: #569cd6;">a</span> <span style="color: #9cdcfe;">class</span>=<span style="color: #ce9178;">"dropdown-item"</span> 
+               <span style="color: #9cdcfe;">onclick</span>=<span style="color: #ce9178;">"openCopyCardToBoardModal({{ $card-&gt;id }})"</span>&gt;
+                &lt;<span style="color: #569cd6;">i</span> <span style="color: #9cdcfe;">class</span>=<span style="color: #ce9178;">"fas fa-copy me-2"</span>&gt;&lt;/<span style="color: #569cd6;">i</span>&gt;
+                Salin ke Board Lain
+            &lt;/<span style="color: #569cd6;">a</span>&gt;
+        &lt;/<span style="color: #569cd6;">li</span>&gt;
+    &lt;/<span style="color: #569cd6;">ul</span>&gt;
+&lt;/<span style="color: #569cd6;">div</span>&gt;</pre>
+
+        <h5 style="font-size: 12pt; color: #00796b; margin-top: 20px; margin-bottom: 10px;">📸 Screenshot</h5>
+        <div style="border: 2px dashed #4db6ac; background: #e0f2f1; padding: 40px; text-align: center; margin: 15px 0; border-radius: 8px; color: #666;">
+            <p style="margin: 10px 0 0 0; font-style: italic; color: #00796b;">[ Screenshot 8.1 - Card dengan ikon ⋯ dan dropdown menu ]</p>
+        </div>
+    </div>
+
+    <!-- ========== FITUR 9-13 (RINGKASAN) ========== -->
+    <div id="fitur9" style="margin-bottom: 30px; padding: 15px; border: 1px solid #e0e0e0; border-radius: 8px; background: #fff;">
+        <div style="background: #009688; color: white; padding: 12px 15px; margin: -15px -15px 15px -15px; border-radius: 8px 8px 0 0;">
+            <h4 style="margin: 0; border: none; color: white; font-size: 13pt;">9. Filter Custom Field Berdasarkan User</h4>
+        </div>
+        
+        <div style="background: #e0f2f1; padding: 12px; border-left: 4px solid #009688; margin: 15px 0; border-radius: 0 8px 8px 0;">
+            <strong>Deskripsi:</strong> Suggestion field kustom yang memprioritaskan field yang dibuat oleh user yang sedang login.
+        </div>
+
+        <h5 style="font-size: 12pt; color: #00796b; margin-top: 20px; margin-bottom: 10px;">Code Penting - Query dengan User Priority</h5>
+        <div style="background: #009688; color: white; padding: 8px 15px; border-radius: 8px 8px 0 0; font-size: 10pt; font-weight: bold;">📄 BoardsController.php</div>
+        <pre style="background: #1e1e1e; color: #d4d4d4; padding: 15px; border-radius: 0 0 8px 8px; margin-top: 0; font-family: Consolas, Courier New, monospace; font-size: 9pt; overflow-x: auto; line-height: 1.4; border-left: 4px solid #009688; white-space: pre-wrap; word-wrap: break-word;"><span style="color: #9cdcfe;">$suggestions</span> = CustomField::<span style="color: #dcdcaa;">whereHas</span>(<span style="color: #ce9178;">'card.list.board'</span>, <span style="color: #569cd6;">function</span>(<span style="color: #9cdcfe;">$q</span>) <span style="color: #569cd6;">use</span> (<span style="color: #9cdcfe;">$boardId</span>) {
+    <span style="color: #9cdcfe;">$q</span>-&gt;<span style="color: #dcdcaa;">where</span>(<span style="color: #ce9178;">'id'</span>, <span style="color: #9cdcfe;">$boardId</span>);
+})
+-&gt;<span style="color: #dcdcaa;">selectRaw</span>(<span style="color: #ce9178;">'MAX(CASE WHEN user_id = ? THEN 1 ELSE 0 END) as user_priority'</span>, [auth()-&gt;<span style="color: #dcdcaa;">id</span>()])
+-&gt;<span style="color: #dcdcaa;">orderByDesc</span>(<span style="color: #ce9178;">'user_priority'</span>) <span style="color: #6a9955;">// User's fields first</span>
+-&gt;<span style="color: #dcdcaa;">orderByDesc</span>(<span style="color: #ce9178;">'count'</span>)
+-&gt;<span style="color: #dcdcaa;">get</span>();</pre>
+    </div>
+
+    <div id="fitur10" style="margin-bottom: 30px; padding: 15px; border: 1px solid #e0e0e0; border-radius: 8px; background: #fff;">
+        <div style="background: #009688; color: white; padding: 12px 15px; margin: -15px -15px 15px -15px; border-radius: 8px 8px 0 0;">
+            <h4 style="margin: 0; border: none; color: white; font-size: 13pt;">10. Tambah Deadline pada Checklist Item</h4>
+        </div>
+        
+        <div style="background: #e0f2f1; padding: 12px; border-left: 4px solid #009688; margin: 15px 0; border-radius: 0 8px 8px 0;">
+            <strong>Deskripsi:</strong> Fitur untuk menambahkan deadline pada setiap item checklist dalam card.
+        </div>
+
+        <h5 style="font-size: 12pt; color: #00796b; margin-top: 20px; margin-bottom: 10px;">Code Penting - Checklist Item dengan Deadline</h5>
+        <div style="background: #009688; color: white; padding: 8px 15px; border-radius: 8px 8px 0 0; font-size: 10pt; font-weight: bold;">📄 view-card.blade.php</div>
+        <pre style="background: #1e1e1e; color: #d4d4d4; padding: 15px; border-radius: 0 0 8px 8px; margin-top: 0; font-family: Consolas, Courier New, monospace; font-size: 9pt; overflow-x: auto; line-height: 1.4; border-left: 4px solid #009688; white-space: pre-wrap; word-wrap: break-word;">&lt;<span style="color: #569cd6;">div</span> <span style="color: #9cdcfe;">class</span>=<span style="color: #ce9178;">"checklist-item"</span>&gt;
+    &lt;<span style="color: #569cd6;">input</span> <span style="color: #9cdcfe;">type</span>=<span style="color: #ce9178;">"checkbox"</span> <span style="color: #9cdcfe;">class</span>=<span style="color: #ce9178;">"checklist-checkbox"</span>&gt;
+    &lt;<span style="color: #569cd6;">span</span>&gt;{{ <span style="color: #9cdcfe;">$item</span>-&gt;title }}&lt;/<span style="color: #569cd6;">span</span>&gt;
+    
+    &lt;<span style="color: #569cd6;">div</span> <span style="color: #9cdcfe;">class</span>=<span style="color: #ce9178;">"checklist-deadline"</span>&gt;
+        &lt;<span style="color: #569cd6;">button</span> <span style="color: #9cdcfe;">onclick</span>=<span style="color: #ce9178;">"openChecklistDeadline({{ $item-&gt;id }})"</span>&gt;
+            &lt;<span style="color: #569cd6;">i</span> <span style="color: #9cdcfe;">class</span>=<span style="color: #ce9178;">"far fa-calendar"</span>&gt;&lt;/<span style="color: #569cd6;">i</span>&gt;
+        &lt;/<span style="color: #569cd6;">button</span>&gt;
+        
+        @<span style="color: #569cd6;">if</span>(<span style="color: #9cdcfe;">$item</span>-&gt;due_date)
+        &lt;<span style="color: #569cd6;">small</span>&gt;📅 {{ Carbon::<span style="color: #dcdcaa;">parse</span>(<span style="color: #9cdcfe;">$item</span>-&gt;due_date)-&gt;<span style="color: #dcdcaa;">format</span>(<span style="color: #ce9178;">'d M Y'</span>) }}&lt;/<span style="color: #569cd6;">small</span>&gt;
+        @<span style="color: #569cd6;">endif</span>
+    &lt;/<span style="color: #569cd6;">div</span>&gt;
+&lt;/<span style="color: #569cd6;">div</span>&gt;</pre>
+    </div>
+
+    <div style="page-break-after: always;"></div>
+
+    <div id="fitur11" style="margin-bottom: 30px; padding: 15px; border: 1px solid #e0e0e0; border-radius: 8px; background: #fff;">
+        <div style="background: #009688; color: white; padding: 12px 15px; margin: -15px -15px 15px -15px; border-radius: 8px 8px 0 0;">
+            <h4 style="margin: 0; border: none; color: white; font-size: 13pt;">11. Sorting List Berdasarkan Kriteria</h4>
+        </div>
+        
+        <div style="background: #e0f2f1; padding: 12px; border-left: 4px solid #009688; margin: 15px 0; border-radius: 0 8px 8px 0;">
+            <strong>Deskripsi:</strong> Fitur untuk mengurutkan card dalam list berdasarkan berbagai kriteria.
+        </div>
+
+        <h5 style="font-size: 12pt; color: #00796b; margin-top: 20px; margin-bottom: 10px;">Code Penting - JavaScript Sorting</h5>
+        <div style="background: #009688; color: white; padding: 8px 15px; border-radius: 8px 8px 0 0; font-size: 10pt; font-weight: bold;">📄 show.blade.php - JavaScript</div>
+        <pre style="background: #1e1e1e; color: #d4d4d4; padding: 15px; border-radius: 0 0 8px 8px; margin-top: 0; font-family: Consolas, Courier New, monospace; font-size: 9pt; overflow-x: auto; line-height: 1.4; border-left: 4px solid #009688; white-space: pre-wrap; word-wrap: break-word;"><span style="color: #569cd6;">function</span> <span style="color: #dcdcaa;">sortListCards</span>(<span style="color: #9cdcfe;">listId</span>, <span style="color: #9cdcfe;">sortBy</span>, <span style="color: #9cdcfe;">order</span>) {
+    <span style="color: #569cd6;">const</span> <span style="color: #9cdcfe;">container</span> = document.<span style="color: #dcdcaa;">getElementById</span>(<span style="color: #ce9178;">`list-${listId}-cards`</span>);
+    <span style="color: #569cd6;">const</span> <span style="color: #9cdcfe;">cards</span> = [...<span style="color: #9cdcfe;">container</span>.<span style="color: #dcdcaa;">querySelectorAll</span>(<span style="color: #ce9178;">'.task-card'</span>)];
+    
+    <span style="color: #9cdcfe;">cards</span>.<span style="color: #dcdcaa;">sort</span>((<span style="color: #9cdcfe;">a</span>, <span style="color: #9cdcfe;">b</span>) =&gt; {
+        <span style="color: #569cd6;">let</span> <span style="color: #9cdcfe;">valA</span>, <span style="color: #9cdcfe;">valB</span>;
+        
+        <span style="color: #569cd6;">switch</span>(<span style="color: #9cdcfe;">sortBy</span>) {
+            <span style="color: #569cd6;">case</span> <span style="color: #ce9178;">'title'</span>:
+                <span style="color: #9cdcfe;">valA</span> = <span style="color: #9cdcfe;">a</span>.dataset.title;
+                <span style="color: #9cdcfe;">valB</span> = <span style="color: #9cdcfe;">b</span>.dataset.title;
+                <span style="color: #569cd6;">break</span>;
+            <span style="color: #569cd6;">case</span> <span style="color: #ce9178;">'due_date'</span>:
+                <span style="color: #9cdcfe;">valA</span> = <span style="color: #9cdcfe;">a</span>.dataset.dueDate || <span style="color: #ce9178;">'9999999999'</span>;
+                <span style="color: #9cdcfe;">valB</span> = <span style="color: #9cdcfe;">b</span>.dataset.dueDate || <span style="color: #ce9178;">'9999999999'</span>;
+                <span style="color: #569cd6;">break</span>;
+        }
+        
+        <span style="color: #569cd6;">return</span> <span style="color: #9cdcfe;">order</span> === <span style="color: #ce9178;">'asc'</span> ? <span style="color: #9cdcfe;">valA</span> &gt; <span style="color: #9cdcfe;">valB</span> ? 1 : -1 : <span style="color: #9cdcfe;">valA</span> &lt; <span style="color: #9cdcfe;">valB</span> ? 1 : -1;
+    });
+    
+    <span style="color: #9cdcfe;">cards</span>.<span style="color: #dcdcaa;">forEach</span>(<span style="color: #9cdcfe;">card</span> =&gt; <span style="color: #9cdcfe;">container</span>.<span style="color: #dcdcaa;">appendChild</span>(<span style="color: #9cdcfe;">card</span>));
+}</pre>
+    </div>
+
+    <div id="fitur12" style="margin-bottom: 30px; padding: 15px; border: 1px solid #e0e0e0; border-radius: 8px; background: #fff;">
+        <div style="background: #009688; color: white; padding: 12px 15px; margin: -15px -15px 15px -15px; border-radius: 8px 8px 0 0;">
+            <h4 style="margin: 0; border: none; color: white; font-size: 13pt;">12. Perbaikan Bug View Desktop & Mobile</h4>
+        </div>
+        
+        <div style="background: #e0f2f1; padding: 12px; border-left: 4px solid #009688; margin: 15px 0; border-radius: 0 8px 8px 0;">
+            <strong>Deskripsi:</strong> Perbaikan tampilan dan scroll behavior pada view desktop dan mobile.
+        </div>
+
+        <h5 style="font-size: 12pt; color: #00796b; margin-top: 20px; margin-bottom: 10px;">Code Penting - CSS Responsive</h5>
+        <div style="background: #009688; color: white; padding: 8px 15px; border-radius: 8px 8px 0 0; font-size: 10pt; font-weight: bold;">📄 show.blade.php - CSS</div>
+        <pre style="background: #1e1e1e; color: #d4d4d4; padding: 15px; border-radius: 0 0 8px 8px; margin-top: 0; font-family: Consolas, Courier New, monospace; font-size: 9pt; overflow-x: auto; line-height: 1.4; border-left: 4px solid #009688; white-space: pre-wrap; word-wrap: break-word;"><span style="color: #6a9955;">/* Desktop - Scrollable columns */</span>
+@<span style="color: #569cd6;">media</span> (<span style="color: #dcdcaa;">min-width</span>: 992px) {
+    .<span style="color: #dcdcaa;">view-card-left-column</span> {
+        <span style="color: #9cdcfe;">overflow-y</span>: auto !important;
+        <span style="color: #9cdcfe;">max-height</span>: <span style="color: #dcdcaa;">calc</span>(90vh - 60px) !important;
+    }
+}
+
+<span style="color: #6a9955;">/* Mobile - Touch scroll */</span>
+@<span style="color: #569cd6;">media</span> (<span style="color: #dcdcaa;">max-width</span>: 991px) {
+    .<span style="color: #dcdcaa;">cards-container</span> {
+        <span style="color: #9cdcfe;">-webkit-overflow-scrolling</span>: touch;
+        <span style="color: #9cdcfe;">overflow-y</span>: auto;
+        <span style="color: #9cdcfe;">max-height</span>: 60vh;
+    }
+}</pre>
+    </div>
+
+    <div id="fitur13" style="margin-bottom: 30px; padding: 15px; border: 1px solid #e0e0e0; border-radius: 8px; background: #fff;">
+        <div style="background: #009688; color: white; padding: 12px 15px; margin: -15px -15px 15px -15px; border-radius: 8px 8px 0 0;">
+            <h4 style="margin: 0; border: none; color: white; font-size: 13pt;">13. Perbaikan Bug Add Card</h4>
+        </div>
+        
+        <div style="background: #e0f2f1; padding: 12px; border-left: 4px solid #009688; margin: 15px 0; border-radius: 0 8px 8px 0;">
+            <strong>Deskripsi:</strong> Perbaikan bug saat menambah card baru pada board.
+        </div>
+
+        <h5 style="font-size: 12pt; color: #00796b; margin-top: 20px; margin-bottom: 10px;">Code Penting - Form Reset Handler</h5>
+        <div style="background: #009688; color: white; padding: 8px 15px; border-radius: 8px 8px 0 0; font-size: 10pt; font-weight: bold;">📄 add-card.blade.php - JavaScript</div>
+        <pre style="background: #1e1e1e; color: #d4d4d4; padding: 15px; border-radius: 0 0 8px 8px; margin-top: 0; font-family: Consolas, Courier New, monospace; font-size: 9pt; overflow-x: auto; line-height: 1.4; border-left: 4px solid #009688; white-space: pre-wrap; word-wrap: break-word;"><span style="color: #6a9955;">// Reset form after successful submission</span>
+<span style="color: #569cd6;">function</span> <span style="color: #dcdcaa;">handleAddCardSuccess</span>(<span style="color: #9cdcfe;">response</span>) {
+    <span style="color: #6a9955;">// Reset form fields</span>
+    document.<span style="color: #dcdcaa;">getElementById</span>(<span style="color: #ce9178;">'addCardForm'</span>).<span style="color: #dcdcaa;">reset</span>();
+    
+    <span style="color: #6a9955;">// Clear validation states</span>
+    document.<span style="color: #dcdcaa;">querySelectorAll</span>(<span style="color: #ce9178;">'.is-invalid'</span>).<span style="color: #dcdcaa;">forEach</span>(<span style="color: #9cdcfe;">el</span> =&gt; {
+        <span style="color: #9cdcfe;">el</span>.classList.<span style="color: #dcdcaa;">remove</span>(<span style="color: #ce9178;">'is-invalid'</span>);
+    });
+    
+    <span style="color: #6a9955;">// Add new card to DOM without page refresh</span>
+    <span style="color: #569cd6;">const</span> <span style="color: #9cdcfe;">listContainer</span> = document.<span style="color: #dcdcaa;">getElementById</span>(
+        <span style="color: #ce9178;">`list-${response.list_id}-cards`</span>
+    );
+    <span style="color: #9cdcfe;">listContainer</span>.<span style="color: #dcdcaa;">insertAdjacentHTML</span>(<span style="color: #ce9178;">'beforeend'</span>, <span style="color: #9cdcfe;">response</span>.card_html);
+    
+    <span style="color: #6a9955;">// Show success notification</span>
+    <span style="color: #dcdcaa;">showToast</span>(<span style="color: #ce9178;">'Card berhasil ditambahkan!'</span>, <span style="color: #ce9178;">'success'</span>);
+}</pre>
+    </div>
+
+    <div style="page-break-after: always;"></div>
+
+    <!-- ========== RINGKASAN COMMIT ========== -->
+    <div style="margin-bottom: 30px; padding: 15px; border: 1px solid #e0e0e0; border-radius: 8px; background: #fff;">
+        <div style="background: #009688; color: white; padding: 12px 15px; margin: -15px -15px 15px -15px; border-radius: 8px 8px 0 0;">
+            <h4 style="margin: 0; border: none; color: white; font-size: 13pt;">📊 RINGKASAN COMMIT HISTORY</h4>
+        </div>
+        
+        <table style="width: 100%; border-collapse: collapse; margin: 15px 0; font-size: 10pt;">
+            <tr>
+                <th style="border: 1px solid #ddd; padding: 10px; text-align: left; background: #009688; color: white;">No</th>
+                <th style="border: 1px solid #ddd; padding: 10px; text-align: left; background: #009688; color: white;">Commit Hash</th>
+                <th style="border: 1px solid #ddd; padding: 10px; text-align: left; background: #009688; color: white;">Deskripsi</th>
+            </tr>
+            <tr><td style="border: 1px solid #ddd; padding: 10px;">1</td><td style="border: 1px solid #ddd; padding: 10px; font-family: Consolas, monospace; font-size: 9pt; background: #f4f4f4;">0b1d2e4</td><td style="border: 1px solid #ddd; padding: 10px;">Fix bug add card</td></tr>
+            <tr style="background: #e0f2f1;"><td style="border: 1px solid #ddd; padding: 10px;">2</td><td style="border: 1px solid #ddd; padding: 10px; font-family: Consolas, monospace; font-size: 9pt; background: #f4f4f4;">5331783</td><td style="border: 1px solid #ddd; padding: 10px;">Fix bug desktop view scroll card & list card</td></tr>
+            <tr><td style="border: 1px solid #ddd; padding: 10px;">3</td><td style="border: 1px solid #ddd; padding: 10px; font-family: Consolas, monospace; font-size: 9pt; background: #f4f4f4;">d58f2e8</td><td style="border: 1px solid #ddd; padding: 10px;">Fix bug mobile view & add card from mobile</td></tr>
+            <tr style="background: #e0f2f1;"><td style="border: 1px solid #ddd; padding: 10px;">4</td><td style="border: 1px solid #ddd; padding: 10px; font-family: Consolas, monospace; font-size: 9pt; background: #f4f4f4;">b66c937</td><td style="border: 1px solid #ddd; padding: 10px;">FIX bug modal aksi card</td></tr>
+            <tr><td style="border: 1px solid #ddd; padding: 10px;">5</td><td style="border: 1px solid #ddd; padding: 10px; font-family: Consolas, monospace; font-size: 9pt; background: #f4f4f4;">f706481</td><td style="border: 1px solid #ddd; padding: 10px;">Update revisi fitur notifikasi & salin board</td></tr>
+            <tr style="background: #e0f2f1;"><td style="border: 1px solid #ddd; padding: 10px;">6</td><td style="border: 1px solid #ddd; padding: 10px; font-family: Consolas, monospace; font-size: 9pt; background: #f4f4f4;">cd45b90</td><td style="border: 1px solid #ddd; padding: 10px;">Update label card color & move card</td></tr>
+            <tr><td style="border: 1px solid #ddd; padding: 10px;">7</td><td style="border: 1px solid #ddd; padding: 10px; font-family: Consolas, monospace; font-size: 9pt; background: #f4f4f4;">2ed0dd3</td><td style="border: 1px solid #ddd; padding: 10px;">Implementation suggest comment, custom field, reaction</td></tr>
+            <tr style="background: #e0f2f1;"><td style="border: 1px solid #ddd; padding: 10px;">8</td><td style="border: 1px solid #ddd; padding: 10px; font-family: Consolas, monospace; font-size: 9pt; background: #f4f4f4;">172a360</td><td style="border: 1px solid #ddd; padding: 10px;">Sorting List</td></tr>
+            <tr><td style="border: 1px solid #ddd; padding: 10px;">9</td><td style="border: 1px solid #ddd; padding: 10px; font-family: Consolas, monospace; font-size: 9pt; background: #f4f4f4;">b6a3b76</td><td style="border: 1px solid #ddd; padding: 10px;">FIX Enhanced image preview with zoom</td></tr>
+        </table>
+    </div>
+
+    <!-- ========== CATATAN TEKNIS ========== -->
+    <div style="margin-bottom: 30px; padding: 15px; border: 1px solid #e0e0e0; border-radius: 8px; background: #fff;">
+        <div style="background: #009688; color: white; padding: 12px 15px; margin: -15px -15px 15px -15px; border-radius: 8px 8px 0 0;">
+            <h4 style="margin: 0; border: none; color: white; font-size: 13pt;">⚙️ CATATAN TEKNIS</h4>
+        </div>
+        
+        <h5 style="font-size: 12pt; color: #00796b; margin-top: 20px; margin-bottom: 10px;">Database Changes</h5>
+        <table style="width: 100%; border-collapse: collapse; margin: 15px 0; font-size: 10pt;">
+            <tr>
+                <th style="border: 1px solid #ddd; padding: 10px; text-align: left; background: #009688; color: white;">Perubahan</th>
+                <th style="border: 1px solid #ddd; padding: 10px; text-align: left; background: #009688; color: white;">Keterangan</th>
+            </tr>
+            <tr>
+                <td style="border: 1px solid #ddd; padding: 10px;">Tabel baru: <code style="background: #f4f4f4; padding: 2px 6px; border-radius: 3px; font-family: Consolas, monospace; font-size: 9pt;">comment_reactions</code></td>
+                <td style="border: 1px solid #ddd; padding: 10px;">Untuk menyimpan reaksi emotikon</td>
+            </tr>
+            <tr style="background: #e0f2f1;">
+                <td style="border: 1px solid #ddd; padding: 10px;">Collation: <code style="background: #f4f4f4; padding: 2px 6px; border-radius: 3px; font-family: Consolas, monospace; font-size: 9pt;">utf8mb4_bin</code></td>
+                <td style="border: 1px solid #ddd; padding: 10px;">Untuk proper emoji grouping</td>
+            </tr>
+        </table>
+
+        <h5 style="font-size: 12pt; color: #00796b; margin-top: 20px; margin-bottom: 10px;">Dependencies</h5>
+        <ul>
+            <li>Bootstrap 5.x</li>
+            <li>Font Awesome 5.x</li>
+            <li>Laravel 9.x</li>
+        </ul>
+    </div>
+
+    <!-- FOOTER -->
+    <div style="margin-top: 40px; padding-top: 20px; border-top: 2px solid #009688; text-align: center; font-size: 10pt; color: #666;">
+        <p><strong>Dokumen ini dibuat oleh:</strong> Tegar Alam Qushoyyi</p>
+        <p><strong>Tanggal:</strong> 29 Januari 2026</p>
+        <p><strong>Versi:</strong> 1.0</p>
+        <p style="margin-top: 20px; font-size: 9pt; color: #999;">
+            © 2026 PT Multi Spunindo Jaya - MSJMNG Project
+        </p>
+    </div>
+
+</body>
+</html>

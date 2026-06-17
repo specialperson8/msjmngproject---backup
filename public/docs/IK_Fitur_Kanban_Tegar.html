@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Instruksi Kerja - Fitur Kanban Board</title>
+    <style>
+        body {
+            font-family: 'Calibri', 'Arial', sans-serif;
+            font-size: 11pt;
+            line-height: 1.6;
+            max-width: 210mm;
+            margin: 0 auto;
+            padding: 20mm;
+            color: #333;
+        }
+        
+        h1 {
+            font-size: 18pt;
+            color: #1a5490;
+            text-align: center;
+            border-bottom: 3px solid #1a5490;
+            padding-bottom: 10px;
+            margin-bottom: 5px;
+        }
+        
+        h2 {
+            font-size: 14pt;
+            color: #1a5490;
+            text-align: center;
+            margin-top: 5px;
+            margin-bottom: 20px;
+        }
+        
+        h3 {
+            font-size: 12pt;
+            color: #333;
+            text-align: center;
+            font-weight: normal;
+            margin: 5px 0;
+        }
+        
+        h4 {
+            font-size: 14pt;
+            color: #1a5490;
+            border-bottom: 2px solid #1a5490;
+            padding-bottom: 5px;
+            margin-top: 30px;
+        }
+        
+        h5 {
+            font-size: 12pt;
+            color: #2c5282;
+            margin-top: 20px;
+            margin-bottom: 10px;
+        }
+        
+        h6 {
+            font-size: 11pt;
+            color: #444;
+            margin-top: 15px;
+            margin-bottom: 8px;
+        }
+        
+        .header-info {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        .toc {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+        
+        .toc h4 {
+            margin-top: 0;
+            border-bottom: none;
+        }
+        
+        .toc ol {
+            margin: 0;
+            padding-left: 25px;
+        }
+        
+        .toc li {
+            margin: 8px 0;
+        }
+        
+        .toc a {
+            color: #1a5490;
+            text-decoration: none;
+        }
+        
+        .toc a:hover {
+            text-decoration: underline;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+            font-size: 10pt;
+        }
+        
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+        
+        th {
+            background: #1a5490;
+            color: white;
+            font-weight: bold;
+        }
+        
+        tr:nth-child(even) {
+            background: #f9f9f9;
+        }
+        
+        .feature-section {
+            page-break-inside: avoid;
+            margin-bottom: 30px;
+            padding: 15px;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            background: #fff;
+        }
+        
+        .feature-header {
+            background: #1a5490;
+            color: white;
+            padding: 12px 15px;
+            margin: -15px -15px 15px -15px;
+            border-radius: 8px 8px 0 0;
+        }
+        
+        .feature-header h4 {
+            margin: 0;
+            border: none;
+            color: white;
+            font-size: 13pt;
+        }
+        
+        .description-box {
+            background: #e8f4fd;
+            padding: 12px;
+            border-left: 4px solid #1a5490;
+            margin: 15px 0;
+            border-radius: 0 8px 8px 0;
+        }
+        
+        .file-location {
+            background: #fff3cd;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+            font-family: 'Consolas', monospace;
+            font-size: 9pt;
+        }
+        
+        .file-location strong {
+            color: #856404;
+        }
+        
+        .screenshot-placeholder {
+            border: 2px dashed #ccc;
+            background: #f9f9f9;
+            padding: 40px;
+            text-align: center;
+            margin: 15px 0;
+            border-radius: 8px;
+            color: #666;
+        }
+        
+        .screenshot-placeholder img {
+            max-width: 100%;
+            height: auto;
+        }
+        
+        .screenshot-placeholder p {
+            margin: 10px 0 0 0;
+            font-style: italic;
+            color: #888;
+        }
+        
+        .warning-box {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            padding: 12px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        
+        .warning-box strong {
+            color: #856404;
+        }
+        
+        .info-box {
+            background: #d1ecf1;
+            border: 1px solid #17a2b8;
+            padding: 12px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        
+        ol.steps {
+            background: #f8f9fa;
+            padding: 15px 15px 15px 35px;
+            border-radius: 5px;
+        }
+        
+        ol.steps li {
+            margin: 8px 0;
+            padding-left: 5px;
+        }
+        
+        code {
+            background: #f4f4f4;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Consolas', monospace;
+            font-size: 9pt;
+        }
+        
+        .emoji {
+            font-size: 14pt;
+        }
+        
+        .commit-table {
+            font-size: 9pt;
+        }
+        
+        .commit-table code {
+            background: #e9ecef;
+            color: #495057;
+        }
+        
+        .footer {
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 2px solid #1a5490;
+            text-align: center;
+            font-size: 10pt;
+            color: #666;
+        }
+        
+        .page-break {
+            page-break-after: always;
+        }
+        
+        @media print {
+            body {
+                padding: 0;
+            }
+            .feature-section {
+                page-break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- HEADER -->
+    <h1>INSTRUKSI KERJA</h1>
+    <h2>Fitur-Fitur Baru & Revisi pada Modul Kanban Board</h2>
+    
+    <div class="header-info">
+        <h3><strong>Aplikasi:</strong> MSJMNG Project - Project Management System</h3>
+        <h3><strong>Pengembang:</strong> Tegar Alam Qushoyyi</h3>
+        <h3><strong>Tanggal:</strong> 29 Januari 2026</h3>
+        <h3><strong>Versi:</strong> 1.0</h3>
+    </div>
+
+    <!-- DAFTAR ISI -->
+    <div class="toc">
+        <h4>📋 DAFTAR ISI</h4>
+        <ol>
+            <li><a href="#fitur1">Enhanced Image Preview dengan Zoom/Pan/Drag</a></li>
+            <li><a href="#fitur2">Fitur Mention (Tag) pada Edit Komentar</a></li>
+            <li><a href="#fitur3">Fitur Reaksi Emotikon pada Komentar</a></li>
+            <li><a href="#fitur4">Autocomplete pada Field Kustom</a></li>
+            <li><a href="#fitur5">Label Overdue dengan Warna Hitam</a></li>
+            <li><a href="#fitur6">Fitur Pindah Card ke Board Lain</a></li>
+            <li><a href="#fitur7">Fitur Salin Card ke Board Lain</a></li>
+            <li><a href="#fitur8">Perbaikan Bug Dropdown Aksi Card</a></li>
+            <li><a href="#fitur9">Filter Custom Field Berdasarkan User</a></li>
+            <li><a href="#fitur10">Tambah Deadline pada Checklist Item</a></li>
+            <li><a href="#fitur11">Sorting List Berdasarkan Kriteria</a></li>
+            <li><a href="#fitur12">Perbaikan Bug View Desktop & Mobile</a></li>
+            <li><a href="#fitur13">Perbaikan Bug Add Card</a></li>
+        </ol>
+    </div>
+
+    <div class="page-break"></div>
+
+    <!-- FITUR 1 -->
+    <div class="feature-section" id="fitur1">
+        <div class="feature-header">
+            <h4>1. Enhanced Image Preview dengan Zoom/Pan/Drag</h4>
+        </div>
+        
+        <div class="description-box">
+            <strong>Deskripsi:</strong> Fitur preview gambar yang ditingkatkan dengan kemampuan zoom in/out, pan (geser), dan drag untuk melihat gambar dengan lebih detail (mirip seperti Trello).
+        </div>
+
+        <div class="file-location">
+            <strong>📁 Lokasi File:</strong><br>
+            • resources/views/pages/boards/modals/view-card.blade.php
+        </div>
+
+        <h5>A. Membuka Preview Gambar</h5>
+        <ol class="steps">
+            <li>Buka <strong>detail card</strong> yang memiliki lampiran gambar</li>
+            <li>Pada bagian <strong>Lampiran</strong>, klik gambar yang ingin dilihat</li>
+            <li>Modal preview akan muncul dalam mode fullscreen dengan latar belakang gelap</li>
+        </ol>
+
+        <h5>B. Fungsi Zoom</h5>
+        <table>
+            <tr>
+                <th>Aksi</th>
+                <th>Cara</th>
+            </tr>
+            <tr>
+                <td><strong>Zoom In</strong></td>
+                <td>Klik gambar sekali untuk memperbesar</td>
+            </tr>
+            <tr>
+                <td><strong>Zoom Out</strong></td>
+                <td>Klik gambar lagi untuk kembali ke ukuran normal</td>
+            </tr>
+            <tr>
+                <td><strong>Toggle Zoom</strong></td>
+                <td>Klik tombol zoom di bottom bar</td>
+            </tr>
+        </table>
+
+        <h5>C. Fungsi Pan/Drag (saat Zoom)</h5>
+        <table>
+            <tr>
+                <th>Aksi</th>
+                <th>Cara</th>
+            </tr>
+            <tr>
+                <td><strong>Geser Gambar</strong></td>
+                <td>Drag/seret gambar ke arah yang diinginkan</td>
+            </tr>
+            <tr>
+                <td><strong>Reset Posisi</strong></td>
+                <td>Klik di area kosong di luar gambar</td>
+            </tr>
+        </table>
+
+        <h5>D. Aksi Lainnya</h5>
+        <table>
+            <tr>
+                <th>Tombol</th>
+                <th>Fungsi</th>
+            </tr>
+            <tr>
+                <td><strong>Open in new tab</strong></td>
+                <td>Membuka gambar di tab baru browser</td>
+            </tr>
+            <tr>
+                <td><strong>Download</strong></td>
+                <td>Mengunduh file gambar ke komputer</td>
+            </tr>
+            <tr>
+                <td><strong>Klik area gelap</strong></td>
+                <td>Menutup preview modal</td>
+            </tr>
+        </table>
+
+        <h5>📸 Screenshot</h5>
+        <div class="screenshot-placeholder">
+            <p>[ Screenshot 1.1 - Preview gambar dalam mode fullscreen ]</p>
+            <p><em>Ganti dengan screenshot nyata dari aplikasi</em></p>
+        </div>
+        <div class="screenshot-placeholder">
+            <p>[ Screenshot 1.2 - Preview gambar dalam mode zoom dengan bottom bar ]</p>
+            <p><em>Ganti dengan screenshot nyata dari aplikasi</em></p>
+        </div>
+    </div>
+
+    <!-- FITUR 2 -->
+    <div class="feature-section" id="fitur2">
+        <div class="feature-header">
+            <h4>2. Fitur Mention (Tag) pada Edit Komentar</h4>
+        </div>
+        
+        <div class="description-box">
+            <strong>Deskripsi:</strong> Fitur untuk menandai (mention) anggota board saat mengedit komentar. User yang di-mention akan mendapat notifikasi.
+        </div>
+
+        <div class="file-location">
+            <strong>📁 Lokasi File:</strong><br>
+            • resources/views/pages/boards/modals/view-card.blade.php<br>
+            • app/Http/Controllers/BoardsController.php
+        </div>
+
+        <h5>A. Melakukan Mention saat Edit Komentar</h5>
+        <ol class="steps">
+            <li>Pada card, klik ikon <strong>Edit</strong> (pensil) di komentar yang ingin diedit</li>
+            <li>Mode edit akan aktif pada komentar tersebut</li>
+            <li>Ketik karakter <code>@</code> untuk memunculkan dropdown anggota</li>
+            <li>Pilih nama anggota yang ingin di-mention atau lanjutkan mengetik untuk filter</li>
+            <li>Klik <strong>Simpan</strong> untuk menyimpan komentar</li>
+        </ol>
+
+        <h5>B. Format Mention</h5>
+        <table>
+            <tr>
+                <th>Input</th>
+                <th>Hasil</th>
+            </tr>
+            <tr>
+                <td><code>@nama</code></td>
+                <td>Dropdown muncul dengan filter nama</td>
+            </tr>
+            <tr>
+                <td>Klik nama</td>
+                <td>@NamaUser ditambahkan ke komentar</td>
+            </tr>
+            <tr>
+                <td><code>@all</code></td>
+                <td>Mention semua anggota board</td>
+            </tr>
+        </table>
+
+        <h5>C. Tampilan Mention</h5>
+        <ul>
+            <li>Mention ditampilkan dengan warna <strong style="color: #1a5490;">biru</strong> dan <strong>bold</strong></li>
+            <li>User yang di-mention akan menerima notifikasi</li>
+        </ul>
+
+        <h5>📸 Screenshot</h5>
+        <div class="screenshot-placeholder">
+            <p>[ Screenshot 2.1 - Dropdown mention saat mengetik @ di edit komentar ]</p>
+            <p><em>Ganti dengan screenshot nyata dari aplikasi</em></p>
+        </div>
+        <div class="screenshot-placeholder">
+            <p>[ Screenshot 2.2 - Tampilan komentar dengan mention yang sudah tersimpan ]</p>
+            <p><em>Ganti dengan screenshot nyata dari aplikasi</em></p>
+        </div>
+    </div>
+
+    <!-- FITUR 3 -->
+    <div class="feature-section" id="fitur3">
+        <div class="feature-header">
+            <h4>3. Fitur Reaksi Emotikon pada Komentar</h4>
+        </div>
+        
+        <div class="description-box">
+            <strong>Deskripsi:</strong> Fitur untuk memberikan reaksi emotikon pada komentar, mirip seperti fitur reaksi di Slack atau Teams.
+        </div>
+
+        <div class="file-location">
+            <strong>📁 Lokasi File:</strong><br>
+            • resources/views/pages/boards/modals/view-card.blade.php<br>
+            • app/Http/Controllers/BoardsController.php<br>
+            • database/migrations/xxxx_create_comment_reactions_table.php
+        </div>
+
+        <h5>Daftar Emoji yang Tersedia</h5>
+        <table>
+            <tr>
+                <th>Emoji</th>
+                <th>Makna</th>
+            </tr>
+            <tr>
+                <td class="emoji">👍</td>
+                <td>Like/Setuju</td>
+            </tr>
+            <tr>
+                <td class="emoji">❤️</td>
+                <td>Love</td>
+            </tr>
+            <tr>
+                <td class="emoji">😊</td>
+                <td>Senang</td>
+            </tr>
+            <tr>
+                <td class="emoji">😂</td>
+                <td>Lucu</td>
+            </tr>
+            <tr>
+                <td class="emoji">😮</td>
+                <td>Terkejut</td>
+            </tr>
+            <tr>
+                <td class="emoji">😢</td>
+                <td>Sedih</td>
+            </tr>
+            <tr>
+                <td class="emoji">👏</td>
+                <td>Apresiasi</td>
+            </tr>
+            <tr>
+                <td class="emoji">🎉</td>
+                <td>Celebration</td>
+            </tr>
+        </table>
+
+        <h5>A. Menambah Reaksi</h5>
+        <ol class="steps">
+            <li>Pada komentar, klik ikon <span class="emoji">😊</span> (smiley) di sebelah kanan</li>
+            <li>Pilih emoji yang diinginkan dari emoji picker</li>
+            <li>Reaksi akan muncul di bawah komentar dengan counter</li>
+        </ol>
+
+        <h5>B. Menghapus Reaksi</h5>
+        <ol class="steps">
+            <li>Klik emoji yang sudah Anda berikan (yang ter-highlight biru)</li>
+            <li>Reaksi Anda akan dihapus</li>
+        </ol>
+
+        <h5>C. Melihat Siapa yang Bereaksi</h5>
+        <ol class="steps">
+            <li>Arahkan kursor (hover) ke badge reaksi</li>
+            <li>Tooltip akan menampilkan daftar nama user yang bereaksi</li>
+        </ol>
+
+        <h5>📸 Screenshot</h5>
+        <div class="screenshot-placeholder">
+            <p>[ Screenshot 3.1 - Emoji picker dropdown pada komentar ]</p>
+            <p><em>Ganti dengan screenshot nyata dari aplikasi</em></p>
+        </div>
+        <div class="screenshot-placeholder">
+            <p>[ Screenshot 3.2 - Komentar dengan badge reaksi dan counter ]</p>
+            <p><em>Ganti dengan screenshot nyata dari aplikasi</em></p>
+        </div>
+    </div>
+
+    <!-- FITUR 4 -->
+    <div class="feature-section" id="fitur4">
+        <div class="feature-header">
+            <h4>4. Autocomplete pada Field Kustom</h4>
+        </div>
+        
+        <div class="description-box">
+            <strong>Deskripsi:</strong> Fitur autocomplete/suggestion pada input nama field kustom berdasarkan field yang sudah pernah dibuat sebelumnya di board tersebut.
+        </div>
+
+        <div class="file-location">
+            <strong>📁 Lokasi File:</strong><br>
+            • resources/views/pages/boards/modals/view-card.blade.php<br>
+            • app/Http/Controllers/BoardsController.php (method: getCustomFieldSuggestions)
+        </div>
+
+        <h5>A. Menambah Field Kustom dengan Autocomplete</h5>
+        <ol class="steps">
+            <li>Pada detail card, klik tombol <strong>+ Tambah</strong> di bagian Field Kustom</li>
+            <li>Mulai mengetik nama field di input "Nama field"</li>
+            <li>Suggestion dropdown akan muncul dengan field yang cocok</li>
+            <li>Klik suggestion untuk menggunakan nama field tersebut</li>
+            <li>Isi nilai field dan klik <strong>Tambah</strong></li>
+        </ol>
+
+        <h5>B. Contoh Filter Suggestion</h5>
+        <table>
+            <tr>
+                <th>Ketikan</th>
+                <th>Hasil Suggestion</th>
+            </tr>
+            <tr>
+                <td><code>PIC</code></td>
+                <td>PIC, PIC Testing, PIC Development</td>
+            </tr>
+            <tr>
+                <td><code>Tan</code></td>
+                <td>Tanggal Review, Tanggal Deploy</td>
+            </tr>
+            <tr>
+                <td><code>No</code></td>
+                <td>No. Tiket, Nomor Issue</td>
+            </tr>
+        </table>
+
+        <h5>📸 Screenshot</h5>
+        <div class="screenshot-placeholder">
+            <p>[ Screenshot 4.1 - Dropdown suggestion saat mengetik nama field kustom ]</p>
+            <p><em>Ganti dengan screenshot nyata dari aplikasi</em></p>
+        </div>
+    </div>
+
+    <!-- FITUR 5 -->
+    <div class="feature-section" id="fitur5">
+        <div class="feature-header">
+            <h4>5. Label Overdue dengan Warna Hitam</h4>
+        </div>
+        
+        <div class="description-box">
+            <strong>Deskripsi:</strong> Penambahan indikator visual untuk card yang sudah melewati deadline (overdue) dengan border warna hitam, membedakan dari card urgent (merah) dan normal (biru).
+        </div>
+
+        <div class="file-location">
+            <strong>📁 Lokasi File:</strong><br>
+            • resources/views/pages/boards/show.blade.php<br>
+            • app/Http/Controllers/BoardsController.php<br>
+            • app/Http/Controllers/ArchivesController.php
+        </div>
+
+        <h5>Aturan Warna Label</h5>
+        <table>
+            <tr>
+                <th>Kondisi</th>
+                <th>Warna Border</th>
+                <th>Keterangan</th>
+            </tr>
+            <tr>
+                <td><strong>Overdue</strong></td>
+                <td style="background: #000; color: #fff; text-align: center;">⬛ Hitam</td>
+                <td>Deadline sudah lewat</td>
+            </tr>
+            <tr>
+                <td><strong>Urgent</strong></td>
+                <td style="background: #dc3545; color: #fff; text-align: center;">🟥 Merah</td>
+                <td>Deadline ≤ 7 hari</td>
+            </tr>
+            <tr>
+                <td><strong>Normal</strong></td>
+                <td style="background: #007bff; color: #fff; text-align: center;">🟦 Biru</td>
+                <td>Deadline > 7 hari</td>
+            </tr>
+            <tr>
+                <td><strong>Tanpa Deadline</strong></td>
+                <td style="background: #007bff; color: #fff; text-align: center;">🟦 Biru</td>
+                <td>Default</td>
+            </tr>
+        </table>
+
+        <h5>Cara Kerja</h5>
+        <div class="info-box">
+            <ul style="margin: 0;">
+                <li>Sistem otomatis menghitung selisih hari antara tanggal sekarang dengan deadline</li>
+                <li>Jika <code>daysUntilDue &lt; 0</code> → <strong>OVERDUE (Hitam)</strong></li>
+                <li>Jika <code>daysUntilDue &lt;= 7</code> → <strong>URGENT (Merah)</strong></li>
+                <li>Jika <code>daysUntilDue &gt; 7</code> → <strong>NORMAL (Biru)</strong></li>
+            </ul>
+        </div>
+
+        <h5>Filter Berdasarkan Label</h5>
+        <ol class="steps">
+            <li>Klik tombol <strong>Filter</strong> (ikon funnel) di board header</li>
+            <li>Centang checkbox <strong>Overdue</strong> untuk menampilkan hanya card overdue</li>
+            <li>Klik <strong>Terapkan Filter</strong></li>
+        </ol>
+
+        <h5>📸 Screenshot</h5>
+        <div class="screenshot-placeholder">
+            <p>[ Screenshot 5.1 - Board dengan card berbagai warna border (hitam=overdue, merah=urgent, biru=normal) ]</p>
+            <p><em>Ganti dengan screenshot nyata dari aplikasi</em></p>
+        </div>
+        <div class="screenshot-placeholder">
+            <p>[ Screenshot 5.2 - Filter dropdown dengan opsi Overdue ]</p>
+            <p><em>Ganti dengan screenshot nyata dari aplikasi</em></p>
+        </div>
+    </div>
+
+    <div class="page-break"></div>
+
+    <!-- FITUR 6 -->
+    <div class="feature-section" id="fitur6">
+        <div class="feature-header">
+            <h4>6. Fitur Pindah Card ke Board Lain</h4>
+        </div>
+        
+        <div class="description-box">
+            <strong>Deskripsi:</strong> Fitur untuk memindahkan card dari board saat ini ke board lain (dimana user memiliki akses).
+        </div>
+
+        <div class="file-location">
+            <strong>📁 Lokasi File:</strong><br>
+            • resources/views/pages/boards/show.blade.php<br>
+            • app/Http/Controllers/BoardsController.php (method: moveCardToBoard)
+        </div>
+
+        <h5>A. Memindahkan Card</h5>
+        <ol class="steps">
+            <li>Pada card, klik ikon <strong>⋯</strong> (titik tiga) di pojok kanan atas card</li>
+            <li>Pilih menu <strong>"Pindahkan ke Board Lain"</strong></li>
+            <li>Modal pemindahan akan muncul</li>
+            <li>Pilih <strong>Board tujuan</strong> dari dropdown</li>
+            <li>Pilih <strong>List tujuan</strong> dari dropdown (setelah memilih board)</li>
+            <li>Klik tombol <strong>Pindahkan</strong></li>
+        </ol>
+
+        <h5>B. Catatan Penting</h5>
+        <div class="warning-box">
+            <strong>⚠️ Perhatian:</strong>
+            <ul style="margin: 10px 0 0 0;">
+                <li>Card akan <strong>dipindahkan</strong> (tidak disalin), card asli akan hilang dari board asal</li>
+                <li>Member card yang tidak ada di board tujuan akan dihapus dari card</li>
+                <li>Hanya board dimana user memiliki akses yang akan muncul di dropdown</li>
+            </ul>
+        </div>
+
+        <h5>📸 Screenshot</h5>
+        <div class="screenshot-placeholder">
+            <p>[ Screenshot 6.1 - Dropdown aksi card dengan menu "Pindahkan ke Board Lain" ]</p>
+            <p><em>Ganti dengan screenshot nyata dari aplikasi</em></p>
+        </div>
+        <div class="screenshot-placeholder">
+            <p>[ Screenshot 6.2 - Modal pemindahan card dengan pilihan board dan list ]</p>
+            <p><em>Ganti dengan screenshot nyata dari aplikasi</em></p>
+        </div>
+    </div>
+
+    <!-- FITUR 7 -->
+    <div class="feature-section" id="fitur7">
+        <div class="feature-header">
+            <h4>7. Fitur Salin Card ke Board Lain</h4>
+        </div>
+        
+        <div class="description-box">
+            <strong>Deskripsi:</strong> Fitur untuk menyalin (duplikasi) card ke board lain dengan opsi untuk menyertakan atau tidak menyertakan komponen tertentu.
+        </div>
+
+        <div class="file-location">
+            <strong>📁 Lokasi File:</strong><br>
+            • resources/views/pages/boards/show.blade.php<br>
+            • app/Http/Controllers/BoardsController.php (method: copyCardToBoard)
+        </div>
+
+        <h5>A. Menyalin Card</h5>
+        <ol class="steps">
+            <li>Pada card, klik ikon <strong>⋯</strong> (titik tiga) di pojok kanan atas card</li>
+            <li>Pilih menu <strong>"Salin ke Board Lain"</strong></li>
+            <li>Modal penyalinan akan muncul</li>
+            <li><strong>Pilih card</strong> yang ingin disalin (bisa multiple selection)</li>
+            <li>Pilih <strong>Board tujuan</strong> dari dropdown</li>
+            <li>Pilih <strong>List tujuan</strong> dari dropdown</li>
+            <li>Centang/uncentang komponen yang ingin disertakan:
+                <ul>
+                    <li>☑️ Sertakan komentar</li>
+                    <li>☑️ Sertakan lampiran</li>
+                    <li>☑️ Sertakan checklist</li>
+                    <li>☑️ Sertakan deadline</li>
+                </ul>
+            </li>
+            <li>Klik tombol <strong>Salin</strong></li>
+        </ol>
+
+        <h5>B. Warning Modal</h5>
+        <div class="warning-box">
+            <strong>⚠️ Peringatan Member:</strong><br>
+            Jika board tujuan memiliki lebih sedikit member, sistem akan menampilkan <strong>peringatan</strong> berisi daftar member yang tidak akan disalin karena belum terdaftar di board tujuan.
+        </div>
+
+        <h5>📸 Screenshot</h5>
+        <div class="screenshot-placeholder">
+            <p>[ Screenshot 7.1 - Modal salin card dengan pilihan card dan opsi ]</p>
+            <p><em>Ganti dengan screenshot nyata dari aplikasi</em></p>
+        </div>
+        <div class="screenshot-placeholder">
+            <p>[ Screenshot 7.2 - Warning modal tentang member yang tidak akan disalin ]</p>
+            <p><em>Ganti dengan screenshot nyata dari aplikasi</em></p>
+        </div>
+    </div>
+
+    <!-- FITUR 8 -->
+    <div class="feature-section" id="fitur8">
+        <div class="feature-header">
+            <h4>8. Perbaikan Bug Dropdown Aksi Card</h4>
+        </div>
+        
+        <div class="description-box">
+            <strong>Deskripsi:</strong> Perbaikan penempatan dropdown aksi card yang sebelumnya ada di modal header (gear icon), sekarang dipindahkan ke card langsung dengan ikon titik tiga (⋯) agar lebih mudah diakses.
+        </div>
+
+        <div class="file-location">
+            <strong>📁 Lokasi File:</strong><br>
+            • resources/views/pages/boards/show.blade.php
+        </div>
+
+        <h5>Perubahan</h5>
+        <table>
+            <tr>
+                <th>Aspek</th>
+                <th>Sebelum (Bug)</th>
+                <th>Sesudah (Fixed)</th>
+            </tr>
+            <tr>
+                <td><strong>Lokasi Aksi</strong></td>
+                <td>Di dalam modal view card</td>
+                <td>Langsung di card</td>
+            </tr>
+            <tr>
+                <td><strong>Cara Akses</strong></td>
+                <td>Harus membuka modal dulu</td>
+                <td>Klik langsung di card</td>
+            </tr>
+            <tr>
+                <td><strong>Ikon</strong></td>
+                <td>Gear (⚙️)</td>
+                <td>Ellipsis (⋯)</td>
+            </tr>
+        </table>
+
+        <h5>Menu Dropdown Aksi Card</h5>
+        <table>
+            <tr>
+                <th>Menu</th>
+                <th>Fungsi</th>
+            </tr>
+            <tr>
+                <td><strong>Pindahkan ke Board Lain</strong></td>
+                <td>Memindahkan card ke board lain</td>
+            </tr>
+            <tr>
+                <td><strong>Salin ke Board Lain</strong></td>
+                <td>Menyalin card ke board lain</td>
+            </tr>
+            <tr>
+                <td><strong>Arsipkan Card</strong></td>
+                <td>Mengarsipkan card</td>
+            </tr>
+        </table>
+
+        <h5>📸 Screenshot</h5>
+        <div class="screenshot-placeholder">
+            <p>[ Screenshot 8.1 - Card dengan ikon ⋯ (titik tiga) di pojok kanan atas ]</p>
+            <p><em>Ganti dengan screenshot nyata dari aplikasi</em></p>
+        </div>
+        <div class="screenshot-placeholder">
+            <p>[ Screenshot 8.2 - Dropdown menu aksi card yang muncul ]</p>
+            <p><em>Ganti dengan screenshot nyata dari aplikasi</em></p>
+        </div>
+    </div>
+
+    <!-- FITUR 9 -->
+    <div class="feature-section" id="fitur9">
+        <div class="feature-header">
+            <h4>9. Filter Custom Field Berdasarkan User</h4>
+        </div>
+        
+        <div class="description-box">
+            <strong>Deskripsi:</strong> Fitur suggestion pada custom field yang menampilkan field berdasarkan user yang membuat field tersebut.
+        </div>
+
+        <div class="file-location">
+            <strong>📁 Lokasi File:</strong><br>
+            • app/Http/Controllers/BoardsController.php (method: getCustomFieldSuggestions)
+        </div>
+
+        <h5>Cara Kerja</h5>
+        <div class="info-box">
+            Saat user mengetik nama field, sistem akan:
+            <ol style="margin: 10px 0 0 0;">
+                <li>Mencari field yang cocok dari board saat ini</li>
+                <li>Memprioritaskan field yang dibuat oleh user yang sedang login</li>
+                <li>Menampilkan hasil dalam dropdown suggestion</li>
+            </ol>
+        </div>
+
+        <h5>Endpoint API</h5>
+        <div style="background: #2d2d2d; color: #f8f8f2; padding: 15px; border-radius: 5px; font-family: Consolas, monospace; font-size: 9pt;">
+            GET /boards/{board_id}/custom-field-suggestions?q={query}
+        </div>
+
+        <h5>📸 Screenshot</h5>
+        <div class="screenshot-placeholder">
+            <p>[ Screenshot 9.1 - Suggestion field kustom yang diprioritaskan berdasarkan user ]</p>
+            <p><em>Ganti dengan screenshot nyata dari aplikasi</em></p>
+        </div>
+    </div>
+
+    <!-- FITUR 10 -->
+    <div class="feature-section" id="fitur10">
+        <div class="feature-header">
+            <h4>10. Tambah Deadline pada Checklist Item</h4>
+        </div>
+        
+        <div class="description-box">
+            <strong>Deskripsi:</strong> Fitur untuk menambahkan deadline pada setiap item checklist dalam card.
+        </div>
+
+        <div class="file-location">
+            <strong>📁 Lokasi File:</strong><br>
+            • resources/views/pages/boards/modals/view-card.blade.php<br>
+            • app/Http/Controllers/BoardsController.php
+        </div>
+
+        <h5>A. Menambah Deadline pada Checklist Item</h5>
+        <ol class="steps">
+            <li>Buka detail card yang memiliki checklist</li>
+            <li>Pada item checklist, klik ikon <strong>📅</strong> (kalender) di sebelah kanan item</li>
+            <li>Pilih tanggal deadline dari date picker</li>
+            <li>Deadline akan disimpan dan ditampilkan di bawah nama item</li>
+        </ol>
+
+        <h5>B. Menghapus Deadline</h5>
+        <ol class="steps">
+            <li>Klik ikon <strong>📅</strong> pada item yang sudah memiliki deadline</li>
+            <li>Kosongkan tanggal atau klik tombol <strong>Hapus</strong></li>
+            <li>Deadline akan dihapus dari item</li>
+        </ol>
+
+        <h5>📸 Screenshot</h5>
+        <div class="screenshot-placeholder">
+            <p>[ Screenshot 10.1 - Checklist item dengan ikon kalender dan deadline ]</p>
+            <p><em>Ganti dengan screenshot nyata dari aplikasi</em></p>
+        </div>
+    </div>
+
+    <div class="page-break"></div>
+
+    <!-- FITUR 11 -->
+    <div class="feature-section" id="fitur11">
+        <div class="feature-header">
+            <h4>11. Sorting List Berdasarkan Kriteria</h4>
+        </div>
+        
+        <div class="description-box">
+            <strong>Deskripsi:</strong> Fitur untuk mengurutkan card dalam list berdasarkan berbagai kriteria.
+        </div>
+
+        <div class="file-location">
+            <strong>📁 Lokasi File:</strong><br>
+            • resources/views/pages/boards/show.blade.php<br>
+            • app/Http/Controllers/BoardsController.php
+        </div>
+
+        <h5>A. Mengurutkan Card dalam List</h5>
+        <ol class="steps">
+            <li>Klik ikon <strong>⋯</strong> (titik tiga) pada header list</li>
+            <li>Pilih menu <strong>"Urutkan list berdasarkan..."</strong></li>
+            <li>Modal sorting akan muncul</li>
+            <li>Pilih kriteria pengurutan</li>
+            <li>Klik <strong>Terapkan</strong></li>
+        </ol>
+
+        <h5>Kriteria Sorting</h5>
+        <table>
+            <tr>
+                <th>Kriteria</th>
+                <th>Ascending</th>
+                <th>Descending</th>
+            </tr>
+            <tr>
+                <td><strong>Judul</strong></td>
+                <td>A → Z</td>
+                <td>Z → A</td>
+            </tr>
+            <tr>
+                <td><strong>Tanggal Dibuat</strong></td>
+                <td>Terlama dulu</td>
+                <td>Terbaru dulu</td>
+            </tr>
+            <tr>
+                <td><strong>Deadline</strong></td>
+                <td>Terdekat dulu</td>
+                <td>Terjauh dulu</td>
+            </tr>
+            <tr>
+                <td><strong>Jumlah Komentar</strong></td>
+                <td>Tersedikit</td>
+                <td>Terbanyak</td>
+            </tr>
+            <tr>
+                <td><strong>Pembuat</strong></td>
+                <td>A → Z</td>
+                <td>Z → A</td>
+            </tr>
+        </table>
+
+        <h5>📸 Screenshot</h5>
+        <div class="screenshot-placeholder">
+            <p>[ Screenshot 11.1 - Menu sorting pada header list ]</p>
+            <p><em>Ganti dengan screenshot nyata dari aplikasi</em></p>
+        </div>
+        <div class="screenshot-placeholder">
+            <p>[ Screenshot 11.2 - Modal sorting dengan pilihan kriteria ]</p>
+            <p><em>Ganti dengan screenshot nyata dari aplikasi</em></p>
+        </div>
+    </div>
+
+    <!-- FITUR 12 -->
+    <div class="feature-section" id="fitur12">
+        <div class="feature-header">
+            <h4>12. Perbaikan Bug View Desktop & Mobile</h4>
+        </div>
+        
+        <div class="description-box">
+            <strong>Deskripsi:</strong> Perbaikan tampilan dan scroll behavior pada view desktop dan mobile untuk card dan list.
+        </div>
+
+        <div class="file-location">
+            <strong>📁 Lokasi File:</strong><br>
+            • resources/views/pages/boards/show.blade.php<br>
+            • resources/views/pages/boards/modals/view-card.blade.php<br>
+            • resources/views/pages/boards/modals/add-card.blade.php
+        </div>
+
+        <h5>A. Perbaikan Desktop View</h5>
+        <table>
+            <tr>
+                <th>Bug</th>
+                <th>Fix</th>
+            </tr>
+            <tr>
+                <td>List tidak bisa di-scroll horizontal</td>
+                <td>Diperbaiki dengan CSS overflow-x</td>
+            </tr>
+            <tr>
+                <td>Card content terpotong</td>
+                <td>Menyesuaikan max-height container</td>
+            </tr>
+            <tr>
+                <td>Modal terlalu sempit</td>
+                <td>Penyesuaian max-width modal</td>
+            </tr>
+        </table>
+
+        <h5>B. Perbaikan Mobile View</h5>
+        <table>
+            <tr>
+                <th>Bug</th>
+                <th>Fix</th>
+            </tr>
+            <tr>
+                <td>Cards tidak bisa di-scroll</td>
+                <td>Fixed dengan touch-scroll CSS</td>
+            </tr>
+            <tr>
+                <td>Add card dari mobile error</td>
+                <td>Diperbaiki JavaScript handler</td>
+            </tr>
+            <tr>
+                <td>UI terlalu kecil</td>
+                <td>Responsive font & padding</td>
+            </tr>
+        </table>
+
+        <h5>Commit Related</h5>
+        <div style="background: #f4f4f4; padding: 10px; border-radius: 5px; font-family: Consolas, monospace; font-size: 9pt;">
+            • 5331783 Tegar - Fix bug desktop view scroll card & list card<br>
+            • d58f2e8 Tegar - Fix bug mobile view & add card from mobile
+        </div>
+
+        <h5>📸 Screenshot</h5>
+        <div class="screenshot-placeholder">
+            <p>[ Screenshot 12.1 - Tampilan desktop dengan scroll horizontal yang berfungsi ]</p>
+            <p><em>Ganti dengan screenshot nyata dari aplikasi</em></p>
+        </div>
+        <div class="screenshot-placeholder">
+            <p>[ Screenshot 12.2 - Tampilan mobile yang responsive ]</p>
+            <p><em>Ganti dengan screenshot nyata dari aplikasi</em></p>
+        </div>
+    </div>
+
+    <!-- FITUR 13 -->
+    <div class="feature-section" id="fitur13">
+        <div class="feature-header">
+            <h4>13. Perbaikan Bug Add Card</h4>
+        </div>
+        
+        <div class="description-box">
+            <strong>Deskripsi:</strong> Perbaikan bug saat menambah card baru pada board.
+        </div>
+
+        <div class="file-location">
+            <strong>📁 Lokasi File:</strong><br>
+            • resources/views/pages/boards/modals/add-card.blade.php<br>
+            • resources/views/pages/boards/show.blade.php
+        </div>
+
+        <h5>Perbaikan yang Dilakukan</h5>
+        <table>
+            <tr>
+                <th>Bug</th>
+                <th>Fix</th>
+            </tr>
+            <tr>
+                <td>Form tidak reset setelah submit</td>
+                <td>Menambahkan reset form handler</td>
+            </tr>
+            <tr>
+                <td>Validasi tidak berjalan</td>
+                <td>Memperbaiki validation script</td>
+            </tr>
+            <tr>
+                <td>Card tidak langsung muncul</td>
+                <td>Menambahkan DOM refresh</td>
+            </tr>
+        </table>
+
+        <h5>Commit Related</h5>
+        <div style="background: #f4f4f4; padding: 10px; border-radius: 5px; font-family: Consolas, monospace; font-size: 9pt;">
+            • 0b1d2e4 Tegar - Fix bug add card
+        </div>
+
+        <h5>📸 Screenshot</h5>
+        <div class="screenshot-placeholder">
+            <p>[ Screenshot 13.1 - Form add card yang berfungsi dengan benar ]</p>
+            <p><em>Ganti dengan screenshot nyata dari aplikasi</em></p>
+        </div>
+    </div>
+
+    <div class="page-break"></div>
+
+    <!-- RINGKASAN COMMIT -->
+    <div class="feature-section">
+        <div class="feature-header">
+            <h4>📊 RINGKASAN COMMIT HISTORY</h4>
+        </div>
+        
+        <table class="commit-table">
+            <tr>
+                <th>No</th>
+                <th>Commit Hash</th>
+                <th>Deskripsi</th>
+            </tr>
+            <tr>
+                <td>1</td>
+                <td><code>0b1d2e4</code></td>
+                <td>Fix bug add card</td>
+            </tr>
+            <tr>
+                <td>2</td>
+                <td><code>5331783</code></td>
+                <td>Fix bug desktop view scroll card & list card</td>
+            </tr>
+            <tr>
+                <td>3</td>
+                <td><code>d58f2e8</code></td>
+                <td>Fix bug mobile view & add card from mobile</td>
+            </tr>
+            <tr>
+                <td>4</td>
+                <td><code>b66c937</code></td>
+                <td>FIX bug modal aksi card</td>
+            </tr>
+            <tr>
+                <td>5</td>
+                <td><code>f706481</code></td>
+                <td>Update revisi fitur notifikasi & salin board</td>
+            </tr>
+            <tr>
+                <td>6</td>
+                <td><code>cd45b90</code></td>
+                <td>Update label card color & move card</td>
+            </tr>
+            <tr>
+                <td>7</td>
+                <td><code>2ed0dd3</code></td>
+                <td>Implementation suggest comment, suggest custom field, comment reaction/emoticon</td>
+            </tr>
+            <tr>
+                <td>8</td>
+                <td><code>172a360</code></td>
+                <td>Sorting List</td>
+            </tr>
+            <tr>
+                <td>9</td>
+                <td><code>b6a3b76</code></td>
+                <td>FIX Enhanced image preview modal with zoom toggle and download</td>
+            </tr>
+            <tr>
+                <td>10</td>
+                <td><code>5f09cfa</code></td>
+                <td>FIX Enhanced image preview modal with zoom toggle and download</td>
+            </tr>
+        </table>
+    </div>
+
+    <!-- CATATAN TEKNIS -->
+    <div class="feature-section">
+        <div class="feature-header">
+            <h4>⚙️ CATATAN TEKNIS</h4>
+        </div>
+        
+        <h5>Database Changes</h5>
+        <table>
+            <tr>
+                <th>Perubahan</th>
+                <th>Keterangan</th>
+            </tr>
+            <tr>
+                <td>Tabel baru: <code>comment_reactions</code></td>
+                <td>Untuk menyimpan reaksi emotikon</td>
+            </tr>
+            <tr>
+                <td>Collation: <code>utf8mb4_bin</code></td>
+                <td>Untuk proper emoji grouping</td>
+            </tr>
+        </table>
+
+        <h5>Dependencies</h5>
+        <ul>
+            <li>Bootstrap 5.x</li>
+            <li>Font Awesome 5.x</li>
+            <li>jQuery (optional)</li>
+        </ul>
+
+        <h5>Browser Support</h5>
+        <table>
+            <tr>
+                <th>Browser</th>
+                <th>Versi Minimum</th>
+            </tr>
+            <tr>
+                <td>Chrome</td>
+                <td>80+</td>
+            </tr>
+            <tr>
+                <td>Firefox</td>
+                <td>75+</td>
+            </tr>
+            <tr>
+                <td>Safari</td>
+                <td>13+</td>
+            </tr>
+            <tr>
+                <td>Edge</td>
+                <td>80+</td>
+            </tr>
+        </table>
+    </div>
+
+    <!-- FOOTER -->
+    <div class="footer">
+        <p><strong>Dokumen ini dibuat oleh:</strong> Tegar Alam Qushoyyi</p>
+        <p><strong>Tanggal:</strong> 29 Januari 2026</p>
+        <p><strong>Versi:</strong> 1.0</p>
+        <p style="margin-top: 20px; font-size: 9pt; color: #999;">
+            © 2026 MSJMNG Project - Project Management System
+        </p>
+    </div>
+
+</body>
+</html>

@@ -134,71 +134,7 @@
                             <label class="fw-bold mb-2">Deskripsi</label>
                             <textarea id="cardDescriptionEditor" class="form-control view-card-form-input" style="min-height:120px;"></textarea>
                         </div>
-                        {{-- Intern Tasks Section (MIS Feature) --}}
-                        <div class="mb-4" id="internTasksSection" style="display: none;">
-                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-                                <label class="fw-bold mb-0">Tugas Intern (MIS)</label>
-                                <div class="d-flex align-items-center gap-2">
-                                    <div class="input-group input-group-sm" style="width: 200px;">
-                                        <span class="input-group-text bg-white"><i
-                                                class="fas fa-search text-muted"></i></span>
-                                        <input type="text" class="form-control" id="internTaskSearch"
-                                            placeholder="Cari tugas...">
-                                    </div>
-                                    {{-- Filter Status --}}
-                                    <select class="form-select form-select-sm" id="internTaskFilterStatus"
-                                        style="width: 150px;">
-                                        <option value="">Semua Status</option>
-                                        <option value="Belum Mulai">Belum Mulai</option>
-                                        <option value="Sedang Dikerjakan">Dikerjakan</option>
-                                        <option value="Selesai">Selesai</option>
-                                        <option value="Tertunda">Tertunda</option>
-                                    </select>
-                                    <button type="button" class="btn btn-outline-primary btn-sm"
-                                        id="addInternTaskBtn">
-                                        <i class="fas fa-plus me-1"></i> Tambah Tugas
-                                    </button>
-                                </div>
-                            </div>
-                            <div class="table-responsive mt-3" id="internTasksTableContainer" style="display: none;">
-                                <table class="table table-bordered table-hover table-sm">
-                                    <thead class="table-light">
-                                        <tr>
-                                            <th style="width: 20%;">Website</th>
-                                            <th style="width: 30%;">Uraian</th>
-                                            <th style="width: 15%;">Deadline</th>
-                                            <th style="width: 18%;">Status</th>
-                                            <th style="width: 12%;">Catatan</th>
-                                            <th style="width: 5%;">Aksi</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody id="internTasksTableBody">
-                                        <!-- Tasks will be rendered here dynamically -->
-                                    </tbody>
-                                </table>
-                                {{-- Pagination Controls --}}
-                                <div id="internTasksPagination"
-                                    class="d-flex justify-content-between align-items-center mt-2 px-2"
-                                    style="display: none;">
-                                    <small class="text-muted" id="internTasksInfo">Menampilkan 0 dari 0
-                                        tugas</small>
-                                    <nav aria-label="Pagination tugas intern">
-                                        <ul class="pagination pagination-sm mb-0" id="internTasksPaginationNav">
-                                            <!-- Pagination buttons rendered by JS -->
-                                        </ul>
-                                    </nav>
-                                </div>
-                            </div>
-                            <div id="noInternTasksMessage" class="text-muted text-center py-3"
-                                style="display: none;">
-                                Belum ada tugas. Klik "Tambah Tugas" untuk menambahkan.
-                            </div>
-                            {{-- Intern Tasks Status Chart --}}
-                            <div id="internTasksChartContainer" class="mt-3" style="display: none;">
-                                <label class="fw-bold mb-2">Grafik Status Tugas</label>
-                                <div id="internTasksChart" style="width: 100%; height: 260px;"></div>
-                            </div>
-                        </div>
+                        
 
                         <div class="mb-4">
                             <div class="d-flex justify-content-between align-items-center">
